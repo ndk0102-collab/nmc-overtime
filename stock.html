@@ -869,39 +869,38 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .sumg .glabel{margin:0 0 6px}
 .sumg.next{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .tgh{margin:14px 0 6px;font-size:15px;font-weight:800}
-/* v79 재고 현황 달력 (2026-11-29 14:47 지시 "그냥 달력처럼") — 칸: 날짜 · 묶음(칼라칩 파랑 · SBR 고무분말 갈색 띠)마다 재고 · ▲생산 · ▼출고 · ±조정 · 예정(파란 띠).
-   휴대폰은 톤(.tn), PC 는 kg(.kg). 오늘 = 노란 칸, 고른 날 = 파란 테, 날짜가 지난 예정 = 빨간 테 + '미확정' */
+/* v79 재고 현황 달력 (2026-11-29 14:47 지시 "그냥 달력처럼") · v80 (16:49 지시 "총재고량은 보기 힘들다 · 생산량과 출고량") —
+   칸: 날짜 · 묶음(칼라칩 파랑 · SBR 고무분말 갈색 띠)마다 그날 생산 · 출고 · 재고조정 · 예정(파란 띠). 묶음 합계 재고는 넣지 않음. 달력 위 = 그 달 생산 · 출고 합계.
+   휴대폰은 톤(.tn) · 기호 ▲▼(.a), PC 는 kg(.kg) · 글자 생산 · 출고(.w). 오늘 = 노란 칸, 고른 날 = 파란 테, 날짜가 지난 예정 = 빨간 테 + '미확정' */
 .wrap.wide{max-width:1240px}
 .scg{gap:3px;margin-top:8px}
-.sc{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;min-height:72px;padding:3px 2px 4px;border:1px solid var(--line);border-radius:9px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:inherit;overflow:hidden}
+.sc{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;min-height:62px;padding:3px 2px 4px;border:1px solid var(--line);border-radius:9px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:inherit;overflow:hidden}
 .sc.empty{border:0;background:transparent;cursor:default;min-height:0}
 .sc.fut{background:#F8FAFC}
 .sc.today{background:#FFF7D6;border:2px solid #D19600;padding:2px 1px 3px}
 .sc.sel{box-shadow:0 0 0 3px var(--accent);position:relative;z-index:1}
 .sc.ovd{border-color:var(--bad)}
 .sc:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
-.sc .dn{display:flex;align-items:center;gap:2px;font-size:13px;font-weight:800;line-height:1.2;padding:0 1px;color:var(--ink)}
+.sc .dn{display:flex;flex-wrap:wrap;align-items:center;gap:1px 2px;font-size:13px;font-weight:800;line-height:1.2;padding:0 1px;color:var(--ink)}
 .sc.sun .dn{color:#C62828}
 .sc.sat .dn{color:#1E5AA8}
 .sc .tdy{margin-left:auto;font-size:9.5px;font-weight:800;color:#fff;background:#B87800;border-radius:4px;padding:0 3px;line-height:1.5;white-space:nowrap}
-.sc .sg{display:flex;flex-direction:column;gap:0;border-left:3px solid #1E5AA8;padding-left:2px;min-width:0}
+.sc .sg{display:flex;flex-direction:column;align-items:stretch;border-left:3px solid #1E5AA8;padding-left:2px;min-width:0}
 .sc .sg.g1{border-left-color:#8A6430}
-.sc .sv{display:flex;align-items:baseline;gap:3px;min-width:0}
-.sc .sv i{display:none;font-style:normal;font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.sc .sg.g0 .sv i{color:#1E5AA8}
-.sc .sg.g1 .sv i{color:#8A6430}
-.sc .sv b{margin-left:auto;font-size:11px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-0.03em;color:var(--ink)}
-.sc .sv b.pj{color:var(--accent-strong);font-style:italic}
-.sc .mv,.sc .pl{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 3px;font-size:10px;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums;letter-spacing:-0.04em}
+.sc .gl{display:none;font-style:normal;font-size:11.5px;font-weight:800;color:#1E5AA8;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sc .sg.g1 .gl{color:#8A6430}
+.sc .mv{display:flex;flex-direction:column;align-items:flex-end;font-size:11px;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums;letter-spacing:-0.04em}
 .sc em{font-style:normal;white-space:nowrap}
 .sc em.up,.scleg em.up{color:var(--ok)}
 .sc em.down,.scleg em.down{color:#C2410C}
 .sc em.aj,.scleg em.aj{color:var(--muted)}
-.sc .pl{background:var(--accent);color:#fff;border-radius:4px;padding:0 2px;margin-top:1px}
-.sc .pl i{display:none;font-style:normal;font-weight:700;margin-right:auto}
+.sc em.aj{font-weight:700}
+.sc .w{display:none}
+.sc .pl{display:flex;flex-direction:column;align-items:flex-end;background:var(--accent);color:#fff;border-radius:4px;padding:0 2px;margin-top:1px;font-size:10.5px;font-weight:800;line-height:1.3;font-variant-numeric:tabular-nums;letter-spacing:-0.04em}
+.sc .pl i{display:none;font-style:normal;font-weight:700}
 .sc .ov{font-size:9.5px;font-weight:800;color:var(--bad);text-align:center;line-height:1.3}
 .sc .kg,.scleg .kg{display:none}
-.scleg{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;margin:6px 0 0;font-size:12.5px;color:var(--ink2)}
+.scleg{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;margin:8px 0 0;font-size:12.5px;color:var(--ink2)}
 .scleg .lg{display:inline-flex;align-items:center;gap:4px;font-weight:800}
 .scleg .lg::before{content:'';display:inline-block;width:4px;height:14px;border-radius:2px;background:#1E5AA8}
 .scleg .lg.g1::before{background:#8A6430}
@@ -910,29 +909,43 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .scleg .lgp{font-style:normal;font-size:11px;font-weight:800;color:#fff;background:var(--accent);border-radius:4px;padding:0 4px}
 .scleg .unit{color:var(--muted)}
 .scleg .link{min-height:32px;font-size:13.5px}
-.scmsum{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin:10px 0 0;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;word-break:keep-all}
-.scmsum b{color:var(--ink2)}
+.scmt{margin:8px 0 0;padding:8px 10px 6px;border:1px solid var(--line);border-radius:12px;background:#FBFCFE}
+.scmt h3{display:flex;align-items:baseline;gap:8px;margin:0;font-size:14.5px;font-weight:800;color:var(--ink)}
+.scmt h3 small{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted)}
+.scmt .muted{margin:6px 0 2px}
+.scmt .note{margin:4px 0 0}
+.scmtab td b{font-size:16px}
+.scmtab th[scope="row"]{white-space:normal;word-break:keep-all}
+.scmtab tbody tr:last-child th,.scmtab tbody tr:last-child td{border-bottom:0}
 .scday .dhead p{font-size:13.5px}
-.scday .tile.tplan{background:var(--accent-soft)}
-.scday .tile.tplan b{color:var(--accent-strong);font-size:17px}
 .scacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .scacts .ghost{flex:1 1 200px}
 @media (min-width:760px){
   .scg{gap:5px}
-  .sc{min-height:108px;padding:5px 6px 6px;gap:3px}
+  .sc{min-height:92px;padding:5px 6px 6px;gap:4px}
   .sc.today{padding:4px 5px 5px}
   .sc .dn{font-size:15px}
   .sc .tdy{font-size:11.5px;padding:0 5px}
-  .sc .sg{padding-left:4px}
-  .sc .sv i{display:inline}
-  .sc .sv b{font-size:13.5px}
-  .sc .mv,.sc .pl{font-size:12px;gap:0 6px}
-  .sc .pl{padding:0 4px}
-  .sc .pl i{display:inline}
+  .sc .sg{padding-left:5px}
+  .sc .gl{display:block}
+  .sc .mv{font-size:13.5px;line-height:1.35}
+  .sc .w{display:inline;margin-right:5px;font-size:11.5px;font-weight:700}
+  .sc .a{display:none}
+  .sc .pl{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:0 8px;padding:1px 5px;font-size:12px}
+  .sc .pl i{display:inline;margin-right:auto}
+  .sc .pl .w{font-size:11px}
   .sc .kg,.scleg .kg{display:inline}
   .sc .tn,.scleg .tn{display:none}
   .sc .ov{font-size:11.5px}
   .scleg{font-size:13.5px}
+  .scmt{max-width:620px;margin:10px auto 0;padding:10px 14px 8px}
+  .scmt h3{font-size:15.5px}
+}
+@media (min-width:1100px){
+  .sc .sg{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:start}
+  .sc .gl{grid-column:1;grid-row:1}
+  .sc .mv{grid-column:2;grid-row:1}
+  .sc .pl{grid-column:1 / -1}
 }
 /* v79 기간별 표 */
 .perwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -8549,6 +8562,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   }
   /* 숫자: PC = kg, 휴대폰 = 톤 (CSS 가 하나만 보임) */
   function scNum(kg) { return '<span class="kg">' + fmt(Math.round(kg)) + '</span><span class="tn">' + tons(kg) + '</span>'; }
+  /* v80 (2026-11-29 16:49 지시 "총재고량은 보기 힘들다 · 생산량과 출고량으로"): 칸에는 그날 생산 · 출고 · 재고조정 · 예정만 넣고 묶음 합계 재고는 뺌.
+     글자(생산 · 출고)는 PC, 기호(▲ ▼)는 휴대폰 (CSS 가 하나만 보임) */
+  function scMv(cls, word, sym, kg) {
+    return '<em' + (cls ? ' class="' + cls + '"' : '') + '><span class="w">' + word + '</span><span class="a">' + sym + '</span>' + scNum(kg) + '</em>';
+  }
   function scCell(o, CG) {
     var dd = parseYmd(o.d), wd = dd.getDay();
     var cls = 'sc ' + o.when + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '') + (o.d === S.scDay ? ' sel' : '') + (o.ovd ? ' ovd' : '');
@@ -8556,21 +8574,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     CG.forEach(function (g, gi) {
       var x = o.g[g];
       if (!x) return;
-      var val = o.when === 'fut' ? x.pj : x.st, line = '', a = [];
-      if (val != null) {
-        line += '<span class="sv"><i>' + esc(calShort(g)) + '</i><b' + (o.when === 'fut' ? ' class="pj"' : '') + '>' + scNum(val) + '</b></span>';
-        a.push((o.when === 'fut' ? '예상 재고 ' : o.when === 'today' ? '지금 재고 ' : '재고 ') + fmt(Math.round(val)) + 'kg');
-      }
-      var mv = '';
-      if (x.made) { mv += '<em class="up">▲' + scNum(x.made) + '</em>'; a.push('생산 ' + fmt(x.made) + 'kg'); }
-      if (x.out) { mv += '<em class="down">▼' + scNum(x.out) + '</em>'; a.push('출고 ' + fmt(x.out) + 'kg'); }
-      if (x.adj) { mv += '<em class="aj">' + (x.adj > 0 ? '+' : '−') + scNum(Math.abs(x.adj)) + '</em>'; a.push('조정 ' + sfmt(x.adj) + 'kg'); }
-      if (mv) line += '<span class="mv">' + mv + '</span>';
-      var pl = '';
-      if (x.pIn) { pl += '<em>▲' + scNum(x.pIn) + '</em>'; a.push('생산예정 ' + fmt(x.pIn) + 'kg'); }
-      if (x.pOut) { pl += '<em>▼' + scNum(x.pOut) + '</em>'; a.push('출고예정 ' + fmt(x.pOut) + 'kg'); }
-      if (pl) line += '<span class="pl"><i>예정</i>' + pl + '</span>';
-      if (line) { inner += '<span class="sg g' + gi + '">' + line + '</span>'; aria.push(grpName(g) + ' ' + a.join(' ')); }
+      var a = [], mv = '', pl = '';
+      if (x.made) { mv += scMv('up', '생산', '▲', x.made); a.push('생산 ' + fmt(x.made) + 'kg'); }
+      if (x.out) { mv += scMv('down', '출고', '▼', x.out); a.push('출고 ' + fmt(x.out) + 'kg'); }
+      if (x.adj) { mv += '<em class="aj"><span class="w">조정</span>' + (x.adj > 0 ? '+' : '−') + scNum(Math.abs(x.adj)) + '</em>'; a.push('재고조정 ' + sfmt(x.adj) + 'kg'); }
+      if (x.pIn) { pl += scMv('', '생산', '▲', x.pIn); a.push('생산예정 ' + fmt(x.pIn) + 'kg'); }
+      if (x.pOut) { pl += scMv('', '출고', '▼', x.pOut); a.push('출고예정 ' + fmt(x.pOut) + 'kg'); }
+      if (!mv && !pl) return;
+      inner += '<span class="sg g' + gi + '"><i class="gl">' + esc(calShort(g)) + '</i>' + (mv ? '<span class="mv">' + mv + '</span>' : '') +
+        (pl ? '<span class="pl"><i>예정</i>' + pl + '</span>' : '') + '</span>';
+      aria.push(grpName(g) + ' ' + a.join(' '));
     });
     if (o.ovd) { inner += '<span class="ov">미확정 ' + o.ovd + '</span>'; aria.push('날짜가 지난 예정 ' + o.ovd + '건'); }
     return '<button type="button" class="' + cls + '" data-act="scday" data-v="' + o.d + '" aria-pressed="' + (o.d === S.scDay) + '" aria-label="' + esc(aria.join(' · ')) + '">' + inner + '</button>';
@@ -8587,76 +8600,88 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     }
     h += '<section class="card sccard"><div class="calhead"><button type="button" class="ghost sm" data-act="scprev"' + (ym > fy ? '' : ' disabled') + ' aria-label="이전 달">◀</button>' +
       '<h2>' + esc(fmtYm(ym)) + '</h2><button type="button" class="ghost sm" data-act="scnext"' + (ym < last ? '' : ' disabled') + ' aria-label="다음 달">▶</button></div>';
-    h += '<div class="scleg">' + CG.map(function (g, gi) { return '<span class="lg g' + gi + '">' + esc(grpName(g)) + '</span>'; }).join('') +
-      '<span class="lg2"><b>숫자</b> 그날 재고</span><span class="lg2"><em class="up">▲</em>생산(반입 포함)</span><span class="lg2"><em class="down">▼</em>출고</span>' +
-      '<span class="lg2"><em class="aj">±</em>재고조정</span><span class="lg2"><i class="lgp">예정</i>출고 · 생산 예정</span>' +
-      '<span class="lg2 unit"><span class="kg">단위 kg</span><span class="tn">단위 톤</span></span>' +
-      (ym !== cur || S.scDay !== S.today ? '<button type="button" class="link" data-act="scnow">오늘로</button>' : '') + '</div>';
     if (!days) {
       h += S.mErr[ym] ? '<p class="hint">' + esc(fmtYm(ym)) + ' 기록을 불러오지 못했습니다.</p><button type="button" class="primary mt8" data-act="mretry" data-v="' + ym + '">다시 조회</button>'
         : '<p class="hint">' + esc(fmtYm(ym)) + ' 기록을 불러오는 중…</p>';
     } else {
+      h += scMonthTab(ym, days, CG);
+      h += '<div class="scleg">' + CG.map(function (g, gi) { return '<span class="lg g' + gi + '">' + esc(grpName(g)) + '</span>'; }).join('') +
+        '<span class="lg2"><em class="up">▲</em>생산(반입 포함)</span><span class="lg2"><em class="down">▼</em>출고</span>' +
+        '<span class="lg2"><em class="aj">±</em>재고조정</span><span class="lg2"><i class="lgp">예정</i>출고 · 생산 예정</span>' +
+        '<span class="lg2 unit"><span class="kg">단위 kg</span><span class="tn">단위 톤</span></span>' +
+        (ym !== cur || S.scDay !== S.today ? '<button type="button" class="link" data-act="scnow">오늘로</button>' : '') + '</div>';
       h += '<div class="calgrid scg">' + WD.map(function (w, i) { return '<div class="cw' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + w + '</div>'; }).join('');
       var lead = parseYmd(ym + '-01').getDay();
       for (var i = 0; i < lead; i++) h += '<div class="sc empty" aria-hidden="true"></div>';
       days.forEach(function (o) { h += scCell(o, CG); });
-      h += '</div>' + scMonthSum(ym, days);
+      h += '</div>';
     }
     h += '</section>';
     h += scPanel(S.scDay);
     return h + '</div>';
   }
-  /* 달력 아래 한 줄: 이 달 생산 · 출고 합계 (묶음마다) */
-  function scMonthSum(ym, days) {
-    var T = {}, any = false;
+  /* 달력 위: 그 달 생산 · 출고 합계 (묶음마다). 이번 달 = 오늘까지 + 남은 예정, 지난달 = 합계, 앞달 = 예정만 */
+  function scMonthTab(ym, days, CG) {
+    var cur = curYm(), T = {}, anyAdj = false, anyAct = false, anyPlan = false;
+    CG.forEach(function (g) { T[g] = { made: 0, out: 0, adj: 0, pIn: 0, pOut: 0 }; });
     days.forEach(function (o) {
-      if (o.when === 'fut') return;
-      Object.keys(o.g).forEach(function (g) { var x = o.g[g], t = T[g] || (T[g] = { made: 0, out: 0 }); t.made += x.made; t.out += x.out; if (x.made || x.out) any = true; });
+      CG.forEach(function (g) {
+        var x = o.g[g], t = T[g];
+        if (!x) return;
+        t.made += x.made; t.out += x.out; t.adj += x.adj; t.pIn += x.pIn; t.pOut += x.pOut;
+      });
     });
-    if (!any) return '';
-    var GL = grpList().filter(function (g) { return T[g] && (T[g].made || T[g].out); });
-    return '<p class="scmsum">' + esc(Number(ym.slice(5, 7)) + '월' + (ym === curYm() ? ' ' + Number(S.today.slice(8, 10)) + '일까지' : '')) + ' 합계 · ' +
-      GL.map(function (g) { return '<span><b>' + esc(grpName(g)) + '</b> 생산 ' + fmt(T[g].made) + ' · 출고 ' + fmt(T[g].out) + ' kg</span>'; }).join('') + '</p>';
+    CG.forEach(function (g) { var t = T[g]; if (t.adj) anyAdj = true; if (t.made || t.out || t.adj) anyAct = true; if (t.pIn || t.pOut) anyPlan = true; });
+    var mo = Number(ym.slice(5, 7)) + '월', z = '<span class="z">–</span>', n = function (v) { return v ? fmt(v) : z; };
+    var title = ym < cur ? mo + ' 생산 · 출고 합계' : ym === cur ? mo + ' 생산 · 출고 합계 · ' + Number(S.today.slice(8, 10)) + '일까지' : mo + ' 예정 · 확정 전';
+    var h = '<div class="scmt"><h3>' + esc(title) + '<small>단위 kg</small></h3>';
+    if (!CG.length || (!anyAct && !anyPlan)) return h + '<p class="muted">' + (ym > cur ? '이 달에 잡힌 출고예정 · 생산예정이 없습니다.' : '이 달에는 생산 · 출고 기록이 없습니다.') + '</p></div>';
+    var heads = ym > cur ? ['생산 예정', '출고 예정'] : ['생산<small>반입 포함</small>', '출고'];
+    if (ym <= cur && anyAdj) heads.push('재고조정');
+    h += '<table class="pertab scmtab"><thead><tr><th scope="col"></th>' + heads.map(function (t) { return '<th scope="col">' + t + '</th>'; }).join('') + '</tr></thead><tbody>';
+    CG.forEach(function (g) {
+      var t = T[g];
+      if (ym > cur) { h += '<tr class="plan"><th scope="row">' + esc(grpName(g)) + '</th><td>' + n(t.pIn) + '</td><td>' + n(t.pOut) + '</td></tr>'; return; }
+      h += '<tr><th scope="row">' + esc(grpName(g)) + '</th><td><b>' + n(t.made) + '</b></td><td><b>' + n(t.out) + '</b></td>' + (anyAdj ? '<td>' + (t.adj ? sfmt(t.adj) : z) + '</td>' : '') + '</tr>';
+      if (t.pIn || t.pOut) h += '<tr class="plan"><th scope="row">└ 남은 예정</th><td>' + n(t.pIn) + '</td><td>' + n(t.pOut) + '</td>' + (anyAdj ? '<td></td>' : '') + '</tr>';
+    });
+    h += '</tbody></table>';
+    if (ym === cur && anyPlan) h += '<p class="note">남은 예정 = 오늘과 이달 남은 날짜의 출고예정 · 생산예정(날짜가 지난 미확정 포함, 확정 전). 확정하면 생산 · 출고에 더해집니다.</p>';
+    return h + '</div>';
   }
-  /* 고른 날 상세: 묶음별 합계 · 예정 · (오늘) 부족 · 지난 예정 · 제품·색상별 재고 · 기록 바로가기 */
+  /* 고른 날 상세: 묶음별 생산 · 출고 · 예정 · (오늘) 부족 · 지난 예정 · 제품·색상별 재고 · 기록 바로가기 */
   function scPanel(d) {
     var today = S.today, when = d < today ? 'past' : d === today ? 'today' : 'fut', ym = d.slice(0, 7), days = calData(ym);
     var o = days ? days[Number(d.slice(8, 10)) - 1] : null;
     var h = '<section class="card scday" id="scday"><div class="dhead"><h2>' + esc(fmtDateLong(d)) + (when === 'today' ? ' <span class="rel">오늘</span>' : '') + '</h2><p>단위 kg</p></div>';
     if (!o) return h + '<p class="hint">불러오는 중…</p></section>';
-    var GL = grpList(), now = nowByGrp(), rows = [], anyAdj = false, anyPlan = false;
+    var GL = grpList(), rows = [], anyAdj = false;
     GL.forEach(function (g) {
-      var x = o.g[g] || gz(), stv = when === 'fut' ? x.pj : x.st;
-      if (when === 'fut' && stv == null) {   // 그날 예정이 없는 묶음: 그 앞 예정까지 반영한 값
-        stv = now[g] || 0;
-        (S.plan.lines || []).forEach(function (l) { var e = l.date < today ? today : l.date; if (grpOf(l.prod) === g && e <= d) stv += signed(l); });
-      }
-      if (stv == null && !x.made && !x.out && !x.adj && !x.pIn && !x.pOut) return;
+      var x = o.g[g];
+      if (!x || !(x.made || x.out || x.adj || x.pIn || x.pOut)) return;
       if (x.adj) anyAdj = true;
-      if (x.pIn || x.pOut) anyPlan = true;
-      rows.push({ g: g, x: x, st: stv });
+      rows.push({ g: g, x: x });
     });
     var z = '<span class="z">–</span>', n = function (v) { return v ? fmt(v) : z; };
-    if (!rows.length) h += '<p class="muted">이 날짜에는 재고 기록이 없습니다.</p>';
+    if (!rows.length) h += '<p class="muted">' + (when === 'fut' ? '이 날짜에 잡힌 출고예정 · 생산예정이 없습니다.' : '이 날짜에는 생산 · 출고 기록이 없습니다.') + '</p>';
     else {
-      var heads = when === 'fut' ? ['예상 재고', '생산 예정', '출고 예정'] : [when === 'past' ? '그날 끝 재고' : '지금 재고', '생산<small>반입 포함</small>', '출고'];
+      var heads = when === 'fut' ? ['생산 예정', '출고 예정'] : ['생산<small>반입 포함</small>', '출고'];
       if (when !== 'fut' && anyAdj) heads.push('재고조정');
       h += '<div class="perwrap"><table class="pertab sctab"><thead><tr><th scope="col"></th>' + heads.map(function (t) { return '<th scope="col">' + t + '</th>'; }).join('') + '</tr></thead><tbody>';
       rows.forEach(function (r) {
-        var x = r.x, c = '<td><b>' + (r.st != null ? fmt(Math.round(r.st)) : z) + '</b></td>';
-        if (when === 'fut') c += '<td>' + n(x.pIn) + '</td><td>' + n(x.pOut) + '</td>';
+        var x = r.x, c;
+        if (when === 'fut') c = '<td><b>' + n(x.pIn) + '</b></td><td><b>' + n(x.pOut) + '</b></td>';
         else {
-          c += '<td>' + n(x.made) + '</td><td>' + n(x.out) + '</td>';
+          c = '<td><b>' + n(x.made) + '</b></td><td><b>' + n(x.out) + '</b></td>';
           if (anyAdj) c += '<td>' + (x.adj ? sfmt(x.adj) : z) + '</td>';
         }
-        h += '<tr><th scope="row">' + esc(grpName(r.g)) + '</th>' + c + '</tr>';
-        if (when === 'today' && (x.pIn || x.pOut)) h += '<tr class="plan"><th scope="row">└ 오늘 예정</th><td colspan="' + heads.length + '">' +
-          (x.pIn ? '생산 ▲' + fmt(x.pIn) : '') + (x.pIn && x.pOut ? ' · ' : '') + (x.pOut ? '출고 ▼' + fmt(x.pOut) : '') + (x.pj != null ? ' → 반영 후 <b>' + fmt(Math.round(x.pj)) + '</b>' : '') + '</td></tr>';
+        h += '<tr' + (when === 'fut' ? ' class="plan"' : '') + '><th scope="row">' + esc(grpName(r.g)) + '</th>' + c + '</tr>';
+        if (when === 'today' && (x.pIn || x.pOut)) h += '<tr class="plan"><th scope="row">└ 오늘 예정</th><td>' + n(x.pIn) + '</td><td>' + n(x.pOut) + '</td>' + (anyAdj ? '<td></td>' : '') + '</tr>';
       });
       h += '</tbody></table></div>';
     }
-    if (when === 'today') h += '<p class="note">지금 재고 = 오늘까지 등록된 생산 · 반입 · 출고 · 재고조정 반영(예정 제외). 반영 후 = 오늘 예정과 날짜가 지난 예정까지 반영한 값.</p>';
-    if (when === 'fut') h += '<p class="note">예상 재고 = 지금 재고에 이 날까지의 예정(출고예정 · 생산예정, 날짜가 지난 예정 포함)을 반영한 값입니다.</p>';
+    if (when === 'today') h += '<p class="note">생산 · 출고 = 오늘 등록된 기록. 오늘 예정 = 오늘 날짜 예정과 날짜가 지난(미확정) 예정이며, 확정하면 생산 · 출고에 더해집니다.</p>';
+    if (when === 'fut') h += '<p class="note">이 날짜에 잡힌 출고예정 · 생산예정입니다(확정 전).</p>';
     var acts = '';
     if (when !== 'fut') acts += '<button type="button" class="ghost" data-act="sclog" data-v="' + d + '">이 날 기록 보기 · 수정 ›</button>';
     if (when === 'today') acts += '<button type="button" class="ghost" data-act="newplan" data-v="반입">반입 입력</button>';
