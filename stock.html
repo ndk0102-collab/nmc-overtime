@@ -979,6 +979,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .sctab tr.plan td{text-align:right;white-space:normal;word-break:keep-all}
 .sctab tr.plan td b{font-size:13.5px}
 .tabs.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* v82 재고 현황 맨 위: 지금 재고(제품 칸을 크게) */
+.sttop{display:flex;flex-direction:column;gap:0}
+.sthd{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px;margin:2px 2px 4px}
+.sthd h2{font-size:21px;font-weight:800;color:var(--ink)}
+.sthd p{font-size:14px;font-weight:700;color:var(--muted)}
+.sthl{display:flex;align-items:baseline;gap:8px;margin:10px 2px 6px}
+.sthl small{font-size:14px;font-weight:700;color:var(--muted)}
+.sttop .phead{flex-wrap:wrap;row-gap:2px;padding:14px 16px}
+.sttop .phead h2{font-size:19px;word-break:keep-all}
+.sttop .phead p{margin-left:auto}
+.sttop .phead b{font-size:27px}
+.sttop .legend{margin-top:8px}
+@media (min-width:1180px){.sttop .pgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .glabel small{font-weight:700;color:var(--muted)}
 .trg{margin:10px 0 2px}
 /* 출고 목록 · 금액 (2026-11-20) */
@@ -1575,7 +1588,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
   var OWN = '남명';
   var UI_VER = '3-앱';
-  var TABS = [['cal', '달력'], ['sum', '기간별'], ['log', '재고 기록'], ['ana', '분석']];   // v79 재고 현황 = 달력(그날 재고 · 생산 · 출고 · 예정) · 기간별 · 재고 기록   // v77 재고 현황: 현재고 먼저 · 분석은 재무 메뉴로 열 때만 보임
+  var TABS = [['cal', '현황'], ['sum', '기간별'], ['log', '재고 기록'], ['ana', '분석']];   // v82 재고 현황 = 현황(지금 재고 → 그 달 생산 · 출고 → 달력) · 기간별 · 재고 기록   // v79 달력   // v77 재고 현황: 현재고 먼저 · 분석은 재무 메뉴로 열 때만 보임
   var ERR = {
     need_cust: '거래처를 입력해 주십시오.',
     future_date: '실적은 금일 이후 일자로 등록할 수 없습니다. 향후 출고분은 출고예정으로 등록해 주십시오.',
@@ -1632,7 +1645,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     pane: PANE0, pmq: '', pmMore: false, poN: 400, poCxAsk: '', poQDel: '', delAsk: '', labBack: '',   // v73 발주서 관리
     pmOpen: '', pmTodo: false, pmY: 0, pmYm: '', pmDay: '', pmFrom: '', pmPv: null, pmIdx: null, pmOffOpen: false, pmDelAsk: '',   // v75 발주서 관리: 받은 날 달력 · 상세
     poChk: null, poChkBusy: false, pmLoose: false, pmStd: false, pmVia: '', pmAllAsk: false,   // v76 점검 · 발주서 없는 출고 · 거래명세서와 다른 출고
-    shipCal: !!DAY0, shOpen: {}, shAllNext: false, stOpen: {}, stAll: false, planAll: false,   // v77 출고 관리 첫 화면 · 재고 현황 제품 칸 펼침
+    shipCal: !!DAY0, shOpen: {}, shAllNext: false, stOpen: {}, stOpenAs: {}, stAll: false, planAll: false,   // v77 출고 관리 첫 화면 · 재고 현황 제품 칸 펼침
     stats: {}, sLoading: {}, sErr: {}, pnl: null, pnlLoading: false, pnlErr: false,
     led: null, ledAt: 0, ledLoading: false, ledErr: false, ledErrAt: 0, boxEd: null,
     stock: {}, customers: [], firstYm: '', badRows: [], ver: '', stmt: {},
@@ -5191,7 +5204,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       var due = S.plan.lines.filter(function (l) { return !l.fut && l.type === pt && l.date <= S.today; });
       if (due.length) {
         h += '<div class="warnbox">금일까지 날짜인 ' + pt + ' ' + due.length + '건이 아직 확정되지 않았습니다. 그 ' + t + '이라면 여기서 새로 등록하지 말고 ' + (VIEW === 'out' ? '달력에서 그 날짜를 눌러' : '예정 화면에서') + ' \'확정\'을 누르십시오. 중복 등록되면 재고가 맞지 않게 됩니다.' +
-          '<br>' + (VIEW === 'out' ? '<button type="button" class="link" data-act="back">뒤로 (달력에서 그 날짜 확정하기)</button>' : QUICK ? '<a class="link" href="stock.html?view=all">전체관리의 예정 화면으로</a>' : '<button type="button" class="link" data-act="tab" data-v="cal">달력(예정) 화면으로</button>') + '</div>';
+          '<br>' + (VIEW === 'out' ? '<button type="button" class="link" data-act="back">뒤로 (달력에서 그 날짜 확정하기)</button>' : QUICK ? '<a class="link" href="stock.html?view=all">전체관리의 예정 화면으로</a>' : '<button type="button" class="link" data-act="tab" data-v="cal">현황(달력 · 예정) 화면으로</button>') + '</div>';
       }
     }
 
@@ -8610,6 +8623,39 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     if (o.ovd) { inner += '<span class="ov">미확정 ' + o.ovd + '</span>'; aria.push('날짜가 지난 예정 ' + o.ovd + '건'); }
     return '<button type="button" class="' + cls + '" data-act="scday" data-v="' + o.d + '" aria-pressed="' + (o.d === S.scDay) + '" aria-label="' + esc(aria.join(' · ')) + '">' + inner + '</button>';
   }
+  /* v82 (2026-11-29 17:54 지시 "재고현황에 들어갔을 때 가장 먼저 보이는 건 재고현황이다. 재고현황이 가장 크게 보여야 된다.
+     그리고 아래 이번달에 얼마가 나갔는지 얼마를 생산했는지"): 맨 위 = 지금 재고(제품마다 큰 칸, 누르면 색상 · 규격).
+     분류(칼라칩 · 폐타이어)마다 줄 머리, 칼라칩만 제품 합계를 작게(폐타이어 제품끼리는 더하지 않음). 지난 날짜를 골라도 여기는 늘 지금 재고 */
+  function stockTop() {
+    var keep = S.asOf;
+    S.asOf = '';
+    try {
+      var per = {}, nb = 0, nw = 0;
+      S.items.forEach(function (it) {
+        var kg = stockOf(it.key), st = statusOf(it, kg);
+        per[it.prod] = (per[it.prod] || 0) + kg;
+        if (st === 'bad') nb++; else if (st === 'warn') nw++;
+      });
+      var h = '<section class="sttop" aria-label="현재 재고"><div class="sthd"><h2>현재 재고</h2><p>' + esc(fmtDate(S.today)) + ' 지금 · 단위 kg</p></div>';
+      if (S.low) h += lowList(S.prods);
+      else {
+        var LS = [];
+        S.prods.forEach(function (p) { var l = lineOf(p); if (LS.indexOf(l) < 0) LS.push(l); });
+        LS.forEach(function (l) {
+          var ps = S.prods.filter(function (p) { return lineOf(p) === l; }), gt = 0;
+          ps.forEach(function (p) { gt += per[p] || 0; });
+          if (LS.length > 1) h += '<h3 class="tgh sthl">' + esc(lineName(l)) + (l === CHIP_LINE && ps.length > 1 ? '<small>합계 ' + fmt(gt) + ' kg</small>' : '') + '</h3>';
+          h += '<div class="pgrid">' + ps.map(function (p) { return productCard(p); }).join('') + '</div>';
+        });
+      }
+      h += '<div class="chips mt12">' + chip('모두', !S.low, 'low', '0') + chip('부족한 것만 · 긴급 ' + nb + ' · 생산준비 ' + nw, S.low, 'low', '1') +
+        (S.low ? '' : chip(S.stAll ? '색상 모두 접기' : '색상 모두 펼치기', false, 'stall', S.stAll ? '0' : '1')) + '</div>';
+      h += '<p class="legend"><span class="pill bad">긴급</span>긴급 기준 미만 <span class="pill warn">생산준비</span>OK 기준 미만 · 제품 칸을 누르면 색상 · 규격, 줄을 누르면 상세 내용과 <b>재고 맞추기(조정)</b>가 나옵니다. 예정(발주)은 넣지 않은 지금 재고입니다.</p>';
+      return h + '</section>';
+    } finally {
+      S.asOf = keep;
+    }
+  }
   function viewCal() {
     var cur = curYm(), fy = S.firstYm || cur, last = scLastYm();
     if (!S.scYm) S.scYm = cur;
@@ -8620,6 +8666,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     if (S.badRows.length) {
       h += '<p class="warnbox">구글 시트 \'기록\'에서 읽지 못한 행이 있습니다 (행 ' + esc(S.badRows.join(', ')) + '). 일자·구분·수량을 확인해 주십시오. 해당 행은 재고에 반영되지 않았습니다.</p>';
     }
+    h += stockTop();   // v82 맨 위 = 지금 재고
     h += '<section class="card sccard"><div class="calhead"><button type="button" class="ghost sm" data-act="scprev"' + (ym > fy ? '' : ' disabled') + ' aria-label="이전 달">◀</button>' +
       '<h2>' + esc(fmtYm(ym)) + '</h2><button type="button" class="ghost sm" data-act="scnext"' + (ym < last ? '' : ' disabled') + ' aria-label="다음 달">▶</button></div>';
     if (!days) {
@@ -8754,20 +8801,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       }
     }
 
-    // 제품 · 색상별 재고 (접어 둠)
+    // 지난 날짜: 그날 끝 제품 · 색상별 재고 (접어 둠). 지금 재고는 맨 위 '현재 재고' (v82)
     var asd = asOfDate();
-    h += '<button type="button" class="ghost wide pltog" data-act="scdet" aria-expanded="' + !!S.scDet + '">' +
-      (S.scDet ? '제품 · 색상별 재고 접기 ▲' : '제품 · 색상별 재고 보기 ▼' + (asd ? ' (' + fmtDate(asd) + ' 끝)' : ' (지금)')) + '</button>';
-    if (S.scDet) {
-      if (asd && !S.months[asd.slice(0, 7)]) { ensureMonth(asd.slice(0, 7)); h += '<p class="hint">불러오는 중…</p>'; }
-      else {
-        var nb = 0, nw = 0;
-        S.items.forEach(function (it) { var st2 = statusOf(it, shownStock(it.key)); if (st2 === 'bad') nb++; else if (st2 === 'warn') nw++; });
-        h += '<div class="chips">' + chip('모두', !S.low, 'low', '0') + chip('부족한 것만 · 긴급 ' + nb + ' · 생산준비 ' + nw, S.low, 'low', '1') +
-          (S.low ? '' : chip(S.stAll ? '색상 모두 접기' : '색상 모두 펼치기', false, 'stall', S.stAll ? '0' : '1')) + '</div>';
-        if (when === 'fut') h += '<p class="note mt0">지금 재고입니다. 줄 아래 작은 글자가 예정을 모두 반영한 값입니다.</p>';
-        h += S.low ? lowList(S.prods) : '<div class="pgrid">' + S.prods.map(function (p) { return productCard(p); }).join('') + '</div>';
-        h += '<p class="legend"><span class="pill bad">긴급</span>긴급 기준 미만 <span class="pill warn">생산준비</span>OK 기준 미만 · 줄을 누르면 상세 내용과 <b>재고 맞추기(조정)</b>가 나옵니다. 기준은 구글 시트 \'재고품목\'에서 바꿉니다.</p>';
+    if (when === 'past' && asd === d) {
+      h += '<button type="button" class="ghost wide pltog" data-act="scdet" aria-expanded="' + !!S.scDet + '">' +
+        esc(fmtDate(d)) + ' 끝 제품 · 색상별 재고 ' + (S.scDet ? '접기 ▲' : '보기 ▼') + '</button>';
+      if (S.scDet) {
+        if (!S.months[d.slice(0, 7)]) { ensureMonth(d.slice(0, 7)); h += '<p class="hint">불러오는 중…</p>'; }
+        else {
+          h += '<p class="note mt0">' + esc(fmtDateLong(d)) + '까지 등록된 생산 · 반입 · 출고 · 재고조정을 반영한 재고입니다(예정 제외). 색상 줄의 작은 글자는 지금 재고입니다.</p>';
+          h += '<div class="pgrid">' + S.prods.map(function (p) { return productCard(p, true); }).join('') + '</div>';
+        }
       }
     }
     return h;
@@ -8847,15 +8891,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       '<span class="sright">' + (st !== 'ok' ? pill(st) : '') + '<b class="skg">' + fmt(kg) + '</b></span>' + sub + '</button></li>';
   }
 
-  function productCard(p) {
+  function productCard(p, as) {
     var list = itemsOf(p), tot = 0, nb = 0, nw = 0;
     list.forEach(function (it) {
       var kg = shownStock(it.key), st = statusOf(it, kg);
       tot += kg;
       if (st === 'bad') nb++; else if (st === 'warn') nw++;
     });
-    var open = S.stAll || !!S.stOpen[p];   // v77 처음엔 제품 합계만 — 누르면 색상 · 규격
-    return '<section class="pcard ' + pcls(p) + (open ? ' open' : '') + '"><button type="button" class="phead" data-act="sttog" data-v="' + esc(p) + '" aria-expanded="' + open + '"><h2>' + esc(p) + '</h2><p><b>' + fmt(tot) + '</b> kg<span class="pcv" aria-hidden="true">' + (open ? '▲' : '▼') + '</span></p></button>' +
+    var open = as ? !!S.stOpenAs[p] : S.stAll || !!S.stOpen[p];   // v77 처음엔 제품 합계만 — 누르면 색상 · 규격 (v82 as = 지난 날짜 표)
+    return '<section class="pcard ' + pcls(p) + (open ? ' open' : '') + '"><button type="button" class="phead" data-act="' + (as ? 'sttog2' : 'sttog') + '" data-v="' + esc(p) + '" aria-expanded="' + open + '"><h2>' + esc(p) + '</h2><p><b>' + fmt(tot) + '</b> kg<span class="pcv" aria-hidden="true">' + (open ? '▲' : '▼') + '</span></p></button>' +
       '<p class="psub">' + vlabel(p) + ' ' + list.length + '개 · 긴급 ' + nb + ' · 생산준비 ' + nw + (open ? '' : ' · 눌러서 보기') + '</p>' + (open ? '<ul class="slist">' + list.map(stockRow).join('') + '</ul>' : '') + '</section>';
   }
 
@@ -9882,6 +9926,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       case 'sumretry': S.yErr = {}; S.sErr = {}; render(); return;
       case 'summon': S.sumMon = S.sumMon === v ? '' : v; render(); if (S.sumMon) { var smc = document.getElementById('summon'); if (smc) { try { smc.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { smc.scrollIntoView(); } } } return;
       case 'sttog': S.stOpen[v] = !S.stOpen[v]; render(); return;   // v77 재고 현황: 제품 칸 펼치기
+      case 'sttog2': S.stOpenAs[v] = !S.stOpenAs[v]; render(); return;   // v82 지난 날짜 표의 제품 칸
       case 'stall': S.stAll = v === '1'; S.stOpen = {}; render(); return;
       case 'planall': S.planAll = !S.planAll; render(); return;
       case 'cfpick': if (S.sheet && S.sheet.kind === 'confirm') { S.sheet.pick[v] = !S.sheet.pick[v]; renderSheet(); } return;

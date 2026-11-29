@@ -17,7 +17,7 @@ https://ndk0102-collab.github.io/nmc-overtime/
 
 - 업무: 업무 현황 (`docs.html` — 첫 칸 오늘 할 일: 처리 대기 공문 · 오늘 출고 · 거래명세서 발행 대기 · 오늘 입고 · 아침 알림 설정, 둘째 칸 세금계산서, 셋째 칸 전체 공문(일자별 · 달력), `#번호`로 한 건 바로 열기). `today.html`은 알림만 받는 기기용 보기(관리자는 업무 현황으로 넘어감)
 - 영업·출고: 발주서 관리 (`stock.html?view=out&pane=po` — 발주서 등록 · 처리할 발주서 · 등록된 발주서) · 출고 관리 (`stock.html?view=out` — 출고 달력 · 출고 등록 · 확정 · 일자 변경 · 삭제 · 물표 · 거래처별 찾기) · 거래명세서 (`statement.html`) · 거래명세서 작성 (`statement.html?view=edit`) · 거래처 (`?view=cust`) · 회사 정보 (`?view=co`)
-- 생산·재고: 생산 입력 (`stock.html`) · 생산품 반입 (`stock.html?view=in`) · 원자재 입고 (`ledger.html?view=recv`) · 재고 현황 = 달력(날마다 칼라칩 · SBR 고무분말 생산 · 출고 · 예정, 달력 위 그 달 생산 · 출고 합계) · 기간별(월별 · 3개월별 · 연별) · 재고 기록 (`stock.html?view=all&tab=cal|sum|log`, 예전 `tab=stock|plan`은 달력으로 열림, 예전 `?admin=1`)
+- 생산·재고: 생산 입력 (`stock.html`) · 생산품 반입 (`stock.html?view=in`) · 원자재 입고 (`ledger.html?view=recv`) · 재고 현황 = 현황(맨 위 지금 재고 — 제품마다 큰 칸, 누르면 색상 · 규격 → 그 아래 그 달 생산 · 출고 합계 → 달력: 날마다 칼라칩 · SBR 고무분말 생산 · 출고 · 예정) · 기간별(월별 · 3개월별 · 연별) · 재고 기록 (`stock.html?view=all&tab=cal|sum|log`, 예전 `tab=stock|plan`은 달력으로 열림, 예전 `?admin=1`)
 - 폐타이어: 계근대 계량 (`weigh.html`, 2026-11-26) — 계근대 옆 PC의 크롬 · 엣지가 지시계 무게를 직접 읽어 1차 · 2차 계량, 계량증명서 발행
 - 폐타이어: 서식-1 보고서 · 서식-2 보고서 · 계량증명서 관리 · 세금계산서 관리 · 총괄표 (`tire.html?view=f1|f2|weigh|tax|sum`, 2026-11-25 — 쓰던 서식 그대로, 칸마다 그 서식 모양에서 넣기 · 고치기 · 엑셀)
 - 공사: 프로젝트 목록 · 프로젝트 등록 · 공사 일정 · 물량 산출 기준 (`pj.html?view=list|new|cal|spec` — 목록(도면 칸 · 단계 표시) · 일정 달력 · 진행 단계(도면 → 색상 → 물량 → 시공계획서 → 발주 → 일정 → 출고 · 입고 → 시공 완료 → 대금) · 산출 설정 · 발주서 · 시공계획서 인쇄) · 도면 (`sketchbook/`, `sketchbook/?pj=번호`로 열면 '프로젝트에 저장' · '색상 정하기 →') · 배합 시뮬레이션 · 색상 정하기 (`mix.html`, `?m=NM05.2_NM12.1` · `?pj=번호`로 열면 그 프로젝트 구역마다 배합을 골라 저장)
