@@ -799,6 +799,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<button class="btn" data-act="printLedger">급여대장 인쇄</button>' +
       '<button class="btn" data-act="xlsxLedger">엑셀 다운로드</button>' +
       '<button class="btn primary" data-act="saveLedger">구글 시트에 저장</button></div>' +
+      '<p class="note" style="margin:0 0 10px;word-break:keep-all">[구글 시트에 저장]을 누르면 매입 장부에 이 달 급여 <b>실지급액 합계</b>가 두 줄(칼라칩 관련 · SBR·폐타이어 관련, 배분 비율)로 들어갑니다. 사람별 금액은 장부에 넣지 않습니다. 4대보험은 통장에서 공단으로 나갈 때 따로 들어가고, 원천세는 자동 수집 화면에서 그 출금의 분류를 한 번 고르면 그 건부터 들어가고 다음 달부터는 저절로 들어갑니다.</p>' +
       '<div class="kv">' +
       '<div><small>인원</small><b>' + S.month.rows.length + '명</b></div>' +
       '<div><small>지급 합계</small><b>' + fmt(t.gross || 0) + '원</b></div>' +
@@ -1703,8 +1704,14 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       }
       case 'saveLedger': {
         var L2 = P.ledger(m);
+        var t2 = m.totals || {};
         guard(call('saveLedger', { ym: m.ym, ledger: { header: L2.header, rows: L2.rows, totals: L2.totals } })).then(function (r) {
-          S.data.ledgerSaved = r.savedAt; render(); toast('구글 시트에 저장했습니다');
+          S.data.ledgerSaved = r.savedAt; render();
+          // v78 (서버 v75, 2026-11-29): 매입 장부에 그 달 급여 실지급액 합계 — 칼라칩 · SBR 배분 두 줄, 사람별 금액 없음
+          return call('stock.call', { fn: 'apiLedPay', args: [{ ym: m.ym, payDate: m.payDate || '', n: m.rows.length, net: Math.round(t2.net || 0), gross: Math.round(t2.gross || 0) }] }).then(function (x) {
+            var amt = ymTitle(m.ym) + ' 급여 실지급액 ' + fmt(x && x.total != null ? x.total : Math.round(t2.net || 0)) + '원';
+            toast('구글 시트에 저장했습니다 · ' + (x && x.same ? '매입 장부의 ' + amt + '은 바뀐 것이 없습니다' : '매입 장부에 ' + amt + '을 넣었습니다'));
+          }, function () { toast('구글 시트에 저장했습니다 · 매입 장부 반영은 하지 못했습니다(다시 저장하면 다시 넣습니다)'); });
         });
         break;
       }
