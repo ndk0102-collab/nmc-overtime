@@ -189,9 +189,11 @@ button,input{font:inherit;color:inherit}
       if (!b || !Array.isArray(b.docs)) return;
       var late = b.docs.filter(function (x) { return x.d != null && x.d < 0; }).length, nin = (b.made || []).length + (b.pj || []).length;
       var n = function (v, u) { return '<b>' + v + '</b>' + u; };
-      var td = $('tdSum'), dc = $('dcSum');
-      if (td) { td.className = 'live'; td.innerHTML = '오늘 출고 ' + n(b.out.length, '곳') + ' · 입고 ' + n(nin, '건') + ' · 공문 처리 대기 ' + n(b.docs.length, '건') + (b.late ? ' · <b class="r">미처리 출고예정 ' + b.late + '건</b>' : ''); }
-      if (dc) { dc.className = 'live'; dc.innerHTML = '처리 대기 ' + n(b.docs.length, '건') + (late ? ' · <b class="r">기한 경과 ' + late + '건</b>' : '') + (b.pick && b.pick.n ? ' · 신청 · 참가 검토 ' + b.pick.n + '건' : ''); }
+      var td = $('tdSum'), ot = $('otSum'), stw = (b.stw || []).length;
+      // v77 (2026-11-29 02:38 지시): 업무 현황 한 칸 = 오늘 할 일 + 공문함 — 숫자도 한 줄로
+      if (td) { td.className = 'live'; td.innerHTML = '공문 처리 대기 ' + n(b.docs.length, '건') + (late ? ' · <b class="r">기한 경과 ' + late + '건</b>' : '') +
+        ' · 오늘 출고 ' + n(b.out.length, '곳') + (stw ? ' · 명세서 발행 대기 ' + n(stw, '건') : '') + (nin ? ' · 입고 ' + n(nin, '건') : ''); }
+      if (ot) { ot.className = 'live'; ot.innerHTML = '오늘 출고 ' + n(b.out.length, '곳') + (b.late ? ' · <b class="r">지난 미확정 ' + b.late + '건</b>' : ''); }
     }, function () { /* 숫자는 보조 — 못 받으면 설명 그대로 */ });
     call('apiWorkSum', []).then(function (w) {   // v58: 부서 업무 — 담당 · 처리 대기 · 기한 경과 · 오늘 일정
       if (!w || !w.depts || !w.depts.length) return;
@@ -223,7 +225,7 @@ button,input{font:inherit;color:inherit}
       return '<section class="sect" data-g="' + g.k + '" style="--c:' + g.c + ';--soft:' + g.s + '" aria-labelledby="h-' + g.k + '">' +
         '<div class="sh"><span class="ic" aria-hidden="true">' + M.icon(g.k, 26) + '</span><div><h2 id="h-' + g.k + '">' + e(g.n) + '</h2><p>' + e(g.d) + '</p></div></div>' +
         '<div class="subs">' + g.items.map(function (it) {
-          var id = it.k === 'today' ? ' id="tdSum"' : it.k === 'docs' ? ' id="dcSum"' : '';
+          var id = it.k === 'today' ? ' id="tdSum"' : it.k === 'out' ? ' id="otSum"' : '';
           return '<a class="sub' + (it.w ? ' wide' : '') + '" data-k="' + e(it.k) + '"' + (it.dept ? ' data-dept="' + e(it.dept) + '"' : '') + ' href="' + e(M.href(it)) + '"><b>' + e(it.n) + '</b><small' + id + '>' + e(it.d) + '</small></a>';
         }).join('') + '</div></section>';
     }).join('');

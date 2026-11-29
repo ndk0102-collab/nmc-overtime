@@ -208,6 +208,40 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   .wrap{max-width:none;padding:0}
   .card{border:1px solid #999;break-inside:avoid}
 }
+/* v77 매입 장부: 일일 지출 기입 칸 */
+.dxcard{border:2px solid var(--vc)}
+.dxh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}
+.dxh h2{margin:0;font-size:21px;font-weight:800}
+.dxnav{display:flex;align-items:center;gap:8px;margin-left:auto}
+.dxnav .nav{width:44px;height:44px;font-size:22px}
+.dxnav .nav:disabled{opacity:.35;cursor:default}
+.dxnav b{min-width:108px;text-align:center;font-size:16.5px}
+.dxnav .link{display:inline;margin:0;padding:6px 2px;font-size:15px}
+.dxl{margin:10px 0 6px;font-size:14.5px;font-weight:800;color:var(--ink2)}
+.dxitems .chip{min-height:44px}
+.dxrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}
+.dxfld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dxfld>span{font-size:14.5px;font-weight:800;color:var(--ink2)}
+.dxamt .inp{font-size:21px;font-weight:800;text-align:right}
+.dxsub{margin:10px 0 0;font-size:14.5px;color:var(--ink2)}
+.dxsub .link{display:inline;margin:0 0 0 6px;padding:0;font-size:14.5px}
+.dxmore{margin:6px 0 0;padding:4px 12px 12px;border-radius:12px;background:var(--soft, #F3F4F6)}
+.dxgo{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin:14px 0 0}
+.dxgo .btn{flex:0 1 260px;min-height:54px;font-size:18px}
+.dxgo .link{display:inline;margin:0;padding:4px 0;font-size:14.5px}
+.dxlist{margin:16px 0 0;padding:12px 0 0;border-top:2px solid var(--line)}
+.dxtot{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:0 0 8px;font-size:16px}
+.dxtot b{font-size:19px}
+.dxtot small{font-size:14px;font-weight:700;color:var(--muted)}
+.dxul{list-style:none;margin:0;padding:0}
+.dxul li+li{border-top:1px solid var(--line)}
+.dxe{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:8px 4px;border:0;background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.dxe:hover{background:#FAFAF7}
+.dxet{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.dxet b{font-size:16px}
+.dxet small{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.dxea{flex:none;font-size:17px}
+@media (max-width:560px){.dxrow{grid-template-columns:1fr}.dxnav{margin-left:0}}
 </style>
 </head>
 <body class="v-buy">
@@ -234,7 +268,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   var root = $('root'), sheetEl = $('sheet'), toastEl = $('toast'), fab = $('fab');
 
   var VIEWS = [['sales', '매출'], ['buy', '매입'], ['recv', '입고'], ['sum', '종합'], ['auto', '자동 수집']];
-  var TITLE = { sales: '매출', buy: '매입', recv: '입고', sum: '매출 · 매입 종합', auto: '자동 수집' };
+  var TITLE = { sales: '매출', buy: '매입 장부', recv: '입고', sum: '매출 · 매입 종합', auto: '자동 수집' };   // v77 매입 장부 (일일 지출 기입 칸)
   var PERS = [['d', '일별'], ['m', '월별'], ['q', '분기별'], ['h', '반기별'], ['y', '연간']];
   var PROD = ['칼라칩', 'SBR 고무분말', '분철'];                       // 출고(재고기록)에서 저절로 오는 제품 매출 — kg은 서로 더하지 않음
   var SALE_CATS = ['칼라칩', 'SBR 고무분말', '분철', '시공', '기타'];
@@ -264,7 +298,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     view: vm ? vm[1] : 'buy', per: {}, at: '', today: '', minY: '', first: '',
     data: {}, loading: {}, err: '', authed: false, sugg: { cust: [], item: [], sub: [] },
     sheet: null, pushed: false, filter: '', loginErr: '',
-    auto: null, autoLoading: false, autoBusy: false, autoArm: '', autoErr: ''
+    auto: null, autoLoading: false, autoBusy: false, autoArm: '', autoErr: '',
+    dx: { day: '', item: -1, cat: '', amt: '', pay: '카드', cust: '', memo: '', vat: '포함', busy: false, err: '', more: false }   // v77 일일 지출
   };
   var token = '';
   try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
@@ -493,7 +528,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     else {
       var y = S.at.slice(0, 4), d = S.data[y];
       if (!d) { if (!S.err) need(y); h = S.err ? errHtml() : '<p class="wait">' + esc(y) + '년 자료 조회 중…</p>'; }
-      else { h = viewHtml(d); canAdd = S.view !== 'sum'; }
+      else { h = viewHtml(d); canAdd = S.view !== 'sum' && S.view !== 'buy'; }   // v77 매입 장부는 일일 지출 칸이 입력 자리
     }
     root.innerHTML = h;
     if (window.NMCNav) NMCNav.sync();
@@ -509,8 +544,92 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       '<form id="loginForm" autocomplete="off"><label class="hint" for="pw" style="position:absolute;left:-9999px">비밀번호</label><input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호" required maxlength="100"><button class="btn" type="submit">로그인</button></form>' +
       '<p class="err" id="loginErr" role="alert">' + esc(S.loginErr) + '</p></section>';
   }
+  /* ───────── v77 일일 지출 (2026-11-29 02:38 지시 "영업출고에 매입 장부는 넣어라. 일일지출란 넣어서 우리가 기입할수있도록 넣어라") ─────────
+     매입 장부 맨 위 = 그날 쓴 경비를 바로 적는 칸: 항목(누르기) · 금액 · 결제 · 사용처 → [기입]. 장부(매입)에 한 줄로 들어가 매입 합계 · 손익에 같이 잡힘.
+     카드로 낸 것은 나중에 카드 엑셀(자동 수집)이 같은 금액 · 3일 안이면 이 줄에 연결해 두 번 잡히지 않습니다(서버 규칙 그대로).
+     그날 적힌 매입 · 그날 합계 · 이달 합계는 바로 아래 — 줄을 누르면 고치기 · 지우기(기존 창). 수량 · 단가 · 증빙까지는 '상세 입력'(기존 창). */
+  var DX_ITEMS = [['식대', '사무실 관련', '식대'], ['차량·유류', '사무실 관련', '차량·유류'], ['운송·택배', '칼라칩 관련', '운송'], ['소모품', '사무실 관련', '소모품'],
+    ['수선·부품', '칼라칩 관련', '수선·부품'], ['현장 경비', '시공 관련', '현장 경비'], ['통신', '사무실 관련', '통신'], ['수수료', '사무실 관련', '수수료'], ['기타', '사무실 관련', '기타']];
+  var DX_PAY = ['카드', '현금', '계좌이체', '기타'];
+  var DX_PROOF = { '카드': '카드전표', '현금': '영수증' };
+  function dxDay() { return S.dx.day && S.dx.day <= S.today ? S.dx.day : S.today; }
+  function dxCat() { var it = DX_ITEMS[S.dx.item]; return S.dx.cat || (it ? it[1] : ''); }
+  function dxMoney() { return money({ amt: S.dx.amt, vat: S.dx.vat, neg: false }); }
+  function dxHtml() {
+    var X = S.dx, d = dxDay(), y = d.slice(0, 4), D = S.data[y];
+    if (!D) need(y);
+    var rows = D ? D.R.filter(function (e) { return e.kind === '매입' && e.date === d; }).sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; }) : [];
+    var tot = 0, mtot = 0, ym = d.slice(0, 7);
+    rows.forEach(function (e) { tot += e.total; });
+    if (D) D.R.forEach(function (e) { if (e.kind === '매입' && e.date.slice(0, 7) === ym && e.date <= d) mtot += e.total; });
+    var m = dxMoney(), it = DX_ITEMS[X.item], cat = dxCat();
+    var h = '<section class="card dxcard noprint" id="dx"><div class="dxh"><h2>일일 지출</h2><div class="dxnav">' +
+      '<button type="button" class="nav" data-act="dxday" data-v="-1" aria-label="전날">‹</button><b>' + esc(dShort(d)) + '</b>' +
+      '<button type="button" class="nav" data-act="dxday" data-v="1" aria-label="다음 날"' + (d >= S.today ? ' disabled' : '') + '>›</button>' +
+      (d !== S.today ? '<button type="button" class="link" data-act="dxday" data-v="0">오늘</button>' : '') + '</div></div>';
+    h += '<div class="dxf"><p class="dxl">항목</p><div class="chips dxitems" role="group" aria-label="항목">' + DX_ITEMS.map(function (o, i) {
+      return '<button type="button" class="chip" aria-pressed="' + (X.item === i) + '" data-act="dxitem" data-v="' + i + '">' + esc(o[0]) + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="dxrow"><label class="dxfld dxamt"><span>금액 (원, 부가세 포함 총액)</span><input id="dx-amt" class="inp" type="text" inputmode="numeric" autocomplete="off" data-dx="amt" value="' + esc(X.amt) + '" placeholder="예: 45,000"></label>' +
+      '<div class="dxfld"><span>결제</span><div class="chips" role="group" aria-label="결제">' + DX_PAY.map(function (p) {
+        return '<button type="button" class="chip sm" aria-pressed="' + (X.pay === p) + '" data-act="dxpay" data-v="' + esc(p) + '">' + esc(p) + '</button>';
+      }).join('') + '</div></div></div>';
+    h += '<div class="dxrow"><label class="dxfld"><span>사용처</span><input id="dx-cust" class="inp" type="text" autocomplete="off" list="dx-custs" maxlength="60" data-dx="cust" value="' + esc(X.cust) + '" placeholder="예: 상호 · 주유소 이름"></label>' +
+      '<label class="dxfld"><span>메모 (선택)</span><input id="dx-memo" class="inp" type="text" autocomplete="off" maxlength="120" data-dx="memo" value="' + esc(X.memo) + '" placeholder="예: 현장 점심 4명"></label></div>';
+    var cs = (S.sugg.cust || []).filter(function (k) { return k.indexOf('매입|') === 0; }).slice(0, 60).map(function (k) { return k.slice(3); });
+    h += '<datalist id="dx-custs">' + cs.map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>';
+    h += '<p class="dxsub" id="dx-calc">' + dxCalc(m, cat) + ' <button type="button" class="link" data-act="dxmore" aria-expanded="' + !!X.more + '">' + (X.more ? '닫기' : '분류 · 부가세 바꾸기') + '</button></p>';
+    if (X.more) h += '<div class="dxmore"><p class="dxl">분류</p>' + '<div class="chips" role="group">' + BUY_CATS.map(function (c) {
+        return '<button type="button" class="chip sm" aria-pressed="' + (cat === c) + '" data-act="dxcat" data-v="' + esc(c) + '">' + esc(c) + '</button>';
+      }).join('') + '</div><p class="dxl">부가세</p><div class="chips" role="group">' + [['포함', '부가세 포함 (10%)'], ['없음', '부가세 없음 · 면세']].map(function (v) {
+        return '<button type="button" class="chip sm" aria-pressed="' + (X.vat === v[0]) + '" data-act="dxvat" data-v="' + v[0] + '">' + v[1] + '</button>';
+      }).join('') + '</div></div>';
+    if (X.err) h += '<p class="err" role="alert">' + esc(X.err) + '</p>';
+    h += '<div class="dxgo"><button type="button" class="btn" data-act="dxsave"' + (X.busy ? ' disabled' : '') + '>' + (X.busy ? '기입 중…' : (it ? it[0] + ' ' : '') + '기입') + '</button>' +
+      '<button type="button" class="link" data-act="add">수량 · 단가 · 증빙까지 상세 입력 ›</button></div></div>';
+    h += '<div class="dxlist"><p class="dxtot"><span>' + esc(dShort(d)) + ' 지출 <b>' + won(tot) + '</b> · ' + rows.length + '건</span><small>' + Number(ym.slice(5)) + '월 1일~' + Number(d.slice(8, 10)) + '일 ' + won(mtot) + '</small></p>';
+    if (!D) h += '<p class="hint">조회 중…</p>';
+    else if (!rows.length) h += '<p class="hint">이 날 적힌 지출이 없습니다.</p>';
+    else h += '<ul class="dxul">' + rows.map(function (e) {
+      var t = e.src === '입고' ? (e.desc || e.sub) : (e.sub || e.cat) + (e.desc ? ' · ' + e.desc : '');
+      var info = [e.cust, e.pay, e.src && e.src !== '직접' ? e.src : '', e.memo].filter(String).join(' · ');
+      return '<li><button type="button" class="dxe" data-act="edit" data-id="' + esc(e.id) + '"><span class="dxet"><b>' + esc(t) + '</b>' + (info ? '<small>' + esc(info) + '</small>' : '') + '</span><b class="dxea">' + won(e.total) + '</b></button></li>';
+    }).join('') + '</ul>';
+    return h + '</div></section>';
+  }
+  function dxCalc(m, cat) {
+    return (m ? '공급가액 ' + won(m.supply) + (m.tax ? ' · 부가세 ' + won(m.tax) : ' · 부가세 없음') + ' · ' : '') + '분류 <b>' + esc(cat || '항목을 고르면 정해짐') + '</b>';
+  }
+  function dxSave() {
+    var X = S.dx, it = DX_ITEMS[X.item], m = dxMoney(), d = dxDay();
+    if (X.busy) return;
+    if (!it) { X.err = '항목을 고르십시오.'; render(); return; }
+    if (!m) { X.err = '금액을 원 단위 숫자로 입력하십시오.'; render(); var a = $('dx-amt'); if (a) a.focus(); return; }
+    X.err = ''; X.busy = true; render();
+    var p = { kind: '매입', src: '직접', date: d, cat: dxCat(), sub: it[2], cust: X.cust.trim(), desc: '', qty: '', unit: '', price: '',
+      supply: m.supply, tax: m.tax, total: m.total, pay: X.pay, proof: DX_PROOF[X.pay] || '', memo: X.memo.trim() };
+    call('apiLedSave', [p]).then(function (r) {
+      put(r, true);
+      S.dx = { day: X.day, item: -1, cat: '', amt: '', pay: X.pay, cust: '', memo: '', vat: X.vat, busy: false, err: '', more: false };
+      toast('기입했습니다: ' + dShort(d) + ' · ' + it[0] + ' · ' + won(m.total));
+      render();
+      var a = $('dx-amt'); if (a && window.matchMedia && window.matchMedia('(hover: hover)').matches) a.focus();
+    }, function (e) { X.busy = false; X.err = errText(e); render(); });
+  }
+  function dxInput(el) {
+    var k = el.getAttribute('data-dx');
+    if (k === 'amt') {
+      var nv = fmtIn(el.value, false);
+      if (nv !== el.value) { el.value = nv; try { el.setSelectionRange(nv.length, nv.length); } catch (e) {} }
+      S.dx.amt = nv;
+      var c = $('dx-calc');
+      if (c) { var b = c.querySelector('button'); c.innerHTML = dxCalc(dxMoney(), dxCat()) + ' '; if (b) c.appendChild(b); }
+      return;
+    }
+    S.dx[k] = el.value;
+  }
   function viewHtml(d) {
-    var h = perBar(), per = curPer(), c = pcmp(range(per, S.at).a, range(per, S.at).b);
+    var h = (S.view === 'buy' ? dxHtml() : '') + perBar(), per = curPer(), c = pcmp(range(per, S.at).a, range(per, S.at).b);
     if (c.future) return h + '<section class="card"><p class="hint">아직 도래하지 않은 기간입니다.</p></section>';
     if (noRec(c.b)) h += '<p class="warnbox" style="margin:0 0 12px">이 기간은 등록된 자료가 없습니다 (자료 시작일: ' + esc(span(S.first, S.first)) + '). 과거 매출 · 매입은 해당 일자를 선택해 등록하면 됩니다.</p>';
     if (d.auto && d.auto.ask > 0) h += '<p class="warnbox noprint" style="margin:0 0 12px">자동 수집: 분류가 필요한 내역 ' + d.auto.ask + '건이 있습니다. <button type="button" class="link" data-act="view" data-v="auto">자동 수집에서 분류 →</button></p>';
@@ -1131,7 +1250,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     if (r.busy) return '다른 확인이 진행 중입니다. 잠시 후 다시 확인해 주십시오.';
     if (r.err) return '확인 중 오류: ' + r.err;
     if (!r.files) return '새 파일이 없습니다.';
-    return '파일 ' + r.files + '개 처리' + (r.fail ? ' (읽지 못함 ' + r.fail + '개)' : '') + ' · 새 내역 ' + r.fresh + '건' + (r.docs ? ' · 공문함 ' + r.docs + '건' : '') + (r.left ? ' · 남은 파일 ' + r.left + '개는 다음 확인 때 처리' : '');
+    return '파일 ' + r.files + '개 처리' + (r.fail ? ' (읽지 못함 ' + r.fail + '개)' : '') + ' · 새 내역 ' + r.fresh + '건' + (r.docs ? ' · 공문 ' + r.docs + '건(업무 현황)' : '') + (r.left ? ' · 남은 파일 ' + r.left + '개는 다음 확인 때 처리' : '');
   }
   function autoInvalidate() { S.data = {}; S.loading = {}; }
   function autoHtml() {
@@ -1194,7 +1313,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       h += '<section class="card"><h2>파일 처리 기록<small>최근 ' + A.logs.length + '개</small></h2><ul class="rows">' + A.logs.map(function (l) {
         var doc = l[6] === '공문함', bad = !doc && l[6] !== (A.folder ? A.folder.done : '처리 완료');   // 공문 파일은 공문함이 정리 (2026-11-21)
         return '<li class="row"><div class="rl"><b>' + esc(l[1]) + '</b><small>' + esc(dtx(l[0])) + (l[2] ? ' · ' + esc(l[2]) : '') + '</small>' + (bad ? '<small class="err" style="margin:0">' + esc(l[5]) + '</small>' : '') + '</div>' +
-          '<div class="rr"><b>' + (doc ? '<a class="link" href="docs.html">공문함</a>' : bad ? esc(l[6]) : '새 ' + l[4] + '건') + '</b><small>' + (bad || doc ? '' : '읽은 ' + l[3] + '건') + '</small></div></li>';
+          '<div class="rr"><b>' + (doc ? '<a class="link" href="docs.html">업무 현황(공문)</a>' : bad ? esc(l[6]) : '새 ' + l[4] + '건') + '</b><small>' + (bad || doc ? '' : '읽은 ' + l[3] + '건') + '</small></div></li>';
       }).join('') + '</ul><p class="hint">읽지 못한 파일은 폴더 안 ‘' + esc(A.folder ? A.folder.fail : '확인 필요') + '’로 옮겨집니다. 엑셀 형식으로 다시 저장해 수집 폴더에 넣으면 다시 읽습니다.</p></section>';
     }
     // 설정 방법
@@ -1204,7 +1323,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       '<li>이후 아래 파일을 이 폴더에 저장하기만 하면 됩니다.</li></ol>' +
       '<h3>저장할 파일 (엑셀 · CSV)</h3><ul class="steps"><li><b>매출 · 매입 세금계산서</b>: 홈택스 전자(세금)계산서 목록조회에서 매출 · 매입을 각각 조회한 뒤 엑셀로 내려받기</li>' +
       '<li><b>통장 거래내역</b>: 기업 인터넷뱅킹 입출금 거래내역 조회 → 엑셀 저장</li><li><b>카드 이용내역</b>: 카드사 기업 홈페이지 이용내역(승인내역) 조회 → 엑셀 저장</li></ul>' +
-      '<p class="hint">공문 · 팩스 · 메일(PDF · 사진 · 한글 · 워드 · eml)을 이 폴더에 넣으면 장부가 아니라 <a class="link" href="docs.html">공문함</a>에 정리됩니다.</p>' +
+      '<p class="hint">공문 · 팩스 · 메일(PDF · 사진 · 한글 · 워드 · eml)을 이 폴더에 넣으면 장부가 아니라 <a class="link" href="docs.html">업무 현황</a>의 공문으로 정리됩니다.</p>' +
       '<p class="hint">조회 기간이 겹쳐도 같은 내역은 한 번만 반영됩니다. 매출 · 매입 구분이 되지 않는 목록은 파일 이름에 ‘매출’ 또는 ‘매입’을 넣어 저장하십시오. 홈택스 · 은행 · 카드사 내려받기는 공동인증서 로그인이 필요하여 담당자가 직접 합니다.</p>' +
       '<h3>장부 반영 기준</h3><ul class="steps"><li>매입 세금계산서 · 카드: 같은 거래처 · 같은 금액의 장부 내역(직접 등록 · 입고)이 있으면 새로 넣지 않고 연결합니다.</li>' +
       '<li>매입 세금계산서의 거래처가 처음이면 거래처 · 품목 글자로 분류를 추정해 바로 장부에 넣고 ‘분류 추정’으로 표시합니다.</li>' +
@@ -1280,6 +1399,13 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         S.at = n; render(); return;
       }
       case 'today': S.at = S.today; render(); return;
+      case 'dxitem': { var di = Number(v); S.dx.item = S.dx.item === di ? -1 : di; S.dx.cat = ''; S.dx.err = ''; render(); return; }   // v77 일일 지출
+      case 'dxpay': S.dx.pay = v; render(); return;
+      case 'dxcat': S.dx.cat = v; render(); return;
+      case 'dxvat': S.dx.vat = v; render(); return;
+      case 'dxmore': S.dx.more = !S.dx.more; render(); return;
+      case 'dxday': { var dd = v === '0' ? S.today : addDays(dxDay(), Number(v)); if (dd > S.today) dd = S.today; S.dx.day = dd; S.dx.err = ''; render(); return; }
+      case 'dxsave': dxSave(); return;
       case 'goday': S.per[S.view] = 'd'; S.at = v; savePer(); render(); window.scrollTo(0, 0); return;
       case 'gomon': S.per[S.view] = 'm'; S.at = v; savePer(); render(); window.scrollTo(0, 0); return;
       case 'add': openAdd(); return;
@@ -1341,8 +1467,14 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       }
     }
   });
+  document.addEventListener('keydown', function (ev) {   // v77 일일 지출: 칸에서 Enter = 기입
+    if (ev.key !== 'Enter' || ev.isComposing || ev.keyCode === 229) return;
+    var el = ev.target;
+    if (el && el.getAttribute && el.getAttribute('data-dx')) { ev.preventDefault(); dxSave(); }
+  });
   document.addEventListener('input', function (ev) {
     var el = ev.target;
+    if (el.getAttribute('data-dx')) { dxInput(el); return; }   // v77 일일 지출
     if (el.getAttribute('data-act') === 'filter') {
       S.filter = el.value;
       var d = S.data[S.at.slice(0, 4)], lst = $('list');

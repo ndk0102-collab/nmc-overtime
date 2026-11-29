@@ -149,6 +149,7 @@ details.card.set[open]>summary{margin-bottom:8px}
   var API = DEMO ? '' : String(window.NMC_API || '');
   var TOKEN_KEY = 'nmc_pay_token';        // 다른 관리자 화면과 같은 열쇠
   var P = window.NMCPush || null;
+  var DEMO_STAY = /[?&]stay=1(?:&|$)/.test(location.search);   // 시험용: 예전 관리자 보기를 그대로 열 때만
   var $ = function (id) { return document.getElementById(id); };
   var root = $('root'), toastEl = $('toast');
   var S = { mode: '', brief: null, noti: null, dev: null, at: 0, loginErr: '', busy: '', docAll: false, setOpen: false };
@@ -209,6 +210,10 @@ details.card.set[open]>summary{margin-bottom:8px}
 
   /* ── 시작: 관리자 로그인 → 오늘 할 일 + 알림 설정, 아니면 이 기기의 알림 열쇠 → 오늘 할 일만, 둘 다 없으면 로그인 ── */
   function start() {
+    if (getToken() && !DEMO_STAY) {   // v77 (2026-11-29 02:38 지시 "오늘할일과 공문함 … 하나로 통합"): 관리자는 업무 현황 한 화면으로. 알림만 받는 기기는 이 화면 그대로
+      location.replace('docs.html');
+      return;
+    }
     if (getToken()) {
       S.mode = 'admin-wait'; render();
       call('apiBrief', []).then(function (d) { S.mode = 'admin'; S.brief = d.brief; S.noti = d.noti; S.at = Date.now(); render(); devState(); },

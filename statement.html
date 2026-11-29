@@ -824,11 +824,17 @@ body.pvon{overflow:hidden}
 
   /* ───────── 그리기 ───────── */
   function render() {
-    tabsEl.innerHTML = S.authed ? TABS.map(function (t) {
+    // v77 (2026-11-29 02:38 지시 "거래명세서같은것도 발주서관리하나만 잇어도되지않나 거래명세서 작성도 우리가 할필요 없지 않나 … 거래처는 등록해야되니 놔둬야되겠고"):
+    // 거래처 화면 = [거래처][회사 정보] 두 칸. 명세서 보기 · 발행은 발주서 관리 상세에서 열고 칸 없이 그 명세서만.
+    var cv = S.tab === 'cust' || S.tab === 'co', TV = cv ? TABS.filter(function (t) { return t[0] === 'cust' || t[0] === 'co'; }) : [];
+    tabsEl.innerHTML = S.authed ? TV.map(function (t) {
       var on = S.tab === t[0];
       return '<button type="button" role="tab" aria-selected="' + on + '" data-act="tab" data-v="' + t[0] + '">' + t[1] + '</button>';
     }).join('') : '';
-    tabsEl.hidden = !S.authed;
+    tabsEl.hidden = !S.authed || !TV.length;
+    var h1 = document.querySelector('header.bar h1');
+    if (h1) h1.innerHTML = cv ? '거래처<small>CUSTOMERS</small>' : '거래명세서<small>STATEMENT</small>';
+    document.title = cv ? 'NMC 거래처' : 'NMC 거래명세서';
     saveEl.hidden = true;
     var h;
     if (!S.authed) h = loginHtml();

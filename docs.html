@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NMC 공문함</title>
+<title>NMC 업무 현황</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#7A3A14">
 <meta name="mobile-web-app-capable" content="yes">
@@ -21,6 +21,7 @@ if ('serviceWorker' in navigator) {
 <script src="menu.js"></script>
 <script src="period.js"></script>
 <script src="preview.js"></script>
+<script src="push.js"></script>
 <!--PREVIEW_SERVER-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
@@ -554,13 +555,66 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
   body.tprinting .tiv:last-child{break-after:auto;page-break-after:auto}
   body.tprinting *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* v77 업무 현황: 오늘 할 일 칸 (숫자 네 칸 · 알림 줄 · 접는 칸 · 아침 알림) */
+.tabs.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tabs.t3 button{border-bottom:0;border-right:1px solid var(--line)}
+.tabs.t3 button:nth-child(2n){border-right:1px solid var(--line)}
+.tabs.t3 button:last-child{border-right:0}
+.bftiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.bft{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:96px;padding:10px 12px;border:1px solid var(--line);border-top:5px solid var(--vc);border-radius:14px;background:#fff;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.bft:hover{background:#FAF7F4}
+.bft.out{border-top-color:#1E7A43}
+.bft.stw{border-top-color:#1E5AA8}
+.bft.in{border-top-color:#6B4FA0}
+.bftl{font-size:14.5px;font-weight:800;color:var(--ink2)}
+.bft b{font-size:24px;font-weight:800;line-height:1.2}
+.bft small{font-size:13px;font-weight:700;color:var(--muted);line-height:1.35}
+.bft small.r{color:var(--bad)}
+.bfwait{grid-column:2 / -1;align-self:center;margin:0;color:var(--muted);font-size:14.5px}
+.bfal{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:12px 14px;border:2px solid #E9A23B;border-radius:12px;background:#FFF7EA;color:var(--ink);text-decoration:none;font-size:15.5px;line-height:1.45}
+.bfal b{color:#8A4F00}
+.bfal i{margin-left:auto;font-style:normal;font-size:24px;color:#8A4F00}
+.bfsec{margin:12px 0 0;border:1px solid var(--line);border-radius:14px;background:#fff}
+.bfsec>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-height:56px;padding:14px 16px;cursor:pointer;list-style:none}
+.bfsec>summary::-webkit-details-marker{display:none}
+.bfsec>summary::after{content:'▼';margin-left:auto;font-size:12px;color:var(--muted)}
+.bfsec[open]>summary::after{content:'▲'}
+.bfstt{font-size:18px;font-weight:800}
+.bfsec>summary small{font-size:14.5px;font-weight:700;color:var(--ink2)}
+.bfbody{padding:0 16px 14px}
+.bfrows{list-style:none;margin:0;padding:0}
+.bfrows>li{padding:10px 0;border-top:1px solid var(--soft)}
+.bfrows>li:first-child{border-top:0;padding-top:2px}
+.bfrw{display:flex;align-items:center;gap:10px}
+.bfrw>div{flex:1;min-width:0}
+.bfr1{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:0;font-size:16.5px}
+.bfr1 span{font-size:15px;font-weight:700;color:#1E7A43}
+.bfr2{margin:2px 0 0;font-size:14.5px;color:var(--ink2)}
+.bfsub{list-style:none;margin:6px 0 0;padding:6px 10px;border-radius:10px;background:var(--soft)}
+.bfsub li{display:flex;justify-content:space-between;gap:10px;padding:2px 0;font-size:14.5px}
+.bfh4{margin:10px 0 4px;font-size:15px;font-weight:800;color:var(--ink2)}
+.bfnone{margin:0;color:var(--muted);font-size:15px}
+.bflink{display:inline-block;margin-top:10px;font-weight:800;color:var(--vc);text-decoration:none}
+.bftag{display:inline-block;padding:1px 8px;border-radius:999px;background:#FDE8E6;color:var(--bad);font-size:12.5px;font-weight:800}
+.bftag.ok{background:#E4F3EA;color:#1E7A43}
+.bftag.warn{background:#FFF1D6;color:#8A4F00}
+#bfSet .devbox{margin:0 0 10px}
+#bfSet .dst{font-weight:800}
+#bfSet .dst.on{color:#1E7A43}
+#bfSet .dst.bad{color:var(--bad)}
+#bfSet .setrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 0}
+#bfSet select{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font:inherit}
+#bfSet .devs{width:100%;border-collapse:collapse;font-size:14px}
+#bfSet .devs th,#bfSet .devs td{padding:8px 6px;border-top:1px solid var(--soft);text-align:left;vertical-align:top}
+#bfSet .devs .acts{white-space:nowrap;text-align:right}
+@media (max-width:640px){.bftiles{grid-template-columns:1fr 1fr}.bft{min-height:84px}.bfwait{grid-column:1 / -1}}
 </style>
 </head>
 <body>
 <header class="bar">
   <div class="bin">
     <a class="home nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>메뉴</span></a>
-    <h1>공문함</h1>
+    <h1>업무 현황</h1>
   </div>
   <div class="sbar" id="sbar" role="search" hidden><span class="sic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5l5 5"/></svg></span><input type="search" id="sq" placeholder="검색 — 거래처 · 품목 · 제목 · 문서번호" aria-label="공문함 전체 검색 (거래처 · 품목 · 제목 · 문서번호)" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="60"><button type="button" class="sx" id="sqx" aria-label="검색어 지우기" hidden>×</button></div>
 </header>
@@ -581,7 +635,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
   var $ = function (id) { return document.getElementById(id); };
   var root = $('root'), sheet = $('sheet'), shade = $('shade'), toastEl = $('toast'), fileIn = $('fileIn'), saveEl = $('savebar');
   var CAT0 = (/[?&]cat=(todo|all|po|tax)(?:&|$)/.exec(location.search) || [])[1] || '';   // 전체 메뉴의 소분류(받은 발주서 · 세금계산서 · 수신 공문 전체)로 바로 그 칸 (2026-11-25)
-  var S = { authed: !!getToken(), D: null, err: '', loginErr: '', f: CAT0 === 'all' ? 'every' : 'open', cat: CAT0 || 'todo', dOpen: {}, pickAll: false, calYm: '', calDay: '', kind: '', q: '', open: '', text: {}, textBusy: {}, busy: '', up: '', mailKey: '', mailAsk: '',
+  var S = { authed: !!getToken(), D: null, B: null, noti: null, dev: null, nbusy: '', bAt: 0, bErr: false, err: '', loginErr: '', f: CAT0 === 'all' ? 'every' : 'open', cat: CAT0 || 'todo', dOpen: {}, pickAll: false, calYm: '', calDay: '', kind: '', q: '', open: '', text: {}, textBusy: {}, busy: '', up: '', mailKey: '', mailAsk: '',
     taxDir: 'buy', taxYear: '', taxYm: '', taxMon: {}, taxBusy: {}, keep: {},
     taxPm: 'm', taxDay: '', taxOff: 0, tqall: 0, tshow: 300, tix: { rows: null, n: 0, at: 0, busy: 0, err: '' }, noInvs: false, taxLed: null, tinv: {}, tkBusy: '',
     pv: { pm: 'm', day: '', ym: '', off: 0, q: '', qall: 0, show: 300, st: '' },   // v68 발주서 칸: 기간 · 업체명 찾기 · 상태(확인 필요만)   // v67: 일별 · 월별 · 연별 · 업체명 찾기 · 보관용 인쇄 (2026-11-26)   // keep: 방금 처리 완료한 것(보기 · 분류를 바꿀 때까지 자리에, v62)
@@ -784,6 +838,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
   function driveView(id) { return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'; }
   /* 빠르게 (2026-11-26 지시 "클릭하면 속도가 너무 느리다. 빠르게 띄워라"): 이 탭에서 전에 받은 공문함을 먼저 보이고(30분 안의 것) 서버 것으로 바꿈 */
   function load(quiet) {
+    if (!quiet) loadBrief();   // v77 오늘 할 일 (출고 · 명세서 · 입고 · 아침 알림)
     if (!quiet) {
       S.err = '';
       var C = !S.D ? NP.cache.get('docs', 1800000) : null;
@@ -898,8 +953,8 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
     var T = srTerms(S.sq), k = T.join(' '), xs = srRows(T), R = S.srC[k], E = S.srE[k], G = { po: [], tax: [], gong: [] };
     xs.forEach(function (e) { (G[e.cat] || G.gong).push(e); });
     var st;
-    if (!srLong(k)) st = '두 글자 이상 입력 시 공문함 전체(목록 제외 공문 · 전체 기간 세금계산서)를 검색합니다.';
-    else if (E === 'old') st = '서버 업데이트 후 공문함 전체 검색이 가능합니다. 현재는 이 화면에 불러온 자료만 검색했습니다.';
+    if (!srLong(k)) st = '두 글자 이상 입력 시 수신 공문 전체(목록 제외 공문 · 전체 기간 세금계산서)를 검색합니다.';
+    else if (E === 'old') st = '서버 업데이트 후 수신 공문 전체 검색이 가능합니다. 현재는 이 화면에 불러온 자료만 검색했습니다.';
     else if (E) st = '<span class="err">' + esc(E) + '</span> <button type="button" class="link" data-act="srgo">재검색</button>';
     else if (!R) st = '전체 검색 중…';
     else st = R.n > R.rows.length ? '전체 ' + R.n + '건 중 최근 ' + R.rows.length + '건 표시 — 검색어를 추가하면 범위가 좁혀집니다(공백으로 구분하면 모두 포함된 건만).'
@@ -1079,6 +1134,159 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
       else h += '<div class="tbl t-' + cm + '">' + thrHtml(cm) + '<ul class="list">' + dx.map(entHtml).join('') + '</ul></div>';
     } else h += inM.length ? '<div class="tbl t-' + listMode() + '">' + thrHtml(listMode()) + dayList(inM, false) + '</div>' : '<p class="empty">' + mo + '월 수신 내역이 없습니다.</p>';
     return h;
+  }
+  /* ── v77 업무 현황 (2026-11-29 02:38 지시 "업무페이지도 관리부와 대외사업부 두고 오늘할일과 공문함 두가지 다 있을필요없다. 수신공문전체도 잇을필요없다.
+     저 세가지를 하나로 통합하고 심플하고 간단하게 볼수있도록 만들어라. 안에 내용은 모든것이 들어가잇어서 알차지만 우리가 보기 쉽고 컨트롤 하기 쉽도록 만들어라"):
+     이 화면 하나 = 업무 현황. 첫 칸 '오늘 할 일' = 맨 위 숫자 네 칸(처리 대기 공문 · 오늘 출고 · 명세서 발행 대기 · 오늘 입고) → 알림 줄(지난 미확정 출고예정 · 확인할 발주서)
+     → 처리 대기 공문(기한순, 예전 그대로) → 오늘 출고 · 명세서 발행 대기 · 오늘 입고(접어 둠 — 숫자 칸을 누르면 펼침) → 아침 알림 설정(예전 '오늘 할 일' 화면 것 그대로).
+     둘째 칸 세금계산서, 셋째 칸 전체 공문(예전 '수신 공문 전체' — 발주서 · 공문 · 메일 전부, 일자별 · 달력). 오늘 할 일 자료는 서버 apiBrief(예전 화면과 같은 것). */
+  var P = window.NMCPush || null;
+  var NERR = {
+    denied: '이 브라우저의 알림이 차단되어 있습니다. 주소창 왼쪽 자물쇠(사이트 설정) → 알림 → 허용으로 변경한 뒤 다시 누르십시오.',
+    'ios-install': '아이폰은 사파리에서 공유 버튼 → \'홈 화면에 추가\'를 한 뒤, 홈 화면의 NMC 아이콘으로 실행한 뒤 \'이 기기 알림 등록\'을 누르십시오.',
+    unsupported: '이 브라우저는 알림을 지원하지 않습니다. 크롬 · 엣지(컴퓨터 · 안드로이드) 또는 아이폰 홈 화면 앱을 사용하십시오.'
+  };
+  var DEV_TXT = { on: ['수신 중', 'on'], off: ['미등록', 'off'], denied: ['브라우저 알림 차단', 'bad'], 'ios-install': ['홈 화면 앱에서만 수신 가능', 'off'], unsupported: ['알림 미지원 브라우저', 'bad'] };
+  function bRedraw() { if (S.D && S.cat === 'todo' && !srKey(S.sq) && S.authed) softRender(); }
+  function loadBrief() {
+    if (!S.authed) return;
+    call('apiBrief', []).then(function (d) {
+      S.B = (d && d.brief) || null; S.noti = (d && d.noti) || null; S.bAt = Date.now();
+      bRedraw(); devState();
+    }, function () { S.bErr = true; bRedraw(); });   // 오늘 할 일 칸은 보조 — 못 받으면 공문 처리 대기만
+  }
+  function devState() {
+    if (!P) { S.dev = { state: 'unsupported' }; bRedraw(); return; }
+    P.state().then(function (s) { S.dev = s; bRedraw(); }, function () { S.dev = { state: 'unsupported' }; bRedraw(); });
+  }
+  function bkg(n) { return Math.round(Number(n) || 0).toLocaleString('ko-KR') + ' kg'; }
+  function bmd(s) { s = String(s || ''); return Number(s.slice(5, 7)) + '월 ' + Number(s.slice(8, 10)) + '일'; }
+  function bdt(s) { s = String(s || ''); return s.length >= 16 ? bmd(s.slice(0, 10)) + ' ' + s.slice(11, 16) : bmd(s); }
+  /** 맨 위 숫자 네 칸 — 누르면 그 칸으로 (접힌 칸은 펼침) */
+  function bTiles(T) {
+    var b = S.B, today = S.D.today, open = T.must.filter(function (x) { return x.state !== '처리 완료'; });
+    var late = open.filter(function (x) { return dueOf(x, today).b === 'late'; }).length;
+    var t = function (go, cls, lab, big, sub, red) {
+      return '<button type="button" class="bft ' + cls + '" data-bgo="' + go + '"><span class="bftl">' + lab + '</span><b>' + big + '</b><small' + (red ? ' class="r"' : '') + '>' + (sub ? esc(sub) : '&nbsp;') + '</small></button>';
+    };
+    var h = '<nav class="bftiles" aria-label="오늘 현황">' + t('todoHead', 'doc', '처리 대기 공문', open.length ? open.length + '건' : '없음', late ? '기한 경과 ' + late + '건' : open.length ? '기한순' : '', late > 0);
+    if (b) {
+      var nin = b.made.length + b.pj.length, stw = (b.stw || []).length;
+      h += t('bfOut', 'out', '오늘 출고', b.out.length ? b.out.length + '곳' : '없음', b.late ? '지난 미확정 ' + b.late + '건' : b.outKg || '', b.late > 0) +
+        t('bfStw', 'stw', '명세서 발행 대기', stw ? stw + '건' : '없음', stw ? '출고일순' : '') +
+        t('bfIn', 'in', '오늘 입고', nin ? nin + '건' : '없음', b.madeKg ? '생산 ' + b.madeKg : b.pj.length ? '공사 자재 ' + b.pj.length + '건' : '');
+    } else h += '<p class="bfwait">' + (S.bErr ? '오늘 출고 · 입고를 불러오지 못했습니다. 위 새로고침을 눌러 주십시오.' : '오늘 출고 · 입고 확인 중…') + '</p>';
+    return h + '</nav>';
+  }
+  /** 알림 줄: 지난 미확정 출고예정 · 확인할 발주서 */
+  function bAlerts() {
+    var b = S.B, h = '', poN = (S.D.P || []).filter(function (p) { return PO_TODO[p.st]; }).length;
+    if (b && b.late) h += '<a class="bfal" href="stock.html?view=out"><span><b>확정하지 않은 지난 출고예정 ' + b.late + '건</b>(' + b.lateCust + '곳) — 실제로 나갔으면 출고 관리에서 [확정]</span><i aria-hidden="true">›</i></a>';
+    if (poN) h += '<a class="bfal" href="stock.html?view=out&amp;pane=po"><span><b>확인할 발주서 ' + poN + '건</b> — 발주서 관리에서 확인 · 등록</span><i aria-hidden="true">›</i></a>';
+    return h;
+  }
+  function bSec(id, title, sub, body) {
+    return '<details class="bfsec" id="' + id + '"' + (S.dOpen[id] ? ' open' : '') + '><summary><span class="bfstt">' + title + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</summary><div class="bfbody">' + body + '</div></details>';
+  }
+  function bLines(ls) { return '<ul class="bfsub">' + ls.map(function (l) { return '<li><span>' + esc(l[0] + ' ' + l[1]) + '</span><span>' + bkg(l[2]) + '</span></li>'; }).join('') + '</ul>'; }
+  function bOut(b) {
+    if (!b.out.length) return bSec('bfOut', '오늘 출고', '없음', '<p class="bfnone">오늘 출고예정이 없습니다.</p><a class="bflink" href="stock.html?view=out">출고 관리 열기 ›</a>');
+    var body = '<ul class="bfrows">' + b.out.map(function (g) {
+      return '<li><p class="bfr1"><b>' + (g.own ? '자사 시공' : esc(g.cust)) + '</b><span>' + esc(g.kg) + '</span></p>' +
+        (g.site || !g.own ? '<p class="bfr2">' + (g.site ? esc(g.site) : '현장 미기재') + '</p>' : '') + bLines(g.lines || []) + '</li>';
+    }).join('') + '</ul><a class="bflink" href="stock.html?view=out">출고 관리에서 확정 ›</a>';
+    return bSec('bfOut', '오늘 출고', b.out.length + '곳 · ' + esc(b.outKg), body);
+  }
+  function bStw(b) {
+    var L = b.stw || [];
+    if (!L.length) return '';
+    var body = '<ul class="bfrows">' + L.map(function (g) {
+      return '<li class="bfrw"><div><p class="bfr1"><b>' + esc(g.cust) + '</b></p><p class="bfr2">' + (g.site ? esc(g.site) + ' · ' : '') + esc(bmd(g.date)) + ' 출고 · ' + esc(g.kg) + '</p></div>' +
+        '<a class="btn sm" href="statement.html?ids=' + encodeURIComponent((g.ids || []).join(',')) + '">거래명세서 발행</a></li>';
+    }).join('') + '</ul>';
+    return bSec('bfStw', '거래명세서 발행 대기', L.length + '건 · 출고일순', body);
+  }
+  function bIn(b) {
+    if (!b.made.length && !b.pj.length) return bSec('bfIn', '오늘 입고', '없음', '<p class="bfnone">오늘 생산예정 · 자재 입고 예정이 없습니다.</p>');
+    var body = '';
+    if (b.made.length) body += '<p class="bfh4">생산예정 (생산 입고)</p>' + bLines(b.made);
+    if (b.pj.length) body += '<p class="bfh4">공사 자재 입고 예정</p><ul class="bfrows">' + b.pj.map(function (x) {
+      return '<li><p class="bfr1"><b>' + (x.late ? '<span class="bftag">납품일 경과</span> ' : '') + esc(x.sup) + ' · ' + esc(x.first) + (x.n > 1 ? ' 외 ' + (x.n - 1) + '품목' : '') + '</b></p>' +
+        '<p class="bfr2">' + esc(x.name) + ' (' + esc(x.no) + ') · 발주 ' + esc(x.id) + ' · 납품일 ' + esc(bmd(x.due)) + '</p></li>';
+    }).join('') + '</ul><a class="bflink" href="pj.html">공사 프로젝트 열기 ›</a>';
+    return bSec('bfIn', '오늘 입고', [b.made.length ? '생산예정 ' + esc(b.madeKg) : '', b.pj.length ? '공사 자재 ' + b.pj.length + '건' : ''].filter(String).join(' · '), body);
+  }
+  /** 아침 알림 설정 (예전 '오늘 할 일' 화면의 것 그대로) */
+  function bSet() {
+    var N = S.noti || {}, dv = S.dev || { state: '' }, busy = !!S.nbusy;
+    var me = dv.cfg && dv.cfg.id ? dv.cfg.id : '';
+    if (dv.state === 'on' && N.devices && !N.devices.some(function (d) { return d[0] === me; })) dv = { state: 'off', cfg: null };   // 서버 목록에서 지워진 기기
+    var t = DEV_TXT[dv.state] || ['확인 중…', 'off'];
+    var h = '<div class="devbox"><p>이 기기' + (P ? ' (' + esc(P.devName()) + ')' : '') + ': <span class="dst ' + t[1] + '" id="devSt">' + t[0] + '</span></p>';
+    if (dv.state === 'on') h += '<div class="tools"><button type="button" class="btn sm" data-bact="test-me"' + (busy ? ' disabled' : '') + '>이 기기로 시험 알림</button><button type="button" class="btn danger sm" data-bact="off-me"' + (busy ? ' disabled' : '') + '>이 기기 알림 해제</button></div>';
+    else if (dv.state === 'off') h += '<div class="tools"><button type="button" class="btn" data-bact="on-me"' + (busy ? ' disabled' : '') + '>' + (S.nbusy === 'on-me' ? '등록 중…' : '이 기기 알림 등록') + '</button></div><p class="hint">누르면 브라우저가 알림 허용을 묻습니다. \'허용\'을 눌러 주십시오.</p>';
+    else if (NERR[dv.state]) h += '<p class="hint">' + esc(NERR[dv.state]) + '</p>';
+    h += '</div>';
+    var opts = '';
+    for (var m = 5 * 60; m <= 12 * 60; m += 30) { var v = ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2); opts += '<option value="' + v + '"' + (v === N.at ? ' selected' : '') + '>' + v + '</option>'; }
+    if (N.at && opts.indexOf('value="' + N.at + '"') < 0) opts = '<option value="' + esc(N.at) + '" selected>' + esc(N.at) + '</option>' + opts;
+    h += '<div class="setrow"><label for="atSel"><b>매일 알림 시각</b></label><select id="atSel"' + (busy ? ' disabled' : '') + '>' + opts + '</select>' +
+      (N.on === false ? '<button type="button" class="btn sm" data-bact="trig-on"' + (busy ? ' disabled' : '') + '>매일 알림 켜기</button>' : N.on === true ? '<button type="button" class="btn ghost sm" data-bact="trig-off"' + (busy ? ' disabled' : '') + '>매일 알림 끄기</button>' : '') + '</div>';
+    var L = N.last;
+    h += '<p class="hint">' + (L && L.at ? '최종 알림: ' + esc(bdt(L.at)) + ' · 발송 ' + L.ok + (L.fail ? ' · 발송 실패 ' + L.fail : '') + (L.gone ? ' · 등록 만료 ' + L.gone : '') : '아침 알림 발송 이력이 없습니다.') +
+      ' 설정 시각부터 ' + (N.every || 5) + '분 이내 발송(서버 ' + (N.every || 5) + '분 주기 확인).</p>';
+    var D = N.devices || [];
+    h += '<p class="bfh4">등록된 기기 ' + D.length + '대</p>';
+    if (!D.length) h += '<p class="bfnone">등록된 기기가 없습니다. 알림을 수신할 휴대폰 · 컴퓨터에서 각각 이 화면을 열어 \'이 기기 알림 등록\'을 누르십시오.</p>';
+    else {
+      h += '<table class="devs"><thead><tr><th>기기</th><th>상태 · 최종 결과</th><th></th></tr></thead><tbody>' + D.map(function (d) {
+        var st = d[3] === '받는 중' ? '<span class="bftag ok">수신 중</span>' : '<span class="bftag ' + (d[3] === '만료' ? 'warn' : '') + '">' + esc(d[3]) + '</span>';
+        return '<tr><td><b>' + esc(d[1]) + (d[0] === me ? ' (이 기기)' : '') + '</b><br><small>등록 ' + esc(bmd(d[2])) + '</small></td>' +
+          '<td>' + st + '<br><small>' + esc(d[4] ? bdt(d[4]) + ' ' + d[5] : '발송 이력 없음') + '</small></td>' +
+          '<td class="acts"><button type="button" class="btn ghost sm" data-bact="test" data-id="' + esc(d[0]) + '"' + (busy ? ' disabled' : '') + '>시험</button> ' +
+          '<button type="button" class="btn danger sm" data-bact="del" data-id="' + esc(d[0]) + '"' + (busy ? ' disabled' : '') + '>삭제</button></td></tr>';
+      }).join('') + '</tbody></table>';
+    }
+    h += '<p class="hint">휴대폰: 안드로이드는 크롬, 아이폰은 사파리에서 \'홈 화면에 추가\'한 NMC 앱으로 등록합니다. 컴퓨터: 크롬 · 엣지에서 등록하며, 브라우저 실행 또는 백그라운드 실행 상태에서 알림이 표시됩니다. 알림을 누르면 이 화면이 열립니다.</p>' +
+      '<p class="hint">알림 신호에는 내용이 포함되지 않으며, 기기가 신호 수신 시 이 서버에서 오늘 할 일을 조회해 표시합니다(회사 자료 외부 전송 없음).</p>';
+    return bSec('bfSet', '아침 알림 설정', (N.on === true ? '매일 ' + esc(N.at) + ' 켜짐' : N.on === false ? '꺼짐' : '권한 승인 전') + ' · 이 기기: ' + t[0], h);
+  }
+  function bBusy(k, p, ok) {
+    S.nbusy = k; bRedraw();
+    return p.then(function (d) { S.nbusy = ''; if (ok) ok(d); bRedraw(); return d; }, function (e) { S.nbusy = ''; bRedraw(); toast(errText(e)); });
+  }
+  function bAct(b) {
+    var a = b.getAttribute('data-bact'), id = b.getAttribute('data-id');
+    if (a === 'on-me') {
+      if (!P) return;
+      bBusy('on-me', P.enable(call, API), function (d) { if (d && d.data) S.noti = d.data; toast('이 기기에 매일 아침 알림을 등록했습니다. \'이 기기로 시험 알림\'으로 확인하십시오.'); }).then(function () { devState(); });
+      return;
+    }
+    if (a === 'off-me') {
+      if (!P || !window.confirm('이 기기의 아침 알림을 해제하시겠습니까? 다른 기기는 계속 수신합니다.')) return;
+      bBusy('off-me', P.disable(call).then(function () { return call('apiNoti', []); }), function (d) { S.noti = d; toast('이 기기 알림을 해제했습니다.'); devState(); });
+      return;
+    }
+    if (a === 'test-me' || a === 'test') {
+      var tid = a === 'test' ? id : (S.dev && S.dev.cfg && S.dev.cfg.id);
+      if (!tid) return;
+      bBusy(a, call('apiNotiTest', [tid]), function (d) { S.noti = d; toast(d.sent && d.sent.ok ? '시험 알림을 발송했습니다. 수 초 내 해당 기기에 표시됩니다.' : '발송 실패. 기기 목록의 결과를 확인하십시오.'); });
+      return;
+    }
+    if (a === 'del') {
+      if (!window.confirm('이 기기를 목록에서 삭제하시겠습니까? 해당 기기는 더 이상 알림을 수신하지 않습니다.')) return;
+      var mine = S.dev && S.dev.cfg && S.dev.cfg.id === id;
+      bBusy('del', call('apiNotiDel', [id]).then(function (d) { return mine && P ? P.disable(null).then(function () { return d; }) : d; }),
+        function (d) { S.noti = d; toast(mine ? '이 기기를 삭제했습니다. 이 기기는 더 이상 알림을 수신하지 않습니다.' : '삭제했습니다.'); devState(); });
+      return;
+    }
+    if (a === 'trig-on' || a === 'trig-off') bBusy(a, call('apiNotiSet', [{ on: a === 'trig-on' }]), function (d) { S.noti = d; toast(d.on ? '매일 아침 알림을 켰습니다.' : '매일 아침 알림을 껐습니다.'); });
+  }
+  /** 숫자 칸 → 그 칸 (접혀 있으면 펼침) */
+  function bGo(id) {
+    if (/^bf/.test(id)) { S.dOpen[id] = true; var d = $(id); if (d && !d.open) d.open = true; }
+    var el = $(id), hb = document.querySelector('header.bar');
+    if (el) { try { window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - (hb ? hb.offsetHeight : 0) - 8, behavior: 'smooth' }); } catch (e) { el.scrollIntoView(); } }
   }
   function render() {
     srBar();
@@ -1363,15 +1571,16 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
     var today = S.D.today, open = T.must.filter(function (x) { return x.state !== '처리 완료'; }), late = open.filter(function (x) { return dueOf(x, today).b === 'late'; }).length;
     var poN = S.D.P.filter(function (p) { return PO_TODO[p.st]; }).length, cur = S.cat === 'gong' ? 'all' : S.cat;
     var tb = function (k, t, sub, red) { return '<button type="button" data-cat="' + k + '" aria-pressed="' + (cur === k) + '"><span class="tt">' + t + '</span><small' + (red ? ' class="r"' : '') + '>' + sub + '</small></button>'; };
-    return '<div class="tabs" role="group" aria-label="보기">' + tb('todo', '처리 대기', open.length ? open.length + '건' + (late ? ' · 경과 ' + late : '') : '없음', late > 0) +
-      tb('tax', '세금계산서', '매입 · 매출') + tb('po', '발주서', poN ? '확인 필요 ' + poN + '건' : '수신 발주서', poN > 0) + tb('all', '수신 전체', '일자별 목록 · 달력') + '</div>';
+    var withPo = cur === 'po';   // v77 발주서는 발주서 관리 한 곳 — 예전 주소(?cat=po)로 열었을 때만 칸을 보임
+    return '<div class="tabs' + (withPo ? '' : ' t3') + '" role="group" aria-label="보기">' + tb('todo', '오늘 할 일', open.length ? '처리 대기 ' + open.length + '건' + (late ? ' · 경과 ' + late : '') : '처리 대기 없음', late > 0) +
+      tb('tax', '세금계산서', '매입 · 매출') + (withPo ? tb('po', '발주서', poN ? '확인 필요 ' + poN + '건' : '수신 발주서', poN > 0) : '') + tb('all', '전체 공문', '일자별 · 달력') + '</div>';
   }
   function todoHtml(T) {
     var today = S.D.today, B = { late: [], week: [], later: [], none: [] };
     T.must.forEach(function (x) { B[dueOf(x, today).b].push(x); });
     var left = T.must.filter(function (x) { return x.state !== '처리 완료'; }), nl = left.filter(function (x) { return dueOf(x, today).b === 'late'; }).length;   // v62: 숫자는 남은 것만
     var n3 = left.filter(function (x) { var w = whenOf(x); return w.d && !w.meet && days(today, w.d) >= 0 && days(today, w.d) <= 3; }).length;
-    var h = '<section class="thead" id="todoHead"><h2>' + (left.length ? '처리 대기 <b>' + left.length + '</b>건' : '처리 대기 중인 업무가 없습니다') + '</h2><p>' +
+    var h = bTiles(T) + bAlerts() + '<section class="thead" id="todoHead"><h2>' + (left.length ? '처리 대기 공문 <b>' + left.length + '</b>건' : '처리 대기 중인 공문이 없습니다') + '</h2><p>' +
       (left.length ? [nl ? '<b class="r">기한 경과 ' + nl + '건</b>' : '', n3 ? '<b class="o">3일 이내 마감 ' + n3 + '건</b>' : '', '기한 순으로 정렬했습니다. 완료한 건은 ‘✓ 처리 완료’를 누르십시오.'].filter(String).join(' · ')
         : '신규 공문 · 메일은 자동 분류되어 처리 대상만 이곳에 표시됩니다.') + '</p></section>';
     var grp = function (id, cls, title, xs, sub) {
@@ -1379,7 +1588,8 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
     };
     h += grp('g-late', 'late', '기한 경과 · 경과 일정', B.late) + grp('g-week', 'soon', '7일 이내', B.week, tdMd(today) + ' ~ ' + tdMd(addDaysC(today, 6))) +
       grp('g-later', '', '8일 이후', B.later) + grp('g-none', 'none', '기한 미지정', B.none);
-    if (!T.must.length) h += '<p class="tnone">✓ 처리 대기 중인 업무가 없습니다.</p>';
+    if (!T.must.length) h += '<p class="tnone">✓ 처리 대기 중인 공문이 없습니다.</p>';
+    if (S.B) h += bOut(S.B) + bStw(S.B) + bIn(S.B);   // v77 오늘 출고 · 명세서 발행 대기 · 오늘 입고 (접어 둠)
     if (T.pick.length) {
       var P5 = S.pickAll ? T.pick : T.pick.slice(0, 5);
       h += grp('g-pick', 'pick', '신청 · 참가 검토', P5, '교육 · 행사 · 지원사업 안내 (선택 사항, 마감 있음)') +
@@ -1392,6 +1602,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
       more('g-note', '참고 알림', '조치 불필요 · 참고용 (최근 7일)', T.note, false) +
       more('g-chk', '지난 요청 메일 점검', '처리 여부 확인 대상', T.chk, false);
     h += '<div class="upl"><p>종이 · 팩스 공문은 사진 또는 파일로 등록하면 자동 판독되어 반영됩니다.</p><button type="button" class="btn" data-act="pick"' + (S.up ? ' disabled' : '') + '>' + (S.up ? esc(S.up) : '공문 등록 (사진 · 파일)') + '</button></div>';
+    if (S.noti || S.B) h += bSet();   // v77 아침 알림 설정 (예전 '오늘 할 일' 화면)
     return h;
   }
   /** 처리 완료: 누르는 즉시 화면에 반영(서버 저장은 뒤에서 모아서) → 알림 띠의 '되돌리기'로 원래대로 (v62) */
@@ -1995,11 +2206,11 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
       '<li>동일 공문의 PDF와 한글 파일처럼 문서번호가 같으면 1건으로 통합하고, 동일 파일을 재등록하면 ‘공문/중복’ 폴더로 이동합니다. 메일(eml)의 첨부 파일은 분리해 별도 분류합니다.</li>' +
       '<li>각 항목은 판독 내용 기준 추정값입니다. 오류가 있으면 수정 후 저장하십시오. 수정한 항목은 ‘재판독’ 시에도 유지됩니다.</li>' +
       '<li>첫 화면 ‘처리 대기’에는 자동 분류된 조치 요청 · 일정 · 거래 문의를 기한 순으로 표시합니다. 완료한 건은 ‘✓ 처리 완료’(잘못 누른 경우 하단 알림의 ‘취소’). 처리 완료 건은 ‘수신 전체’에서 조회할 수 있습니다.</li>' +
-      '<li>상단 검색창에 거래처명 · 품목명 · 제목 · 문서번호(승인번호)의 일부를 입력하면 공문함 전체(발주서 · 세금계산서 · 각종 공문)를 즉시 검색합니다. 공백으로 구분하면 모두 포함된 건만 표시됩니다. PC에서는 / 키로 검색창으로 이동합니다.</li>' +
+      '<li>상단 검색창에 거래처명 · 품목명 · 제목 · 문서번호(승인번호)의 일부를 입력하면 수신 공문 전체(발주서 · 세금계산서 · 각종 공문)를 즉시 검색합니다. 공백으로 구분하면 모두 포함된 건만 표시됩니다. PC에서는 / 키로 검색창으로 이동합니다.</li>' +
       '<li>기한 3일 이내 또는 기한 경과 공문, 신규 중요 공문(기한 · 독촉 · 과태료 · 처분 등)은 매일 아침 알림(오늘 할 일)에 표시됩니다. 처리 후 ‘처리 완료’를 누르십시오.</li></ol></details></section>';
   }
   function loginHtml() {
-    return '<section class="login" aria-labelledby="lh"><h2 id="lh">관리자 로그인</h2><p>공문 · 팩스 · 메일 관리 화면(공문함)입니다.</p>' +
+    return '<section class="login" aria-labelledby="lh"><h2 id="lh">관리자 로그인</h2><p>업무 현황(오늘 할 일 · 공문 · 팩스 · 메일) 화면입니다.</p>' +
       '<form id="loginForm" autocomplete="off"><label for="pw" style="position:absolute;left:-9999px">비밀번호</label><input id="pw" type="password" autocomplete="current-password" placeholder="비밀번호" required maxlength="100"><button class="btn" type="submit">로그인</button></form>' +
       '<p class="err" role="alert">' + esc(S.loginErr) + '</p></section>';
   }
@@ -2117,8 +2328,8 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
         where = '<small><span class="tag c-po">발주서</span><span class="tag ' + poTagCls(p.st) + '">' + esc(PO_LAB[p.st] || p.st) + '</span>' + esc(poRes(p.result)) + '</small>';
         btns = '<a class="btn sm" href="' + esc(poHref(p.id)) + '">' + (PO_TODO[p.st] ? '발주서 관리에서 처리' : '발주서 관리에서 보기') + '</a>';
       } else if (a.doc) {
-        where = '<small><span class="tag c-' + a.doc.cat + '">' + esc(a.doc.kind) + '</span>공문함 · ' + esc(a.doc.title || a.doc.orig) + '</small>';
-        btns = '<button type="button" class="btn ghost sm" data-open="' + esc(a.doc.id) + '">공문함에서 보기</button>';
+        where = '<small><span class="tag c-' + a.doc.cat + '">' + esc(a.doc.kind) + '</span>공문 · ' + esc(a.doc.title || a.doc.orig) + '</small>';
+        btns = '<button type="button" class="btn ghost sm" data-open="' + esc(a.doc.id) + '">공문 보기</button>';
       } else where = '<small>' + (a.id ? '자동 수집으로 분류 완료.' : '분류 위치 미확인 — 수집 폴더를 확인하십시오.') + '</small>';
       if (a.id) btns += '<a class="btn ghost sm" href="' + esc(driveView(a.id)) + '" target="_blank" rel="noopener">파일 열기</a>';
       return '<li><div class="an"><b>' + esc(a.name) + '</b>' + where + '</div><div class="tools">' + btns + '</div></li>';
@@ -2299,6 +2510,10 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
 
   /* ── 목록 · 올리기 ── */
   root.addEventListener('click', function (ev) {
+    var bg = ev.target.closest('[data-bgo]');   // v77 숫자 칸 → 그 칸
+    if (bg) { bGo(bg.getAttribute('data-bgo')); return; }
+    var bb = ev.target.closest('[data-bact]');   // v77 아침 알림
+    if (bb) { if (!bb.disabled) bAct(bb); return; }
     if (S.psel.on && S.cat === 'po') {   // v71: 고르는 중에는 줄을 누르면 고름(열지 않음)
       var ps = ev.target.closest('[data-psel]');
       if (ps) { pselToggle(ps.getAttribute('data-psel')); return; }
@@ -2321,7 +2536,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
     var ct = ev.target.closest('[data-cat]');
     if (ct) {   // 칸 바꾸기: 받은 것 전체 = 전부, 발주서 = 확인할 것부터
       var nc = ct.getAttribute('data-cat');
-      if (nc !== S.cat) { S.cat = nc; S.f = nc === 'po' ? 'open' : nc === 'all' ? 'every' : S.f; S.calDay = ''; S.keep = {}; pselOff(); }
+      if (nc !== S.cat) { S.cat = nc; S.f = nc === 'po' ? 'open' : nc === 'all' ? 'every' : S.f; S.calDay = ''; S.keep = {}; pselOff(); if (nc === 'todo' && (!S.B || Date.now() - S.bAt > 300000)) loadBrief(); }
       render(); return;
     }
     var dr = ev.target.closest('[data-dir]');
@@ -2444,6 +2659,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
     if (ev.target.id === 'pq' && S.cat === 'po' && S.D) { poQInput(ev.target.value); return; }   // v68: 발주서 업체명 찾기
     if (ev.target.id === 'q') { S.q = ev.target.value; var L = $('list'); if (L && S.cat === 'tax') taxRe(); else { var pos = ev.target.selectionStart; render(); var q = $('q'); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (e) {} } } } });
   root.addEventListener('change', function (ev) {
+    if (ev.target.id === 'atSel') { var at = ev.target.value; bBusy('at', call('apiNotiSet', [{ at: at }]), function (d) { S.noti = d; toast('매일 ' + at + '에 알림을 발송합니다.'); }); return; }   // v77
     if (ev.target.id === 'kindSel') { S.kind = ev.target.value; render(); }
     if (ev.target.id === 'tday' && /^\d{4}-\d{2}-\d{2}$/.test(ev.target.value)) { S.taxDay = ev.target.value; taxRe(); }   // 일별: 날짜 고르기
     if (ev.target.id === 'pday' && /^\d{4}-\d{2}-\d{2}$/.test(ev.target.value)) { S.pv.day = ev.target.value; poRe(); }   // v68 발주서 일별
