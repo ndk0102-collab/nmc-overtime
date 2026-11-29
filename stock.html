@@ -965,6 +965,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .pertab tr.psub th,.pertab tr.psub td{font-size:12.5px;font-weight:500;color:var(--ink2);padding-top:4px;padding-bottom:4px}
 .pertab tr.psub th{padding-left:14px}
 .pertab tfoot th,.pertab tfoot td{font-weight:800;border-top:2px solid var(--line);border-bottom:0}
+.pertab tfoot tr.avg th,.pertab tfoot tr.avg td{background:#F1F5FA;border-top:1px solid var(--line);font-weight:800;color:var(--ink)}
+.pertab tfoot tr.avg th{white-space:normal;word-break:keep-all}
+.pertab tfoot tr.avg.psub th,.pertab tfoot tr.avg.psub td{background:#F8FAFC;border-top:0;font-size:12.5px;font-weight:500;color:var(--ink2)}
+.pertab tfoot tr.avg.psub th{padding-left:14px}
 .pertab .z{color:#A4ACB6}
 .pertab .perlink{min-height:0;padding:0;font-size:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .pertab .perlink small{display:block;text-decoration:none;font-size:11.5px;color:var(--muted);font-weight:600}
@@ -2565,6 +2569,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     if (!rows.length) return h + '<p class="muted mt12">' + (unit === 'y' ? '' : esc(y) + '년에는 ') + '기록이 없습니다.</p></section></div>';
     var GL = grpList();
     rows.forEach(function (r) { Object.keys(r.agg.G).forEach(function (g) { if (GL.indexOf(g) < 0) GL.push(g); }); });
+    // v81 (2026-11-29 17:47 지시 "월별로 볼때 평균 생산량 평균 출고량도"): 그 해의 끝난 달(이번 달 · 앞날 제외) 합계 ÷ 달 수. 기록이 없는 달은 0
+    var AV = null;
+    if (unit === 'm') {
+      var dn = S.years[y].months.filter(function (mo) { return mo.state === 'done'; });
+      if (dn.length) AV = { n: dn.length, agg: perAgg(dn), lab: (dn.length > 1 ? Number(dn[0].ym.slice(5, 7)) + '~' : '') + Number(dn[dn.length - 1].ym.slice(5, 7)) + '월 · ' + dn.length + '개월' };
+    }
     var cell = function (v, sign) { return '<td>' + (v ? (sign ? sfmt(v) : fmt(v)) : '<span class="z">–</span>') + '</td>'; };
     GL.forEach(function (g) {
       var mine = rows.filter(function (r) { var x = r.agg.G[g]; return x && (x.made || x.out || x.adj || x.close || x.pIn || x.pOut); });
@@ -2586,13 +2596,25 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
         if (x.pIn || x.pOut) h += '<tr class="plan"><th scope="row">' + (r.agg.fut ? lab : '└ 예정') + '</th><td>' + (x.pIn ? fmt(x.pIn) : '<span class="z">–</span>') + '</td><td>' +
           (x.pOut ? fmt(x.pOut) : '<span class="z">–</span>') + '</td><td></td><td></td></tr>';
       });
-      h += '</tbody>' + (mine.filter(function (r) { return !r.agg.fut; }).length > 1 ? '<tfoot><tr><th scope="row">합계</th>' + cell(T.made) + cell(T.out) + cell(T.adj, true) +
-        '<td>' + (T.close != null ? fmt(T.close) : '') + '</td></tr></tfoot>' : '') + '</table></div>';
+      var foot = '';
+      if (mine.filter(function (r) { return !r.agg.fut; }).length > 1) foot += '<tr><th scope="row">합계</th>' + cell(T.made) + cell(T.out) + cell(T.adj, true) +
+        '<td>' + (T.close != null ? fmt(T.close) : '') + '</td></tr>';
+      if (AV) {
+        var ga = AV.agg.G[g] || perZero(), av = function (v) { return cell(Math.round(v / AV.n)); };
+        foot += '<tr class="avg"><th scope="row">월평균<small>' + esc(AV.lab) + '</small></th>' + av(ga.made) + av(ga.out) + '<td></td><td></td></tr>';
+        if (sub) prods.forEach(function (p) {
+          var pa = AV.agg.P[p];
+          if (!pa || !(pa.made || pa.out)) return;
+          foot += '<tr class="avg psub"><th scope="row">' + ptxt(p) + '</th>' + av(pa.made) + av(pa.out) + '<td></td><td></td></tr>';
+        });
+      }
+      h += '</tbody>' + (foot ? '<tfoot>' + foot + '</tfoot>' : '') + '</table></div>';
     });
     var hasSub = GL.some(function (g) { return S.prods.filter(function (p) { return grpOf(p) === g; }).length > 1; });
     if (hasSub) h += '<div class="chips mt12">' + chip(S.sumProd ? '제품별 줄 숨기기' : '제품별로 나눠 보기', !!S.sumProd, 'sumprod', S.sumProd ? '0' : '1') + '</div>';
     h += '<p class="note">단위 kg. 생산 = 생산 + 반입. 기말 재고 = 그 기간 마지막 날 끝 재고(이번 기간은 오늘 지금 재고). 합계 줄의 기말 재고는 마지막 기간 값입니다. 기울인 파란 줄은 아직 확정하지 않은 예정(출고예정 · 생산예정, 날짜가 지난 예정은 이번 달)입니다. ' +
-      (GL.length > 1 ? esc(GL.map(grpName).join(' · ')) + '은(는) 표를 따로 만들었습니다(합산하지 않음). ' : '') + (unit === 'm' ? '달 이름을 누르면 그 달 색상별 상세가 아래에 나옵니다.' : '') + '</p>';
+      (GL.length > 1 ? esc(GL.map(grpName).join(' · ')) + '은(는) 표를 따로 만들었습니다(합산하지 않음). ' : '') + (unit === 'm' ? '달 이름을 누르면 그 달 색상별 상세가 아래에 나옵니다. ' +
+      (AV ? '월평균 = 이번 달(진행 중)을 뺀 끝난 달(' + esc(AV.lab) + ')의 생산 · 출고 합계 ÷ ' + AV.n + '(기록이 없는 달은 0으로 셈).' : '이 해에는 끝난 달이 없어 월평균을 내지 않았습니다.') : '') + '</p>';
     h += '</section>';
     if (unit === 'm' && S.sumMon && S.sumMon.slice(0, 4) === y) h += sumMonthDetail(S.sumMon);
     return h + '</div>';
