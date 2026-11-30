@@ -68,7 +68,7 @@
       { k: 'sales', n: '영업·출고', d: '발주서 관리 → 출고 관리 → 거래처 · 매입 장부', c: '#1E5AA8', s: '#E6EFFB', items: [
         { k: 'po', n: '발주서 관리', d: '발주서 등록 · 받은 발주서 · 물표 · 거래명세서 발행 · 수정', u: 'stock.html?view=out&pane=po', p: { view: 'out', pane: 'po' },
           kw: '발주 주문 받은발주서 발주서등록 문자 전화주문 판독 거래명세서 명세서 거래명세 발행 인쇄 물표' },
-        { k: 'out', n: '출고 관리', d: '나가는 날 기준 — 오늘 · 다음 출고 · 미확정 · 확정', u: 'stock.html?view=out', p: { view: 'out', pane: 'ship' }, kw: '출고 출고예정 달력 확정 미확정 거래처찾기 현장' },
+        { k: 'out', n: '출고 관리', d: '달력 — 날짜별 출고 · 출고 등록(그 날 재고로 나갈 수 있는지 바로 확인) · 확정', u: 'stock.html?view=out', p: { view: 'out', pane: 'ship' }, kw: '출고 출고예정 달력 확정 미확정 거래처찾기 현장' },
         { k: 'cust', n: '거래처', d: '거래처 등록 · 수정 · 회사 정보(거래명세서 공급자 칸)', u: 'statement.html?view=cust', p: { view: 'cust' }, kw: '고객 업체 회사정보 공급자 상호' },
         { k: 'buy', n: '매입 장부', d: '일일 지출 기입 · 매입 내역 · 기간별 합계', u: 'ledger.html?view=buy', p: { view: 'buy' }, kw: '매입 지출 비용 일일지출 경비 식대 유류 택배 소모품' }
       ] },
@@ -87,12 +87,7 @@
         { k: 'tire-sum', n: '총괄표', d: '폐타이어 재활용 관리대장 총괄표 · 엑셀 5가지 내려받기', u: 'tire.html?view=sum', p: { view: 'sum' }, kw: '총괄표 전년재고 엑셀 내려받기 다운로드 점검' }
       ] },
       { k: 'cons', n: '공사', d: '프로젝트 · 도면 · 배합', c: '#0E7490', s: '#E0F2F7', items: [
-        { k: 'pj', n: '프로젝트 목록', d: '시공 목록 · 대금 · 도면 확정 · 물량 산출', u: 'pj.html', p: { view: 'list' }, kw: '공사 시공 프로젝트' },
-        { k: 'pj-new', n: '프로젝트 등록', d: '새 시공 프로젝트 등록', u: 'pj.html?view=new', p: { view: 'new' }, kw: '공사등록' },
-        { k: 'pj-cal', n: '공사 일정', d: '시공 일정 달력', u: 'pj.html?view=cal', p: { view: 'cal' }, kw: '일정 달력 시공' },
-        { k: 'draw', n: '도면', d: '바닥 색상 설계 · 면적 산출표 · 3D', u: 'sketchbook/', kw: '스케치북 설계 면적' },
-        { k: 'mix', n: '배합 시뮬레이션', d: 'NM01 ~ NM22 색상 배합 · 바닥 미리보기', u: 'mix.html', kw: '배합 색상' },
-        { k: 'pj-spec', n: '물량 산출 기준', d: '칩 겉보기밀도 · 바인더 % 기본값', u: 'pj.html?view=spec', p: { view: 'spec' }, kw: '규격 밀도 바인더 산출' }
+        { k: 'pj', n: '프로젝트', d: '프로젝트 목록 · 등록 · 공사 일정 · 도면 · 배합 시뮬레이션 · 물량 산출 기준', u: 'pj.html', kw: '공사 시공 프로젝트 공사등록 일정 달력 도면 스케치북 설계 면적 배합 색상 규격 밀도 바인더 산출 미끄럼방지' }
       ] },
       { k: 'fin', n: '재무', d: '매출 · 세금계산서 → 손익', c: '#9A5B16', s: '#FBEFE1', items: [
         { k: 'sales-l', n: '매출', d: '일별 · 월별 · 분기별 · 연간 · 전년 대비', u: 'ledger.html?view=sales', p: { view: 'sales' }, kw: '판매' },
@@ -117,8 +112,9 @@
   var SV = { 'statement.html': { view: 'tab' }, 'pj.html': { view: 'tab' }, 'ledger.html': { view: 'view' }, 'stock.html': { tab: 'tab', pane: 'pane' }, 'docs.html': { cat: 'cat' }, 'admin.html': { tab: 'tab' }, 'work.html': { d: 'd' }, 'tire.html': { view: 'view' } };
   function hereFile() {
     var path = location.pathname || '';
-    if (/\/sketchbook\/(?:index\.html)?$/.test(path)) return 'sketchbook/';
-    return path.replace(/^.*\//, '') || 'index.html';
+    if (/\/sketchbook\/(?:index\.html)?$/.test(path)) return 'pj.html';   // v83 도면 · 배합 시뮬레이션은 메뉴의 '프로젝트' 안
+    var f = path.replace(/^.*\//, '') || 'index.html';
+    return f === 'mix.html' ? 'pj.html' : f;
   }
   function here() {
     var file = hereFile(), cur = {}, d = DEF[file] || {}, k;

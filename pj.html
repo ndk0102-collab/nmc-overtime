@@ -41,12 +41,16 @@ b,td,th,.num{font-variant-numeric:tabular-nums}
 .home{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
 .bar h1{margin:0;flex:1;min-width:0;font-size:19px;font-weight:800;letter-spacing:-.01em}
 .bar h1 small{margin-left:8px;font-size:12px;font-weight:700;letter-spacing:.2em;color:#E9D7AC}
-.vtabs{max-width:900px;margin:8px auto 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.vtabs button{min-height:46px;border:0;border-radius:12px 12px 0 0;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:15.5px;cursor:pointer;padding:0 2px}
+.vtabs{max-width:900px;margin:8px auto 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.vtabs button,.vtabs .vtl{display:flex;align-items:center;justify-content:center;min-height:46px;border:0;border-radius:12px 12px 0 0;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:15px;line-height:1.2;cursor:pointer;padding:2px 3px;text-align:center;text-decoration:none;word-break:keep-all}
 .vtabs button[aria-selected="true"]{background:var(--bg);color:var(--vc)}
-.home:focus-visible,.vtabs button:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
+.home:focus-visible,.vtabs button:focus-visible,.vtabs .vtl:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
+@media (max-width:520px){.vtabs{gap:3px}.vtabs button,.vtabs .vtl{font-size:13px;padding:2px 1px}}
 
 .wrap{max-width:900px;margin:0 auto;padding:12px 12px 110px}
+.dnb{border:0;background:none;padding:0 3px;min-width:26px;min-height:26px;border-radius:8px;font:inherit;font-weight:800;color:inherit;cursor:pointer;text-align:left}
+.dnb:hover{background:var(--soft)}
+.dnb:focus-visible{outline:3px solid #F4B400;outline-offset:1px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
 .card h2{margin:0 0 8px;font-size:17px;font-weight:800;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
 .card h2 small{font-size:13px;font-weight:600;color:var(--muted)}
@@ -162,7 +166,7 @@ b,td,th,.num{font-variant-numeric:tabular-nums}
 .prow .pt b{display:block;font-size:15.5px;font-weight:800}
 .prow .pt small{display:block;font-size:13px;color:var(--muted)}
 .pform{display:grid;grid-template-columns:1fr 1fr 1.3fr auto;gap:8px;margin-top:10px;align-items:end}
-@media (max-width:640px){.pform{grid-template-columns:1fr 1fr}.pform .w{grid-column:1/-1}}
+@media (max-width:640px){.pform{grid-template-columns:repeat(2,minmax(0,1fr))}.pform .w{grid-column:1/-1}}
 .sw{display:inline-block;width:16px;height:16px;border-radius:5px;border:1px solid rgba(0,0,0,.18);vertical-align:-3px;margin-right:6px;flex-shrink:0}
 .mixsw{display:inline-flex;vertical-align:-3px;margin-right:6px;border-radius:5px;overflow:hidden;border:1px solid rgba(0,0,0,.18)}
 .mixsw i{display:block;width:8px;height:16px}
@@ -182,9 +186,11 @@ table.t td small{display:block;font-size:12px;color:var(--muted);font-weight:600
 
 /* 입력 */
 .fgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fgrid .inp,.pform .inp{min-width:0}
+@media (max-width:640px){.fgrid .wm{grid-column:1/-1}}
 .fgrid .w2{grid-column:span 2}
 .fgrid .wf{grid-column:1/-1}
-@media (max-width:640px){.fgrid{grid-template-columns:1fr 1fr}.fgrid .w2,.fgrid .wf{grid-column:1/-1}}
+@media (max-width:640px){.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid .w2,.fgrid .wf{grid-column:1/-1}}
 .fld{display:block;margin:0}
 .fld > span{display:block;margin:0 0 5px;font-size:14px;font-weight:800;color:var(--ink2)}
 .fld > span small{margin-left:4px;font-weight:600;color:var(--muted)}
@@ -336,11 +342,11 @@ select.inp{padding-right:30px}
   var TOKEN_KEY = 'nmc_pay_token';      // 다른 관리자 화면과 같은 열쇠
   var $ = function (id) { return document.getElementById(id); };
   var root = $('root'), tabsEl = $('vtabs'), saveEl = $('savebar'), sheetEl = $('sheet'), toastEl = $('toast');
-  var TABS = [['list', '목록'], ['cal', '일정'], ['new', '등록'], ['spec', '규격']];
+  var TABS = [['list', '프로젝트'], ['cal', '공사 일정'], ['draw', '도면', 'sketchbook/'], ['mix', '배합 시뮬레이션', 'mix.html'], ['spec', '물량 산출 기준']];   // v83 공사 = 프로젝트 하나 (등록은 목록 안 단추)
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
   var STATES = ['미정', '예정', '완료', '취소'];
   var KIND = { primer: '프라이머', base: '하부 칩', top: '상부 칼라칩', sbr: 'SBR 칩 (㎡당 kg)', emchip: '엠보칩 (㎡당 kg)', chip: '기타 칩', binder: '바인더 (㎡당 kg)',
-    seal: '실링제', pu: '우레탄수지', emboss: '엠보제', coat: '탑코팅', etc: '기타' };
+    seal: '실링제', pu: '우레탄수지', emboss: '엠보제', coat: '탑코팅', etc: '기타 재료 (㎡당 kg)' };
   var KINDS = ['primer', 'base', 'top', 'sbr', 'emchip', 'chip', 'binder', 'seal', 'pu', 'emboss', 'coat', 'etc'];
   var CHIPK = { base: 1, top: 1, sbr: 1, emchip: 1, chip: 1 };   // 고무칩 층 = 자사 발주
   /** 도면 색(NM01 ~ NM22) → 재고품목 색 이름 */
@@ -424,13 +430,16 @@ select.inp{padding-right:30px}
   function layerOf(sp, k) { return sp ? sp.layers.filter(function (x) { return x.k === k; })[0] || null : null; }
   function pick() { for (var i = 0; i < arguments.length; i++) if (arguments[i] != null && arguments[i] !== '') return arguments[i]; return null; }
   /** 산출 기준: 프로젝트 산출 설정 → 규격 층 값 → 규격 칸 설정(상부 칩 제품별 밀도 · 바인더 %, 하부 칩 밀도) */
+  function isBK(item) { return String(item || '').split('|')[0] === 'EPDM BK'; }
   function calcCfg(p, sp, set) {
     var c = p.calc || {}, pr = (set && set.prod && set.prod[p.top]) || {}, lt = layerOf(sp, 'top'), lb = layerOf(sp, 'base');
-    var d = { topR: pick(lt && lt.r, pr.r), topB: pick(lt && lt.b, pr.b), baseR: pick(lb && lb.r, set && set.baseR), baseB: pick(lb && lb.b),
+    var d = { topR: pick(lt && lt.r, pr.r), topB: pick(lt && lt.b, pr.b), baseR: null, baseB: pick(lb && lb.b),
       baseItem: firstItem(SBR, '5-7mm'), sbrItem: firstItem(SBR, '2-3mm'), emItem: firstItem('일반 EPDM', mainColor(p.design) || '적색'), chipItem: '' };
     var o = { top: p.top, def: d };
-    ['topR', 'topB', 'baseR', 'baseB'].forEach(function (k) { o[k] = pick(c[k], d[k]); });
     ['baseItem', 'sbrItem', 'emItem', 'chipItem'].forEach(function (k) { o[k] = c[k] || d[k]; });
+    // v83 하부 칩 밀도 기본값: 규격 층 값 → 하부 칩 품목이 EPDM BK면 EPDM BK 밀도(서버 설정값, 2026-11-30 지시) → 하부 칩 밀도
+    d.baseR = pick(lb && lb.r, isBK(o.baseItem) && set ? set.bkR : null, set && set.baseR);
+    ['topR', 'topB', 'baseR', 'baseB'].forEach(function (k) { o[k] = pick(c[k], d[k]); });
     return o;
   }
   /** 물량 산출. 기준 면적 = 도면 탄성포장 면적(있으면) 또는 계약 면적. 할증(%)은 모든 재료에 곱합니다.
@@ -686,8 +695,9 @@ select.inp{padding-right:30px}
   /* ───────── 그리기 ───────── */
   function render() {
     tabsEl.innerHTML = S.authed ? TABS.map(function (t) {
-      var lab = t[0] === 'new' && S.tab === 'new' && S.F && S.F.no ? '수정' : t[1];
-      return '<button type="button" role="tab" aria-selected="' + (S.tab === t[0]) + '" data-act="tab" data-v="' + t[0] + '">' + lab + '</button>';
+      if (t[2]) return '<a class="vtl" href="' + t[2] + '">' + t[1] + '</a>';   // v83 도면 · 배합 시뮬레이션 = 따로 화면 (뒤로 → 프로젝트)
+      var on = S.tab === t[0] || (t[0] === 'list' && S.tab === 'new');   // 등록 · 수정 화면은 프로젝트 칸 안
+      return '<button type="button" role="tab" aria-selected="' + on + '" data-act="tab" data-v="' + t[0] + '">' + t[1] + '</button>';
     }).join('') : '';
     tabsEl.hidden = !S.authed;
     saveEl.hidden = true;
@@ -792,7 +802,9 @@ select.inp{padding-right:30px}
     var L = S.list.filter(function (p) { return p.state !== '취소'; });
     var h = '<section class="card"><div class="pnav"><button type="button" class="nav" data-act="ym" data-v="-1" aria-label="이전 달">‹</button>' +
       '<div class="plabel"><b>' + ymKo(ym) + '</b><small>공사 기간 · 납기일 · 출고 · 입고</small></div>' +
-      '<button type="button" class="nav" data-act="ym" data-v="1" aria-label="다음 달">›</button></div><div class="cal">' +
+      '<button type="button" class="nav" data-act="ym" data-v="1" aria-label="다음 달">›</button></div>' +
+      '<div class="tools" style="margin:0 0 8px"><button type="button" class="btn" data-act="calnew" data-v="">+ 공사 일정 등록</button></div>' +
+      '<p class="hint" style="margin:0 0 8px">날짜 숫자를 누르면 그 날 시작하는 공사를 등록합니다.</p><div class="cal">' +
       WD.map(function (w, i) { return '<div class="dh' + (i === 0 ? ' su' : i === 6 ? ' sa' : '') + '">' + w + '</div>'; }).join('');
     for (var i = 0; i < cells; i++) {
       var d = addDays(gs, i), wd = i % 7, evs = [];
@@ -802,7 +814,7 @@ select.inp{padding-right:30px}
         (p.orders || []).forEach(function (o) { if (o.st === '발주' && o.due === d) evs.push({ p: p, ord: o }); });
       });
       var shown = evs.slice(0, 3);
-      h += '<div class="dc' + (d.slice(0, 7) !== ym ? ' out' : '') + (d === t ? ' today' : '') + (wd === 0 ? ' su' : wd === 6 ? ' sa' : '') + '"><span class="dn">' + Number(d.slice(8)) + '</span>' +
+      h += '<div class="dc' + (d.slice(0, 7) !== ym ? ' out' : '') + (d === t ? ' today' : '') + (wd === 0 ? ' su' : wd === 6 ? ' sa' : '') + '"><button type="button" class="dn dnb" data-act="calnew" data-v="' + d + '" aria-label="' + esc(dayKo(d)) + ' 시작 공사 등록">' + Number(d.slice(8)) + '</button>' +
         shown.map(function (e) {
           var lab = e.ord ? (e.ord.sup === ow ? '출고 ' : '입고 ') : e.due ? '납기 ' : '';
           return '<button type="button" class="ev ' + (e.ord ? 'ord' : e.due ? 'due' : stCls(e.p.state)) + '" data-act="open" data-v="' + esc(e.p.no) + '" title="' + esc(lab + e.p.name + (e.ord ? ' · ' + e.ord.sup : '')) + '">' + esc(lab) + esc(e.p.name) + '</button>';
@@ -904,7 +916,7 @@ select.inp{padding-right:30px}
     var h = '<div class="tools" style="margin:0 0 10px"><button type="button" class="btn ghost sm" data-act="back" style="flex:0 0 auto">‹ 목록</button></div>';
     h += '<section class="card"><div class="vh"><div class="vt"><p>' + esc(p.no) + ' · ' + esc(short(p.type)) + (sp && sp.code ? ' · ' + esc(sp.code) : '') + '</p><h2>' + esc(p.name) + '</h2>' +
       '<span class="st ' + stCls(p.state) + '">' + esc(p.state) + '</span> ' + (pay.t ? '<span class="st ' + pay.c + '">' + esc(pay.t) + '</span> ' : '') + (p.design ? '<span class="st d1">도면</span>' : '') + '</div>' +
-      '<div class="va"><b>' + won(p.total) + '</b><small>공급가액 ' + won(p.supply) + (p.vat === 'none' ? ' · 부가세 없음' : ' + 세액 ' + won(p.tax)) + '</small></div></div>' +
+      '<div class="va"><b>' + won(p.total) + '</b><small>공급가액 ' + won(p.supply) + vatTxt(p) + '</small></div></div>' +
       '<div class="kv"><div><span>발주처</span><b>' + esc(p.cust || '-') + '</b></div><div><span>면적</span><b>' + (p.area ? f2(p.area) + '㎡' : '-') + '</b></div>' +
       '<div><span>㎡당 단가</span><b>' + (p.price != null ? won(p.price) : '-') + '</b></div>' +
       '<div><span>공사 기간</span><b>' + (p.start ? esc(dayKo(p.start) + (p.end && p.end !== p.start ? ' ~ ' + dayKo(p.end) : '')) : '미정') + '</b></div>' +
@@ -1020,7 +1032,7 @@ select.inp{padding-right:30px}
   }
   function cfHtml(p, sp) {
     if (!S.cf || S.cf.no !== p.no) S.cf = cfFrom(p);
-    var cf = S.cf, D = calcCfg(Object.assign({}, p, { top: cf.top, calc: {} }), sp, S.I.set).def;
+    var cf = S.cf, D = calcCfg(Object.assign({}, p, { top: cf.top, calc: cf.baseItem ? { baseItem: cf.baseItem } : {} }), sp, S.I.set).def;   // v83 고른 하부 칩 품목의 기본 밀도
     var has = function (k) { return !!layerOf(sp, k); }, dis = p.state === '취소' ? ' disabled' : '';
     var sel = function (k, def) { return '<select class="inp sm" data-cf="' + k + '"' + dis + '><option value="">기본 · ' + esc(itemTxt(def)) + '</option>' + itemOpts(cf[k]) + '</select>'; };
     var inp = function (k, def, unit) { return '<input class="inp sm r" inputmode="decimal" data-cf="' + k + '" value="' + esc(cf[k]) + '" placeholder="기본 ' + esc(fq0(def)) + (unit || '') + '"' + dis + '>'; };
@@ -1186,7 +1198,7 @@ select.inp{padding-right:30px}
       '<tr><th>규격</th><td>' + esc(p.type) + (sp && (sp.code || sp.gid) ? '<br><small>' + esc([sp.code ? '모델 ' + sp.code : '', sp.gid ? '물품식별번호 ' + sp.gid : ''].filter(String).join(' · ')) + '</small>' : '') + '</td>' +
       '<th>납기</th><td>' + esc(p.due || '-') + '</td></tr>' +
       '<tr><th>시공 면적</th><td>' + f2(Q.A) + '㎡ (' + (Q.src === 'design' ? '도면' : '계약') + ')' + (p.area && Q.src === 'design' ? '<br><small>계약 ' + f2(p.area) + '㎡</small>' : '') + '</td>' +
-      '<th>계약 금액</th><td>' + won(p.total) + '<br><small>공급가액 ' + won(p.supply) + (p.vat === 'none' ? ' · 부가세 없음' : ' + 세액 ' + won(p.tax)) + '</small></td></tr></tbody></table>';
+      '<th>계약 금액</th><td>' + won(p.total) + '<br><small>공급가액 ' + won(p.supply) + vatTxt(p) + '</small></td></tr></tbody></table>';
     if (!sp) return h + '<p>규격표에 \'' + esc(p.type) + '\'이(가) 없습니다.</p></article>';
     if (!(Q.A > 0)) return h + '<p>면적이 없어 물량을 산출하지 못했습니다.</p></article>';
     h += sec('층 구성 · ㎡당 소요량') + '<table><thead><tr><th>층 (시공 순서)</th><th class="r">두께</th><th class="r">밀도</th><th class="r">㎡당 소요량</th><th class="r">바인더</th></tr></thead><tbody>' +
@@ -1247,14 +1259,19 @@ select.inp{padding-right:30px}
   }
   function formFrom(p) {
     return { no: p.no, name: p.name, cust: p.cust, type: p.type, area: p.area ? String(p.area) : '', price: p.price != null ? String(p.price) : '', priceAuto: false,
-      supply: String(p.supply || ''), supplyAuto: p.price != null && p.area > 0 && Math.round(p.area * p.price) === p.supply, vat: p.vat, start: p.start, end: p.end, due: p.due,
+      supply: String((p.vat === 'in' || (p.vat === 'none' && vatIn()) ? p.total : p.supply) || ''), supplyAuto: p.price != null && p.area > 0 && Math.round(p.area * p.price) === (p.vat === 'in' || (p.vat === 'none' && vatIn()) ? p.total : p.supply),
+      vat: p.vat === 'none' && vatIn() ? 'in' : p.vat, start: p.start, end: p.end, due: p.due,
       state: p.state === '예정' ? '예정' : '미정', top: p.top, loss: String(p.loss || 0), memo: p.memo, was: p.state, err: '' };
   }
+  /** v83 부가세: ex = 별도(금액 = 공급가액, 세액 10% 원 미만 버림) · in = 포함(금액 = 합계, 세액 = 합계 ÷ 11 원 미만 버림, 공급가액 = 합계 − 세액) · none = 예전 '없음' */
+  function vatIn() { return !!(S.I && S.I.vats && S.I.vats.indexOf('in') >= 0); }
+  function vatTxt(p) { return p.vat === 'none' ? ' · 부가세 없음' : p.vat === 'in' ? ' + 세액 ' + won(p.tax) + ' (부가세 포함)' : ' + 세액 ' + won(p.tax); }
   function formAmt(F) {
-    var a = num(F.area), pr = num(F.price), sup = F.supplyAuto ? (a != null && pr != null && !isNaN(a) && !isNaN(pr) ? Math.round(a * pr) : null) : num(F.supply);
-    var ok = sup != null && !isNaN(sup);
-    var tax = ok ? (F.vat === 'none' ? 0 : Math.floor(sup / 10)) : 0;
-    return { a: a, pr: pr, sup: ok ? sup : null, tax: tax, tot: ok ? sup + tax : null };
+    var a = num(F.area), pr = num(F.price), amt = F.supplyAuto ? (a != null && pr != null && !isNaN(a) && !isNaN(pr) ? Math.round(a * pr) : null) : num(F.supply);
+    var ok = amt != null && !isNaN(amt), sup = amt, tax = 0, tot = amt;
+    if (ok && F.vat === 'in') { tax = Math.floor(amt / 11); sup = amt - tax; tot = amt; }
+    else if (ok && F.vat !== 'none') { tax = Math.floor(amt / 10); tot = amt + tax; }
+    return { a: a, pr: pr, amt: ok ? amt : null, sup: ok ? sup : null, tax: tax, tot: ok ? tot : null };
   }
   function topLabel(t) { var x = S.I.set && S.I.set.prod && S.I.set.prod[t]; return t + (x ? ' (' + fq(x.r) + ' · ' + fq(x.b) + '%)' : ''); }
   function editHtml() {
@@ -1264,7 +1281,7 @@ select.inp{padding-right:30px}
     var h = '<section class="card"><h2>' + (F.no ? '프로젝트 수정 <small>' + esc(F.no) + '</small>' : '새 프로젝트 등록') + '</h2><div class="fgrid">' +
       '<label class="fld wf"><span>공사명</span><input class="inp" data-f="name" maxlength="80" value="' + esc(F.name) + '" placeholder="예: ○○초등학교 놀이터 바닥 포장"></label>' +
       '<label class="fld w2"><span>발주처</span><input class="inp" data-f="cust" maxlength="60" list="custList" value="' + esc(F.cust) + '" placeholder="거래처 이름" autocomplete="off"></label>' +
-      '<label class="fld"><span>규격</span><select class="inp" data-f="type"><option value="">선택</option>' + grps.map(function (g) {
+      '<label class="fld wm"><span>규격</span><select class="inp" data-f="type"><option value="">선택</option>' + grps.map(function (g) {
         var xs = specs().filter(function (x) { return x.grp === g; });
         return xs.length ? '<optgroup label="' + esc(g === '체육' ? '체육시설탄성포장재' : g === '놀이' ? '어린이놀이시설탄성포장재' : '기타') + '">' + xs.map(function (x) {
           return '<option value="' + esc(x.name) + '"' + (x.name === F.type ? ' selected' : '') + '>' + esc(short(x.name) + (x.code ? ' · ' + x.code : '')) + '</option>';
@@ -1274,9 +1291,11 @@ select.inp{padding-right:30px}
     h += '<h2 style="margin-top:16px">금액</h2><div class="fgrid">' +
       '<label class="fld"><span>면적 <small>㎡</small></span><input class="inp r" inputmode="decimal" data-f="area" value="' + esc(F.area) + '" placeholder="0"></label>' +
       '<label class="fld"><span>㎡당 단가 <small>원' + (F.priceAuto && specOf(F.type) && specOf(F.type).price != null ? ' · 규격 기본 단가' : '') + '</small></span><input class="inp r" inputmode="numeric" data-f="price" value="' + esc(F.price) + '" placeholder="0"></label>' +
-      '<label class="fld"><span>공급가액 <small>' + (F.supplyAuto ? '면적 × 단가 자동' : '직접 입력') + '</small></span><input class="inp r" inputmode="numeric" data-f="supply" id="fSupply" value="' + esc(F.supplyAuto ? (M.sup != null ? String(M.sup) : '') : F.supply) + '" placeholder="0"></label></div>' +
+      '<label class="fld"><span>' + (F.vat === 'in' ? '합계 금액' : '공급가액') + ' <small>' + (F.supplyAuto ? '면적 × 단가 자동' : '직접 입력') + (F.vat === 'in' ? ' · 부가세 포함' : '') + '</small></span><input class="inp r" inputmode="numeric" data-f="supply" id="fSupply" value="' + esc(F.supplyAuto ? (M.amt != null ? String(M.amt) : '') : F.supply) + '" placeholder="0"></label></div>' +
       '<div class="calc" id="fCalc">' + calcLine(F, M) + '</div>' +
-      '<div class="chips" style="margin-top:10px" role="group" aria-label="부가세"><button type="button" class="chip" aria-pressed="' + (F.vat !== 'none') + '" data-act="vat" data-v="ex">부가세 별도 (10%)</button><button type="button" class="chip" aria-pressed="' + (F.vat === 'none') + '" data-act="vat" data-v="none">부가세 없음</button></div>' +
+      '<div class="chips" style="margin-top:10px" role="group" aria-label="부가세"><button type="button" class="chip" aria-pressed="' + (F.vat === 'ex' || !F.vat) + '" data-act="vat" data-v="ex">부가세 별도 (10%)</button>' +
+      (vatIn() ? '<button type="button" class="chip" aria-pressed="' + (F.vat === 'in') + '" data-act="vat" data-v="in">부가세 포함</button>' : '<button type="button" class="chip" aria-pressed="' + (F.vat === 'none') + '" data-act="vat" data-v="none">부가세 없음</button>') + '</div>' +
+      (F.vat === 'in' ? '<p class="hint" style="margin:6px 0 0">부가세 포함: 위 금액이 합계입니다. 세액 = 합계 ÷ 11 (원 미만 버림), 공급가액 = 합계 − 세액.</p>' : '') +
       '<div class="totbox" id="fTot">' + totHtml(M) + '</div>';
     h += '<h2 style="margin-top:16px">일정</h2><div class="fgrid">' +
       '<label class="fld"><span>공사 시작일</span><input class="inp" type="date" data-f="start" value="' + esc(F.start) + '"></label>' +
@@ -1285,7 +1304,7 @@ select.inp{padding-right:30px}
     if (F.was === '완료') h += '<div class="okbox">시공 완료된 프로젝트입니다. 금액 · 날짜를 고치면 매출 장부의 시공 매출도 같이 고쳐집니다.</div>';
     else h += '<div class="chips" style="margin-top:10px" role="group" aria-label="진행"><button type="button" class="chip" aria-pressed="' + (F.state !== '예정') + '" data-act="fstate" data-v="미정">미정 (아직 확정 안 됨)</button><button type="button" class="chip" aria-pressed="' + (F.state === '예정') + '" data-act="fstate" data-v="예정">예정 (일정 확정)</button></div>';
     h += '<h2 style="margin-top:16px">물량 산출 기준</h2><div class="fgrid">' +
-      '<label class="fld"><span>상부 칩 제품 <small>밀도 · 바인더 %</small></span><select class="inp" data-f="top">' + (S.I.tops || []).map(function (t) {
+      '<label class="fld wm"><span>상부 칩 제품 <small>밀도 · 바인더 %</small></span><select class="inp" data-f="top">' + (S.I.tops || []).map(function (t) {
         return '<option value="' + esc(t) + '"' + (t === F.top ? ' selected' : '') + '>' + esc(topLabel(t)) + '</option>';
       }).join('') + '</select></label>' +
       '<label class="fld"><span>할증 <small>% · 0 ~ 30</small></span><input class="inp r" inputmode="decimal" data-f="loss" value="' + esc(F.loss) + '" placeholder="0"></label>' +
@@ -1295,8 +1314,9 @@ select.inp{padding-right:30px}
     return h;
   }
   function calcLine(F, M) {
-    if (F.supplyAuto) return M.sup != null ? f2(M.a) + '㎡ × ' + won(M.pr) + ' = <b>' + won(M.sup) + '</b>' : '면적과 ㎡당 단가를 넣으면 공급가액이 자동 계산됩니다. 총액 계약이면 공급가액 칸에 바로 입력하십시오.';
-    var t = '공급가액을 직접 입력했습니다.';
+    var lab = F.vat === 'in' ? '합계 금액' : '공급가액';
+    if (F.supplyAuto) return M.amt != null ? f2(M.a) + '㎡ × ' + won(M.pr) + ' = <b>' + won(M.amt) + '</b>' + (F.vat === 'in' ? ' (부가세 포함)' : '') : '면적과 ㎡당 단가를 넣으면 ' + lab + '이 자동 계산됩니다. 총액 계약이면 ' + lab + ' 칸에 바로 입력하십시오.';
+    var t = lab + '을 직접 입력했습니다.';
     if (M.a != null && M.pr != null && !isNaN(M.a) && !isNaN(M.pr)) t += ' (면적 × 단가 = ' + won(Math.round(M.a * M.pr)) + ')';
     return t + ' <button type="button" class="link" data-act="supauto">면적 × 단가로 되돌리기</button>';
   }
@@ -1308,7 +1328,7 @@ select.inp{padding-right:30px}
     var M = formAmt(S.F), c = $('fCalc'), t = $('fTot'), s = $('fSupply');
     if (c) c.innerHTML = calcLine(S.F, M);
     if (t) t.innerHTML = totHtml(M);
-    if (s && S.F.supplyAuto && document.activeElement !== s) s.value = M.sup != null ? String(M.sup) : '';
+    if (s && S.F.supplyAuto && document.activeElement !== s) s.value = M.amt != null ? String(M.amt) : '';
   }
   function saveBarHtml() {
     return '<div class="in"><button type="button" class="btn ghost" data-act="discard">' + (S.F.no ? '취소' : '비우기') + '</button>' +
@@ -1347,20 +1367,21 @@ select.inp{padding-right:30px}
 
   /* 규격 · 설정 */
   function setForm() {
-    var s = S.I.set, f = { prod: {}, baseR: String(s.baseR), bag: String(s.bag), sups: (s.sups || []).join(', '), sup0: s.sup0 };
+    var s = S.I.set, f = { prod: {}, baseR: String(s.baseR), bkR: s.bkR == null ? '' : String(s.bkR), bag: String(s.bag), sups: (s.sups || []).join(', '), sup0: s.sup0 };
     (S.I.tops || []).forEach(function (t) { var x = s.prod[t] || {}; f.prod[t] = { r: x.r == null ? '' : String(x.r), b: x.b == null ? '' : String(x.b) }; });
     return f;
   }
   function specHtml() {
     var I = S.I, st = S.set || (S.set = setForm()), ow = own();
     var h = '<section class="card"><h2>물량 산출 기본값 <small>프로젝트마다 \'산출 설정\'에서 바꿀 수 있음</small></h2>' +
-      '<p class="hint">칩 kg = 면적(㎡) × 두께(mm) × 겉보기밀도. 바인더 = 칩 kg × %. 상부 칼라칩은 제품별 값을, 하부 칩은 규격 층에 밀도가 없을 때 아래 값을 씁니다.</p>' +
+      '<p class="hint">칩 kg = 면적(㎡) × 두께(mm) × 겉보기밀도. 바인더 = 칩 kg × %. 상부 칼라칩은 제품별 값을, 하부 칩은 규격 층에 밀도가 없을 때 아래 값을 씁니다(하부 칩 품목이 EPDM BK면 EPDM BK 밀도). 체육 2종 · 6종 고무칩 층의 밀도는 규격표의 층 값에 들어 있습니다.</p>' +
       '<div class="tw"><table class="t"><thead><tr><th>상부 칩 제품</th><th class="r">겉보기밀도</th><th class="r">바인더 %</th></tr></thead><tbody>' +
       (I.tops || []).map(function (t) {
         return '<tr><td><b>' + esc(t) + '</b></td><td class="r"><input class="inp sm r" inputmode="decimal" data-st="r" data-t="' + esc(t) + '" value="' + esc(st.prod[t].r) + '" aria-label="' + esc(t) + ' 밀도"></td>' +
           '<td class="r"><input class="inp sm r" inputmode="decimal" data-st="b" data-t="' + esc(t) + '" value="' + esc(st.prod[t].b) + '" aria-label="' + esc(t) + ' 바인더 %"></td></tr>';
       }).join('') + '</tbody></table></div>' +
-      '<div class="sett2"><label class="fld"><span>하부 칩 밀도</span><input class="inp r" inputmode="decimal" data-st="baseR" value="' + esc(st.baseR) + '"></label>' +
+      '<div class="sett2"><label class="fld"><span>하부 칩 밀도 <small>SBR</small></span><input class="inp r" inputmode="decimal" data-st="baseR" value="' + esc(st.baseR) + '"></label>' +
+      (S.I.set.bkR != null ? '<label class="fld"><span>EPDM BK 밀도 <small>하부 칩이 EPDM BK일 때</small></span><input class="inp r" inputmode="decimal" data-st="bkR" value="' + esc(st.bkR) + '"></label>' : '') +
       '<label class="fld"><span>칼라칩 포대 <small>kg</small></span><input class="inp r" inputmode="numeric" data-st="bag" value="' + esc(st.bag) + '"></label>' +
       '<label class="fld w2"><span>자재 거래처 <small>쉼표로 구분 · 프라이머 · 바인더 · 우레탄수지 등</small></span><input class="inp" data-st="sups" value="' + esc(st.sups) + '"></label>' +
       '<label class="fld"><span>기본 자재 거래처</span><select class="inp" data-st="sup0">' + String(st.sups).split(/[,\n]/).map(function (x) { return x.trim(); }).filter(String).map(function (x) {
@@ -1634,6 +1655,7 @@ select.inp{padding-right:30px}
       case 'new': S.F = blankForm(); S.tab = 'new'; S.cur = null; S.doc = null; setUrl('view=new'); render(); window.scrollTo(0, 0); return;
       case 'flt': S.flt = v; render(); return;
       case 'ym': S.ym = addYm(S.ym || today().slice(0, 7), Number(v)); render(); return;
+      case 'calnew': S.F = blankForm(); if (/^\d{4}-\d{2}-\d{2}$/.test(v || '')) S.F.start = v; S.tab = 'new'; S.cur = null; S.doc = null; setUrl('view=new'); render(); window.scrollTo(0, 0); return;   // v83 공사 일정 등록
       case 'open': openPj(v); return;
       case 'back': S.cur = null; S.doc = null; S.arm = ''; setUrl(''); render(); return;
       case 'edit': if (p) { S.F = formFrom(p); S.tab = 'new'; setUrl('view=new&no=' + encodeURIComponent(p.no)); render(); window.scrollTo(0, 0); } return;
@@ -1760,9 +1782,13 @@ select.inp{padding-right:30px}
           prod[t] = { r: r, b: b };
         });
         var baseR = num(st.baseR), bag = num(st.bag), sl = String(st.sups).split(/[,\n]/).map(function (x) { return x.trim(); }).filter(String);
-        if (sbad || baseR == null || isNaN(baseR) || baseR <= 0 || baseR > 3 || bag == null || isNaN(bag) || bag < 1 || !sl.length) { S.setMsg = '!' + ERR.bad_set; render(); return; }
+        var hasBk = S.I.set.bkR != null, bkR = hasBk ? num(st.bkR) : null;   // v83 EPDM BK 밀도
+        if (sbad || baseR == null || isNaN(baseR) || baseR <= 0 || baseR > 3 || bag == null || isNaN(bag) || bag < 1 || !sl.length ||
+          (hasBk && (bkR == null || isNaN(bkR) || bkR <= 0 || bkR > 3))) { S.setMsg = '!' + ERR.bad_set; render(); return; }
         S.busy = true; render();
-        call('apiPjSet', [{ prod: prod, baseR: baseR, bag: bag, sups: sl, sup0: sl.indexOf(st.sup0) >= 0 ? st.sup0 : sl[0] }]).then(function (d) {
+        var sp0 = { prod: prod, baseR: baseR, bag: bag, sups: sl, sup0: sl.indexOf(st.sup0) >= 0 ? st.sup0 : sl[0] };
+        if (hasBk) sp0.bkR = bkR;
+        call('apiPjSet', [sp0]).then(function (d) {
           S.busy = false; S.I.set = d.set; S.set = null; S.setMsg = '저장했습니다. 물량 산출에 바로 반영됩니다.'; render();
         }, function (e) { S.busy = false; S.setMsg = '!' + errText(e); render(); });
         return;
@@ -1853,7 +1879,7 @@ select.inp{padding-right:30px}
     if (el.hasAttribute('data-cf') && S.cf) {
       var ck = el.getAttribute('data-cf');
       S.cf[ck] = el.value; S.cf.dirty = true;
-      if (ck === 'top') render(); else updQty();
+      if (ck === 'top' || ck === 'baseItem') render(); else updQty();   // v83 하부 칩 품목이 바뀌면 기본 밀도(EPDM BK면 EPDM BK 밀도)도 다시 보임
       return;
     }
     if (!S.F || !f) return;
