@@ -119,6 +119,7 @@ button.row{cursor:pointer}
 .rr b{display:block;font-size:16px;font-weight:800}
 .rr small{display:block;font-size:12.5px;color:var(--muted)}
 .subs{margin:2px 0 0;padding:0;list-style:none;font-size:13.5px;color:var(--ink2)}
+.row.hs{flex-wrap:wrap;row-gap:2px}.row.hs>.subs{flex:1 0 100%}
 .subs li{display:flex;justify-content:space-between;gap:8px;padding:1px 0}
 .dayh{display:flex;justify-content:space-between;gap:8px;margin:14px 0 2px;padding:6px 10px;border-radius:10px;background:var(--vsoft);font-size:14px;font-weight:800;color:var(--ink2)}
 .dayh:first-child{margin-top:4px}
@@ -224,6 +225,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
 .dxnav .link{display:inline;margin:0;padding:6px 2px;font-size:15px}
 .dxl{margin:10px 0 6px;font-size:14.5px;font-weight:800;color:var(--ink2)}
 .dxitems .chip{min-height:44px}
+.dxpays{min-height:50px;align-items:center}.dxpays .chip{min-height:44px}
 .dxrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 0}
 .dxfld{display:flex;flex-direction:column;gap:6px;min-width:0}
 .dxfld>span{font-size:14.5px;font-weight:800;color:var(--ink2)}
@@ -576,7 +578,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       return '<button type="button" class="chip" aria-pressed="' + (X.item === i) + '" data-act="dxitem" data-v="' + i + '">' + esc(o[0]) + '</button>';
     }).join('') + '</div>';
     h += '<div class="dxrow"><label class="dxfld dxamt"><span>금액 (원, 부가세 포함 총액)</span><input id="dx-amt" class="inp" type="text" inputmode="numeric" autocomplete="off" data-dx="amt" value="' + esc(X.amt) + '" placeholder="예: 45,000"></label>' +
-      '<div class="dxfld"><span>결제</span><div class="chips" role="group" aria-label="결제">' + DX_PAY.map(function (p) {
+      '<div class="dxfld"><span>결제</span><div class="chips dxpays" role="group" aria-label="결제">' + DX_PAY.map(function (p) {
         return '<button type="button" class="chip sm" aria-pressed="' + (X.pay === p) + '" data-act="dxpay" data-v="' + esc(p) + '">' + esc(p) + '</button>';
       }).join('') + '</div></div></div>';
     h += '<div class="dxrow"><label class="dxfld"><span>사용처</span><input id="dx-cust" class="inp" type="text" autocomplete="off" list="dx-custs" maxlength="60" data-dx="cust" value="' + esc(X.cust) + '" placeholder="예: 상호 · 주유소 이름"></label>' +
@@ -794,10 +796,10 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         if (!tv && !lv) return;
         any = true;
         var subs = t ? Object.keys(t.subs).sort(function (x, y) { return t.subs[y] - t.subs[x]; }) : [];
-        h += '<li class="row"><span class="rl"><b>' + esc(k) + '</b><small>' + (t ? t.n + '건' : '내역 없음') + '</small>' +
+        h += '<li class="row' + (subs.length ? ' hs' : '') + '"><span class="rl"><b>' + esc(k) + '</b><small>' + (t ? t.n + '건' : '내역 없음') + '</small></span>' +
+          '<span class="rr"><b>' + won(tv) + '</b><small>' + subLine(tv, lv, c) + '</small></span>' +
           (subs.length ? '<ul class="subs">' + subs.slice(0, 8).map(function (s) { return '<li><span>' + esc(s) + '</span><span>' + won(t.subs[s]) + '</span></li>'; }).join('') +
-            (subs.length > 8 ? '<li><span>기타 ' + (subs.length - 8) + '개 항목</span><span>' + won(subs.slice(8).reduce(function (a, s) { return a + t.subs[s]; }, 0)) + '</span></li>' : '') + '</ul>' : '') +
-          '</span><span class="rr"><b>' + won(tv) + '</b><small>' + subLine(tv, lv, c) + '</small></span></li>';
+            (subs.length > 8 ? '<li><span>기타 ' + (subs.length - 8) + '개 항목</span><span>' + won(subs.slice(8).reduce(function (a, s) { return a + t.subs[s]; }, 0)) + '</span></li>' : '') + '</ul>' : '') + '</li>';   // 줄맞춤: 항목 금액도 합계와 같은 오른쪽 끝
       });
       if (!any) h += '<li class="row"><span class="rl"><small>해당 기간 매입 내역이 없습니다.</small></span></li>';
       h += '</ul></section>';
@@ -1303,11 +1305,11 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       h += '<section class="card" id="autoShip"><h2>출고 대조<small>매출 세금계산서와 출고 매출 · 공급가액</small></h2><ul class="rows">';
       A.ship.forEach(function (x) {
         var amt = x[5] + x[6], dif = x[3] - amt;
-        h += '<li class="row"><div class="rl"><b>' + esc(x[1]) + '</b><small>' + esc(ymTxt(x[0])) + ' · 세금계산서 ' + x[2] + '건</small><ul class="subs">' +
+        h += '<li class="row hs"><div class="rl"><b>' + esc(x[1]) + '</b><small>' + esc(ymTxt(x[0])) + ' · 세금계산서 ' + x[2] + '건</small></div>' +
+          '<div class="rr"><b' + (dif ? ' class="dif"' : '') + '>' + (dif > 0 ? '+' : dif < 0 ? '−' : '') + won(Math.abs(dif)) + '</b><small>차이</small></div><ul class="subs">' +
           '<li><span>세금계산서</span><span>' + won(x[3]) + '</span></li><li><span>출고 매출</span><span>' + won(amt) + '</span></li>' +
           (x[6] ? '<li><span>└ 그중 <span class="est">추정</span></span><span>' + won(x[6]) + '</span></li>' : '') +
-          (x[7] ? '<li><span>단가 없는 출고</span><span>' + fmtQ(x[7]) + 'kg</span></li>' : '') + '</ul></div>' +
-          '<div class="rr"><b' + (dif ? ' class="dif"' : '') + '>' + (dif > 0 ? '+' : dif < 0 ? '−' : '') + won(Math.abs(dif)) + '</b><small>차이</small></div></li>';
+          (x[7] ? '<li><span>단가 없는 출고</span><span>' + fmtQ(x[7]) + 'kg</span></li>' : '') + '</ul></li>';
       });
       h += '</ul><p class="hint">제품 매출은 출고 × 단가로 집계하므로 이 세금계산서는 장부에 다시 반영하지 않습니다. 차이가 있으면 출고 단가 또는 출고 기록을 확인하십시오. 추정 = 단가 미입력 출고를 기준 단가로 계산한 금액입니다.</p></section>';
     }

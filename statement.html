@@ -1205,7 +1205,7 @@ body.pvon{overflow:hidden}
     var h = '<section class="card"><h2>' + (F.no ? '거래명세서 수정 <small>No. ' + esc(F.no) + '</small>' : '새 거래명세서' + (F.from === 'box' ? ' <small>출고 상자에서</small>' : '')) + '</h2>';
     if (F.err) h += '<p class="err" role="alert">' + esc(F.err) + '</p>';
     if (F.linked && F.linked.length) h += '<p class="infobox">이 상자의 일부 출고는 이미 거래명세서 ' + F.linked.map(function (no) { return '<button type="button" class="link" data-act="open" data-v="' + esc(no) + '">No. ' + esc(no) + '</button>'; }).join(', ') + '에 들어 있어 뺐습니다.</p>';
-    h += '<div class="fgrid"><label class="fld"><span>거래일자</span><input class="inp" type="date" data-f="date" value="' + esc(F.date) + '" max="' + maxD + '"></label>' +
+    h += '<div class="fgrid"><label class="fld wf"><span>거래일자</span><input class="inp" type="date" data-f="date" value="' + esc(F.date) + '" max="' + maxD + '"></label>' +
       '<label class="fld w2"><span>거래처</span><input class="inp" type="text" data-f="cust" list="custList" autocomplete="off" maxlength="60" value="' + esc(F.cust) + '" placeholder="거래처 상호"></label>' +
       '<label class="fld wf" style="grid-column:1/-1"><span>납품장소 · 현장 <small>선택</small></span><input class="inp" type="text" data-f="site" autocomplete="off" maxlength="60" value="' + esc(F.site) + '"></label>' +
       '<label class="fld wf" style="grid-column:1/-1"><span>현장 주소 <small>선택 · 발주서에 있으면 자동</small></span><input class="inp" type="text" data-f="addr" autocomplete="off" maxlength="120" value="' + esc(F.addr || '') + '" placeholder="납품장소 옆에 함께 찍힙니다"></label></div>' +

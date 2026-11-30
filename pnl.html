@@ -65,7 +65,7 @@ input[type=month]{background:var(--panel);border:1px solid var(--line);border-ra
 .slip th{font-size:12px;color:var(--muted);font-weight:500;text-align:right;padding:6px;border-bottom:1px solid var(--line)}
 .slip th:first-child{text-align:left}
 .slip td{padding:6px;border-bottom:1px solid var(--soft);vertical-align:middle}
-.slip td.name{font-weight:500;min-width:0}
+.slip td.name{font-weight:500;min-width:0;word-break:keep-all}.slip tr.addrow .link{word-break:keep-all}
 .slip tr.grp td{background:var(--soft);font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;padding:6px 8px}
 .slip input{width:100%;min-width:0;text-align:right;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 8px;font-family:var(--f-num);font-size:15px}
 .slip input.kg{background:#FFFBEA;border-color:#E6D48A}
@@ -75,10 +75,30 @@ input[type=month]{background:var(--panel);border:1px solid var(--line);border-ra
 .slip tr.more td{border-bottom:1px dashed var(--soft)}
 .sublab{color:var(--muted);font-size:13px;margin-right:6px}
 .slip tr.addrow td{padding:2px 6px 8px;border-bottom:1px solid var(--line)}
-.slip td.subtot{font-size:12.5px;font-weight:500;color:var(--muted);white-space:normal}
+.slip td.subtot{font-size:12.5px;font-weight:500;color:var(--muted);white-space:pre-line}
 .slip tfoot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0;padding-top:10px}
 .slip-wrap{overflow-x:auto}
-.c-kg{width:28%} .c-pr{width:20%} .c-amt{width:22%}
+.c-kg{width:24%} .c-pr{width:18%} .c-amt{width:21%}
+/* 휴대폰: 품목 이름은 한 줄 전체, 그 아래 판매량 · 단가 · 매출액 (칸이 좁아 숫자가 잘리지 않게) */
+@media (max-width:560px){
+  .slip,.slip thead,.slip tbody,.slip tfoot{display:block}
+  .slip colgroup{display:none}
+  .slip tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1fr);gap:4px 8px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--soft)}
+  .slip td,.slip th{display:block;padding:0;border:0}
+  .slip thead tr{padding:0 2px 6px;border-bottom:1px solid var(--line)}
+  .slip thead th:first-child{display:none}
+  .slip td.name{grid-column:1/-1}
+  .slip td.ckg.wide{grid-column:span 2}
+  .slip tr.grp{display:block;padding:0;border:0}
+  .slip tr.grp td{padding:6px 8px}
+  .slip tr.more{border-bottom:1px dashed var(--soft)}
+  .slip tr.more td,.slip tr.addrow td,.slip tfoot td{border:0;padding:0}
+  .slip tr.addrow{grid-template-columns:minmax(0,1fr);padding:0 2px 8px;border-bottom:1px solid var(--line)}
+  .slip tr.addrow .link{text-align:left}
+  .slip tr.addrow td.subtot:empty{display:none}
+  .slip tfoot tr{grid-template-columns:minmax(0,1fr) auto;border:0;border-top:2px solid var(--ink);padding-top:10px}
+  .slip tfoot td:empty{display:none}
+}
 .result{display:flex;flex-direction:column;gap:16px}
 @media (min-width:861px){.result{position:sticky;top:12px}}
 .flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -128,7 +148,7 @@ table.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums
 .sum-row b{font-family:var(--f-num)}
 details.panel>summary{cursor:pointer;font-weight:800;font-size:16px;list-style:none}
 details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].panel>summary::before{content:"▾ "}
-.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:14px}
+.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px;margin-top:14px;align-items:start}
 .set-grid fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0;min-width:0}
 .set-grid legend{font-weight:700;font-size:13px;padding:0 4px}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0;font-size:13.5px}
@@ -469,7 +489,7 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
       if (it.g !== g) { g = it.g; var gr = document.createElement('tr'); gr.className = 'grp'; gr.innerHTML = '<td colspan="4"></td>'; gr.firstChild.textContent = g; tb.appendChild(gr); }
       if (it.amountOnly) {
         var tr0 = document.createElement('tr'); var nm0 = document.createElement('td'); nm0.className = 'name'; nm0.textContent = it.name; tr0.appendChild(nm0);
-        var td0 = document.createElement('td'); td0.colSpan = 2; var inp = mkInput('kg', L[it.k], it.name + ' 금액(원)', function (v) { L[it.k] = v; }); inp.id = 'in-' + it.k; td0.appendChild(inp); tr0.appendChild(td0);
+        var td0 = document.createElement('td'); td0.className = 'ckg wide'; td0.colSpan = 2; var inp = mkInput('kg', L[it.k], it.name + ' 금액(원)', function (v) { L[it.k] = v; }); inp.id = 'in-' + it.k; td0.appendChild(inp); tr0.appendChild(td0);
         var amt0 = document.createElement('td'); amt0.className = 'amt'; amt0.dataset.k = it.k; amt0.dataset.i = '0'; tr0.appendChild(amt0); tb.appendChild(tr0); return;
       }
       var rows = L[it.k];
@@ -484,8 +504,8 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
         }
         if (r.src && SRC_CHIP[r.src] && r.kg) { var c = document.createElement('span'); c.className = 'chip ' + SRC_CHIP[r.src][1]; c.textContent = SRC_CHIP[r.src][0]; nm.appendChild(c); }
         tr.appendChild(nm);
-        var a = document.createElement('td'); var ki = mkInput('kg', r.kg, it.name + ' 판매량 kg' + (i ? ' (단가 ' + (i + 1) + ')' : ''), function (v) { r.kg = v; }); ki.id = 'in-' + it.k + '-' + i; a.appendChild(ki);
-        var pc = document.createElement('td'); var pi = mkInput('', r.price, it.name + ' 단가' + (i ? ' ' + (i + 1) : ''), function (v) { r.price = v; delete r.src; }); pi.id = 'pr-' + it.k + '-' + i; pc.appendChild(pi);
+        var a = document.createElement('td'); a.className = 'ckg'; var ki = mkInput('kg', r.kg, it.name + ' 판매량 kg' + (i ? ' (단가 ' + (i + 1) + ')' : ''), function (v) { r.kg = v; }); ki.id = 'in-' + it.k + '-' + i; a.appendChild(ki);
+        var pc = document.createElement('td'); pc.className = 'cpr'; var pi = mkInput('', r.price, it.name + ' 단가' + (i ? ' ' + (i + 1) : ''), function (v) { r.price = v; delete r.src; }); pi.id = 'pr-' + it.k + '-' + i; pc.appendChild(pi);
         var amt = document.createElement('td'); amt.className = 'amt'; amt.dataset.k = it.k; amt.dataset.i = String(i);
         tr.appendChild(a); tr.appendChild(pc); tr.appendChild(amt); tb.appendChild(tr);
       });
@@ -504,7 +524,7 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
     $('slipBody').querySelectorAll('td.subtot').forEach(function (td) {
       var rows = L[td.dataset.sub]; if (rows.length < 2) { td.textContent = ''; return; }
       var kg = 0, amt = 0; rows.forEach(function (r) { kg += r.kg; amt += r.kg * r.price; });
-      td.textContent = kg ? ('소계 ' + comma(amt) + ' · 평균 ' + comma(amt / kg) + '원') : '';
+      td.textContent = kg ? ('소계 ' + comma(amt) + '\n평균 ' + comma(amt / kg) + '원') : '';
     });
   }
 

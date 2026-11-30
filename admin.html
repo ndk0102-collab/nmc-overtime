@@ -74,6 +74,7 @@ table.grid { border-collapse: separate; border-spacing: 0; width: 100%; font-siz
 .grid thead th.pin { z-index: 3; }
 .grid tfoot td { font-weight: 800; background: #F0F4FA; border-top: 2px solid #B9C6D8; }
 .grid td.name { font-weight: 700; white-space: nowrap; }
+@media (max-width: 760px) { .grid th, .grid td { white-space: nowrap; } }   /* 휴대폰: 글자가 세로로 꺾이지 않게, 표는 옆으로 밀어 봄 */
 .grid .grp-pay { border-left: 2px solid #C9D6E8; }
 .grid .grp-ded { border-left: 2px solid #E8D3C9; }
 .grid .net { font-weight: 800; color: var(--blue-d); }
@@ -182,6 +183,7 @@ table.pl { border-collapse: collapse; width: 100%; font-size: 7.3pt; }
   .slipview .slip-t td.lbl { font-size: 10pt; }
   .slipview .slip-t td.how { font-size: 8pt; }
   .slipview .slip-t td.amt { font-size: 10pt; }
+  .slipview .slip-t col.c1, .slipview .slip-t col.c3 { width: 30%; }
   .sliplist { flex-direction: row; flex-wrap: wrap; max-height: none; }
   .mnav b { min-width: 0; }
 }
@@ -203,6 +205,11 @@ table.pl { border-collapse: collapse; width: 100%; font-size: 7.3pt; }
 .cellbtn { display: block; width: 100%; min-width: 30px; height: 30px; border: 0; background: transparent; cursor: pointer; font: inherit; font-variant-numeric: tabular-nums; color: var(--ink); }
 .cellbtn:hover, .cellbtn:focus-visible { background: var(--blue-l); outline: 2px solid var(--blue); outline-offset: -2px; }
 td.future { background: repeating-linear-gradient(135deg, #fff, #fff 4px, #F3F5F8 4px, #F3F5F8 8px); }
+.grid.otgrid td.prejoin { background: #E6EAF0; }   /* 입사 전 날짜 (휴일 열도 같은 회색) */
+.joinmk { display: block; margin-top: 1px; font-size: 10.5px; font-weight: 800; color: #1D4F91; white-space: nowrap; }
+.attm.a-join { background: #E3EDF9; color: #1D4F91; }
+.pl td.pre { background: #E9ECF1; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pl td small { font-size: 6.5pt; font-weight: 700; }
 .h3 { font-size: 16px; margin: 22px 0 10px; }
 .grid.hist { width: auto; min-width: 560px; }
 .grid.hist td, .grid.hist th { padding: 5px 12px; }
@@ -249,7 +256,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
 #bulkTable td, #bulkTable th, #payTable td.name { white-space: nowrap; }
 #payTable td.chg { white-space: normal; min-width: 280px; }
 .bulkmsg { margin: 8px 0 10px; font-weight: 700; color: var(--ok); }
-.iconbtn.nmc-back { display: inline-flex; min-height: 0; border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 6px 11px 6px 7px; font-size: inherit; font-weight: 700; }
+.iconbtn.nmc-back { display: inline-flex; min-height: 36px; border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 6px 11px 6px 7px; font-size: inherit; font-weight: 700; }
 </style>
 <script src="nav.js"></script>
 <script src="menu.js"></script>
@@ -635,7 +642,8 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     });
     // 월급제 직원도 조회에 넣음 (2026-11-22 지시 "잔업관리자 조회에 다른 직원들도 다 넣어라") — 맨 아래, 근태만 적음
     staffList().forEach(function (e) { if (e.active && isSalaried(e.name) && names.indexOf(e.name) < 0) names.push(e.name); });
-    var days = daysOf(ym);
+    var days = daysOf(ym), joinOf = {};
+    staffList().forEach(function (e) { var j = P.parseJoined(e.joined); if (j) joinOf[e.name] = j; });   // 입사일 (「직원 설정」)
     var rows = names.map(function (n) {
       var wk = 0, hol = 0;
       var cells = days.map(function (dt) {
@@ -643,12 +651,18 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
         if (isHol(dt)) hol += v; else wk += v;
         return v;
       });
-      return { name: n, cells: cells, wk: wk, hol: hol, sal: isSalaried(n) && !(wk + hol) };
+      return { name: n, cells: cells, wk: wk, hol: hol, sal: isSalaried(n) && !(wk + hol), join: joinOf[n] || '' };
     });
     var dayTot = days.map(function (dt, i) { return rows.reduce(function (s, r) { return s + r.cells[i]; }, 0); });
     return { days: days, rows: rows, dayTot: dayTot };
   }
   function hTxt(min) { return min ? P.hrs(min) : ''; }
+  /** 'M/D 입사' — 보는 달이나 그 뒤에 입사한 사람만 (다른 해면 연도까지) */
+  function joinTxt(r) {
+    if (!r.join || r.join < S.month.ym + '-01') return '';
+    return (r.join.slice(0, 4) === S.month.ym.slice(0, 4) ? Number(r.join.slice(5, 7)) + '/' + Number(r.join.slice(8, 10)) : dotDate(r.join)) + ' 입사';
+  }
+  var JOIN_MARK = '<span class="attm a-join" aria-hidden="true">입사</span>';
   function dayHead(dt) {
     return Number(dt.slice(8)) + '<small>' + WD[new Date(dt + 'T00:00:00Z').getUTCDay()] + '</small>';
   }
@@ -672,12 +686,14 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
         salHead = true;
         grp = '<tr class="salgrp"><td colspan="' + (t.days.length + 4) + '">월급제 직원 — 잔업 기록을 하지 않습니다. 칸을 누르면 근태(결근 · 지각·조퇴 · 연차 …)를 적을 수 있습니다.</td></tr>';
       }
-      return grp + '<tr' + (r.sal ? ' class="sal"' : '') + '><td class="name">' + esc(r.name) + (r.sal ? ' <span class="pill off">월급제</span>' : '') + '</td>' + r.cells.map(function (v, i) {
-        var dt = t.days[i], cls = (isHol(dt) ? 'hol' : ''), at = (am[r.name] || {})[dt] || [];
-        if (dt > today && !at.length) return '<td class="future ' + cls + '"></td>';
+      var jt = joinTxt(r);
+      return grp + '<tr' + (r.sal ? ' class="sal"' : '') + '><td class="name">' + esc(r.name) + (r.sal ? ' <span class="pill off">월급제</span>' : '') + (jt ? '<small class="joinmk">' + esc(jt) + '</small>' : '') + '</td>' + r.cells.map(function (v, i) {
+        var dt = t.days[i], cls = (isHol(dt) ? 'hol' : ''), at = (am[r.name] || {})[dt] || [], jd = r.join === dt;
+        if (r.join && dt < r.join && !v && !at.length) return '<td class="prejoin ' + cls + '" title="입사 전"></td>';
+        if (dt > today && !at.length) return '<td class="future ' + cls + '"' + (jd ? ' title="입사일">' + JOIN_MARK : '>') + '</td>';
         return '<td class="' + (dt > today ? 'future ' : '') + cls + '"><button class="cellbtn" data-cell="' + esc(r.name) + '|' + dt + '" aria-label="' +
-          esc(r.name + ' ' + md(dt) + (v ? ' ' + P.hrs(v) + '시간' : ' 기록 없음') + (at.length ? ' · ' + at.map(attLabel).join(', ') : '')) + '"' +
-          (at.length ? ' title="' + esc(at.map(attLabel).join(', ')) + '"' : '') + '>' + hTxt(v) + at.map(attMark).join('') + '</button></td>';
+          esc(r.name + ' ' + md(dt) + (jd ? ' 입사일' : '') + (v ? ' ' + P.hrs(v) + '시간' : ' 기록 없음') + (at.length ? ' · ' + at.map(attLabel).join(', ') : '')) + '"' +
+          (at.length ? ' title="' + esc(at.map(attLabel).join(', ')) + '"' : jd ? ' title="입사일"' : '') + '>' + hTxt(v) + at.map(attMark).join('') + (jd ? JOIN_MARK : '') + '</button></td>';
       }).join('') + '<td class="sum1">' + hTxt(r.wk) + '</td><td class="sum1">' + hTxt(r.hol) + '</td><td class="sum1"><b>' + hTxt(r.wk + r.hol) + '</b></td></tr>';
     }).join('');
     var foot = '<tr><td>합계</td>' + t.dayTot.map(function (v, i) { return '<td class="' + (isHol(t.days[i]) ? 'hol' : '') + '">' + hTxt(v) + '</td>'; }).join('') +
@@ -694,6 +710,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<div class="scroll"><table class="grid otgrid sticky1" id="otTable"><thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
       '<ul class="note"><li>직원이 휴대폰 앱에서 입력한 기록입니다. <b>칸을 누르면 관리자가 수정할 수 있으며</b>, 수정 내용은 급여 계산에 즉시 반영됩니다.</li>' +
       '<li>빨간 열은 토·일·공휴일(휴일 근무 시간), 나머지는 평일 17:30부터의 잔업 시간입니다. 빗금 칸은 아직 오지 않은 날입니다.</li>' +
+      '<li>회색 칸은 입사 전 날짜입니다(「직원 설정」의 입사일 기준). 이번 달에 입사한 사람은 이름 아래에 입사일, 그날 칸에 <span class="attm a-join">입사</span>를 표시합니다.</li>' +
       '<li>칸 안의 <span class="attm a-un">결</span> <span class="attm a-un">지</span> <span class="attm a-un">무</span> <span class="attm a-pd">연</span> <span class="attm a-pd">반</span> = 근태 (결근 · 지각·조퇴 · 무급 휴가 · 연차 · 반차). 칸을 누르거나 「근태·연차」 칸에서 적습니다.</li>' +
       '<li>관리자 수정 내용은 구글 시트 「변경이력」에 「관리자 수정」으로 기록됩니다.</li></ul>' +
       '<h3 class="h3">최근 변경 기록 (이 달)</h3>' +
@@ -745,7 +762,11 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
         return '<th class="' + (isHol(dt) ? 'hol' : '') + '">' + Number(dt.slice(8)) + '<br>' + WD[new Date(dt + 'T00:00:00Z').getUTCDay()] + '</th>';
       }).join('') + '<th>평일</th><th>휴일</th><th>합계</th></tr></thead><tbody>' +
       t.rows.filter(function (r) { return !r.sal; }).map(function (r) {   // 잔업표 인쇄에는 월급제(잔업 기록 없음) 빼고
-        return '<tr><td>' + esc(r.name) + '</td>' + r.cells.map(function (v, i) { return '<td class="' + (isHol(t.days[i]) ? 'hol' : '') + '">' + hTxt(v) + '</td>'; }).join('') +
+        var jt = joinTxt(r);
+        return '<tr><td>' + esc(r.name) + (jt ? '<br><small>' + esc(jt) + '</small>' : '') + '</td>' + r.cells.map(function (v, i) {
+          var dt = t.days[i];
+          return '<td class="' + (isHol(dt) ? 'hol' : '') + (r.join && dt < r.join && !v ? ' pre' : '') + '">' + hTxt(v) + (r.join === dt ? '<small>' + (v ? '<br>' : '') + '입사</small>' : '') + '</td>';
+        }).join('') +
           '<td>' + hTxt(r.wk) + '</td><td>' + hTxt(r.hol) + '</td><td><b>' + hTxt(r.wk + r.hol) + '</b></td></tr>';
       }).join('') + '</tbody><tfoot><tr><td>합계</td>' + t.dayTot.map(function (v, i) { return '<td class="' + (isHol(t.days[i]) ? 'hol' : '') + '">' + hTxt(v) + '</td>'; }).join('') +
       '<td>' + P.hrs(wk) + '</td><td>' + P.hrs(hol) + '</td><td>' + P.hrs(wk + hol) + '</td></tr></tfoot></table>' +
@@ -874,7 +895,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     var head = ['이름', '구분', '입사일', '재직', '국적', '기본급', '통상시급', '성과급', '고정 수당', '기숙사비', '국민연금', '건강', '장기요양', '고용', '가족', '은행', '계좌번호', ''];
     return '<div class="toolbar"><h2>직원 급여 설정</h2><span class="muted">수정 내용은 구글 시트 「급여설정」에 저장되며, 모든 월 계산에 적용됩니다.</span></div>' +
       bulkHtml() + payBulkHtml() +
-      '<div class="scroll"><table class="grid sticky1" id="staffTable"><thead><tr>' + head.map(function (h, i) { return '<th' + (i >= 5 && i <= 13 ? ' class="n"' : '') + '>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      '<div class="scroll"><table class="grid sticky1" id="staffTable"><thead><tr>' + head.map(function (h, i) { return '<th' + (i >= 5 && i <= 14 ? ' class="n"' : '') + '>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
       list.map(function (e) {
         var sal = isSalaried(e.name), x = extOf(e.name);
         function ins(k, on) {   // 가입 안 함 · 공단 고지 금액 · (고지 금액 없음) 급여로 계산

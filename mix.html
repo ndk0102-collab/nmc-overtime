@@ -434,7 +434,7 @@ button,input,select{font:inherit;color:inherit}
   function renderRecs() {
     var el = $('recs');
     el.innerHTML = S.recs.map(function (r, i) {
-      return '<button type="button" class="rec" data-rec="' + i + '"><canvas width="240" height="149"></canvas><b>' + esc(r.name) + '</b><small>' + esc(r.bags.map(function (b) { return b.code + ' ' + b.parts; }).join(' · ')) + '</small></button>';
+      return '<button type="button" class="rec" data-rec="' + i + '"><canvas width="240" height="149"></canvas><b>' + esc(r.name) + '</b><small>' + esc(r.bags.map(function (b) { return b.code + '\u00a0' + b.parts; }).join('\u00a0· ')) + '</small></button>';
     }).join('');
     var cvs = el.querySelectorAll('canvas'), k = 0;
     (function next() {   // 작은 그림은 하나씩 (화면이 멈추지 않게)
