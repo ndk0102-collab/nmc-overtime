@@ -9,7 +9,7 @@
   var KINDS = ['고무분말', '철심', '섬유'];
   var ITEMS = ['고무분말', '미분', '타이어코드', '타이어비드'];
   var ITEM_KIND = { '고무분말': '고무분말', '미분': '고무분말', '타이어코드': '철심', '타이어비드': '철심' };
-  var SRC = { gate: '계근대', fix: '계근대 수기', off: '계근대 제외' };   // v85: 계근대 줄 · 서식에서 손으로 고친 계근대 줄 · 서식에서 뺀 계근대 줄 (서버 출처 값)
+  var SRC = { gate: '계근대', fix: '계근대 수기', off: '계근대 제외', est: '자동 산정' };   // v85: 계근대 줄 · 서식에서 손으로 고친 계근대 줄 · 서식에서 뺀 계근대 줄 (서버 출처 값) · v91: 서버가 산정한 생산
   var LIMIT = { prodDay: 60000, inLoad: 40000, weighGap: 10 };   // 점검 기준: 하루 고무분말 · 1대 입고가 이보다 크면 확인 알림, 계량 실중량과 판매 수량 차이가 이보다 크면 안내 (저울 10kg 단위)
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -71,12 +71,15 @@
     });
 
     // 2) 생산 (창구에서 넣은 날 = 그 값, 넣지 않은 날 = 생산 화면 SBR 고무분말 생산 합)
+    //    v91: 서버가 산정한 줄(출처 '자동 산정')은 생산 화면 기록이 있는 날엔 쓰지 않음 (실제 기록이 먼저)
     var man = {}, auto = {}, dset = {};
     (d.prod || []).forEach(function (p) { if (inY(p.date)) { man[p.date] = p; dset[p.date] = 1; } });
     (d.stockProd || []).forEach(function (a) { if (inY(a[0])) { auto[a[0]] = Number(a[1]) || 0; dset[a[0]] = 1; } });
     var days = [];
     Object.keys(dset).sort().forEach(function (date) {
       var p = man[date], a = auto[date] || 0, rub, stl, fib, stAuto, fbAuto;
+      if (p && p.src === SRC.est && a > 0) { chk('info', mOf(date), date + ' 자동 산정 생산 대신 생산 화면 기록 ' + a.toLocaleString('ko-KR') + 'kg을 씁니다.', { v: 'prod', id: date }); p = null; }
+      var est = !!(p && p.src === SRC.est);
       if (p) {
         rub = Number(p.rubber) || 0;
         stAuto = p.steel == null || p.steel === ''; stl = stAuto ? Math.round(rub * R.steelR) : Number(p.steel);
@@ -85,10 +88,10 @@
         if (a <= 0) return;
         rub = a; stl = Math.round(a * R.steelR); fib = R.fiberKg; stAuto = true; fbAuto = true;
       }
-      var day = { date: date, rubber: rub, steel: stl, fiber: fib, tot: rub + stl + fib, stAuto: stAuto, fbAuto: fbAuto, manual: !!p, stock: a,
+      var day = { date: date, rubber: rub, steel: stl, fiber: fib, tot: rub + stl + fib, stAuto: stAuto, fbAuto: fbAuto, manual: !!p, est: est, stock: a,
         src: p ? (p.src || '직접') : '생산 화면', memo: p ? (p.memo || '') : '' };
       days.push(day);
-      if (rub > LIMIT.prodDay) chk('warn', mOf(date), date + ' 고무분말 생산 ' + rub.toLocaleString('ko-KR') + 'kg — 하루 생산으로 보기에 큰 숫자입니다.' + (p ? '' : ' 생산 화면 기록을 확인해 주십시오.'), { v: 'prod', id: date });
+      if (rub > LIMIT.prodDay) chk('warn', mOf(date), date + ' 고무분말 생산 ' + rub.toLocaleString('ko-KR') + 'kg — 하루 생산으로 보기에 큰 숫자입니다.' + (est ? ' (자동 산정)' : p ? '' : ' 생산 화면 기록을 확인해 주십시오.'), { v: 'prod', id: date });
       if (p && a > 0 && rub !== a) chk('info', mOf(date), date + ' 서식 고무분말 ' + rub.toLocaleString('ko-KR') + 'kg ≠ 생산 화면 ' + a.toLocaleString('ko-KR') + 'kg (서식은 창구에서 넣은 값으로 씀).', { v: 'prod', id: date });
     });
     var dayBy = {};
@@ -654,7 +657,7 @@
     }, Promise.resolve([]));
   }
 
-  var api = { KINDS: KINDS, ITEMS: ITEMS, ITEM_KIND: ITEM_KIND, LIMIT: LIMIT, FORMS: FORMS, model: model, build: build, buildAll: buildAll, itemOf: itemOf, normCo: normCo, col: col };
+  var api = { KINDS: KINDS, ITEMS: ITEMS, ITEM_KIND: ITEM_KIND, LIMIT: LIMIT, SRC: SRC, FORMS: FORMS, model: model, build: build, buildAll: buildAll, itemOf: itemOf, normCo: normCo, col: col };
   G.NMCTire = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

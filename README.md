@@ -64,3 +64,4 @@ https://ndk0102-collab.github.io/nmc-overtime/
 - `lib/exceljs.min.js`(ExcelJS 4.4.0, MIT — `lib/exceljs.LICENSE`) · `lib/jszip.min.js`(JSZip 3.10.1, MIT 또는 GPLv3 중 MIT로 — `lib/jszip.LICENSE.md`): 관리대장 엑셀 만들기 · 읽기와 5가지 묶음(zip). 처음 쓸 때만 불러옵니다.
 - `lib/html2pdf.bundle.min.js`: 송부용 PDF를 만드는 html2pdf.js 0.10.1 (MIT, jsPDF · html2canvas 포함 — 라이선스는 `lib/html2pdf.LICENSE`, `lib/html2pdf.bundle.min.js.LICENSE.txt`). 같은 주소에서 불러와 외부 서버에 기대지 않습니다.
 - 화면을 고친 뒤에는 `sw.js`의 `CACHE` 이름(버전)을 올려야 설치된 앱에도 새 화면이 반영됩니다. `nmc-push` 저장소(알림 열쇠)는 새 판이 와도 지우지 않습니다.
+- 폐타이어 생산 자동 산정(2026-11-30 밤): 총괄표 → '생산 자동 산정'. 매일 21시에 국세청 세금계산서(매출)의 고무분말 · 미분 · 타이어코드 · 타이어비드를 서식 판매로 가져오고, 그날 고무분말 생산량을 산정해 넣습니다(월~금, 공휴일 제외, 출처 '자동 산정'). 지난 생산은 수거 · 판매 · 현재 재고(실사)에 맞춰 다시 계산할 수 있습니다(미리보기 → 넣기). 직접 넣은 생산 · 생산 화면 기록이 먼저이고, 계산 기준은 서버에만 둡니다.

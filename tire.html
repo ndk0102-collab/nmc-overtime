@@ -127,6 +127,13 @@ table.fm td.mut,table.fm th.mut{color:var(--muted)}
 table.fm tr.rb,table.fm td.rb,table.fm th.v{cursor:pointer}
 table.fm tr.rb:hover td,table.fm td.rb:hover{background:var(--vsoft)}
 table.fm td.pc[data-act]{cursor:pointer;color:#174A8C;text-decoration:underline dotted;text-underline-offset:3px}
+table.fm td.pc.est{background:#E8F1FB}   /* v91: 자동 산정한 생산량 (화면에만, 인쇄 · 엑셀에는 표시 없음) */
+.tah{margin:4px 0 6px;font-size:16px;font-weight:800;color:var(--ink2)}.tah+.hint{margin-top:0}
+.sbody .tah:not(:first-child){margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+table.tat{border-collapse:collapse;width:100%;min-width:760px;font-size:13px;font-variant-numeric:tabular-nums}
+table.tat th,table.tat td{border:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+table.tat th{background:var(--vsoft);font-weight:700;text-align:center;vertical-align:middle}
+table.tat td.r{text-align:right}table.tat td.c{text-align:center}table.tat td.mut{color:var(--muted)}table.tat td.bad{color:var(--bad);font-weight:800}
 table.fm th.v{color:#174A8C;text-decoration:underline dotted;text-underline-offset:3px}
 [role="button"]:focus-visible{outline:3px solid #F4B400;outline-offset:-2px}
 .lab3{margin:6px 0 8px;font-size:15px;font-weight:800;color:var(--ink2)}
@@ -145,6 +152,7 @@ table.fm th.v{color:#174A8C;text-decoration:underline dotted;text-underline-offs
 #sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(15,23,42,.45)}
 .sheet{display:flex;flex-direction:column;width:100%;max-width:600px;max-height:94vh;max-height:94dvh;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(15,23,42,.25)}
 @media (min-width:640px){#sheet{align-items:center;padding:16px}.sheet{border-radius:20px;max-height:92vh}}
+.sheet.wide{max-width:1000px}   /* v91: 생산 자동 산정 (달마다 표) */
 .shead{display:flex;align-items:center;gap:10px;padding:12px 14px 12px 16px;border-bottom:1px solid var(--line)}
 .shead h2{flex:1;margin:0;font-size:19px;font-weight:800;color:var(--vc)}
 .sbody{flex:1;overflow:auto;padding:12px 16px 4px;-webkit-overflow-scrolling:touch}
@@ -182,7 +190,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
 .wait{padding:30px 10px;text-align:center;color:var(--muted);font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:92vw;padding:12px 18px;border-radius:12px;background:#0F172A;color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(15,23,42,.3)}
 @media (max-width:420px){.vtabs button{font-size:15px}.bar h1{font-size:18px}}
-@media print{.bar,.fab,.noprint,#sheet,.toast{display:none!important}body{background:#fff}.wrap{max-width:none;padding:0}.card{border:1px solid #999;break-inside:avoid}}
+@media print{.bar,.fab,.noprint,#sheet,.toast{display:none!important}body{background:#fff}.wrap{max-width:none;padding:0}.card{border:1px solid #999;break-inside:avoid}table.fm td.pc.est{background:none}}
 </style>
 </head>
 <body>
@@ -255,6 +263,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   var ERR = {
     auth: '로그인 유효 시간이 지났습니다. 비밀번호를 다시 입력해 주십시오.', bad_pw: '비밀번호가 맞지 않습니다.', locked: '비밀번호를 여러 번 틀려서 15분 동안 잠겼습니다.',
     net: '인터넷 연결을 확인해 주십시오.', timeout: '응답이 지연되고 있습니다. 잠시 후 다시 시도해 주십시오.',
+    no_set: '전년재고(폐타이어 · 고무분말 · 철심)를 먼저 넣어 주십시오 (총괄표 → 전년재고 · 계산 기준).', no_days: '그 기간에 나눌 생산일이 없습니다.', bad_stock: '재고(실사)는 0 이상의 정수(kg)로 입력해 주십시오.',
     bad_date: '날짜를 확인해 주십시오.', future_date: '미래 날짜는 등록할 수 없습니다.', bad_co: '업체명을 입력해 주십시오.', bad_cust: '거래처를 입력해 주십시오.',
     bad_qty: 'kg은 1 이상 200,000 이하의 정수로 입력해 주십시오.', bad_weigh: '총중량과 공차중량을 둘 다 입력하거나 둘 다 비워 주십시오 (총중량 > 공차중량).',
     bad_net: '실중량이 총중량 − 공차중량과 다릅니다.', bad_time: '계량 시각은 시:분으로 입력해 주십시오.', bad_price: '단가를 확인해 주십시오.',
@@ -463,9 +472,9 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         for (var q = 0; q < n; q++) {
           var l = sl[q] || null, pv = q === 0 && day ? (k === '고무분말' ? day.rubber : k === '철심' ? day.steel : (day.fiber || null)) : null, lastRow = j === 2 && q === n - 1;
           h += '<tr class="' + (first ? 'gtop' : '') + (l ? ' rb' : '') + '"' + (l ? act('sale-edit', 'key', l.key) : '') + '><td class="r">' + (first ? md2(date) : '') + '</td><td class="c">' + (q === 0 ? K2[k] : '') + '</td>' +
-            td(pv, 'pc', q === 0 ? act('prod-edit', 'date', date) : '') + '<td class="l' + (l && (l.ex || l.own) ? ' mut' : '') + '">' + esc(l ? l.cust : '') + '</td>' + td(l ? l.qty : null) +
+            td(pv, 'pc' + (day && day.est ? ' est' : ''), q === 0 ? act('prod-edit', 'date', date) : '') + '<td class="l' + (l && (l.ex || l.own) ? ' mut' : '') + '">' + esc(l ? l.cust : '') + '</td>' + td(l ? l.qty : null) +
             '<td>' + (l && l.price != null && !l.own ? pr(l.price) : '') + '</td>' + (l && !l.own && l.supply == null ? '<td class="warnc">단가 없음</td>' : td(l && !l.own ? l.supply : null)) +
-            (lastRow && day ? td(day.tot, 'pc', act('prod-edit', 'date', date)) : '<td></td>') + '</tr>';
+            (lastRow && day ? td(day.tot, 'pc' + (day.est ? ' est' : ''), act('prod-edit', 'date', date)) : '<td></td>') + '</tr>';
           first = false;
         }
       });
@@ -481,7 +490,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var off = Tm.sales.filter(function (l) { return l.own; }).concat(M.lines.filter(function (l) { return l.ex && String(l.sdate).slice(0, 4) === M.y && mOf(l.sdate) === S.m; }));
     if (off.length) h += '<p class="hint">자사 사용(처리량 · 금액 없음) · 서식에서 뺀 판매: ' + off.map(function (l) { return '<button type="button" class="link"' + act('sale-edit', 'key', l.key) + '>' + esc(md(l.sdate) + ' ' + l.cust + ' ' + kg(l.qty) + 'kg' + (l.ex ? ' (뺌)' : '')) + '</button>'; }).join(' · ') + '</p>';
     h += dlTools('f2') +
-      '<p class="hint noprint">생산량: 생산 화면(재고)의 SBR 고무분말 생산이 날짜별로 자동으로 들어오고(철심 = 고무분말 × ' + M.R.steelR + '), 생산량 칸을 누르면 서식 값을 고칩니다. 판매: 재고 화면의 SBR 고무분말 · 분철 출고가 계산서 발행일로 들어오며, 줄을 누르면 업체 · 수량 · 단가 · 계산서일 · 계량을 고칩니다(서식에만 반영). 출고 기록에 없는 판매는 \'+ 판매 등록\'.</p></section>';
+      '<p class="hint noprint">생산량: 생산 화면(재고)의 SBR 고무분말 생산이 날짜별로 자동으로 들어오고(철심 = 고무분말 × ' + M.R.steelR + '), 생산량 칸을 누르면 서식 값을 고칩니다. 하늘색 칸은 자동 산정(총괄표 → 생산 자동 산정)한 생산량입니다. 판매: 재고 화면의 SBR 고무분말 · 분철 출고가 계산서 발행일로 들어오며, 줄을 누르면 업체 · 수량 · 단가 · 계산서일 · 계량을 고칩니다(서식에만 반영). 출고 기록에 없는 판매는 \'+ 판매 등록\'.</p></section>';
     return h;
   }
 
@@ -548,7 +557,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var E = M.end;
     for (var fm = M.months.length + 1; fm <= 12 && E; fm++) blk(fm + '월', '', null, E.tire, null, null, arr(E.stk));
     if (E) blk('누계', '', E.cum.yld, E.tire, arr(E.cum.prod), arr(E.cum.sale), arr(E.stk));
-    h += '</tbody></table></div><div class="tools noprint"><button type="button" class="btn ghost sm" data-act="set-open" data-k="tire">전년재고 · 계산 기준</button></div>' +
+    h += '</tbody></table></div><div class="tools noprint"><button type="button" class="btn ghost sm" data-act="set-open" data-k="tire">전년재고 · 계산 기준</button><button type="button" class="btn ghost sm" data-act="ta-open">생산 자동 산정</button></div>' +
       '<p class="hint noprint">반입량 = 서식-1 수율 적용, 생산량 · 판매량 · 재고량 = 서식-2 달 정리, 폐타이어 재고량 = 서식-1 보관량과 같은 숫자입니다. 년월을 누르면 그 달 서식-1로 갑니다.</p></section>';
     h += '<section class="card noprint"><h2>엑셀 내려받기 <small>' + esc(M.y) + '년 ' + (M.lastM ? '1월~' + M.lastM + '월' : '자료 없음') + '</small></h2>' +
       '<div class="tools" style="margin-top:4px"><button type="button" class="btn" data-act="dl-all"' + (S.dl || !M.lastM ? ' disabled' : '') + '>' + (S.dl === 'all' ? '만드는 중…' : '5가지 한 번에 받기 (zip)') + '</button></div>' +
@@ -968,12 +977,12 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       title = '생산 입력';
       var M = cur(), st = (curD().stockProd || []).filter(function (a) { return a[0] === f.date; })[0];
       b += fld('date', '날짜', f.date, { type: 'date', max: S.today }) +
-        '<p class="ro">생산 화면 기록 (SBR 고무분말 생산 합): <b>' + (st ? kg(st[1]) + ' kg' : '없음') + '</b>' + (sh.manual ? '<br>이 날짜는 창구에서 넣은 값을 씁니다.' : '') + '</p>' +
+        '<p class="ro">생산 화면 기록 (SBR 고무분말 생산 합): <b>' + (st ? kg(st[1]) + ' kg' : '없음') + '</b>' + (sh.est ? '<br>이 날짜는 <b>자동 산정</b> 값을 씁니다. 고쳐서 저장하면 직접 넣은 값이 됩니다.' : sh.manual ? '<br>이 날짜는 창구에서 넣은 값을 씁니다.' : '') + '</p>' +
         fld('rubber', '고무분말', f.rubber, { unit: 'kg', amt: 1, im: 'numeric', sub: '0 = 이날 서식 생산 없음' }) +
         '<div class="two">' + fld('steel', '철심', f.steel, { unit: 'kg', amt: 1, im: 'numeric', ph: '자동' }) + fld('fiber', '섬유', f.fiber, { unit: 'kg', amt: 1, im: 'numeric', ph: '자동' }) + '</div>' +
         '<p class="calc" id="prodCalc">' + prodCalc(f, M) + '</p>' + fld('memo', '메모', f.memo, { ml: 200 });
       foot = '<button type="button" class="btn" data-act="prod-save"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? '저장 중…' : '저장') + '</button>' +
-        (sh.manual ? '<button type="button" class="btn ghost" data-act="prod-del"' + (sh.busy ? ' disabled' : '') + '>' + (sh.arm === 'prod-del' ? '한 번 더: 생산 화면 값으로' : '생산 화면 값으로 되돌리기') + '</button>' : '');
+        (sh.manual ? '<button type="button" class="btn ghost" data-act="prod-del"' + (sh.busy ? ' disabled' : '') + '>' + (sh.arm === 'prod-del' ? (sh.est ? '한 번 더: 자동 산정 지우기' : '한 번 더: 생산 화면 값으로') : (sh.est ? '자동 산정 지우기' : '생산 화면 값으로 되돌리기')) + '</button>' : '');
     } else if (sh.kind === 'sale') {
       var l = sh.line;
       title = l && l.src === 'out' ? '판매 수정 (출고)' : sh.id ? '판매 수정' : '판매 추가';
@@ -1011,6 +1020,10 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       title = '전년재고 · 계산 기준';
       b += setSheetHtml();
       foot = '<button type="button" class="btn" data-act="set-save"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? '저장 중…' : '저장') + '</button>';
+    } else if (sh.kind === 'auto') {   // v91: 생산 자동 산정
+      title = '생산 자동 산정';
+      b += autoHtml(sh);
+      foot = '<button type="button" class="btn ghost" data-act="close">닫기</button>';
     } else if (sh.kind === 'imp') {
       title = '엑셀 올리기 (지난 자료)';
       b += importHtml(cur());
@@ -1021,10 +1034,90 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         '<textarea class="inp" data-f="txt" aria-label="붙여넣을 내용" placeholder="예) 11/2&#9;○○환경&#9;12,340">' + esc(f.txt) + '</textarea><p class="calc" id="pasteCalc">' + pasteCalc(f) + '</p>';
       foot = '<button type="button" class="btn" data-act="paste-save"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? '저장 중…' : '입고로 넣기') + '</button>';
     }
-    sheetEl.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="shead"><h2 id="shTitle">' + esc(title) + '</h2><button type="button" class="btn ghost sm" data-act="close">닫기</button></div>' +
+    sheetEl.innerHTML = '<div class="sheet' + (sh.kind === 'auto' ? ' wide' : '') + '" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="shead"><h2 id="shTitle">' + esc(title) + '</h2><button type="button" class="btn ghost sm" data-act="close">닫기</button></div>' +
       '<div class="sbody">' + b + '</div><div class="sfoot">' + foot + '</div></div>';
     sheetEl.hidden = false;
     document.body.classList.add('noscroll');
+  }
+  /* ── v91 생산 자동 산정 (2026-11-30 23:13 지시 "앞으로 하루단위로 생산량 잡고 판매량은 세금계산서에서 갖고오고 수거량은 계량증명서 끊으면 거기에서 가지고 오면서
+        모든걸 다 니가 스스로 정리해나가라"). 계산 기준(보관 상한 · 월 목표 등)은 서버에만 있고, 화면은 서버가 보낸 값으로 보여 줌 ── */
+  var TA_SKIP = { off: '생산일이 아닙니다 (토 · 일 · 공휴일).', fixed: '직접 넣은 생산 · 생산 화면 기록이 있어 그 값을 씁니다.', year: '올해가 아닙니다.', no_set: '전년재고가 비어 있어 계산하지 않았습니다.' };
+  function taDayTxt(d) {
+    if (!d) return '';
+    if (d.skip) return esc(md(d.date)) + ': ' + esc(TA_SKIP[d.skip] || d.skip);
+    return esc(md(d.date)) + ' 넣을 값: 고무분말 <b>' + kg(d.rubber) + ' kg</b> · 철심 <b>' + kg(d.steel) + ' kg</b>' +
+      (d.st ? '<br><small>전날 말: 폐타이어 보관 ' + kg(d.st.tire) + ' · 고무분말 재고 ' + kg(d.st.rubber) + ' · 철심 재고 ' + kg(d.st.steel) + ' kg</small>' : '') +
+      (d.why && d.why.length ? '<br><small>' + esc(d.why.join(' → ')) + '</small>' : '');
+  }
+  function taTaxTxt(t) {
+    if (!t) return '';
+    return '세금계산서(매출) ' + (t.docs || 0) + '건 · 고무분말 · 철심 품목 ' + (t.lines || 0) + '줄 → 추가 판매 <b>' + (t.added || 0) + '건</b> · 출고에 연결 <b>' + (t.linked || 0) + '건</b>' +
+      (t.moved ? ' · 출고로 옮김 ' + t.moved + '건' : '') + (t.skipped ? ' · 읽지 못함 ' + t.skipped + '줄' : '') + ' (이미 서식에 있는 판매는 그대로)';
+  }
+  function taLastTxt(L) {
+    if (!L) return '';
+    var ds = (L.days || []).filter(function (x) { return x.rubber > 0 || x.steel > 0; });
+    return esc(String(L.at || '').slice(5, 16).replace('-', '/')) + ' — ' +
+      (ds.length ? ds.map(function (x) { return md2(x.date) + ' 고무분말 ' + kg(x.rubber) + ' · 철심 ' + kg(x.steel) + 'kg'; }).join(', ') : (L.days || []).map(function (x) { return md2(x.date) + ' ' + (TA_SKIP[x.skip] || '0kg'); }).join(', ') || '넣은 생산 없음') +
+      (L.tax ? ' · 판매 추가 ' + (L.tax.added || 0) + ' · 출고 연결 ' + (L.tax.linked || 0) : '') + (L.err || L.taxErr ? ' · 오류: ' + esc(L.err || L.taxErr) : '');
+  }
+  function taTd(v, c) { return '<td class="r' + (c ? ' ' + c : '') + '">' + (v == null ? '' : kg(v)) + '</td>'; }
+  function taPvHtml(P, sh) {
+    var I = sh.info || {}, cap = Number(I.cap) || 0, hasLed = P.months.some(function (m) { return m.led; }), hasNow = (P.now || []).some(function (m) { return m.pr > 0 || m.ps > 0; });
+    var nowBy = {}; (P.now || []).forEach(function (m) { nowBy[m.m] = m; });
+    var h = '<div class="ro" style="margin-top:10px"><b>' + esc(dShort(P.from)) + ' ~ ' + esc(dShort(P.to)) + ' 다시 계산</b> — 생산일 ' + P.sum.days + '일 · 고무분말 ' + kg(P.sum.rubber) + ' kg · 철심 ' + kg(P.sum.steel) + ' kg' +
+      '<br>기준일 말: 폐타이어 보관 <b>' + kg(P.end.tire) + ' kg</b> · 고무분말 재고 <b>' + kg(P.end.rubber) + ' kg</b> · 철심 재고 <b>' + kg(P.end.steel) + ' kg</b></div>';
+    (P.notes || []).forEach(function (n) { h += '<p class="smsg info">' + esc(n) + '</p>'; });
+    var sub = function (lab) { return '<th>' + lab + '</th>'; }, nR = 1 + (hasLed ? 1 : 0) + (hasNow ? 1 : 0);
+    h += '<div class="tw"><table class="tat"><thead><tr><th rowspan="2">월</th><th colspan="' + nR + '">고무분말 생산</th><th colspan="' + nR + '">철심 생산</th><th colspan="2">판매</th><th rowspan="2">수거 × 수율</th><th colspan="3">월말</th></tr><tr>' +
+      sub('다시 계산') + (hasLed ? sub('수기 대장') : '') + (hasNow ? sub('지금') : '') + sub('다시 계산') + (hasLed ? sub('수기 대장') : '') + (hasNow ? sub('지금') : '') +
+      sub('고무분말') + sub('철심') + sub('폐타이어 보관') + sub('고무분말 재고') + sub('철심 재고') + '</tr></thead><tbody>';
+    P.months.forEach(function (m) {
+      var nw = nowBy[m.m] || {};
+      h += '<tr><td class="c">' + m.m + '월</td>' + taTd(m.pr) + (hasLed ? taTd(m.led ? m.led.pr : null, 'mut') : '') + (hasNow ? taTd(nw.pr, 'mut') : '') +
+        taTd(m.ps) + (hasLed ? taTd(m.led ? m.led.ps : null, 'mut') : '') + (hasNow ? taTd(nw.ps, 'mut') : '') +
+        taTd(m.sr) + taTd(m.ss) + taTd(m.yin) + taTd(m.T, cap && m.T > cap ? 'bad' : '') + taTd(m.R, m.R < 0 ? 'bad' : '') + taTd(m.S, m.S < 0 ? 'bad' : '') + '</tr>';
+    });
+    h += '</tbody></table></div>';
+    h += '<div class="tools"><button type="button" class="btn sm" data-act="ta-apply"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy === 'apply' ? '넣는 중…' : sh.arm === 'ta-apply' ? '한 번 더 누르면 넣습니다' : '이대로 넣기 (생산 ' + P.sum.days + '일)') + '</button></div>' +
+      '<p class="hint">넣으면 이 기간의 자동 산정 생산이 모두 위 값으로 바뀝니다. 직접 넣은 생산 · 생산 화면 기록은 바뀌지 않습니다. 쓴 현재 재고(실사)는 \'타이어실사\' 시트에 남습니다.</p>';
+    return h;
+  }
+  function autoHtml(sh) {
+    var I = sh.info || {}, f = sh.f, dis = sh.busy ? ' disabled' : '', hr = I.hour || 21;
+    var h = '<h3 class="tah">매일 자동 산정</h3>' +
+      '<p class="hint">매일 ' + hr + '시에 ① 국세청 세금계산서(매출)의 고무분말 · 미분 · 타이어코드 · 타이어비드를 서식 판매로 가져오고(칼라칩은 뺌, 재고 화면 출고가 있으면 그 출고에 계산서일 · 금액을 연결) ② 그날 고무분말 생산량을 산정해 넣습니다(월~금, 공휴일 제외). 직접 넣은 생산 · 생산 화면 기록이 있는 날은 그 값을 씁니다.</p>' +
+      '<p class="ro">상태: <b>' + (I.on == null ? '확인하지 못함' : I.on ? '켜짐 (매일 ' + hr + '시)' : '꺼짐') + '</b>' + (I.last ? '<br>마지막 실행: ' + taLastTxt(I.last) : '') + '</p>' +
+      '<div class="tools">' + (I.on ? '<button type="button" class="btn ghost sm" data-act="ta-off"' + dis + '>매일 자동 산정 끄기</button>' : '<button type="button" class="btn sm" data-act="ta-on"' + dis + '>매일 자동 산정 켜기</button>') +
+      '<button type="button" class="btn ghost sm" data-act="ta-day"' + dis + '>' + (sh.busy === 'day' ? '계산 중…' : '오늘 산정 미리보기') + '</button>' +
+      '<button type="button" class="btn ghost sm" data-act="ta-tax"' + dis + '>' + (sh.busy === 'tax' ? '가져오는 중…' : '세금계산서 판매 지금 가져오기') + '</button></div>';
+    if (sh.day) h += '<p class="ro">' + taDayTxt(sh.day) + '</p>';
+    if (sh.tax) h += '<p class="ro">' + taTaxTxt(sh.tax) + '</p>';
+    h += '<h3 class="tah">지난 생산 다시 계산</h3>' +
+      '<p class="hint">수거(계근대) · 판매(출고 · 세금계산서)와 기준일 현재 재고(실사)에 맞춰 생산량을 다시 계산합니다. 폐타이어 보관이 ' + (I.cap ? kg(I.cap) + 'kg' : '상한') + '을 넘지 않게 잡습니다. 생산일은 수기 대장의 생산일을 쓰고, 대장이 끝난 뒤는 월~금(공휴일 제외)입니다.</p>' +
+      '<div class="two">' + fld('from', '기간 시작', f.from, { type: 'date', max: S.today }) + fld('to', '기준일', f.to, { type: 'date', max: S.today }) + '</div>' +
+      '<div class="two">' + fld('rubber', '고무분말 재고 (실사)', f.rubber, { unit: 'kg', amt: 1, im: 'numeric' }) + fld('steel', '철심 재고 (실사)', f.steel, { unit: 'kg', amt: 1, im: 'numeric' }) + '</div>' +
+      (I.obs && I.obs.date ? '<p class="hint">마지막으로 쓴 실사: ' + esc(dShort(I.obs.date)) + ' · 고무분말 ' + kg(I.obs.rubber) + ' kg · 철심 ' + kg(I.obs.steel) + ' kg</p>' : '') +
+      '<div class="tools"><button type="button" class="btn sm" data-act="ta-pv"' + dis + '>' + (sh.busy === 'pv' ? '계산 중…' : '미리보기') + '</button></div>';
+    if (sh.pv) h += taPvHtml(sh.pv, sh);
+    return h;
+  }
+  function openAuto() {
+    var I = (curD() && curD().ta) || {}, o = (I.obs && I.obs.date ? I.obs : I.def) || {}, ty = S.y === todayY();
+    openSheet('auto', { info: I, f: { from: S.y + '-01-01', to: ty ? S.today : S.y + '-12-31', rubber: o.rubber != null ? fmtIn(String(o.rubber)) : '', steel: o.steel != null ? fmtIn(String(o.steel)) : '' } });
+    call('apiTireAuto', ['get']).then(function (r) { if (S.sheet && S.sheet.kind === 'auto') { S.sheet.info = r; renderSheet(); } }, function () {});
+  }
+  function taArgs() {
+    var f = S.sheet.f, n = function (v) { return String(v == null ? '' : v).replace(/,/g, ''); };
+    return { y: S.y, from: f.from, to: f.to, rubber: n(f.rubber), steel: n(f.steel) };
+  }
+  function taCall(op, p, label, then) {
+    var sh = S.sheet; if (!sh || sh.kind !== 'auto' || sh.busy) return;
+    busy(label || true);
+    call('apiTireAuto', p ? [op, p] : [op]).then(function (r) {
+      if (!S.sheet || S.sheet.kind !== 'auto') return;
+      S.sheet.busy = false; then(r); renderSheet();
+    }, fail);
   }
   function hasW(f) { var g = num(f.gross), t = num(f.tare); return g != null && t != null && !isNaN(g) && !isNaN(t); }
   function inCalc(f) {
@@ -1168,6 +1261,18 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       }
       case 'go-month': S.m = Number(el.getAttribute('data-m')) || S.m; S.view = 'f1'; render(); window.scrollTo(0, 0); return;
       case 'set-open': openSet(); return;
+      case 'ta-open': openAuto(); return;
+      case 'ta-on': case 'ta-off': taCall(act === 'ta-on' ? 'on' : 'off', null, true, function (r) { S.sheet.info = r; toast(r.on ? '매일 자동 산정을 켰습니다' : '매일 자동 산정을 껐습니다'); }); return;
+      case 'ta-day': taCall('day', null, 'day', function (r) { S.sheet.day = r.day; S.sheet.info = r.info; }); return;
+      case 'ta-tax': taCall('tax', null, 'tax', function (r) { S.sheet.tax = r.tax; S.sheet.info = r.info; reload(true, function () { render(); }); }); return;
+      case 'ta-pv': if (S.sheet) { S.sheet.pv = null; S.sheet.arm = false; } taCall('preview', taArgs(), 'pv', function (r) { S.sheet.pv = r; }); return;
+      case 'ta-apply': {
+        var sa = S.sheet; if (!sa || !sa.pv) return;
+        if (sa.arm !== act) { sa.arm = act; renderSheet(); return; }
+        busy('apply');
+        call('apiTireAuto', ['apply', taArgs()]).then(function (r) { done('생산 ' + r.n + '일을 다시 계산해 넣었습니다'); }, fail);
+        return;
+      }
       case 'imp-open': if (S.imp && S.imp.y !== S.y) S.imp = null; openSheet('imp', {}); return;
       case 'prod-add': openProd(defDate()); return;
       case 'sale-add': openSheet('sale', { line: null, f: { date: defDate(), cust: '', item: '고무분말', spec: '', qty: '', price: '', supply: '', tax: '', invDate: '', car: '', no: '', t1: '', t2: '', gross: '', tare: '', memo: '' } }); return;
@@ -1223,7 +1328,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         if (sh.arm !== act) { sh.arm = act; renderSheet(); return; }   // 한 번 더 눌러야 (단추마다)
         busy(true);
         var q = act === 'in-del' ? call('apiTireIn', ['del', { id: sh.id }]) : act === 'prod-del' ? call('apiTireProd', ['del', { date: sh.f.date }]) : call('apiTireSale', ['del', { id: sh.id }]);
-        q.then(function (r) { done(act === 'prod-del' ? '생산 화면 값으로 되돌렸습니다' : r && r.off ? '서식에서 뺐습니다' : '삭제했습니다'); }, fail);
+        var wasEst = !!sh.est;
+        q.then(function (r) { done(act === 'prod-del' ? (wasEst ? '자동 산정 값을 지웠습니다' : '생산 화면 값으로 되돌렸습니다') : r && r.off ? '서식에서 뺐습니다' : '삭제했습니다'); }, fail);
         return;
       }
       case 'in-reset': case 'sale-reset': {   // v85: 계근대 값으로 · 출고 값으로 되돌리기, 뺀 입고는 서식에 다시 넣기
@@ -1254,7 +1360,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   }
   function openProd(date) {
     var d = curD(), p = (d.prod || []).filter(function (x) { return x.date === date; })[0], st = (d.stockProd || []).filter(function (a) { return a[0] === date; })[0];
-    openSheet('prod', { manual: !!p, f: { date: date, rubber: p ? fmtF(p.rubber) : st ? fmtF(st[1]) : '', steel: p ? fmtF(p.steel) : '', fiber: p ? fmtF(p.fiber) : '', memo: p ? p.memo || '' : '' } });
+    openSheet('prod', { manual: !!p, est: !!(p && p.src === T.SRC.est), f: { date: date, rubber: p ? fmtF(p.rubber) : st ? fmtF(st[1]) : '', steel: p ? fmtF(p.steel) : '', fiber: p ? fmtF(p.fiber) : '', memo: p ? p.memo || '' : '' } });
   }
   function openSale(l) {
     var d = curD(), s = l.sid ? (d.sales || []).filter(function (x) { return x.id === l.sid; })[0] : null;
@@ -1297,7 +1403,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   function openProdKeep(date) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
     var d = curD(), p = (d.prod || []).filter(function (x) { return x.date === date; })[0], st = (d.stockProd || []).filter(function (a) { return a[0] === date; })[0];
-    S.sheet.manual = !!p;
+    S.sheet.manual = !!p; S.sheet.est = !!(p && p.src === T.SRC.est);
     S.sheet.f = { date: date, rubber: p ? fmtF(p.rubber) : st ? fmtF(st[1]) : '', steel: p ? fmtF(p.steel) : '', fiber: p ? fmtF(p.fiber) : '', memo: p ? p.memo || '' : '' };
     renderSheet();
   }
