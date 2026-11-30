@@ -353,6 +353,9 @@ select.inp{padding-right:30px}
   var NM2ST = { NM01: '로즈', NM02: '분홍', NM03: '주황', NM04: '노랑', NM05: '겨자', NM06: '연두', NM07: '녹색', NM08: '진녹', NM09: '카키', NM10: '청록', NM11: '하늘색',
     NM12: '청색', NM13: '진청', NM14: '연보라', NM15: '보라', NM16: '아이보리', NM17: '황토', NM18: '연갈색', NM19: '적색', NM20: '진갈색', NM21: '회색', NM22: '검정' };
   var SBR = 'SBR 고무분말';
+  /* v87 (2026-11-30 지시 "물량산출에 상부칩에 SBR 2-3 mm 쓸때도있고 EPDM BK 쓸때도 있다"): 상부 칩 제품이 검정 칩(SBR 고무분말 · EPDM BK)이면
+     색상별로 나누지 않고 한 품목 — 기본 규격, 산출 설정 '상부 칩 품목'에서 바꿈 */
+  var BLACK_TOP = { 'SBR 고무분말': '2-3mm', 'EPDM BK': '1-4mm' };
 
   var q0 = new URLSearchParams(location.search);
   var S = {
@@ -434,9 +437,11 @@ select.inp{padding-right:30px}
   function calcCfg(p, sp, set) {
     var c = p.calc || {}, pr = (set && set.prod && set.prod[p.top]) || {}, lt = layerOf(sp, 'top'), lb = layerOf(sp, 'base');
     var d = { topR: pick(lt && lt.r, pr.r), topB: pick(lt && lt.b, pr.b), baseR: null, baseB: pick(lb && lb.b),
-      baseItem: firstItem(SBR, '5-7mm'), sbrItem: firstItem(SBR, '2-3mm'), emItem: firstItem('일반 EPDM', mainColor(p.design) || '적색'), chipItem: '' };
+      baseItem: firstItem(SBR, '5-7mm'), sbrItem: firstItem(SBR, '2-3mm'), emItem: firstItem('일반 EPDM', mainColor(p.design) || '적색'), chipItem: '',
+      topItem: BLACK_TOP[p.top] ? firstItem(p.top, BLACK_TOP[p.top]) : '' };
     var o = { top: p.top, def: d };
     ['baseItem', 'sbrItem', 'emItem', 'chipItem'].forEach(function (k) { o[k] = c[k] || d[k]; });
+    o.topItem = d.topItem ? (c.topItem && String(c.topItem).split('|')[0] === p.top ? c.topItem : d.topItem) : '';   // v87 검정 칩 품목 (다른 제품 품목이 남아 있으면 기본)
     // v83 하부 칩 밀도 기본값: 규격 층 값 → 하부 칩 품목이 EPDM BK면 EPDM BK 밀도(서버 설정값, 2026-11-30 지시) → 하부 칩 밀도
     d.baseR = pick(lb && lb.r, isBK(o.baseItem) && set ? set.bkR : null, set && set.baseR);
     ['topR', 'topB', 'baseR', 'baseB'].forEach(function (k) { o[k] = pick(c[k], d[k]); });
@@ -471,10 +476,11 @@ select.inp{padding-right:30px}
         else if (r == null) x.need = '겉보기밀도 입력 필요';
         else {
           x.r = r; x.kg = A * L.t * r * k;
-          x.how = f2(A) + '㎡ × ' + fq(L.t) + 'mm × ' + fq(r) + (top ? ' (' + p.top + ')' : '');
+          x.how = f2(A) + '㎡ × ' + fq(L.t) + 'mm × ' + fq(r) + (top ? ' (' + (cfg.topItem ? itemTxt(cfg.topItem) : p.top) + ')' : '');
           if (b != null && b > 0) { x.b = b; x.binder = x.kg * b / 100; x.bn = L.bm || (top ? '상부 바인더' : '하부 바인더'); }
         }
         if (!top) x.item = cfg.baseItem;
+        else if (cfg.topItem) x.item = cfg.topItem;   // v87 검정 칩 상부 = 한 품목
       } else if (L.w != null) { x.kg = A * L.w * k; x.how = f2(A) + '㎡ × ' + fq(L.w) + 'kg/㎡'; }
       else if (L.t != null && L.r != null) { x.r = L.r; x.kg = A * L.t * L.r * k; x.how = f2(A) + '㎡ × ' + fq(L.t) + 'mm × ' + fq(L.r); }
       else x.need = '㎡당 소요량(kg/㎡) 입력 필요';
@@ -483,11 +489,11 @@ select.inp{padding-right:30px}
       else if (L.k === 'chip') x.item = cfg.chipItem;
       if (loss && x.kg != null) x.how += ' × ' + fq(k);
       if (x.need) out.need++;
-      if (L.k === 'top' && x.kg != null && !out.top) out.top = x;
+      if (L.k === 'top' && x.kg != null && !out.top && !cfg.topItem) out.top = x;   // v87 검정 칩은 색상별로 나누지 않음
       out.lines.push(x);
       if (x.kg != null) {
         if (!x.own) addMat(x.m, x.kg, L.k);
-        else if (L.k !== 'top') addOwn(x.item, x.n, x.kg, L.k);
+        else if (L.k !== 'top' || cfg.topItem) addOwn(x.item, x.n, x.kg, L.k);
         if (x.binder != null) addMat(x.bn, x.binder, 'binder');
       }
     });
@@ -845,12 +851,13 @@ select.inp{padding-right:30px}
   function cfFrom(p) {
     var c = p.calc || {}, v = function (x) { return x == null ? '' : String(x); };
     return { no: p.no, top: p.top, loss: String(p.loss || 0), topR: v(c.topR), topB: v(c.topB), baseR: v(c.baseR), baseB: v(c.baseB),
-      baseItem: c.baseItem || '', sbrItem: c.sbrItem || '', emItem: c.emItem || '', dirty: false };
+      baseItem: c.baseItem || '', sbrItem: c.sbrItem || '', emItem: c.emItem || '', topItem: c.topItem || '', dirty: false };
   }
   function cfCalc(cf) {
     var o = {}, n = function (k, lo, hi) { var x = num(cf[k]); if (x != null && !isNaN(x) && x >= lo && x <= hi) o[k] = x; };
     n('topR', 0.05, 3); n('topB', 0, 100); n('baseR', 0.05, 3); n('baseB', 0, 100);
     ['baseItem', 'sbrItem', 'emItem'].forEach(function (k) { if (cf[k]) o[k] = cf[k]; });
+    if (cf.topItem && BLACK_TOP[cf.top] && String(cf.topItem).split('|')[0] === cf.top) o.topItem = cf.topItem;   // v87
     return o;
   }
   function cfBad(cf) {
@@ -864,7 +871,7 @@ select.inp{padding-right:30px}
   function steps(p, Q) {
     var d = p.design, os = p.orders || [], ow = own();
     var mine = os.filter(function (o) { return o.sup === ow; }), mat = os.filter(function (o) { return o.sup !== ow; });
-    var colored = !!(d && (d.byColor || []).length && !(Q.uncolored > 0));
+    var colored = !!(d && (d.byColor || []).length && !(Q.uncolored > 0)), black = !!(Q.cfg && Q.cfg.topItem);   // v87 검정 칩 상부는 색상 단계 없음
     var qOk = Q.A > 0 && !Q.need && !!specOf(p.type);
     var drafts = os.filter(function (o) { return o.st === '작성'; }).length, ordered = os.length > 0 && !drafts;
     var moved = mine.every(shipDone) && mat.every(function (o) { return o.st === '완료'; });
@@ -872,7 +879,7 @@ select.inp{padding-right:30px}
       (mat.length ? '입고 ' + mat.filter(function (o) { return o.st === '완료'; }).length + '/' + mat.length : '');
     return [
       { k: 'design', t: '도면', s: d ? 'done' : 'todo', i: d ? f2(d.total) + '㎡' : '잡기' },
-      { k: 'color', t: '색상', s: colored ? 'done' : d ? 'todo' : '', i: d ? (d.byColor || []).length + '색' + (Q.uncolored > 0 ? ' · 미정' : '') : '' },
+      { k: 'color', t: '색상', s: black ? (d ? 'done' : '') : colored ? 'done' : d ? 'todo' : '', i: black ? '검정 칩' : d ? (d.byColor || []).length + '색' + (Q.uncolored > 0 ? ' · 미정' : '') : '' },
       { k: 'qty', t: '물량', s: qOk ? (p.calced || os.length ? 'done' : 'on') : Q.A > 0 ? 'todo' : '', i: qOk ? '산출' : Q.need ? '입력 필요' : '' },
       { k: 'plan', t: '시공계획서', s: qOk ? (os.length ? 'done' : 'on') : '', i: qOk ? '보기' : '' },
       { k: 'order', t: '발주', s: ordered ? 'done' : os.length ? 'on' : qOk ? 'todo' : '', i: os.length ? (os.length - drafts) + '/' + os.length + '건 확정' : '' },
@@ -1040,6 +1047,8 @@ select.inp{padding-right:30px}
     if (has('top')) {
       h += '<label class="fld"><span>상부 칩 제품</span><select class="inp sm" data-cf="top"' + dis + '>' + (S.I.tops || []).map(function (t) { return '<option value="' + esc(t) + '"' + (t === cf.top ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></label>' +
         '<label class="fld"><span>상부 칩 밀도</span>' + inp('topR', D.topR) + '</label><label class="fld"><span>상부 바인더 %</span>' + inp('topB', D.topB) + '</label>';
+      if (BLACK_TOP[cf.top]) h += '<label class="fld"><span>상부 칩 품목</span><select class="inp sm" data-cf="topItem"' + dis + '><option value="">기본 · ' + esc(itemTxt(D.topItem)) + '</option>' +   // v87 검정 칩 규격
+        items().filter(function (it) { return it.prod === cf.top; }).map(function (it) { var k = ikey(it); return '<option value="' + esc(k) + '"' + (k === cf.topItem ? ' selected' : '') + '>' + esc(itemTxt(k)) + '</option>'; }).join('') + '</select></label>';
     }
     if (has('base')) h += '<label class="fld"><span>하부 칩 품목</span>' + sel('baseItem', D.baseItem) + '</label><label class="fld"><span>하부 칩 밀도</span>' + inp('baseR', D.baseR) + '</label><label class="fld"><span>하부 바인더 %</span>' + inp('baseB', D.baseB) + '</label>';
     if (has('sbr')) h += '<label class="fld w2"><span>SBR 칩 품목</span>' + sel('sbrItem', D.sbrItem) + '</label>';
@@ -1066,8 +1075,8 @@ select.inp{padding-right:30px}
     h += '<div class="tw"><table class="t"><thead><tr><th>층 · 재료</th><th>계산</th><th class="r">소요량</th><th>발주</th></tr></thead><tbody>';
     Q.lines.forEach(function (x) {
       if (x.need) { h += '<tr class="need"><td>' + esc(x.n) + '<small>' + esc(KIND[x.k] || x.k) + '</small></td><td colspan="3">' + esc(x.need) + ' — 규격 칸에서 입력</td></tr>'; return; }
-      var to = x.own ? esc(ow) + '<small>' + (x.k === 'top' ? '색상별 아래 표' : esc(itemTxt(x.item))) + '</small>' : '자재<small>' + esc(x.m) + '</small>';
-      h += '<tr><td><b>' + esc(x.n) + '</b><small>' + esc(KIND[x.k] || x.k) + (x.t != null && (x.k === 'top' || x.k === 'base') ? ' · ' + fq(x.t) + 'mm' : '') + (x.note ? ' · ' + esc(x.note) : '') + '</small></td>' +
+      var to = x.own ? esc(ow) + '<small>' + (x.k === 'top' && !x.item ? '색상별 아래 표' : esc(itemTxt(x.item))) + '</small>' : '자재<small>' + esc(x.m) + '</small>';
+      h += '<tr><td><b>' + esc(x.n) + '</b><small>' + esc(x.k === 'top' && x.item ? '상부 칩' : KIND[x.k] || x.k) + (x.t != null && (x.k === 'top' || x.k === 'base') ? ' · ' + fq(x.t) + 'mm' : '') + (x.note ? ' · ' + esc(x.note) : '') + '</small></td>' +
         '<td>' + esc(x.how) + '</td><td class="r"><span class="big">' + f1(x.kg) + 'kg</span></td><td>' + to + '</td></tr>';
       if (x.binder != null) h += '<tr class="sub"><td>└ ' + esc(x.bn) + ' ' + fq(x.b) + '%</td><td>' + f1(x.kg) + 'kg × ' + fq(x.b) + '%</td><td class="r">' + f1(x.binder) + 'kg</td><td>자재</td></tr>';
     });
@@ -1204,7 +1213,7 @@ select.inp{padding-right:30px}
     h += sec('층 구성 · ㎡당 소요량') + '<table><thead><tr><th>층 (시공 순서)</th><th class="r">두께</th><th class="r">밀도</th><th class="r">㎡당 소요량</th><th class="r">바인더</th></tr></thead><tbody>' +
       Q.lines.map(function (x) {
         var per = x.kg != null ? x.kg / Q.A / Q.k : null;
-        return '<tr><td>' + esc(x.n) + ' <small>' + esc(KIND[x.k] || x.k) + '</small></td><td class="r">' + (x.t != null && (x.k === 'top' || x.k === 'base' || x.r != null) ? fq(x.t) + 'mm' : '-') + '</td>' +
+        return '<tr><td>' + esc(x.n) + ' <small>' + esc(x.k === 'top' && x.item ? '상부 칩' : KIND[x.k] || x.k) + '</small></td><td class="r">' + (x.t != null && (x.k === 'top' || x.k === 'base' || x.r != null) ? fq(x.t) + 'mm' : '-') + '</td>' +
           '<td class="r">' + (x.r != null ? fq(x.r) : '-') + '</td><td class="r">' + (per != null ? fq(rnd(per, 3)) + 'kg' : esc(x.need || '-')) + '</td>' +
           '<td class="r">' + (x.b != null && per != null ? fq(x.b) + '% (' + fq(rnd(per * x.b / 100, 3)) + 'kg)' : '-') + '</td></tr>';
       }).join('') + '</tbody></table>';
@@ -1720,7 +1729,7 @@ select.inp{padding-right:30px}
         return;
       case 'cfreset':
         if (!p || !S.cf) return;
-        ['topR', 'topB', 'baseR', 'baseB', 'baseItem', 'sbrItem', 'emItem'].forEach(function (k) { S.cf[k] = ''; });
+        ['topR', 'topB', 'baseR', 'baseB', 'baseItem', 'sbrItem', 'emItem', 'topItem'].forEach(function (k) { S.cf[k] = ''; });
         S.cf.dirty = true; render(); toast('기본값으로 돌렸습니다. 저장해야 이 프로젝트에 반영됩니다.');
         return;
       case 'gen': if (p) openSheet(genForm(p)); return;
