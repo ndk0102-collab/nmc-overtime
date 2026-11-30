@@ -9,6 +9,7 @@
   var KINDS = ['고무분말', '철심', '섬유'];
   var ITEMS = ['고무분말', '미분', '타이어코드', '타이어비드'];
   var ITEM_KIND = { '고무분말': '고무분말', '미분': '고무분말', '타이어코드': '철심', '타이어비드': '철심' };
+  var SRC = { gate: '계근대', fix: '계근대 수기', off: '계근대 제외' };   // v85: 계근대 줄 · 서식에서 손으로 고친 계근대 줄 · 서식에서 뺀 계근대 줄 (서버 출처 값)
   var LIMIT = { prodDay: 60000, inLoad: 40000, weighGap: 10 };   // 점검 기준: 하루 고무분말 · 1대 입고가 이보다 크면 확인 알림, 계량 실중량과 판매 수량 차이가 이보다 크면 안내 (저울 10kg 단위)
 
   function pad(n) { return (n < 10 ? '0' : '') + n; }
@@ -53,16 +54,19 @@
     var neg = { tire: [], '고무분말': [], '철심': [], '섬유': [] };   // 달 말 재고가 음수인 달 (한 줄로 모아 알림)
 
     // 1) 입고 (폐타이어 반입 1대 = 1줄)
-    var ins = (d.ins || []).filter(function (r) { return inY(r.date); }).map(function (r) {
+    var insAll = (d.ins || []).filter(function (r) { return inY(r.date); }).map(function (r) {
+      var src = r.src || '';
       return { id: r.id, date: r.date, co: r.co, item: r.item || '폐타이어', car: r.car || '', no: r.no || '', t1: r.t1 || '', t2: r.t2 || '',
-        gross: r.gross == null ? null : Number(r.gross), tare: r.tare == null ? null : Number(r.tare), net: Number(r.net) || 0, memo: r.memo || '', src: r.src || '', at: r.at || '' };
+        gross: r.gross == null ? null : Number(r.gross), tare: r.tare == null ? null : Number(r.tare), net: Number(r.net) || 0, memo: r.memo || '', src: src, at: r.at || '',
+        gate: src === SRC.gate || src === SRC.fix || src === SRC.off, fix: src === SRC.fix };
     }).sort(cmpIn);
+    var ins = insAll.filter(function (r) { return r.src !== SRC.off; }), insOff = insAll.filter(function (r) { return r.src === SRC.off; });   // v85: 서식에서 뺀 계근대 입고
     ins.forEach(function (r) { if (r.net > LIMIT.inLoad) chk('warn', mOf(r.date), r.date + ' ' + r.co + ' 입고 ' + r.net.toLocaleString('ko-KR') + 'kg — 1대로 보기에 큰 숫자입니다. 계량표를 확인해 주십시오.', { v: 'in', id: r.id }); });
     var dupIn = {};   // 같은 날 · 같은 차량 · 같은 실중량 입고 (계근대 계량과 직접 등록이 겹친 경우 등)
     ins.forEach(function (r) { if (r.car) { var k = r.date + '|' + r.car.replace(/\s/g, '') + '|' + r.net; (dupIn[k] = dupIn[k] || []).push(r); } });
     Object.keys(dupIn).forEach(function (k) {
       var a = dupIn[k]; if (a.length < 2) return;
-      var gate = a.some(function (r) { return r.src === '계근대'; }), man = a.filter(function (r) { return r.src !== '계근대'; })[0] || a[1];
+      var gate = a.some(function (r) { return r.gate; }), man = a.filter(function (r) { return !r.gate; })[0] || a[1];
       chk('warn', mOf(a[0].date), a[0].date + ' ' + a[0].car + ' 실중량 ' + a[0].net.toLocaleString('ko-KR') + 'kg 입고가 ' + a.length + '줄 있습니다' + (gate ? ' (계근대 계량과 직접 등록이 겹친 것으로 보입니다)' : '') + '. 한 줄만 남겨 주십시오.', { v: 'in', id: man.id });
     });
 
@@ -103,14 +107,18 @@
     var lines = [];
     (d.out || []).forEach(function (o) {
       if (!inY(o.date)) return;
-      var s = supBy[o.id] || null, item = itemOf(o), qty = Number(o.qty) || 0;
+      var s = supBy[o.id] || null, oitem = itemOf(o), oqty = Number(o.qty) || 0;
+      // v85 서식 수기 값 (비우면 출고 기록 값): 거래처 · 품목 · 규격 · 수량 · 서식일(계량증명서 발행일)
+      var cust = s && s.cust ? s.cust : (o.cust || ''), item = s && s.item && ITEM_KIND[s.item] ? s.item : oitem;
+      var qty = s && s.qty != null && s.qty !== '' && !isNaN(Number(s.qty)) ? Number(s.qty) : oqty, date = s && s.odate ? s.odate : o.date;
       var oprice = o.price == null || o.price === '' ? null : Number(o.price);
       var price = s && s.price != null ? Number(s.price) : oprice;
       var supply = s && s.supply != null ? Number(s.supply) : (price != null ? Math.round(qty * price) : null);
       var tax = s && s.tax != null ? Number(s.tax) : (supply != null ? Math.floor(supply / 10) : null);
-      lines.push({ key: 'o:' + o.id, src: 'out', id: o.id, sid: s ? s.id : '', date: o.date, invDate: (s && s.invDate) || '', sdate: (s && s.invDate) || o.date,
-        cust: o.cust || '', item: item, kind: ITEM_KIND[item], spec: '', qty: qty, price: price, supply: supply, tax: tax, oprice: oprice,
-        prod: o.prod, color: o.color || '', w: weighOf(s), ex: !!(s && s.ex), own: !!coShort && normCo(o.cust) === coShort, memo: s ? (s.memo || '') : '', omemo: o.memo || '' });
+      lines.push({ key: 'o:' + o.id, src: 'out', id: o.id, sid: s ? s.id : '', date: date, invDate: (s && s.invDate) || '', sdate: (s && s.invDate) || date,
+        cust: cust, item: item, kind: ITEM_KIND[item], spec: (s && s.spec) || '', qty: qty, price: price, supply: supply, tax: tax, oprice: oprice,
+        prod: o.prod, color: o.color || '', w: weighOf(s), ex: !!(s && s.ex), own: !!coShort && normCo(cust) === coShort, memo: s ? (s.memo || '') : '', omemo: o.memo || '',
+        o: { date: o.date, cust: o.cust || '', item: oitem, qty: oqty }, wsrc: s ? s.src || '' : '' });
     });
     (d.sales || []).forEach(function (s) {
       if (s.link || !inY(s.date)) return;
@@ -172,7 +180,7 @@
     if (set.tire == null || set.rubber == null || set.steel == null) chk('warn', 0, y + '년 전년 재고(폐타이어 · 고무분말 · 철심)가 비어 있어 0으로 계산했습니다. 설정에서 넣어 주십시오.', { v: 'set' });
     var order = { bad: 0, warn: 1, info: 2 };
     checks.sort(function (a, b) { return order[a.lv] - order[b.lv] || a.m - b.m; });
-    return { y: y, today: today, lastM: lastM, R: R, st0: st0, co: { name: coName, short: coShort || coName }, ins: ins, days: days, dayBy: dayBy,
+    return { y: y, today: today, lastM: lastM, R: R, st0: st0, co: { name: coName, short: coShort || coName }, ins: ins, insOff: insOff, days: days, dayBy: dayBy,
       lines: lines, saleL: saleL, taxL: taxL, weighL: weighL, months: months, checks: checks,
       end: months.length ? months[months.length - 1] : null };
   }

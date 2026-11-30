@@ -63,6 +63,8 @@ b,.big,td,th{font-variant-numeric:tabular-nums}
 .btn:focus-visible,.chip:focus-visible,.nav:focus-visible,.ent:focus-visible,.link:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
 .link{border:0;background:none;padding:6px 0;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:15px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.regbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
+.regbar .reghint{color:var(--muted);font-size:14px;font-weight:700}
 
 .pnav{display:flex;align-items:center;gap:8px;margin:0 0 12px}
 .nav{flex-shrink:0;width:50px;height:50px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:26px;font-weight:800;line-height:1;cursor:pointer}
@@ -260,7 +262,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     bad_ratio: '수율 · 철심 비율 · 섬유 값을 확인해 주십시오.', not_found: '해당 기록이 없습니다. 다른 곳에서 삭제되었을 수 있습니다.',
     bad_input: '입력값을 확인해 주십시오.', bad_rows: '옮길 줄이 없습니다.', bad_kind: '자료 종류가 올바르지 않습니다.',
     bad_action: '서버가 아직 이 기능을 지원하지 않습니다. 서버 배포 후 다시 시도해 주십시오.', lib: '엑셀 도구를 받지 못했습니다. 인터넷 연결을 확인해 주십시오.',
-    weigh_locked: '계근대에서 계량한 기록입니다. 고치거나 취소하려면 계근대 계량 화면을 써 주십시오.'
+    weigh_locked: '계근대 계량이 연결된 줄은 삭제할 수 없습니다. \'출고 값으로 되돌리기\'를 써 주십시오.',
+    weigh_gone: '계근대 계량 기록을 찾지 못해 되돌릴 수 없습니다 (계량 기록이 삭제되었거나 일련번호가 바뀌었습니다).'
   };
   function errText(e) {
     var c = String((e && e.message) || e || ''), m = /^bad_row:(\d+):(.+)$/.exec(c);
@@ -345,7 +348,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     }
     root.innerHTML = h;
     if (window.NMCNav) NMCNav.sync();
-    fab.hidden = !canAdd;
+    fab.hidden = true;   // v85: 칸마다 위쪽 등록 단추 (같은 단추를 두 곳에 두지 않음)
     fab.textContent = FAB[S.view] || '';
     if (!S.authed) { var pw = $('pw'); if (pw && !S.sheet) pw.focus(); }
   }
@@ -393,11 +396,31 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       '<button type="button" class="btn ghost sm" data-act="imp-open">엑셀 올리기 (지난 자료)</button></div>';
   }
 
+  /* v85 (2026-11-30 16:58 지시 "수기로 수정하고 등록할수있도록"): 칸마다 위쪽에 등록 단추, 줄을 누르면 그 줄 수정 */
+  var REG = {
+    f1: [['add-in', '+ 입고 등록'], ['prod-add', '+ 재활용량(생산) 입력'], ['paste', '엑셀에서 붙여넣기']],
+    f2: [['prod-add', '+ 생산 등록'], ['sale-add', '+ 판매 등록']],
+    weigh: [['add-in', '+ 매입 계량 등록'], ['sale-add-w', '+ 매출 계량 등록'], ['paste', '엑셀에서 붙여넣기']],
+    tax: [['sale-add', '+ 세금계산서 등록']]
+  };
+  function regBar(v) {
+    var b = REG[v];
+    if (!b) return '';
+    return '<div class="regbar noprint">' + b.map(function (x, i) { return '<button type="button" class="btn sm' + (i ? ' ghost' : '') + '" data-act="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+      '<span class="reghint">각 줄을 누르면 수기로 수정합니다.</span></div>';
+  }
+  /** 서식에서 뺀 계근대 입고 (그 달) — 누르면 '서식에 다시 넣기' */
+  function offHtml(M) {
+    var a = (M.insOff || []).filter(function (r) { return mOf(r.date) === S.m; });
+    if (!a.length) return '';
+    return '<p class="hint noprint">서식에서 뺀 계근대 입고: ' + a.map(function (r) { return '<button type="button" class="link"' + act('in-edit', 'id', r.id) + '>' + esc(md(r.date) + ' ' + r.co + ' ' + kg(r.net) + 'kg') + '</button>'; }).join(' · ') + '</p>';
+  }
+
   /* ── 서식-1 보고서 (재활용의무대상 제품,포장재의 회수,재활용 관리 대장) ── */
   function f1Html(M) {
     var Tm = monthT(M), h = monthBar('회수 · 재활용 관리 대장');
     if (!Tm) return h + noMonth(M);
-    h += issuesHtml(M, ['in', 'prod', 'set']);
+    h += issuesHtml(M, ['in', 'prod', 'set']) + regBar('f1');
     h += '<section class="card form"><p class="ft">재활용의무대상 제품,포장재의 회수,재활용 관리 대장</p><p class="fs"><span>제품,포장재명: 폐타이어</span><span>(단위:kg)</span></p><div class="tw"><table class="fm">' +
       '<thead><tr><th rowspan="3">연월일</th><th colspan="2">1)회수내역</th><th colspan="5">처리내역</th><th>4)보관량</th></tr>' +
       '<tr><th rowspan="2">업체명</th><th rowspan="2">회수량</th><th colspan="2">2)재활용</th><th colspan="3">3)그 밖의 사항</th><th>전월보관량</th></tr>' +
@@ -414,7 +437,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     h += '<tr class="sum"><td class="c b">' + Tm.m + '월합계</td><td></td>' + td(Tm.inKg) + '<td></td>' + td(Tm.rec, 'yel') + '<td></td><td></td><td></td><td></td></tr>';
     h += '<tr class="sum"><td class="c b" colspan="2">수율적용(월계*' + M.R.yield + ')</td>' + td(Tm.yld) + td(0) + '<td></td><td></td><td></td><td></td><td></td></tr>';
     h += '<tr class="cum"><td class="c b">누 계</td><td></td>' + td(Tm.cum.yld) + td(0) + td(Tm.cum.rec) + '<td></td><td></td><td></td>' + td(Tm.tire) + '</tr></tbody></table></div>' +
-      dlTools('f1', '<button type="button" class="btn ghost sm" data-act="prod-add">재활용량(생산) 입력</button><button type="button" class="btn ghost sm" data-act="paste">엑셀에서 붙여넣기</button>') +
+      offHtml(M) + dlTools('f1') +
       '<p class="hint noprint">입고 1대 = 1줄 (회수량 = 계량증명서 매입 실중량). 줄을 누르면 고칩니다. 재활용량은 그날 서식-2 생산량 합(고무분말 + 철심 + 섬유)이며, 재활용량 칸을 누르면 생산을 고칩니다. 보관량 = 전월 + 수율 적용 − 재활용량.</p></section>';
     return h;
   }
@@ -424,7 +447,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   function f2Html(M) {
     var Tm = monthT(M), h = monthBar('생산 · 판매 및 부산물 처리 관리대장');
     if (!Tm) return h + noMonth(M);
-    h += issuesHtml(M, ['prod', 'sale', 'set']);
+    h += issuesHtml(M, ['prod', 'sale', 'set']) + regBar('f2');
     var K = T.KINDS, dset = {}, sBy = {};
     Tm.days.forEach(function (x) { dset[x.date] = 1; });
     Tm.sales.forEach(function (l) { dset[l.sdate] = 1; (sBy[l.sdate + '|' + l.kind] = sBy[l.sdate + '|' + l.kind] || []).push(l); });
@@ -457,8 +480,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     h += '<tr class="cum"><td></td><td class="c">합계</td>' + td(add(Tm.prod)) + td(add(Tm.cum.prod)) + td(Tm.sale['고무분말'] + Tm.sale['철심'], 'blu') + td(add(Tm.cum.sale)) + td(Tm.cumSteelAmt) + td(add(Tm.stk)) + '</tr></tbody></table></div>';
     var off = Tm.sales.filter(function (l) { return l.own; }).concat(M.lines.filter(function (l) { return l.ex && String(l.sdate).slice(0, 4) === M.y && mOf(l.sdate) === S.m; }));
     if (off.length) h += '<p class="hint">자사 사용(처리량 · 금액 없음) · 서식에서 뺀 판매: ' + off.map(function (l) { return '<button type="button" class="link"' + act('sale-edit', 'key', l.key) + '>' + esc(md(l.sdate) + ' ' + l.cust + ' ' + kg(l.qty) + 'kg' + (l.ex ? ' (뺌)' : '')) + '</button>'; }).join(' · ') + '</p>';
-    h += dlTools('f2', '<button type="button" class="btn ghost sm" data-act="sale-add">+ 판매 추가</button>') +
-      '<p class="hint noprint">생산량: 생산 화면(재고)의 SBR 고무분말 생산이 날짜별로 자동으로 들어오고(철심 = 고무분말 × ' + M.R.steelR + '), 생산량 칸을 누르면 서식 값을 고칩니다. 판매: 재고 화면의 SBR 고무분말 · 분철 출고가 계산서 발행일로 들어오며, 줄을 누르면 계산서일 · 금액 · 계량을 넣습니다. 출고 기록에 없는 판매는 \'+ 판매 추가\'.</p></section>';
+    h += dlTools('f2') +
+      '<p class="hint noprint">생산량: 생산 화면(재고)의 SBR 고무분말 생산이 날짜별로 자동으로 들어오고(철심 = 고무분말 × ' + M.R.steelR + '), 생산량 칸을 누르면 서식 값을 고칩니다. 판매: 재고 화면의 SBR 고무분말 · 분철 출고가 계산서 발행일로 들어오며, 줄을 누르면 업체 · 수량 · 단가 · 계산서일 · 계량을 고칩니다(서식에만 반영). 출고 기록에 없는 판매는 \'+ 판매 등록\'.</p></section>';
     return h;
   }
 
@@ -466,7 +489,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   function weighHtml(M) {
     var Tm = monthT(M), h = monthBar('계량증명서(매입,매출)');
     if (!Tm) return h + noMonth(M);
-    h += issuesHtml(M, ['in']);
+    h += issuesHtml(M, ['in']) + regBar('weigh');
     var row = function (kind, co, it, date, w, q, a) {
       var hw = w && w.gross != null && w.tare != null;
       return '<tr class="rb"' + a + '><td class="c">' + kind + '</td>' + tdt(M.co.short) + tdt(co) + tdt(it) + '<td class="c">' + md2(date) + '</td>' + tdt(w ? w.car : '', 'r') + tdt(w ? w.no : '', 'r') +
@@ -480,8 +503,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var g = 0, t = 0;
     Tm.wOut.forEach(function (l) { h += row('매출', l.cust, l.item, l.date, l.w, l.qty, act('sale-edit', 'key', l.key)); if (l.w && l.w.gross != null && l.w.tare != null) { g += l.w.gross; t += l.w.tare; } });
     h += '<tr class="sum ylw"><td class="c b">' + Tm.m + '월매출</td><td></td><td class="c">' + Tm.m + '월분</td><td colspan="6"></td>' + td(g || null) + td(t || null) + td(Tm.wOutNet, 'b') + '</tr></tbody></table></div>' +
-      dlTools('weigh', '<button type="button" class="btn ghost sm" data-act="paste">엑셀에서 붙여넣기</button>') +
-      '<p class="hint noprint">매입 = 폐타이어 입고 1대 (서식-1 회수량과 같은 숫자). 매출 = 재고 화면의 SBR 고무분말 · 분철 출고(출고일 기준) — 줄을 누르면 차량번호 · 계량 시각 · 총중량 · 공차중량을 넣습니다. 계량하지 않은 출고는 실중량 칸에 판매 수량이 들어갑니다.</p></section>';
+      offHtml(M) + dlTools('weigh') +
+      '<p class="hint noprint">매입 = 폐타이어 입고 1대 (서식-1 회수량과 같은 숫자). 매출 = 재고 화면의 SBR 고무분말 · 분철 출고(출고일 기준) — 줄을 누르면 차량번호 · 계량 시각 · 총중량 · 공차중량을 고칩니다(계근대 값도, 서식에만 반영 · 계량 기록은 그대로). 계량하지 않은 출고는 실중량 칸에 판매 수량이 들어갑니다.</p></section>';
     return h;
   }
 
@@ -489,7 +512,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   function taxHtml(M) {
     var Tm = monthT(M), h = monthBar('세금계산서(매출)');
     if (!Tm) return h + noMonth(M);
-    h += issuesHtml(M, ['sale']);
+    h += issuesHtml(M, ['sale']) + regBar('tax');
     h += '<section class="card form"><p class="ft">' + esc(M.y) + '년 세금계산서(매출)</p><p class="fs"><span class="b">' + esc(M.co.name) + '</span><span></span></p><div class="tw"><table class="fm">' +
       '<thead><tr><th rowspan="2">구분</th><th>업체명</th><th>업체명</th><th rowspan="2">발행일</th><th rowspan="2">품목</th><th rowspan="2">규격</th><th rowspan="2">수량</th><th rowspan="2">단가</th><th rowspan="2">공급가액</th><th rowspan="2">세액</th><th rowspan="2" class="mut">월 수량</th></tr>' +
       '<tr><th class="sm">(공급자)</th><th class="sm">(공급받는자)</th></tr></thead><tbody>';
@@ -502,7 +525,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     h += '</tbody></table></div>';
     var off = Tm.sales.filter(function (l) { return l.own; }).concat(M.lines.filter(function (l) { return l.ex && String(l.sdate).slice(0, 4) === M.y && mOf(l.sdate) === S.m; }));
     if (off.length) h += '<p class="hint">세금계산서에 넣지 않은 출고 (자사 사용 · 서식에서 뺀 것): ' + off.map(function (l) { return '<button type="button" class="link"' + act('sale-edit', 'key', l.key) + '>' + esc(md(l.sdate) + ' ' + l.cust + ' ' + kg(l.qty) + 'kg') + '</button>'; }).join(' · ') + '</p>';
-    h += dlTools('tax') + '<p class="hint noprint">재고 화면의 SBR 고무분말 · 분철 출고가 저절로 들어옵니다 (공급가액 = 수량 × 단가, 세액 = 10% 원 미만 버림). 계산서 발행일 · 금액이 출고와 다르면 줄을 눌러 고칩니다. 출고 기록에 없는 판매는 \'+ 판매 추가\'.</p></section>';
+    h += dlTools('tax') + '<p class="hint noprint">재고 화면의 SBR 고무분말 · 분철 출고가 저절로 들어옵니다 (공급가액 = 수량 × 단가, 세액 = 10% 원 미만 버림). 줄을 누르면 업체 · 품목 · 수량 · 단가 · 금액 · 발행일을 고칩니다(서식에만 반영, 출고 기록은 그대로). 출고 기록에 없는 판매는 \'+ 세금계산서 등록\'.</p></section>';
     return h;
   }
 
@@ -917,26 +940,30 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var b = '', foot = '', title = '';
     var f = sh.f;
     if (sh.msg) b += '<p class="smsg ' + (sh.msgOk ? 'info' : 'err') + '" role="alert">' + esc(sh.msg) + '</p>';
-    if (sh.kind === 'in' && sh.gate) {   // 계근대 계량 (무게는 계량 화면에서만)
-      title = '입고 (계근대 계량)';
-      b += '<p class="ro">' + esc(dShort(f.date)) + ' · <b>' + esc(f.co) + '</b> · ' + esc(f.item || '폐타이어') + '<br>차량번호 ' + esc(f.car || '-') + ' · 계량 번호 ' + esc(f.no) +
-        '<br>1차 ' + esc(f.t1 || '-') + ' · 2차 ' + esc(f.t2 || '-') + '<br>총중량 ' + esc(f.gross) + ' kg · 공차중량 ' + esc(f.tare) + ' kg · <b>실중량 ' + esc(f.net) + ' kg</b>' + (f.memo ? '<br>메모 ' + esc(f.memo) : '') + '</p>' +
-        '<p class="smsg info">계근대에서 계량한 기록입니다. 업체 · 차량번호 · 메모를 고치거나 취소하려면 계근대 계량 화면을 써 주십시오. 무게는 고칠 수 없습니다.</p>';
-      foot = '<a class="btn" href="weigh.html?day=' + esc(f.date) + '">계근대 계량 화면</a><button type="button" class="btn ghost" data-act="close">닫기</button>';
+    var dis = sh.busy ? ' disabled' : '';
+    if (sh.kind === 'in' && sh.off) {   // v85: 서식에서 뺀 계근대 입고
+      title = '서식에서 뺀 입고';
+      b += '<p class="ro">' + esc(dShort(f.date)) + ' · <b>' + esc(f.co) + '</b> · ' + esc(f.item || '폐타이어') + '<br>차량번호 ' + esc(f.car || '-') + ' · 일련번호 ' + esc(f.no || '-') +
+        '<br>총중량 ' + esc(f.gross || '-') + ' kg · 공차중량 ' + esc(f.tare || '-') + ' kg · <b>실중량 ' + esc(f.net) + ' kg</b></p>' +
+        '<p class="smsg info">서식-1 · 계량증명서에서 뺀 계근대 입고입니다. 다시 넣으면 계근대 계량 기록 값으로 들어갑니다.</p>';
+      foot = '<button type="button" class="btn" data-act="in-reset"' + dis + '>' + (sh.busy ? '처리 중…' : '서식에 다시 넣기') + '</button><button type="button" class="btn ghost" data-act="close">닫기</button>';
     } else if (sh.kind === 'in') {
       title = sh.id ? '입고 수정' : '입고 등록';
       var names = (curD().names && curD().names.co) || [];
+      if (sh.gate) b += '<p class="smsg info">' + (sh.fix ? '계근대 계량 기록을 손으로 고친 줄입니다.' : '계근대 계량 기록입니다.') + ' 여기서 고치면 서식(서식-1 · 계량증명서)에만 반영되고, 계량 기록은 그대로 남습니다.</p>';
       b += fld('date', '날짜', f.date, { type: 'date', max: S.today }) +
         fld('co', '업체', f.co, { list: 'coList', ml: 40, after: '<datalist id="coList">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
           (names.length ? '<div class="chips" style="margin-top:6px">' + names.slice(0, 6).map(function (n) { return '<button type="button" class="chip sm" data-act="pick" data-k="co" data-v="' + esc(n) + '">' + esc(n) + '</button>'; }).join('') + '</div>' : '') }) +
-        '<div class="two">' + fld('car', '차량번호', f.car, { ml: 20 }) + fld('no', '일련번호', f.no, { ml: 10, im: 'numeric' }) + '</div>' +
+        '<div class="two">' + fld('car', '차량번호', f.car, { ml: 20 }) + fld('no', '일련번호', f.no, { ml: 10, im: 'numeric', dis: sh.gate && !sh.jrow }) + '</div>' +
         '<div class="two">' + fld('t1', '1차 계량시간', f.t1, { type: 'time' }) + fld('t2', '2차 계량시간', f.t2, { type: 'time' }) + '</div>' +
         '<div class="two">' + fld('gross', '총중량', f.gross, { unit: 'kg', amt: 1, im: 'numeric' }) + fld('tare', '공차중량', f.tare, { unit: 'kg', amt: 1, im: 'numeric' }) + '</div>' +
         fld('net', '실중량 (회수량)', f.net, { unit: 'kg', amt: 1, im: 'numeric', sub: '총중량 − 공차중량 (계량표가 없으면 직접)', dis: hasW(f) }) +
         '<p class="calc" id="inCalc">' + inCalc(f) + '</p>' +
         '<details class="more"' + (f.item && f.item !== '폐타이어' || f.memo ? ' open' : '') + '><summary>품명 · 메모</summary>' + fld('item', '품명', f.item, { ml: 20 }) + fld('memo', '메모', f.memo, { ml: 200 }) + '</details>';
-      foot = '<button type="button" class="btn" data-act="in-save"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? '저장 중…' : '저장') + '</button>' +
-        (sh.id ? '<button type="button" class="btn danger" data-act="in-del"' + (sh.busy ? ' disabled' : '') + '>' + (sh.arm ? '한 번 더 누르면 삭제' : '삭제') + '</button>' : '');
+      foot = '<button type="button" class="btn" data-act="in-save"' + dis + '>' + (sh.busy ? '저장 중…' : '저장') + '</button>';
+      if (sh.id && sh.gate) foot += '<button type="button" class="btn danger" data-act="in-del"' + dis + '>' + (sh.arm === 'in-del' ? '한 번 더 누르면 서식에서 뺌' : '서식에서 빼기') + '</button>' +
+        (sh.fix ? '<button type="button" class="btn ghost" data-act="in-reset"' + dis + '>' + (sh.arm === 'in-reset' ? '한 번 더: 계근대 값으로' : '계근대 값으로 되돌리기') + '</button>' : '');
+      else if (sh.id) foot += '<button type="button" class="btn danger" data-act="in-del"' + dis + '>' + (sh.arm === 'in-del' ? '한 번 더 누르면 삭제' : '삭제') + '</button>';
     } else if (sh.kind === 'prod') {
       title = '생산 입력';
       var M = cur(), st = (curD().stockProd || []).filter(function (a) { return a[0] === f.date; })[0];
@@ -946,16 +973,22 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         '<div class="two">' + fld('steel', '철심', f.steel, { unit: 'kg', amt: 1, im: 'numeric', ph: '자동' }) + fld('fiber', '섬유', f.fiber, { unit: 'kg', amt: 1, im: 'numeric', ph: '자동' }) + '</div>' +
         '<p class="calc" id="prodCalc">' + prodCalc(f, M) + '</p>' + fld('memo', '메모', f.memo, { ml: 200 });
       foot = '<button type="button" class="btn" data-act="prod-save"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? '저장 중…' : '저장') + '</button>' +
-        (sh.manual ? '<button type="button" class="btn ghost" data-act="prod-del"' + (sh.busy ? ' disabled' : '') + '>' + (sh.arm ? '한 번 더: 생산 화면 값으로' : '생산 화면 값으로 되돌리기') + '</button>' : '');
+        (sh.manual ? '<button type="button" class="btn ghost" data-act="prod-del"' + (sh.busy ? ' disabled' : '') + '>' + (sh.arm === 'prod-del' ? '한 번 더: 생산 화면 값으로' : '생산 화면 값으로 되돌리기') + '</button>' : '');
     } else if (sh.kind === 'sale') {
       var l = sh.line;
-      title = l && l.src === 'out' ? '판매 (출고) 보완' : sh.id ? '판매 수정' : '판매 추가';
-      if (l && l.src === 'out') {
-        b += '<p class="ro">출고 <b>' + esc(dShort(l.date)) + '</b> · ' + esc(l.cust || '거래처 미기재') + '<br>' + esc((l.prod === '분철' ? '분철 ' : 'SBR 고무분말 ') + l.color) + ' → 서식 품목 <b>' + esc(l.item) + '</b><br>수량 <b>' + kg(l.qty) + ' kg</b> · 출고 단가 ' + (l.oprice != null ? pr(l.oprice) + '원/kg' : '없음') +
-          (l.own ? '<br><span class="tag warn">자사 사용</span> 서식-2 처리량에만 들어가고 세금계산서 · 계량증명서에서는 빠집니다.' : '') + '<br><small>수량 · 거래처 · 단가는 재고 화면 출고에서 고칩니다.</small></p>' +
-          fld('invDate', '계산서 발행일', f.invDate, { type: 'date', sub: '비우면 출고일' }) +
-          '<details class="more"' + (f.price || f.supply || f.tax ? ' open' : '') + '><summary>계산서 금액이 출고와 다를 때</summary><div class="two">' + fld('price', '단가', f.price, { unit: '원', amt: 1, im: 'decimal', ph: '출고 단가' }) +
-          fld('supply', '공급가액', f.supply, { unit: '원', amt: 1, im: 'numeric', ph: '수량 × 단가' }) + '</div>' + fld('tax', '세액', f.tax, { unit: '원', amt: 1, im: 'numeric', ph: '공급가액의 10%' }) + '</details>';
+      title = l && l.src === 'out' ? '판매 수정 (출고)' : sh.id ? '판매 수정' : '판매 추가';
+      if (l && l.src === 'out') {   // v85: 출고 줄도 서식 값을 손으로 (출고 기록은 그대로) — 비우거나 출고와 같으면 출고 기록 값
+        var o0 = l.o || { date: l.date, cust: l.cust, item: l.item, qty: l.qty };
+        b += '<p class="ro">출고 기록 <b>' + esc(dShort(o0.date)) + '</b> · ' + esc(o0.cust || '거래처 미기재') + ' · ' + esc((l.prod === '분철' ? '분철 ' : 'SBR 고무분말 ') + l.color) + ' · <b>' + kg(o0.qty) + ' kg</b>' +
+          (l.oprice != null ? ' · 단가 ' + pr(l.oprice) + '원' : '') +
+          (l.own ? '<br><span class="tag warn">자사 사용</span> 서식-2 처리량에만 들어가고 세금계산서 · 계량증명서에서는 빠집니다.' : '') +
+          '<br><small>여기서 고친 값은 서식에만 반영되고 출고 기록(재고)은 그대로입니다.</small></p>' +
+          '<div class="two">' + fld('odate', '날짜 (계량일)', f.odate, { type: 'date', max: S.today }) + fld('invDate', '계산서 발행일', f.invDate, { type: 'date', sub: '비우면 날짜와 같음' }) + '</div>' +
+          fld('cust', '거래처', f.cust, { ml: 60, list: 'custList', after: '<datalist id="custList">' + ((curD().names && curD().names.cust) || []).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' }) +
+          '<div class="fld"><span class="lab">품목</span><div class="chips">' + T.ITEMS.map(function (it) { return '<button type="button" class="chip" aria-pressed="' + (f.item === it) + '" data-act="pick" data-k="item" data-v="' + it + '">' + it + '</button>'; }).join('') + '</div></div>' +
+          '<div class="two">' + fld('qty', '수량', f.qty, { unit: 'kg', amt: 1, im: 'numeric' }) + fld('spec', '규격', f.spec, { ml: 20 }) + '</div>' +
+          '<div class="two">' + fld('price', '단가', f.price, { unit: '원', amt: 1, im: 'decimal' }) + fld('supply', '공급가액', f.supply, { unit: '원', amt: 1, im: 'numeric', ph: '수량 × 단가' }) + '</div>' +
+          fld('tax', '세액', f.tax, { unit: '원', amt: 1, im: 'numeric', ph: '공급가액의 10%' });
       } else {
         b += fld('date', '판매일 (계량일)', f.date, { type: 'date', max: S.today }) + fld('cust', '거래처', f.cust, { ml: 60, list: 'custList', after: '<datalist id="custList">' + ((curD().names && curD().names.cust) || []).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' }) +
           '<div class="fld"><span class="lab">품목</span><div class="chips">' + T.ITEMS.map(function (it) { return '<button type="button" class="chip" aria-pressed="' + (f.item === it) + '" data-act="pick" data-k="item" data-v="' + it + '">' + it + '</button>'; }).join('') + '</div></div>' +
@@ -963,16 +996,17 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
           '<div class="two">' + fld('supply', '공급가액', f.supply, { unit: '원', amt: 1, im: 'numeric', ph: '수량 × 단가' }) + fld('tax', '세액', f.tax, { unit: '원', amt: 1, im: 'numeric', ph: '10%' }) + '</div>' +
           fld('invDate', '계산서 발행일', f.invDate, { type: 'date', sub: '비우면 판매일' }) + fld('spec', '규격', f.spec, { ml: 20 });
       }
-      var G = !!sh.gate;   // 계근대 계량 칸 (계량 화면에서만 고침)
-      b += '<details class="more"' + (f.gross || f.car ? ' open' : '') + '><summary>계량 (계량증명서 매출)' + (G ? ' · 계근대' : '') + '</summary>' +
-        (G ? '<p class="smsg info">계근대에서 계량한 값입니다. 고치거나 출고 연결을 바꾸려면 계근대 계량 화면을 써 주십시오.</p>' : '') +
-        '<div class="two">' + fld('car', '차량번호', f.car, { ml: 20, dis: G }) + fld('no', '일련번호', f.no, { ml: 10, im: 'numeric', dis: G }) + '</div>' +
-        '<div class="two">' + fld('t1', '1차 계량시간', f.t1, { type: 'time', dis: G }) + fld('t2', '2차 계량시간', f.t2, { type: 'time', dis: G }) + '</div>' +
-        '<div class="two">' + fld('gross', '총중량', f.gross, { unit: 'kg', amt: 1, im: 'numeric', dis: G }) + fld('tare', '공차중량', f.tare, { unit: 'kg', amt: 1, im: 'numeric', dis: G }) + '</div><p class="calc" id="saleCalc">' + saleCalc(f, l) + '</p></details>';
+      var G = !!sh.gate;   // v85: 계근대 계량 칸도 서식에서 손으로 고침 (계량 기록은 그대로)
+      b += '<details class="more"' + (f.gross || f.car || sh.wopen ? ' open' : '') + '><summary>계량 (계량증명서 매출)' + (G ? ' · 계근대' : '') + '</summary>' +
+        (G ? '<p class="smsg info">' + (sh.wfix ? '계근대 계량 값을 손으로 고친 줄입니다.' : '계근대에서 계량한 값입니다.') + ' 고치면 서식에만 반영되고 계량 기록은 그대로입니다.</p>' : '') +
+        '<div class="two">' + fld('car', '차량번호', f.car, { ml: 20 }) + fld('no', '일련번호', f.no, { ml: 10, im: 'numeric' }) + '</div>' +
+        '<div class="two">' + fld('t1', '1차 계량시간', f.t1, { type: 'time' }) + fld('t2', '2차 계량시간', f.t2, { type: 'time' }) + '</div>' +
+        '<div class="two">' + fld('gross', '총중량', f.gross, { unit: 'kg', amt: 1, im: 'numeric' }) + fld('tare', '공차중량', f.tare, { unit: 'kg', amt: 1, im: 'numeric' }) + '</div><p class="calc" id="saleCalc">' + saleCalc(f, l) + '</p></details>';
       if (l && l.src === 'out') b += '<label class="chk"><input type="checkbox" data-f="ex"' + (f.ex ? ' checked' : '') + '> 서식에서 빼기 (반품 · 판매 아님)</label>';
       b += fld('memo', '메모', f.memo, { ml: 200 });
-      foot = '<button type="button" class="btn" data-act="sale-save"' + (sh.busy ? ' disabled' : '') + '>' + (sh.busy ? '저장 중…' : '저장') + '</button>' +
-        (sh.id && !sh.gate ? '<button type="button" class="btn ' + (l && l.src === 'out' ? 'ghost' : 'danger') + '" data-act="sale-del"' + (sh.busy ? ' disabled' : '') + '>' + (sh.arm ? '한 번 더 누르면 ' + (l && l.src === 'out' ? '보완 지움' : '삭제') : l && l.src === 'out' ? '보완 지우기' : '삭제') + '</button>' : '');
+      foot = '<button type="button" class="btn" data-act="sale-save"' + dis + '>' + (sh.busy ? '저장 중…' : '저장') + '</button>' +
+        (l && l.src === 'out' ? (sh.id ? '<button type="button" class="btn ghost" data-act="sale-reset"' + dis + '>' + (sh.arm === 'sale-reset' ? '한 번 더: 출고 값으로' : '출고 값으로 되돌리기') + '</button>' : '')
+          : (sh.id ? '<button type="button" class="btn danger" data-act="sale-del"' + dis + '>' + (sh.arm === 'sale-del' ? '한 번 더 누르면 삭제' : '삭제') + '</button>' : ''));
     } else if (sh.kind === 'set') {
       title = '전년재고 · 계산 기준';
       b += setSheetHtml();
@@ -1083,13 +1117,29 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var sh = S.sheet, f = sh.f, l = sh.line, g0 = num(f.gross), t0 = num(f.tare);
     if ((g0 == null) !== (t0 == null) || (g0 != null && t0 != null && !(g0 > t0))) { sh.msg = ERR.bad_weigh; sh.msgOk = false; renderSheet(); return; }
     var p = { invDate: f.invDate || '', car: f.car, no: f.no, t1: f.t1, t2: f.t2, gross: nOrE(f.gross), tare: nOrE(f.tare), memo: f.memo };
-    if (l && l.src === 'out') { p.link = l.id; p.ex = !!f.ex; p.price = nOrE(f.price); p.supply = nOrE(f.supply); p.tax = nOrE(f.tax); }
+    if (l && l.src === 'out') {   // v85: 출고 기록과 같은 값 · 빈 칸은 비워 보냄 (출고를 따라감)
+      var o0 = l.o || { date: l.date, cust: l.cust, item: l.item, qty: l.qty }, q0 = num(f.qty), pr0 = num(f.price), sp0 = num(f.supply), tx0 = num(f.tax), cu = String(f.cust || '').trim();
+      var no = function (x) { return x == null || isNaN(x); };
+      p.link = l.id; p.ex = !!f.ex;
+      p.cust = !cu || cu === o0.cust ? '' : cu;
+      p.item = !f.item || f.item === o0.item ? '' : f.item;
+      p.spec = String(f.spec || '').trim();
+      p.qty = no(q0) || q0 === o0.qty ? '' : q0;
+      p.odate = !f.odate || f.odate === o0.date ? '' : f.odate;
+      var eq = p.qty === '' ? o0.qty : q0, ep = no(pr0) ? l.oprice : pr0;
+      p.price = no(pr0) || pr0 === l.oprice ? '' : pr0;
+      var aS = ep != null ? Math.round(eq * ep) : null;
+      p.supply = no(sp0) || sp0 === aS ? '' : sp0;
+      var eS = p.supply === '' ? aS : sp0, aT = eS != null ? Math.floor(eS / 10) : null;
+      p.tax = no(tx0) || tx0 === aT ? '' : tx0;
+      if (p.tax !== '' && p.supply === '' && eS != null) p.supply = eS;   // 세액만 따로 보내지 않음
+    }
     else { p.date = f.date; p.cust = String(f.cust || '').trim(); p.item = f.item; p.spec = f.spec; p.qty = nOrE(f.qty); p.price = nOrE(f.price); p.supply = nOrE(f.supply); p.tax = nOrE(f.tax); }
     var op = sh.id ? 'edit' : 'add';
     if (sh.id) p.id = sh.id;
     if (l && l.src === 'out') op = 'add';   // 출고 보완은 출고마다 한 줄 (있으면 서버가 바꿈)
     busy(true);
-    call('apiTireSale', [op, p]).then(function () { done('판매를 저장했습니다', l ? l.sdate : (p.invDate || p.date)); }, fail);
+    call('apiTireSale', [op, p]).then(function () { done('판매를 저장했습니다', l ? (p.invDate || p.odate || l.o && l.o.date || l.sdate) : (p.invDate || p.date)); }, fail);
   }
 
   /* ───────── 누르기 ───────── */
@@ -1150,7 +1200,9 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       case 'imp-taxlink': impRun('taxlink'); return;
       case 'imp-taxadd': impRun('taxadd'); return;
       case 'close': closeSheet(); return;
-      case 'in-edit': { var rr = M.ins.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (rr) openIn(rr); return; }
+      case 'in-edit': { var rr = M.ins.concat(M.insOff || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (rr) openIn(rr); return; }
+      case 'add-in': openSheet('in', { f: { date: defDate(), co: '', item: '폐타이어', car: '', no: '', t1: '', t2: '', gross: '', tare: '', net: '', memo: '' } }); return;
+      case 'sale-add-w': openSheet('sale', { line: null, wopen: true, f: { date: defDate(), cust: '', item: '고무분말', spec: '', qty: '', price: '', supply: '', tax: '', invDate: '', car: '', no: '', t1: '', t2: '', gross: '', tare: '', memo: '' } }); return;
       case 'prod-edit': openProd(el.getAttribute('data-date')); return;
       case 'sale-edit': { var ll = M.lines.filter(function (x) { return x.key === el.getAttribute('data-key'); })[0]; if (ll) openSale(ll); return; }
       case 'add':
@@ -1168,10 +1220,19 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       case 'sale-save': saveSale(); return;
       case 'in-del': case 'prod-del': case 'sale-del': {
         var sh = S.sheet; if (!sh) return;
-        if (!sh.arm) { sh.arm = true; renderSheet(); return; }
+        if (sh.arm !== act) { sh.arm = act; renderSheet(); return; }   // 한 번 더 눌러야 (단추마다)
         busy(true);
         var q = act === 'in-del' ? call('apiTireIn', ['del', { id: sh.id }]) : act === 'prod-del' ? call('apiTireProd', ['del', { date: sh.f.date }]) : call('apiTireSale', ['del', { id: sh.id }]);
-        q.then(function () { done(act === 'prod-del' ? '생산 화면 값으로 되돌렸습니다' : '삭제했습니다'); }, fail);
+        q.then(function (r) { done(act === 'prod-del' ? '생산 화면 값으로 되돌렸습니다' : r && r.off ? '서식에서 뺐습니다' : '삭제했습니다'); }, fail);
+        return;
+      }
+      case 'in-reset': case 'sale-reset': {   // v85: 계근대 값으로 · 출고 값으로 되돌리기, 뺀 입고는 서식에 다시 넣기
+        var sh2 = S.sheet; if (!sh2 || !sh2.id) return;
+        if (!sh2.off && sh2.arm !== act) { sh2.arm = act; renderSheet(); return; }
+        var off = !!sh2.off;
+        busy(true);
+        (act === 'in-reset' ? call('apiTireIn', ['reset', { id: sh2.id }]) : call('apiTireSale', ['reset', { id: sh2.id }]))
+          .then(function (r) { done(act === 'sale-reset' ? '출고 값으로 되돌렸습니다' : r && r.gone ? '계근대에서 취소된 기록이라 서식에서 지웠습니다' : off ? '서식에 다시 넣었습니다' : '계근대 값으로 되돌렸습니다'); }, fail);
         return;
       }
       case 'paste-save': {
@@ -1189,7 +1250,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     openSheet('set', { f: { tire: nv(ss.tire), rubber: nv(ss.rubber), steel: nv(ss.steel), fiber: nv(ss.fiber), yield: nv(ss.yield, true), steelR: nv(ss.steelR, true), fiberKg: nv(ss.fiberKg), memo: ss.memo || '' } });
   }
   function openIn(r) {
-    openSheet('in', { id: r.id, gate: r.src === '계근대', f: { date: r.date, co: r.co, item: r.item, car: r.car, no: r.no, t1: r.t1, t2: r.t2, gross: fmtF(r.gross), tare: fmtF(r.tare), net: fmtF(r.net), memo: r.memo } });
+    openSheet('in', { id: r.id, gate: !!r.gate, fix: !!r.fix, off: r.src === '계근대 제외', jrow: /^TIJ\d+$/.test(r.id), f: { date: r.date, co: r.co, item: r.item, car: r.car, no: r.no, t1: r.t1, t2: r.t2, gross: fmtF(r.gross), tare: fmtF(r.tare), net: fmtF(r.net), memo: r.memo } });
   }
   function openProd(date) {
     var d = curD(), p = (d.prod || []).filter(function (x) { return x.date === date; })[0], st = (d.stockProd || []).filter(function (a) { return a[0] === date; })[0];
@@ -1198,8 +1259,9 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   function openSale(l) {
     var d = curD(), s = l.sid ? (d.sales || []).filter(function (x) { return x.id === l.sid; })[0] : null;
     var w = s || {};
-    if (l.src === 'out') {
-      openSheet('sale', { id: l.sid || '', line: l, gate: !!(s && s.src === '계근대'), f: { invDate: s ? s.invDate || '' : '', price: s && s.price != null ? fmtF(s.price, true) : '', supply: s && s.supply != null ? fmtF(s.supply) : '', tax: s && s.tax != null ? fmtF(s.tax) : '',
+    if (l.src === 'out') {   // v85: 지금 서식 값으로 채움 (저장할 때 출고 기록과 같은 값은 비워 보냄 → 출고를 따라감)
+      openSheet('sale', { id: l.sid || '', line: l, gate: !!(s && (s.src === '계근대' || s.src === '계근대 수기')), wfix: !!(s && s.src === '계근대 수기'), f: { odate: l.date, invDate: s ? s.invDate || '' : '',
+        cust: l.cust, item: l.item, spec: l.spec || '', qty: fmtF(l.qty), price: l.price != null ? fmtF(l.price, true) : '', supply: l.supply != null ? fmtF(l.supply) : '', tax: l.tax != null ? fmtF(l.tax) : '',
         car: w.car || '', no: w.no || '', t1: w.t1 || '', t2: w.t2 || '', gross: fmtF(w.gross), tare: fmtF(w.tare), ex: !!(s && s.ex), memo: s ? s.memo || '' : '' } });
     } else {
       openSheet('sale', { id: l.sid, line: null, gate: !!(s && s.src === '계근대'), f: { date: l.date, cust: l.cust, item: l.item, spec: l.spec, qty: fmtF(l.qty), price: fmtF(l.price, true), supply: fmtF(l.supply), tax: fmtF(l.tax), invDate: l.invDate,
@@ -1216,7 +1278,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       var nv = fmtIn(el.value, k === 'yield' || k === 'steelR' ? 4 : k === 'price');
       if (nv !== el.value) { el.value = nv; try { el.setSelectionRange(nv.length, nv.length); } catch (e) {} }
       f[k] = nv;
-      if (S.sheet.kind === 'sale' && !S.sheet.line && (k === 'qty' || k === 'price')) {   // 추가 판매: 공급가액 · 세액 자동
+      if (S.sheet.kind === 'sale' && (k === 'qty' || k === 'price')) {   // 판매: 공급가액 · 세액 자동 (v85: 출고 줄도)
         var q = num(f.qty), p = num(f.price);
         if (q != null && p != null && !isNaN(q) && !isNaN(p)) { var sp = Math.round(q * p); f.supply = fmtIn(sp); f.tax = fmtIn(Math.floor(sp / 10)); var a = sheetEl.querySelector('[data-f="supply"]'), b2 = sheetEl.querySelector('[data-f="tax"]'); if (a) a.value = f.supply; if (b2) b2.value = f.tax; }
       }
