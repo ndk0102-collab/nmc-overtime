@@ -277,6 +277,29 @@
     }
     return { weekdays: wd, sundays: sun, from: d0 > 1 ? J : '' };
   }
+  /* 입사한 달 근무분을 다음 달 급여에 합산 (2026-11-30 지시 "오늘 일한거는 12월 월급에 합산시켜서 1월10일날 주는걸로 해라").
+     사람마다 「직원 설정 › 수정」에서 고르고, 급여설정 '메모' 칸 맨 앞의 CARRY_TAG 글자로 저장합니다(서버 칸은 늘리지 않음).
+     생산직(그 달 시간 방식)만: 입사한 달 = 급여대장 · 명세서 · 이체에서 빼고(others · carryTo),
+     다음 달 = 입사일부터 지난달 말일까지의 평일 · 주휴 시간과 그 기간 잔업 · 근태 · 추가·공제를 더해 계산합니다. */
+  var CARRY_TAG = '[입사월 근무분 다음 달 합산]';
+  function carryOf(s) { return !!s && String(s.memo || '').indexOf(CARRY_TAG) >= 0; }
+  function memoText(m) { return String(m == null ? '' : m).split(CARRY_TAG).join('').replace(/^\s+|\s+$/g, ''); }
+  function memoWith(m, on) { var t = memoText(m); return on ? CARRY_TAG + (t ? ' ' + t : '') : t; }
+  function ymShift(ym, k) {
+    var y = Number(String(ym).slice(0, 4)), m = Number(String(ym).slice(5, 7)) - 1 + k;
+    y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+    return y + '-' + pad2(m + 1);
+  }
+  /** 이 달 계산에 지난달 기록(잔업 · 추가·공제)이 필요한 사람(지난달 입사 · 합산)이 있으면 지난달 'YYYY-MM', 없으면 '' */
+  function carryPrev(d) {
+    if (!d || !d.ym || !config(d.config).hourMonth) return '';
+    var pv = ymShift(d.ym, -1), workers = d.employees || [];
+    return (d.settings || []).some(function (s) {
+      if (!s || !carryOf(s) || workers.indexOf(s.name) < 0) return false;
+      var J = parseJoined(s.joined);
+      return !!J && J.slice(0, 7) === pv;
+    }) ? pv : '';
+  }
   /** 고지 금액 칸: 빈칸 = 없음(null, 급여로 계산), 숫자 = 그 금액(원) */
   function fixedAmt(v) {
     if (v == null) return null;
@@ -429,14 +452,17 @@
 
     if (ctx.monthHours && ctx.ym) {   // 급여대장 방식: 평일 수 × 8시간 + 주휴(일요일 수 × 8시간)
       var md = monthDays(ctx.ym, e.joined), dh = cfg.dayHours > 0 ? cfg.dayHours : 8;
-      baseH = md.weekdays * dh; juhuH = md.sundays * dh;
+      var cm = ctx.carry ? monthDays(ctx.carry.ym, e.joined) : null;   // 지난달 입사분 합산
+      var nWd = md.weekdays + (cm ? cm.weekdays : 0), nSun = md.sundays + (cm ? cm.sundays : 0), cmM = cm ? Number(ctx.carry.ym.slice(5, 7)) + '월 ' : '';
+      baseH = nWd * dh; juhuH = nSun * dh;
       basePay = Math.round(baseHourly * baseH); juhuPay = Math.round(baseHourly * juhuH);
       mh = { rate: baseHourly, cap: basePay + juhuPay };
       pay.push({
         key: 'base', label: '기본급', en: 'Basic pay', amount: basePay,
-        how: '평일 ' + md.weekdays + '일 × ' + dh + '시간 = ' + baseH + '시간 × ' + fmtRate(baseHourly) + '원' + (md.from ? ' (' + mdTxt(md.from) + ' 입사)' : '')
+        how: '평일 ' + nWd + '일' + (cm ? '(' + mdTxt(ctx.carry.from) + ' 입사 · ' + cmM + cm.weekdays + '일 합산)' : '') + ' × ' + dh + '시간 = ' + baseH + '시간 × ' + fmtRate(baseHourly) + '원' + (md.from ? ' (' + mdTxt(md.from) + ' 입사)' : '')
       });
-      if (juhuH) pay.push({ key: 'juhu', label: '주휴수당', en: 'Weekly holiday pay', amount: juhuPay, how: '일요일 ' + md.sundays + '번 × ' + dh + '시간 = ' + juhuH + '시간 × ' + fmtRate(baseHourly) + '원' });
+      if (juhuH) pay.push({ key: 'juhu', label: '주휴수당', en: 'Weekly holiday pay', amount: juhuPay, how: '일요일 ' + nSun + '번' + (cm && cm.sundays ? '(' + cmM + cm.sundays + '번 합산)' : '') + ' × ' + dh + '시간 = ' + juhuH + '시간 × ' + fmtRate(baseHourly) + '원' });
+      if (ctx.carry && !ctx.carry.recs) warn.push(cmM + '잔업 · 추가·공제를 불러오지 못해 ' + cmM + '근무분은 기본급 · 주휴만 합산했습니다 — 새로고침해 주십시오');
     } else {
       pay.push({
         key: 'base', label: '기본급', en: 'Basic pay', amount: e.base,
@@ -532,7 +558,7 @@
 
     function amt(key) { var s = 0; pay.concat(ded).forEach(function (x) { if (x.key === key) s += x.amount; }); return s; }
     return {
-      name: e.name, emp: e, hourly: hourly, att: att, monthHours: !!mh, fixedIns: fx,
+      name: e.name, emp: e, hourly: hourly, att: att, monthHours: !!mh, fixedIns: fx, carry: ctx.carry ? { ym: ctx.carry.ym, from: ctx.carry.from } : null,
       hours: { ot: h.otMin / 60, night: h.nightMin / 60, hol: h.holMin / 60, holOver: h.holOverMin / 60, days: h.days, base: baseH, juhu: juhuH },
       pay: pay, ded: ded, gross: gross, nonTax: nonTaxPay + exempt, otExempt: exempt, taxable: taxable, insBase: insBase,
       dedTotal: dedTotal, net: net, warnings: warn,
@@ -588,6 +614,8 @@
     // 월급(기본급)을 아직 넣지 않았으면 급여대장 · 명세서 · 이체에는 넣지 않고(others), 근태 · 연차에만 씁니다.
     var workers = d.employees || [];
     var rows = [], others = [];
+    var prevYm = ymShift(d.ym, -1), nextYm = ymShift(d.ym, 1), havePrev = d.prevYm === prevYm;
+    var prevRecs = havePrev ? (d.prevRecords || []) : [], prevAdjs = havePrev ? (d.prevAdjustments || []) : [];
     names.forEach(function (n) {
       var e = employee(settings[n] || { name: n });
       e.name = n;
@@ -597,8 +625,21 @@
         others.push({ name: n, emp: e, salaried: true, noPay: true, leave: leaveOf(e, attAll[n] || [], asOf) });
         return;
       }
-      var r = calcEmployee(e, recs[n], adjs[n], Object.assign({}, ctx, { attPrior: attAll[n] || [], ext: exts[n] || null,
-        monthHours: !!cfg.hourMonth && !salaried }), atts[n]);
+      // 입사한 달 근무분 → 다음 달 급여 (2026-11-30): 입사한 달에는 빼고, 다음 달에 그 날들을 더함
+      var mhOn = !!cfg.hourMonth && !salaried, J = mhOn && carryOf(settings[n]) ? parseJoined(e.joined) : '';
+      if (J && J.slice(0, 7) === d.ym) {
+        others.push({ name: n, emp: e, carryTo: nextYm, joined: J, payDate: nextMonthDay(nextYm, cfg.payDay), noPay: true, leave: leaveOf(e, attAll[n] || [], asOf) });
+        return;
+      }
+      var cin = J && J.slice(0, 7) === prevYm ? { ym: prevYm, from: J, recs: havePrev } : null;
+      var rN = recs[n], aN = atts[n], adjN = adjs[n], prior = attAll[n] || [];
+      if (cin) {
+        rN = prevRecs.filter(function (x) { return x && x.name === n && String(x.date) >= J; }).concat(rN || []);
+        adjN = prevAdjs.filter(function (x) { return x && x.name === n; }).concat(adjN || []);
+        aN = prior.filter(function (a) { return String(a.date).slice(0, 7) === prevYm && String(a.date) >= J && ATT_KINDS[a.kind] !== 'adj'; }).concat(aN || []);
+        prior = prior.filter(function (a) { return String(a.date) < J; });
+      }
+      var r = calcEmployee(e, rN, adjN, Object.assign({}, ctx, { attPrior: prior, ext: exts[n] || null, monthHours: mhOn, carry: cin }), aN);
       r.salaried = salaried;
       r.leave = leaveOf(e, attAll[n] || [], asOf);
       rows.push(r);
@@ -684,6 +725,7 @@
     config: config, employee: employee, bankCode: bankCode, dayType: dayType, hoursOf: hoursOf,
     incomeTax: incomeTax, pensionBase: pensionBase, floor10: floor10, fmt: fmt, fmtRate: fmtRate, hrs: hrs,
     calcEmployee: calcEmployee, computeMonth: computeMonth, ledger: ledger, bankRows: bankRows, attOf: attOf, leaveOf: leaveOf, parseJoined: parseJoined, minTxt: minTxt, weekKey: weekKey,
-    maskAccount: maskAccount, nextMonthDay: nextMonthDay, monthLabel: monthLabel, monthDays: monthDays, fixedAmt: fixedAmt
+    maskAccount: maskAccount, nextMonthDay: nextMonthDay, monthLabel: monthLabel, monthDays: monthDays, fixedAmt: fixedAmt,
+    CARRY_TAG: CARRY_TAG, carryOf: carryOf, memoText: memoText, memoWith: memoWith, carryPrev: carryPrev, ymShift: ymShift
   };
 });

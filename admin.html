@@ -436,6 +436,12 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     });
   }
   function recompute() {
+    var pv = P.carryPrev(S.data), dd = S.data;
+    if (pv && dd.prevYm !== pv && S.prevAsk !== dd) {   // 지난달 입사 · 다음 달 합산인 사람: 지난달 잔업 · 추가·공제를 불러와 다시 계산 (2026-11-30)
+      S.prevAsk = dd;
+      call('data', { ym: pv }).then(function (pd) { dd.prevRecords = (pd && pd.records) || []; dd.prevAdjustments = (pd && pd.adjustments) || []; dd.prevYm = pv; }, function () {})
+        .then(function () { if (S.data === dd && dd.prevYm === pv) recompute(); });
+    }
     S.month = P.computeMonth(S.data);
     if (!S.slip && S.month.rows.length) S.slip = S.month.rows[0].name;
     render();
@@ -827,8 +833,8 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<div><small>공제 합계</small><b>' + fmt(t.dedTotal || 0) + '원</b></div>' +
       '<div><small>실지급액 합계 (통장 입금)</small><b>' + fmt(t.net || 0) + '원</b></div>' +
       '</div>' +
-      ((S.month.others || []).length ? '<p class="banner info" id="salNote" style="margin:0 0 12px">월급제 ' + S.month.others.length + '명(' + S.month.others.map(function (r) { return esc(r.name); }).join(', ') +
-        ')은 월급(기본급)을 넣지 않아 급여대장 · 명세서 · 이체 파일에서 뺐습니다. 「직원 설정」에서 월급을 넣으면 들어갑니다.</p>' : '') +
+      (salOthers().length ? '<p class="banner info" id="salNote" style="margin:0 0 12px">월급제 ' + salOthers().length + '명(' + salOthers().map(function (r) { return esc(r.name); }).join(', ') +
+        ')은 월급(기본급)을 넣지 않아 급여대장 · 명세서 · 이체 파일에서 뺐습니다. 「직원 설정」에서 월급을 넣으면 들어갑니다.</p>' : '') + carryNote() +
       '<div class="scroll"><table class="grid sticky1" id="ledgerTable"><thead>' + head + '</thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>' +
       (warns.length ? '<div class="warnlist"><b>확인할 것</b><ul>' + warns.map(function (r) {
         return '<li><b>' + esc(r.name) + '</b>: ' + r.warnings.map(esc).join(' · ') + '</li>';
@@ -877,12 +883,20 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       (r.otExempt ? ' · 비과세 연장근로수당 ' + fmt(r.otExempt) + '원' : '') + '</p>' +
       '</article>';
   }
+  function salOthers() { return (S.month.others || []).filter(function (r) { return !r.carryTo; }); }
+  /** 입사한 달 근무분을 다음 달 급여에 합산하는 사람 (2026-11-30) — 급여대장 · 명세서 · 이체 파일 위 안내 */
+  function carryNote() {
+    var c = (S.month.others || []).filter(function (r) { return r.carryTo; });
+    if (!c.length) return '';
+    return '<p class="banner info" id="carryNote" style="margin:0 0 12px;word-break:keep-all">' + c.map(function (r) { return '<b>' + esc(r.name) + '</b>(' + esc(md(r.joined)) + ' 입사)'; }).join(', ') +
+      ' — 입사한 달 근무분은 <b>' + Number(c[0].carryTo.slice(5, 7)) + '월 급여에 합산</b>해 ' + esc(dotDate(c[0].payDate)) + '에 지급합니다. 이 달 급여대장 · 명세서 · 이체 파일에는 넣지 않습니다.</p>';
+  }
   function viewSlips() {
     var rows = S.month.rows;
     var cur = rows.filter(function (r) { return r.name === S.slip; })[0] || rows[0];
     return '<div class="toolbar"><h2>' + ymTitle(S.month.ym) + ' 급여명세서</h2>' +
       (cur ? '<button class="btn" data-act="printOne">이 명세서 인쇄</button>' : '') +
-      '<button class="btn primary" data-act="printSlips">전체 인쇄 (한 장에 2명)</button></div>' +
+      '<button class="btn primary" data-act="printSlips">전체 인쇄 (한 장에 2명)</button></div>' + carryNote() +
       (cur ? '<div class="sliplayout"><div class="sliplist" role="list">' + rows.map(function (r) {
         return '<button data-slip="' + esc(r.name) + '" aria-current="' + (r === cur) + '"><span>' + esc(r.name) + (r.warnings.length ? ' <span class="warnmark">⚠</span>' : '') + '</span><span class="num muted">' + fmt(r.net) + '</span></button>';
       }).join('') + '</div><div class="slipview">' + slipHtml(cur) + '</div></div>' : '<p>직원이 없습니다.</p>');
@@ -905,7 +919,8 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
         }
         return '<tr><td class="name">' + esc(e.name) + '</td>' +
           '<td>' + (sal ? '<span class="pill off">월급제</span>' : '잔업 앱') + '</td>' +
-          '<td style="white-space:nowrap">' + (e.joined ? esc(dotDate(e.joined) || e.joined) : '<span class="pill bad">없음</span>') + '</td>' +
+          '<td style="white-space:nowrap">' + (e.joined ? esc(dotDate(e.joined) || e.joined) : '<span class="pill bad">없음</span>') +
+            (P.carryOf(e) ? ' <span class="pill ok" title="입사한 달 근무분은 다음 달 급여에 합산">다음 달 합산</span>' : '') + '</td>' +
           '<td>' + (e.active ? '재직' : '<span class="pill off">퇴사</span>') + '</td>' +
           '<td>' + (e.nation ? esc(e.nation) : '<span class="pill bad">미입력</span>') + '</td>' +
           '<td class="n">' + (sal ? (e.base > 0 ? fmt(e.base) : '<span class="pill bad">미입력</span>') : cfg.hourMonth ? hourBaseCell(e) : fmt(e.base)) + '</td><td class="n">' + P.fmtRate(e.hourly || cfg.hourly) + '</td>' +
@@ -1171,6 +1186,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<div class="field"><label for="f_nation">국적</label><select id="f_nation" name="nation">' + nations.join('') + '</select><div class="hint">선택하면 국민연금 적용 여부가 설정됩니다</div></div>' +
       txt('idno', '생년월일 또는 사번', '명세서에 들어갑니다 (근로자 확인용)', ' maxlength="30"') +
       txt('joined', '입사일', '예: 2024-03-02', ' maxlength="20"') +
+      '<div class="checks"><label class="check"><input type="checkbox" name="carry"' + (P.carryOf(e) ? ' checked' : '') + '> 입사한 달 근무분을 다음 달 급여에 합산 — 입사한 달은 급여대장 · 명세서 · 이체에서 빠지고, 그 날들은 다음 달 명세서에 더해집니다</label></div>' +
       '</div></fieldset>' +
       '<fieldset><legend>급여</legend><div class="form">' +
       (!isSalaried(e.name) && cfg.hourMonth ? '<input type="hidden" name="base" value="' + (e.base || 0) + '"><div class="field"><label>기본급</label><div class="hint" style="margin-top:6px">잔업 앱 직원은 <b>그 달 평일 수 × 8시간 × 시급 + 주휴수당(일요일 수 × 8시간 × 시급)</b>으로 계산합니다 (회사 급여대장 방식).</div></div>'
@@ -1195,7 +1211,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<div class="field"><label for="f_bank">은행</label><input type="text" id="f_bank" name="bank" list="bankList" value="' + esc(e.bank) + '" maxlength="30"><datalist id="bankList">' + banks + '</datalist><div class="hint">목록에서 선택하면 은행 코드가 설정됩니다</div></div>' +
       txt('account', '계좌번호', '숫자만 또는 - 포함', ' inputmode="numeric" maxlength="30"') +
       txt('holder', '예금주 (통장 이름 그대로)', '영문 이름이면 통장과 똑같이', ' maxlength="40"') +
-      txt('memo', '메모', '', ' maxlength="200"') +
+      '<div class="field"><label for="f_memo">메모</label><input type="text" id="f_memo" name="memo" value="' + esc(P.memoText(e.memo)) + '" maxlength="170"></div>' +
       '</div></fieldset>' +
       '<div class="modal-actions"><button type="button" class="btn" data-act="closeEdit">닫기</button><button type="submit" class="btn primary">저장</button></div>' +
       '</form></div>';
@@ -1208,6 +1224,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     var fd = form.elements;
     ['active', 'np', 'hi', 'ltc', 'ei', 'otExemptOk'].forEach(function (k) { if (fd[k]) e[k] = !!fd[k].checked; });
     ['nation', 'idno', 'joined', 'bank', 'account', 'holder', 'memo'].forEach(function (k) { if (fd[k]) e[k] = String(fd[k].value || '').trim(); });
+    if (fd.carry) e.memo = P.memoWith(e.memo, !!fd.carry.checked);   // 입사월 근무분 다음 달 합산 (메모 맨 앞 표시 글자)
     ['base', 'hourly', 'bonus', 'dorm', 'insBase', 'otExemptUsed', 'family', 'kids', 'taxRatio'].forEach(function (k) {
       if (!fd[k]) return;
       var s = String(fd[k].value || '').replace(/[^0-9.]/g, '');
@@ -1410,7 +1427,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<button class="btn primary" data-act="xlsxBank"' + (ok.length ? '' : ' disabled') + '>엑셀 파일 다운로드 (.xlsx)</button>' +
       '<button class="btn" data-act="csvBank"' + (ok.length ? '' : ' disabled') + '>CSV 다운로드</button></div>' +
       '<div class="kv"><div><small>이체 건수</small><b>' + ok.length + '건</b></div><div><small>이체 금액 합계</small><b>' + fmt(total) + '원</b></div>' +
-      '<div><small>빠진 사람</small><b>' + bad.length + '명</b></div><div><small>지급일</small><b>' + esc(S.month.payDate) + '</b></div></div>' +
+      '<div><small>빠진 사람</small><b>' + bad.length + '명</b></div><div><small>지급일</small><b>' + esc(S.month.payDate) + '</b></div></div>' + carryNote() +
       (bad.length ? '<div class="banner warn" style="margin:0 0 12px">이체 파일에서 빠진 사람: ' + bad.map(function (r) { return '<b>' + esc(r.name) + '</b>(' + esc(r.problem) + ')'; }).join(', ') +
         ' — 「직원 설정」에서 은행·계좌·예금주를 입력하면 반영됩니다.</div>' : '') +
       '<div class="scroll"><table class="grid"><thead><tr><th>직원</th><th>은행</th><th>은행코드</th><th>계좌번호</th><th>예금주</th><th class="n">이체 금액</th><th>받는 분 통장 표시</th><th>내 통장 표시</th><th>상태</th></tr></thead><tbody>' +
