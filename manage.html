@@ -51,17 +51,16 @@ button,input{font:inherit;color:inherit}
 .mfind:focus-within{border-color:var(--navy)}
 .mfind input{flex:1;min-width:0;height:48px;border:0;outline:0;background:transparent;font-size:16.5px;color:var(--ink);-webkit-appearance:none;appearance:none}
 .grid{display:grid;gap:14px}
-.sect{min-width:0;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:16px;padding:12px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
-.sh{display:flex;align-items:center;gap:10px;margin:0 0 10px;min-width:0}
-.ic{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:38px;height:38px;border-radius:11px;background:var(--soft);color:var(--c)}
-.sh h2{margin:0;font-size:19px;font-weight:800;line-height:1.25;color:var(--c)}
+.sect{min-width:0;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--c);border-radius:20px;padding:14px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.sh{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.ic{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:46px;height:46px;border-radius:14px;background:var(--soft);color:var(--c)}
+.sh h2{margin:0;font-size:22px;font-weight:800;line-height:1.2;color:var(--c)}
 .sh p{margin:3px 0 0;font-size:13px;font-weight:700;line-height:1.35;color:var(--muted)}
 .subs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.sub{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;min-height:58px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);text-decoration:none}
+.sub{display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:0;min-height:62px;padding:8px 12px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);text-decoration:none}
 .sub.wide{grid-column:1/-1}
 .sub b{font-size:16.5px;font-weight:800;line-height:1.3}
-.sub small{display:block;font-size:13px;font-weight:700;line-height:1.4;color:var(--ink2)}
-.sub small:empty{display:none}
+.sub small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;font-weight:600;line-height:1.4;color:var(--muted)}
 .sub small.live{display:block;-webkit-line-clamp:unset;color:var(--ink2);font-weight:700;font-size:13.5px}
 .sub small.live b{font-size:inherit;font-weight:800;color:var(--dc)}
 .sub small.live b.r{color:#B42318}
@@ -83,8 +82,8 @@ button,input{font:inherit;color:inherit}
 .pushline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 0;padding:10px 12px;border-radius:14px;background:var(--dc-soft);font-size:14.5px;font-weight:700;color:var(--ink2)}
 .pushline button{min-height:42px;padding:0 14px;border:0;border-radius:10px;background:var(--dc);color:#fff;font-weight:800;font-size:14.5px;cursor:pointer}
 .pushline button:disabled{opacity:.55}
-@media (max-width:879px){.subs > .sub:only-child,.subs > .sub:first-child:not(.wide) ~ .sub:last-child:nth-child(odd),.subs > .sub.wide:first-child ~ .sub:last-child:nth-child(even){grid-column:1/-1}}   /* v84 휴대폰: 혼자 남는 마지막 칸은 한 줄 전체 */
-@media (min-width:880px){.wrap{max-width:1180px;padding-top:22px}.sect{display:grid;grid-template-columns:170px minmax(0,1fr);align-items:center;gap:14px;padding:12px 14px}.sh{margin:0}.subs{grid-template-columns:repeat(4,minmax(0,1fr))}.sub.wide{grid-column:span 2}}   /* v84 PC: 대분류마다 한 줄 · 소분류 4칸(단추 크기 모두 같음) */
+@media (min-width:880px){.wrap{max-width:1180px;padding-top:22px}.grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}   /* PC: 위 줄 업무 · 영업·출고 · 생산·재고 / 아래 줄 공사 · 재무 · 인사·급여 */
+@media (min-width:880px){.grid > .sect:last-child:nth-child(3n+1){grid-column:1/-1}.grid > .sect:last-child:nth-child(3n+1) .subs{grid-template-columns:repeat(4,minmax(0,1fr))}}   /* 대분류 7개(2026-11-25 폐타이어 추가): 마지막 줄에 혼자 남는 칸은 한 줄 전체 · 소분류 4칸 */
 
 .login{max-width:440px;margin:24px auto;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--navy);border-radius:20px;padding:20px 18px}
 .login h2{margin:0 0 6px;font-size:21px;font-weight:800;color:var(--navy)}
@@ -99,6 +98,22 @@ button,input{font:inherit;color:inherit}
 .legend{display:flex;align-items:flex-start;gap:8px;margin:18px 4px 0;font-size:14px;color:var(--muted)}
 .legend svg{flex-shrink:0;margin-top:3px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:12px 18px;border-radius:12px;background:#0F172A;color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(15,23,42,.3)}
+/* v86 (2026-11-30 17:39 지시 "업무에 마우스 커서를 올리면 업무현황 관리부 대외사업부가 나오고 영업출고 마우스커서 올리면 발주서관리 출고관리 나오고 나머지도 다 그렇게"):
+   PC(마우스): 대분류 칸은 머리글만 — 마우스를 올리면(키보드로 들어가도) 칸 아래로 소분류 단추가 펼쳐짐. 메뉴 찾기에 글을 넣으면 맞는 것만 펼쳐 보임.
+   휴대폰 · 태블릿(터치)은 예전처럼 소분류가 늘 보임. 인사·급여는 소분류가 하나라 칸 전체가 그 화면으로 가는 단추 그대로 */
+@media (hover:hover) and (pointer:fine) and (min-width:880px){
+  .grid{align-items:stretch}
+  .sect:not(.one){position:relative;padding:14px;transition:box-shadow .12s ease}
+  .sect:not(.one) .sh{margin:0;border-radius:12px;outline:0}
+  .sect:not(.one) .sh:focus-visible{outline:3px solid #F4B400;outline-offset:4px}
+  .sect:not(.one) .subs{position:absolute;left:-1px;right:-1px;top:100%;z-index:31;padding:12px 14px 14px;background:var(--card) linear-gradient(var(--line),var(--line)) no-repeat 14px 0/calc(100% - 28px) 1px;
+    border:1px solid var(--line);border-top:0;border-radius:0 0 20px 20px;box-shadow:0 16px 30px rgba(15,23,42,.18);
+    visibility:hidden;opacity:0;transform:translateY(-4px);transition:opacity .12s ease,transform .12s ease,visibility 0s linear .12s}
+  .sect:not(.one):hover,.sect:not(.one):focus-within{z-index:30;border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:0 16px 30px rgba(15,23,42,.18)}
+  .sect:not(.one):hover .subs,.sect:not(.one):focus-within .subs{visibility:visible;opacity:1;transform:none;transition-delay:.05s,.05s,0s}
+  .grid.q .sect:not(.one){border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+  .grid.q .sect:not(.one) .subs{position:static;visibility:visible;opacity:1;transform:none;margin-top:12px;padding:12px 0 0;border:0;border-radius:0;box-shadow:none;background:var(--card) linear-gradient(var(--line),var(--line)) no-repeat 0 0/100% 1px}
+}
 </style>
 </head>
 <body>
@@ -128,6 +143,8 @@ button,input{font:inherit;color:inherit}
     <div class="grid" id="groups"></div>
     <p class="mnone" id="mNone" hidden>찾는 메뉴가 없습니다. 다른 말로 찾아 주십시오.</p>
     <p class="pushline" id="pushLine" hidden><span id="pushTxt">이 기기에 매일 아침 알림을 등록하시겠습니까?</span><button type="button" id="pushBtn">이 기기 알림 등록</button></p>
+    <p class="legend"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <span>1회 로그인으로 위 화면을 이용할 수 있습니다. 화면마다 위쪽 ‘메뉴’ 단추로 이 목록을 바로 열 수 있습니다. 창을 닫거나 유효 시간이 지나면 재로그인이 필요합니다.</span></p>
   </div>
 </main>
 <p class="toast" id="toast" role="status" hidden></p>
@@ -190,8 +207,8 @@ button,input{font:inherit;color:inherit}
       var n = function (v, u) { return '<b>' + v + '</b>' + u; };
       var td = $('tdSum'), ot = $('otSum'), stw = (b.stw || []).length;
       // v77 (2026-11-29 02:38 지시): 업무 현황 한 칸 = 오늘 할 일 + 공문함 — 숫자도 한 줄로
-      if (td) { td.className = 'live'; td.innerHTML = '공문 대기 ' + n(b.docs.length, '건') + (late ? ' · <b class="r">기한 경과 ' + late + '건</b>' : '') +
-        ' · 오늘 출고 ' + n(b.out.length, '곳') + (stw ? ' · 명세서 대기 ' + n(stw, '건') : '') + (nin ? ' · 입고 ' + n(nin, '건') : ''); }
+      if (td) { td.className = 'live'; td.innerHTML = '공문 처리 대기 ' + n(b.docs.length, '건') + (late ? ' · <b class="r">기한 경과 ' + late + '건</b>' : '') +
+        ' · 오늘 출고 ' + n(b.out.length, '곳') + (stw ? ' · 명세서 발행 대기 ' + n(stw, '건') : '') + (nin ? ' · 입고 ' + n(nin, '건') : ''); }
       if (ot) { ot.className = 'live'; ot.innerHTML = '오늘 출고 ' + n(b.out.length, '곳') + (b.late ? ' · <b class="r">지난 미확정 ' + b.late + '건</b>' : ''); }
     }, function () { /* 숫자는 보조 — 못 받으면 설명 그대로 */ });
     call('apiWorkSum', []).then(function (w) {   // v58: 부서 업무 — 담당 · 처리 대기 · 기한 경과 · 오늘 일정
@@ -201,8 +218,8 @@ button,input{font:inherit;color:inherit}
       M.setDepts(w.depts.map(function (d) { return String(d.name || ''); }));   // 메뉴 창도 같은 부서 (이름만)
       Array.prototype.forEach.call(wk.querySelectorAll('[data-dept]'), function (a) { a.parentNode.removeChild(a); });
       wk.insertAdjacentHTML('beforeend', w.depts.map(function (d) {
-        var t = (d.open ? '대기 <b class="w">' + d.open + '</b>건' : '대기 없음') +
-          (d.late ? ' · <b class="r">기한 경과 ' + d.late + '건</b>' : '') + (d.ev ? ' · 일정 <b class="w">' + d.ev + '</b>건' : '');
+        var t = (d.head ? '담당 ' + e(d.head) + ' · ' : '') + (d.open ? '처리 대기 <b class="w">' + d.open + '</b>건' : '처리 대기 없음') +
+          (d.late ? ' · <b class="r">기한 경과 ' + d.late + '건</b>' : '') + (d.ev ? ' · 오늘 일정 <b class="w">' + d.ev + '</b>건' : '');
         var it = M.deptItem(String(d.name || ''));
         return '<a class="sub" data-k="' + e(it.k) + '" data-dept="' + e(it.dept) + '" href="' + e(M.href(it)) + '"><b>' + e(it.n) + '</b><small class="live">' + t + '</small></a>';
       }).join(''));
@@ -211,23 +228,34 @@ button,input{font:inherit;color:inherit}
   }
   /* ── 대분류 → 소분류 (2026-11-25 10:11 지시 "전체카테고리 -소카테고리로 해서 좀 정리를 하자. 정렬도 하고 전체적으로 체계적으로"): 목록은 menu.js ── */
   function e(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  /** v86 PC(마우스): 대분류는 머리글만, 마우스를 올리면 소분류 */
+  function hoverMode() { try { return window.matchMedia('(hover:hover) and (pointer:fine) and (min-width:880px)').matches; } catch (x) { return false; } }
   function buildMenu() {
     var M = window.NMCMenu, box = $('groups');
     if (!M) { box.innerHTML = '<p class="wait">메뉴를 불러오지 못했습니다. 새로고침해 주십시오.</p>'; return; }
     box.innerHTML = M.groups().map(function (g) {
+      if (g.one) {   // 한 단추 대분류 (인사·급여, 2026-11-26 지시): 칸 전체가 그 화면으로 — 세부 칸은 들어간 화면의 탭
+        var it = g.items[0];
+        return '<section class="sect one" data-g="' + g.k + '" style="--c:' + g.c + ';--soft:' + g.s + '" aria-labelledby="h-' + g.k + '">' +
+          '<a class="go" data-k="' + e(it.k) + '" href="' + e(M.href(it)) + '"><span class="ic" aria-hidden="true">' + M.icon(g.k, 26) + '</span>' +
+          '<span class="gt"><h2 id="h-' + g.k + '">' + e(g.n) + '</h2><p>' + e(g.d) + '</p></span><span class="ar" aria-hidden="true">›</span></a></section>';
+      }
       return '<section class="sect" data-g="' + g.k + '" style="--c:' + g.c + ';--soft:' + g.s + '" aria-labelledby="h-' + g.k + '">' +
-        '<div class="sh"><span class="ic" aria-hidden="true">' + M.icon(g.k, 22) + '</span><h2 id="h-' + g.k + '">' + e(g.n) + '</h2></div>' +   // v84 설명 줄 없음
+        '<div class="sh" tabindex="0"><span class="ic" aria-hidden="true">' + M.icon(g.k, 26) + '</span><div><h2 id="h-' + g.k + '">' + e(g.n) + '</h2><p>' + e(g.d) + '</p></div></div>' +
         '<div class="subs">' + g.items.map(function (it) {
           var id = it.k === 'today' ? ' id="tdSum"' : it.k === 'out' ? ' id="otSum"' : '';
-          return '<a class="sub' + (it.k === 'today' ? ' wide' : '') + '" data-k="' + e(it.k) + '"' + (it.dept ? ' data-dept="' + e(it.dept) + '"' : '') + ' href="' + e(M.href(it)) + '" title="' + e(it.d) + '"><b>' + e(it.n) + '</b>' + (id ? '<small' + id + '></small>' : '') + '</a>';   // v84 이름만 (+ 오늘 숫자)
+          return '<a class="sub' + (it.w ? ' wide' : '') + '" data-k="' + e(it.k) + '"' + (it.dept ? ' data-dept="' + e(it.dept) + '"' : '') + ' href="' + e(M.href(it)) + '"><b>' + e(it.n) + '</b><small' + id + '>' + e(it.d) + '</small></a>';
         }).join('') + '</div></section>';
     }).join('');
+    var wk = box.querySelector('[data-g="work"]');
+    if (wk && !hoverMode()) wk.appendChild($('pushLine'));   // 아침 알림 등록은 업무 칸 아래 (v86 PC = 칸들 아래)
   }
   function findNow() {
     var M = window.NMCMenu, q = $('mq');
     if (!M || !q) return null;
     var r = M.filter($('groups'), q.value);
     $('mNone').hidden = r.any;
+    $('groups').classList.toggle('q', !!q.value.trim());   // v86: 찾는 중에는 PC에서도 맞는 소분류를 펼쳐 보임
     return r;
   }
   buildMenu();

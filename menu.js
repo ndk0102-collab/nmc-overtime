@@ -5,7 +5,7 @@
    · 줄임(2026-11-29 02:38 지시 "관리자 페이지에 너무 많다 … 다 줄여라. 줄이고 있어야되는것만"):
      업무 = 업무 현황(오늘 할 일 · 공문함 · 수신 공문 전체를 한 화면으로) + 부서 / 영업·출고 = 발주서 관리 · 출고 관리 · 거래처 · 매입 장부(일일 지출 기입) /
      생산·재고 = 재고 현황 한 칸(현재고 · 예정 · 기간별 · 기록 · 반입 입력이 그 안에). 생산 입력은 홈, 원자재 입고는 폐타이어 칸.
-     거래명세서 · 작성은 발주서 관리 상세에서, 회사 정보는 거래처 화면 안에서 엽니다(메뉴에서 뺌).
+     거래명세서 작성은 발주서 관리 상세에서, 회사 정보는 거래처 화면 안에서 엽니다(메뉴에서 뺌). 발행한 거래명세서 목록은 영업·출고 '거래명세서'(2026-11-30 다시).
    · 폐타이어(2026-11-25 지시): 서식-1 보고서 · 서식-2 보고서 · 계량증명서 관리 · 세금계산서 관리 · 총괄표 — 쓰던 서식 그대로 (tire.html)
    · 인사·급여(2026-11-26 지시): 메뉴에는 '인사·급여' 한 칸만, 세부 칸(잔업 기록 · 근태·연차 · 급여대장 …)은 들어간 화면의 탭
    · '메뉴' 단추 = <a href="manage.html" data-nmc-menu> — 이 파일을 못 읽으면 관리자 첫 화면으로 그냥 갑니다.
@@ -65,10 +65,13 @@
       ].concat(depts().map(deptItem)) },
       /* 영업·출고 (같은 지시 "발주서관리 출고관리 거래명세서 거래명세서 작성 거래처 회사정보 굳이 다 있어야되나? … 거래처는 등록해야되니 놔둬야되겠고 …
          영업출고에 매입 장부는 넣어라. 일일지출란 넣어서 우리가 기입할수있도록"): 거래명세서 · 작성은 발주서 관리 상세, 회사 정보는 거래처 화면 안 */
-      { k: 'sales', n: '영업·출고', d: '발주서 관리 → 출고 관리 → 거래처 · 매입 장부', c: '#1E5AA8', s: '#E6EFFB', items: [
+      { k: 'sales', n: '영업·출고', d: '발주서 관리 → 출고 관리 → 거래명세서 · 거래처 · 매입 장부', c: '#1E5AA8', s: '#E6EFFB', items: [
         { k: 'po', n: '발주서 관리', d: '발주서 등록 · 받은 발주서 · 물표 · 거래명세서 발행 · 수정', u: 'stock.html?view=out&pane=po', p: { view: 'out', pane: 'po' },
           kw: '발주 주문 받은발주서 발주서등록 문자 전화주문 판독 거래명세서 명세서 거래명세 발행 인쇄 물표' },
         { k: 'out', n: '출고 관리', d: '달력 — 날짜별 출고 · 출고 등록(그 날 재고로 나갈 수 있는지 바로 확인) · 확정', u: 'stock.html?view=out', p: { view: 'out', pane: 'ship' }, kw: '출고 출고예정 달력 확정 미확정 거래처찾기 현장' },
+        /* v86 (2026-11-30 17:40 지시 "거래명세서 리스트는 … 어디갖다 팔아먹었노?"): 발행한 거래명세서 목록(일일 기록) 다시 — 발행 · 수정은 발주서 관리 상세 그대로 */
+        { k: 'stmt', n: '거래명세서', d: '발행한 거래명세서 목록(일일 기록) · 찾기 · 인쇄 · 거래처 메일 발송', u: 'statement.html', p: { view: 'list' },
+          kw: '거래명세서 명세서 거래명세 목록 리스트 일일기록 발행 인쇄 메일 내역' },
         { k: 'cust', n: '거래처', d: '거래처 등록 · 수정 · 회사 정보(거래명세서 공급자 칸)', u: 'statement.html?view=cust', p: { view: 'cust' }, kw: '고객 업체 회사정보 공급자 상호' },
         { k: 'buy', n: '매입 장부', d: '일일 지출 기입 · 매입 내역 · 기간별 합계', u: 'ledger.html?view=buy', p: { view: 'buy' }, kw: '매입 지출 비용 일일지출 경비 식대 유류 택배 소모품' }
       ] },
@@ -100,7 +103,7 @@
       /* 인사·급여 (2026-11-26 11:14 지시 "일반직원들은 들어가볼수없으므로 그냥 인사급여 해놓고 들어가면 상세한 카테고리 볼수있도록"):
          메뉴에는 한 칸만 — 잔업 기록 · 근태·연차 · 급여대장 등 세부 칸은 들어간 화면(admin.html) 위쪽 탭으로 봅니다. one = 대분류 전체가 한 단추 */
       { k: 'hr', n: '인사·급여', d: '잔업 · 근태 → 급여', c: '#7A3A14', s: '#F6EDE6', one: 1, items: [
-        { k: 'pay', n: '잔업 · 근태 · 급여', d: '잔업 · 근태 → 급여', u: 'admin.html', kw: '잔업 기록 야근 연장근무 근태 연차 휴가 추가 공제 수당 급여대장 급여 월급 급여명세서 명세서 은행 이체 파일 직원 설정 인사 계산 기준 요율' }
+        { k: 'pay', n: '인사·급여', d: '잔업 · 근태 → 급여', u: 'admin.html', kw: '잔업 기록 야근 연장근무 근태 연차 휴가 추가 공제 수당 급여대장 급여 월급 급여명세서 명세서 은행 이체 파일 직원 설정 인사 계산 기준 요율' }
       ] }
     ];
   }
@@ -229,7 +232,7 @@
       '.nmm .nmm-qk{display:flex;flex-wrap:wrap;gap:8px;flex:none;margin:0;padding:10px 12px 0}' +
       '.nmm .nmm-qk a{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 14px;border:2px solid #DCE3EC;border-radius:999px;background:#fff;color:#1B3A6B;font-size:14.5px;font-weight:800;text-decoration:none}' +
       '.nmm .nmm-b{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:grid;gap:10px;align-content:start;margin:0;padding:10px 12px calc(16px + env(safe-area-inset-bottom))}' +
-      '.nmm .nmm-g{min-width:0;margin:0;background:#fff;border:1px solid #DCE3EC;border-left:6px solid var(--c);border-radius:14px;padding:10px;box-shadow:none}' +
+      '.nmm .nmm-g{min-width:0;margin:0;background:#fff;border:1px solid #DCE3EC;border-top:5px solid var(--c);border-radius:16px;padding:10px;box-shadow:none}' +
       '.nmm .nmm-gh{display:flex;align-items:center;gap:9px;margin:0 0 6px}' +
       '.nmm .nmm-ic{display:inline-flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;border-radius:10px;background:var(--s);color:var(--c)}' +
       '.nmm .nmm-gh h3{margin:0;padding:0;font-size:17px;font-weight:800;line-height:1.25;color:var(--c)}' +
@@ -250,11 +253,13 @@
       '.nmm .nmm-go small{white-space:normal}.nmm .nmm-go .nmm-ar{flex:none;font-size:24px;font-weight:800;line-height:1;color:var(--c)}' +
       '.nmm .nmm-i:focus-visible,.nmm .nmm-qk a:focus-visible,.nmm .nmm-x:focus-visible{outline:3px solid #F4B400;outline-offset:2px}' +
       '@media (max-width:330px){.nmm .nmm-g ul{grid-template-columns:1fr}}' +
-      '@media (max-width:759px){.nmm .nmm-g ul>li:last-child:nth-child(odd){grid-column:1/-1}}' +   /* v84 휴대폰: 혼자 남는 마지막 칸은 한 줄 전체 */
       '@media (min-width:760px){.nmm .nmm-p{width:min(1120px,calc(100vw - 32px));height:auto;max-height:calc(100vh - 32px);margin-top:16px;border-radius:20px;overflow:hidden}' +
-        '.nmm .nmm-h{padding:12px 16px}.nmm .nmm-qk{padding:12px 16px 0}.nmm .nmm-b{grid-template-columns:1fr;gap:10px;padding:12px 16px 18px}' +
-        '.nmm .nmm-g{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:12px}.nmm .nmm-gh{margin:0}.nmm .nmm-g ul{grid-template-columns:repeat(4,minmax(0,1fr))}' +   /* v84 대분류마다 한 줄 · 소분류 4칸 */
+        '.nmm .nmm-h{padding:12px 16px}.nmm .nmm-qk{padding:12px 16px 0}.nmm .nmm-b{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 16px 18px}' +
         '.nmm .nmm-i{min-height:48px}}' +
+      '@media (min-width:1060px){.nmm .nmm-b{grid-template-columns:repeat(3,minmax(0,1fr))}' +   /* 대분류 7개(2026-11-25 폐타이어 추가): 3칸이면 마지막 줄에 혼자 남는 칸은 한 줄 전체 · 소분류 4칸 */
+        '.nmm .nmm-g:last-child:nth-child(3n+1){grid-column:1/-1}.nmm .nmm-g:last-child:nth-child(3n+1) ul{grid-template-columns:repeat(4,minmax(0,1fr))}}' +
+      '@media (min-width:1340px){.nmm .nmm-p{width:min(1480px,calc(100vw - 32px))}.nmm .nmm-b{grid-template-columns:repeat(4,minmax(0,1fr))}' +   /* 넓은 PC: 4칸 두 줄 — 메뉴 전체가 한 화면에 */
+        '.nmm .nmm-g:last-child:nth-child(3n+1){grid-column:auto}.nmm .nmm-g:last-child:nth-child(3n+1) ul{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
       '@media print{.nmm,a.nmc-menu[data-nmc-menu],a.nmc-hub[data-nmc-home]{display:none!important}}';
     (document.head || document.documentElement).appendChild(el);
   }
@@ -264,11 +269,17 @@
   function $(id) { return document.getElementById(id); }
   function groupsHtml(cur) {
     return groups().map(function (g) {
+      if (g.one) {   // 한 단추 대분류 (인사·급여): 머리글 전체가 그 화면으로 가는 단추
+        var it = g.items[0], on = !!cur && cur.k === it.k;
+        return '<section class="nmm-g nmm-one" data-g="' + g.k + '" style="--c:' + g.c + ';--s:' + g.s + '" aria-labelledby="nmmG-' + g.k + '"><ul><li data-k="' + esc(it.k) + '">' +
+          '<a class="nmm-i nmm-go" href="' + esc(href(it)) + '" title="' + esc(it.n + ' — ' + it.d) + '"' + (on ? ' aria-current="page"' : '') + '><span class="nmm-ic">' + icon(g.k, 20) + '</span>' +
+          '<span class="nmm-gt"><h3 id="nmmG-' + g.k + '">' + esc(g.n) + (on ? '<em>현재 화면</em>' : '') + '</h3><small>' + esc(g.d) + '</small></span><span class="nmm-ar" aria-hidden="true">›</span></a></li></ul></section>';
+      }
       return '<section class="nmm-g" data-g="' + g.k + '" style="--c:' + g.c + ';--s:' + g.s + '" aria-labelledby="nmmG-' + g.k + '">' +
-        '<div class="nmm-gh"><span class="nmm-ic">' + icon(g.k, 20) + '</span><h3 id="nmmG-' + g.k + '">' + esc(g.n) + '</h3></div><ul>' +   // v84 관리자 홈과 같은 모양 (설명 줄 없음)
+        '<div class="nmm-gh"><span class="nmm-ic">' + icon(g.k, 20) + '</span><div><h3 id="nmmG-' + g.k + '">' + esc(g.n) + '</h3><small>' + esc(g.d) + '</small></div></div><ul>' +
         g.items.map(function (it) {
           var on = !!cur && cur.k === it.k;
-          return '<li data-k="' + esc(it.k) + '"><a class="nmm-i" href="' + esc(href(it)) + '" title="' + esc(it.n + ' — ' + it.d) + '"' + (on ? ' aria-current="page"' : '') + '><b>' + esc(it.n) + (on ? '<em>현재 화면</em>' : '') + '</b></a></li>';
+          return '<li data-k="' + esc(it.k) + '"><a class="nmm-i" href="' + esc(href(it)) + '" title="' + esc(it.n + ' — ' + it.d) + '"' + (on ? ' aria-current="page"' : '') + '><b>' + esc(it.n) + (on ? '<em>현재 화면</em>' : '') + '</b><small>' + esc(it.d) + '</small></a></li>';
         }).join('') + '</ul></section>';
     }).join('');
   }
