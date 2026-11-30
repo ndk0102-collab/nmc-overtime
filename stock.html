@@ -1553,6 +1553,83 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .dstkt .dsn{display:inline-flex;align-items:center;gap:4px;min-width:0}
 .dstkt tr.bad td,.dstkt tr.bad th{background:var(--bad-soft)}
 .dstk .note{margin:6px 0 0}
+/* v84 출고 관리 = 달력(날짜 칸마다 업체 · 품목 · 톤) → 그날 재고(재고 현황 제품 칸) · 그날 출고 상자 */
+.shcal .calgrid{gap:4px}
+.shcal .sc{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;min-height:96px;padding:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:inherit;overflow:hidden}
+.shcal .sc.empty{border:0;background:transparent;cursor:default;min-height:0}
+.shcal .sc.fut{background:#FAFBFD}
+.shcal .sc.today{background:#FFF7D6;border:2px solid #D19600;padding:3px}
+.shcal .sc.sel{box-shadow:0 0 0 3px var(--accent);position:relative;z-index:1}
+.shcal .sc:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
+.shcal .dn{display:flex;align-items:center;gap:4px;font-size:15px;font-weight:800;line-height:1.2;color:var(--ink)}
+.shcal .sc.sun .dnn{color:#C62828}.shcal .sc.sat .dnn{color:#1E5AA8}
+.shcal .wdn{display:none}
+.shcal .tdy{margin-left:auto;font-size:11px;font-weight:800;color:#fff;background:#B87800;border-radius:4px;padding:0 4px;line-height:1.5;white-space:nowrap}
+.shcal .ents{display:flex;flex-direction:column;gap:3px;min-width:0}
+.shcal .en{display:block;min-width:0;padding:3px 5px;border-radius:6px;font-size:12.5px;font-weight:700;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+.shcal .eh{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;min-width:0}
+.shcal .eh b{min-width:0;font-size:13.5px;font-weight:800}
+.shcal .bdg{display:inline-flex;gap:3px;margin-left:auto}
+.shcal .bdg em{padding:0 4px;border-radius:4px;color:#fff;font-style:normal;font-size:11px;font-weight:800;line-height:1.5;white-space:nowrap}
+.shcal .bdg em.sh{background:#B91C1C}.shcal .bdg em.ov{background:#C2410C}
+.shcal .it{display:block}
+.shcal .it.bad{color:#B91C1C;font-weight:800}
+.shcal .en.plan{background:#E3ECFA;color:#123E7A}
+.shcal .en.done{background:#ECEFF3;color:#4B5563}
+.shcal .en.done b::before{content:'✓ ';color:#1B7A43}
+.shcal .en.short{background:#FDE4E4;color:#7A1F1F}
+.shcal .en.ovd{background:#FFEFD6;color:#874700}
+.shcal .en.more{display:none}
+.shcal .enmore{font-size:12px;font-weight:800;color:var(--muted);padding-left:4px}
+.shleg{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:8px 0 4px;font-size:14px;font-weight:700;color:var(--ink2)}
+.shleg .lg{display:inline-flex;align-items:center;gap:5px}
+.shleg .lg::before{content:'';width:15px;height:15px;border-radius:4px;background:#E3ECFA;border:1px solid #9DB7DD}
+.shleg .lg.done::before{background:#ECEFF3;border-color:#C5CBD3}
+.shleg .lg.short::before{background:#FDE4E4;border-color:#E39A9A}
+.shleg .lg.ovd::before{background:#FFEFD6;border-color:#E3B06A}
+.shleg .link{min-height:32px;font-size:14px}
+.shleg .shlate{color:var(--bad);font-weight:800}
+.shcal .shnone{display:none}
+@media (max-width:759px){
+  .shcal .calgrid{display:block}
+  .shcal .calgrid .cw,.shcal .calgrid .sc.empty{display:none}
+  .shcal .sc{flex-direction:row;align-items:flex-start;gap:8px;width:100%;min-height:54px;margin-top:6px;padding:8px}
+  .shcal .sc.today{padding:7px}
+  .shcal .sc.none:not(.today):not(.sel){display:none}
+  .shcal .dn{flex:none;flex-direction:column;align-items:flex-start;gap:0;width:40px;font-size:21px}
+  .shcal .wdn{display:block;font-size:13px;font-weight:700;color:var(--muted)}
+  .shcal .tdy{margin:2px 0 0}
+  .shcal .ents{flex:1}
+  .shcal .en{display:flex;align-items:flex-start;gap:8px;padding:7px 8px;font-size:15px;line-height:1.35}
+  .shcal .eh{flex:none;flex-direction:column;align-items:flex-start;gap:2px;width:5.3em}
+  .shcal .eh b{font-size:15.5px}
+  .shcal .bdg{margin-left:0}.shcal .bdg em{font-size:12px}
+  .shcal .eit{flex:1;min-width:0}
+  .shcal .en.more{display:flex}
+  .shcal .enmore{display:none}
+  .shcal .shnone{display:block;margin:10px 2px 0;color:var(--muted);font-weight:700}
+}
+@media (min-width:1100px){.shcal .sc{min-height:118px;padding:6px 7px;gap:4px}.shcal .sc.today{padding:5px 6px}.shcal .dn{font-size:17px}.shcal .en{padding:4px 7px;font-size:14.5px}.shcal .eh b{font-size:16px}.shcal .bdg em{font-size:12px}.shcal .enmore{font-size:13.5px}}
+.shstk{margin-top:2px}
+.shadd2{margin:4px 0 10px}
+.srow.shmv{background:#FFF8E1}
+.shbox .shbh2{margin:0 0 4px;font-size:19px;font-weight:800}
+.shb{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.shb.plan{border-color:#9DB7DD}
+.shbhd{display:flex;align-items:center;gap:8px;width:100%;min-height:48px;padding:8px 12px;border:0;background:#F3F5F8;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
+div.shbhd{cursor:default}
+.shbhd b{font-size:16.5px;font-weight:800;min-width:0}
+.shbhd em{font-style:normal;font-size:13.5px;font-weight:700;color:var(--muted);min-width:0}
+.shbt{flex:none;margin-left:auto;padding:1px 9px;border-radius:999px;background:#E3E7EC;color:var(--ink2);font-size:12.5px;font-weight:800}
+.shbt.plan{background:var(--accent);color:#fff}
+.shgo{flex:none;font-size:20px;font-weight:800;color:var(--muted)}
+.shbl{list-style:none;margin:0;padding:2px 12px 6px}
+.shbl li{display:flex;align-items:center;gap:6px;min-height:40px;border-bottom:1px solid var(--soft);font-size:15.5px}
+.shbl li:last-child{border-bottom:0}
+.shbn{flex:1;min-width:0;font-weight:700}
+.shbl b{flex:none;font-variant-numeric:tabular-nums}
+.shbl small.bad{flex:none;color:var(--bad);font-weight:800;font-size:13px}
+.shcf{margin:0 12px 10px}
 </style>
 </head>
 <body>
@@ -2161,7 +2238,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       else h += viewLog();
       h += footer();
     }
-    root.className = 'wrap' + (bar ? ' with-bar' : '') + (VIEW === 'all' && S.ready && S.admin && !S.allAdd && S.tab === 'cal' ? ' wide' : '');   // v79 PC 달력은 넓게
+    root.className = 'wrap' + (bar ? ' with-bar' : '') + ((VIEW === 'all' && S.ready && S.admin && !S.allAdd && S.tab === 'cal') || (VIEW === 'out' && S.ready && S.pane !== 'po' && ['label', 'porev', 'find'].indexOf(S.outMode) < 0) ? ' wide' : '');   // v79 PC 달력은 넓게 · v84 출고 달력도
     document.body.className = (bar ? 'has-bar' : '') + (S.ready && S.admin && VIEW === 'out' && S.outMode === 'label' ? ' labmode' : '');
     root.innerHTML = h;
     poPvAttach();   // v68: 발주서 그림은 다시 그려도 그대로 (다시 받지 않음)
@@ -5373,7 +5450,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     if (S.outMode === 'find') return findView();
     if (S.admin && !S.poList && !S.poLoading && !S.poErr) poLoad(false);
     if (FIND_URLQ && S.ready && S.admin) { var q0 = FIND_URLQ; FIND_URLQ = ''; S.pane = 'ship'; setTimeout(function () { findGo(q0); }, 0); }
-    return '<div class="stack">' + paneTabs() + (S.pane === 'po' ? poHome() : shLateStrip() + calCard() + findBack() + dayCard() + findBar()) + '</div>';   // v83 출고 관리 = 달력 → 고른 날(출고 등록 · 출고 후 남는 재고)
+    return '<div class="stack">' + paneTabs() + (S.pane === 'po' ? poHome() : shCal() + findBack() + shDay() + findBar()) + '</div>';   // v84 출고 관리 = 달력 → 고른 날 재고(재고 현황과 같은 제품 칸) · 그날 출고
   }
   /* ── v77 출고 관리 (2026-11-29 02:38 지시 "이제 출고관리 손봐라. 이것도 최대한 중복되는것없이 간단하고 심플하게 만들어라. 처음부터 모든 내용 다 보여주려 하지말고
      간단하고 우리가 딱 봐야되는것만 보여주고 클릭하면 자세히 나오도록 하라 … 출고관리는 도대체 무엇을 하는것인가"):
@@ -6970,7 +7047,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     var title = ship || shipNew ? '출고 등록' : V.kind === 'wait' ? '날짜 미정 발주서 — 날짜 정해 등록' : po ? '발주서 확인 후 등록' : '발주서 등록';
     var h = '<div class="stack fm"><section class="card fmh"><h2 class="fmt">' + esc(title) + '</h2>';
     if (ship) h += '<p class="hint">이미 나간 출고를 넣습니다 · 재고에서 바로 빠집니다.</p>';
-    if (shipNew) h += '<p class="hint">나갈 출고를 등록합니다. 품목을 담으면 줄마다 <b>그 날 재고 → 출고 후 남는 재고</b>가 바로 보이고, 모자라면 부족량이 빨갛게 나옵니다. 등록하면 출고예정으로 들어가고 발주서 관리에도 자체 발주서로 남습니다(물표 · 거래명세서는 등록 뒤 바로).</p>';
     if (V.kind === 'new') {
       h += '<div class="fmread"><button type="button" class="fmrb" data-act="pofile"' + (S.poBusy ? ' disabled' : '') + '>' + ICON_DOC + '<span><b>파일 · 사진으로 읽기</b><small>PDF · 엑셀 · 사진 · 카톡 캡처</small></span></button>' +
         '<button type="button" class="fmrb' + (V.textOpen ? ' on' : '') + '" data-act="fmtext" aria-expanded="' + !!V.textOpen + '">' + ICON_MSG + '<span><b>문자 붙여넣기</b><small>받은 문자를 그대로</small></span></button></div>' +
@@ -7927,6 +8003,125 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
     });
     h += '</tbody></table>';
     if (order.length > 1) h += '<p class="note">' + esc(order.map(grpName).join(' · ')) + '은(는) 따로 셉니다 (서로 더하지 않음).</p>';
+    return h + '</div>';
+  }
+  /* ───────── v84 출고 관리 (2026-11-30 16:22 지시 "달력에 날짜 클릭하면 그날에 재고현황을 쫙 띄우라고 … 재고현황에서 보는것처럼 … 간단하고 바로 알아보기 쉽게") ─────────
+     달력 칸 = 그날 나가는 업체마다 한 줄(아래 shCell). PC는 넓은 화면(재고 현황 달력과 같은 1240px)에 큰 글씨.
+     날짜를 누르면 그날 끝 재고 = 재고 현황 첫 칸과 같은 제품 칸(누르면 색상 · 규격). 지난 날 = 그날까지 기록, 오늘 · 앞날 = 그날까지의 출고예정 · 생산예정 반영.
+     그날 출고 · 생산이 있는 제품은 처음부터 펼침(그 줄 아래 작은 글자 = 그날 출고 · 생산), 모자라면 'n 부족'(빨강). 그 아래 그날 출고 · 출고예정 상자. */
+  /* 달력 칸 = 업체마다 한 줄: 업체명 + 칼라칩 · SBR 5-7mm · 분철 톤 (2026-11-30 16:45 지시 "업체명과 간단히 칼라칩 몇톤 sbr 5-7mm 몇톤 이런거 업체별로 쭉 기입해서
+     멀리서 봐도 알 수 있고"). 파랑 = 출고예정, 회색 ✓ = 출고 완료, 빨강 = 재고 부족, 주황 = 확정 안 한 지난 예정. 휴대폰은 칸이 좁아 출고가 있는 날만 한 줄씩(날짜 | 업체들). */
+  function shTon(kg) { kg = Math.round(Number(kg) || 0); return kg < 1000 ? fmt(kg) + 'kg' : String(Math.round(kg / 10) / 100) + 't'; }
+  function shLab(r) { if (r.prod === 'EPDM BK') return 'EPDM BK'; var g = grpOf(r.prod); return g === CHIP_LINE ? '칼라칩' : g === 'SBR 고무분말' ? 'SBR ' + r.color : grpName(g); }
+  function shEnts(x) {
+    var by = {}, order = [];
+    function add(r, plan) {
+      var cust = String(r.cust || '').trim() || '거래처 없음', k = (plan ? 'p|' : 'd|') + cust, e = by[k];
+      if (!e) { e = by[k] = { cust: cust, plan: plan, kg: {}, bad: {}, io: [], short: false, ovd: false }; order.push(k); }
+      var lb = shLab(r);
+      if (e.kg[lb] == null) { e.kg[lb] = 0; e.io.push(lb); }
+      e.kg[lb] += r.qty;
+      if (plan && r.short > 0) { e.short = true; e.bad[lb] = true; }
+      if (plan && r.overdue) e.ovd = true;
+    }
+    if (x) { x.plan.forEach(function (l) { add(l, true); }); x.out.forEach(function (r) { add(r, false); }); }
+    return order.map(function (k) { return by[k]; }).sort(function (a, b) { return (a.plan ? 0 : 1) - (b.plan ? 0 : 1) || (b.short ? 1 : 0) - (a.short ? 1 : 0); });
+  }
+  function shCal() {
+    var ym = S.calYm, cur = curYm();
+    if (ym <= cur && !S.months[ym]) ensureMonth(ym);
+    var wait = ym <= cur && !S.months[ym];
+    var days = calDays(ym), p = ym.split('-'), y = Number(p[0]), mo = Number(p[1]);
+    var first = new Date(y, mo - 1, 1).getDay(), n = new Date(y, mo, 0).getDate();
+    var canPrev = ym > S.firstYm, canNext = ym < planMax().slice(0, 7);
+    var late = shPlans('', addDays(S.today, -1)), nLate = late.length ? shGroups(late).length : 0, nDays = 0;
+    var h = '<section class="card shcal" aria-label="출고 달력"><div class="calhead"><button type="button" class="ghost sm" data-act="calprev"' + (canPrev ? '' : ' disabled') + ' aria-label="이전 달">◀</button>' +
+      '<h2>' + esc(fmtYm(ym)) + '</h2><button type="button" class="ghost sm" data-act="calnext"' + (canNext ? '' : ' disabled') + ' aria-label="다음 달">▶</button></div>';
+    h += '<div class="shleg"><span class="lg plan">출고예정</span><span class="lg done">출고 완료</span><span class="lg short">재고 부족</span><span class="lg ovd">미확정</span>' +
+      (nLate ? '<button type="button" class="link shlate" data-act="caljump" data-v="' + esc(late[0].date) + '">미확정 ' + nLate + '건</button>' : '') +
+      (ym !== cur || S.calDay !== S.today ? '<button type="button" class="link" data-act="caljump" data-v="' + S.today + '">오늘로</button>' : '') + '</div>';
+    if (wait && S.mErr[ym]) h += '<p class="hint">' + esc(fmtYm(ym)) + ' 기록을 불러오지 못했습니다.</p>';
+    h += '<div class="calgrid">' + WD.map(function (w, i) { return '<div class="cw' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + w + '</div>'; }).join('');
+    for (var i = 0; i < first; i++) h += '<div class="sc empty" aria-hidden="true"></div>';
+    for (var dn = 1; dn <= n; dn++) { var d = ym + '-' + pad(dn), x = days[d]; if (x && (x.out.length || x.plan.length)) nDays++; h += shCell(d, x); }
+    h += '</div>';
+    if (!nDays && !wait) h += '<p class="shnone">' + esc(fmtYm(ym)) + '에는 출고가 없습니다.</p>';
+    return h + (wait && !S.mErr[ym] ? '<p class="hint">불러오는 중…</p>' : '') + '</section>';
+  }
+  function shCell(d, x) {
+    var dd = parseYmd(d), wd = dd.getDay(), when = d < S.today ? 'past' : d === S.today ? 'today' : 'fut', E = shEnts(x), MAX = 4, aria = [fmtDate(d) + (when === 'today' ? ' 오늘' : '')];
+    var cls = 'sc ' + when + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '') + (d === S.calDay ? ' sel' : '') + (E.length ? '' : ' none');
+    var h = '<span class="dn"><span class="dnn">' + dd.getDate() + '</span><span class="wdn">' + WD[wd] + '</span>' + (when === 'today' ? '<span class="tdy">오늘</span>' : '') + '</span>';
+    if (E.length) h += '<span class="ents">' + E.map(function (e, i) {
+      var st = e.plan ? (e.short ? 'short' : e.ovd ? 'ovd' : 'plan') : 'done';
+      var its = e.io.map(function (lb) { return '<span class="it' + (e.bad[lb] ? ' bad' : '') + '">' + esc(lb + ' ' + shTon(e.kg[lb])) + '</span>'; }).join('');
+      var bdg = (e.short ? '<em class="sh">부족</em>' : '') + (e.plan && e.ovd ? '<em class="ov">미확정</em>' : '');
+      aria.push(e.cust + ' ' + e.io.map(function (lb) { return lb + ' ' + shTon(e.kg[lb]) + (e.bad[lb] ? ' 부족' : ''); }).join(', ') + ' ' + (st === 'done' ? '출고 완료' : e.ovd ? '미확정' : '출고예정'));
+      return '<span class="en ' + st + (i >= MAX ? ' more' : '') + '"><span class="eh"><b>' + esc(e.cust) + '</b>' + (bdg ? '<span class="bdg">' + bdg + '</span>' : '') + '</span><span class="eit">' + its + '</span></span>';
+    }).join('') + (E.length > MAX ? '<span class="enmore">+' + (E.length - MAX) + '곳 더</span>' : '') + '</span>';
+    return '<button type="button" class="' + cls + '" data-act="calday" data-v="' + d + '" aria-pressed="' + (d === S.calDay) + '" aria-label="' + esc(aria.join(' · ')) + '">' + h + '</button>';
+  }
+  function shDay() {
+    var d = S.calDay, past = d < S.today, x = calDays(d.slice(0, 7))[d] || { out: [], plan: [], pin: [] };
+    var md = Number(d.slice(5, 7)) + '월 ' + Number(d.slice(8, 10)) + '일';
+    var h = '<section class="sttop shstk" id="daycard" aria-label="' + esc(md) + ' 재고"><div class="sthd"><h2>' + esc(pmMd(d)) + ' 재고</h2><p>' + (past ? '그날 끝' : '예정 반영') + ' · 단위 kg</p></div>';
+    if (S.admin && !past) h += '<button type="button" class="primary wide shadd2" data-act="fnewday">＋ ' + esc(md) + ' 출고 등록</button>';
+    h += shStock(d, x) + '</section>';
+    return h + shBoxes(md, x);
+  }
+  function shStock(d, x) {
+    var past = d < S.today, ym = d.slice(0, 7);
+    if (past && !S.months[ym]) { ensureMonth(ym); return '<p class="hint">' + (S.mErr[ym] ? '기록을 불러오지 못했습니다.' : '불러오는 중…') + '</p>'; }
+    var mp = past ? stockMapAt(d) : null, V = {}, M = {};
+    S.items.forEach(function (it) { V[it.key] = past ? Number((mp && mp[it.key]) || 0) : stockAt(it.prod, it.color, d).day; });
+    function add(r, k) { var key = r.prod + '|' + r.color, o = M[key] || (M[key] = { out: 0, pin: 0 }); o[k] += r.qty; }
+    x.out.forEach(function (r) { add(r, 'out'); });
+    x.plan.forEach(function (l) { add(l, 'out'); });
+    (x.pin || []).forEach(function (l) { add(l, 'pin'); });
+    S.sdShown = {};
+    var LS = [], h = '';
+    S.prods.forEach(function (p) { var l = lineOf(p); if (LS.indexOf(l) < 0) LS.push(l); });
+    LS.forEach(function (l) {
+      var ps = S.prods.filter(function (p) { return lineOf(p) === l; }), gt = 0;
+      ps.forEach(function (p) { itemsOf(p).forEach(function (it) { gt += Math.max(0, V[it.key] || 0); }); });
+      if (LS.length > 1) h += '<h3 class="tgh sthl">' + esc(lineName(l)) + (l === CHIP_LINE && ps.length > 1 ? '<small>합계 ' + fmt(gt) + ' kg</small>' : '') + '</h3>';
+      h += '<div class="pgrid">' + ps.map(function (p) { return shCard(p, V, M); }).join('') + '</div>';
+    });
+    var ks = Object.keys(S.sdShown), all = ks.length > 0 && ks.every(function (k) { return S.sdShown[k]; });
+    return h + '<div class="chips mt12">' + chip(all ? '색상 모두 접기' : '색상 모두 펼치기', false, 'sdall', all ? '0' : '1') + '</div>';
+  }
+  function shCard(p, V, M) {
+    var list = itemsOf(p), tot = 0, nS = 0, nO = 0, nM = 0;
+    list.forEach(function (it) { var v = V[it.key] || 0, m = M[it.key]; if (v > 0) tot += v; if (v < 0) nS++; if (m) { nM++; if (m.out) nO++; } });
+    S.sdOpen = S.sdOpen || {};
+    var open = S.sdAll ? true : S.sdOpen[p] != null ? !!S.sdOpen[p] : nM > 0;
+    S.sdShown[p] = open;
+    return '<section class="pcard ' + pcls(p) + (open ? ' open' : '') + '"><button type="button" class="phead" data-act="sdtog" data-v="' + esc(p) + '" aria-expanded="' + open + '"><h2>' + esc(p) + '</h2>' +
+      '<p><b>' + fmt(tot) + '</b> kg<span class="pcv" aria-hidden="true">' + (open ? '▲' : '▼') + '</span></p></button>' +
+      '<p class="psub">' + vlabel(p) + ' ' + list.length + '개' + (nO ? ' · 그날 출고 ' + nO : '') + (nS ? ' · <b class="bad">부족 ' + nS + '</b>' : '') + '</p>' +
+      (open ? '<ul class="slist">' + list.map(function (it) { return shRow(it, V[it.key] || 0, M[it.key]); }).join('') + '</ul>' : '') + '</section>';
+  }
+  function shRow(it, v, m) {
+    var st = v < 0 ? 'bad' : statusOf(it, v), sub = [];
+    if (m && m.out) sub.push('출고 ' + fmt(m.out));
+    if (m && m.pin) sub.push('생산 +' + fmt(m.pin));
+    return '<li><button type="button" class="srow ' + st + (m ? ' shmv' : '') + '" data-act="item" data-v="' + esc(it.key) + '" aria-label="' + esc(it.prod + ' ' + it.color + ' ' + (v < 0 ? fmt(-v) + 'kg 부족' : fmt(v) + 'kg')) + '">' +
+      '<span class="sname">' + sw(it.color, it.prod) + esc(it.color) + '</span><span class="sright">' + (v < 0 ? '<b class="skg">' + fmt(-v) + ' 부족</b>' : (st !== 'ok' ? pill(st) : '') + '<b class="skg">' + fmt(v) + '</b>') + '</span>' +
+      (sub.length ? '<small>' + sub.join(' · ') + '</small>' : '') + '</button></li>';
+  }
+  function shBoxes(md, x) {
+    var rows = x.out.concat(x.plan);
+    if (!rows.length) return '';
+    return '<section class="card shbox"><h2 class="shbh2">' + esc(md) + ' 출고</h2>' + shGroups(rows).map(shBox).join('') + '</section>';
+  }
+  function shBox(g) {
+    var plan = g.type === '출고예정', ids = esc(g.rows.map(function (r) { return r.id; }).join(','));
+    var head = '<b>' + esc(g.cust || '거래처 없음') + '</b>' + (g.po ? '<em>' + esc(g.po) + '</em>' : '') + '<span class="shbt' + (plan ? ' plan' : '') + '">' + (plan ? '예정' : '완료') + '</span>';
+    var h = '<div class="shb' + (plan ? ' plan' : '') + '">' + (S.admin ? '<button type="button" class="shbhd" data-act="pmfromship" data-v="' + ids + '">' + head + '<span class="shgo" aria-hidden="true">›</span></button>' : '<div class="shbhd">' + head + '</div>');
+    h += '<ul class="shbl">' + g.rows.map(function (r) {
+      return '<li>' + sw(r.color, r.prod) + '<span class="shbn">' + ptxt(r.prod) + ' ' + esc(r.color) + '</span>' + (plan && r.short > 0 ? '<small class="bad">' + fmt(r.short) + ' 부족</small>' : '') + '<b>' + fmt(r.qty) + ' kg</b></li>';
+    }).join('') + '</ul>';
+    if (plan && S.admin) h += '<button type="button" class="primary sm shcf" data-act="confirmgrp" data-v="' + ids + '">' + (g.rows.length > 1 ? '확정 · ' + g.rows.length + '건' : '확정') + '</button>';
     return h + '</div>';
   }
   /* v83 확정하지 않은 지난 출고예정 — 누르면 가장 이른 그 날짜로 */
@@ -9992,10 +10187,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
       case 'login': openSheet({ kind: 'login', err: '' }); return;
       case 'dologin': doLogin(); return;
       case 'logout': doLogout(); return;
-      case 'caljump': poGoto(v); return;   // v83 지난 출고예정 · 오늘로
+      case 'caljump': S.sdOpen = {}; poGoto(v); return;   // v83 지난 출고예정 · 오늘로
+      case 'sdtog': S.sdOpen = S.sdOpen || {}; if (S.sdAll) { S.sdAll = false; Object.keys(S.sdShown || {}).forEach(function (k) { S.sdOpen[k] = true; }); } S.sdOpen[v] = !(S.sdShown || {})[v]; render(); return;   // v84
+      case 'sdall': S.sdAll = v === '1'; S.sdOpen = {}; if (!S.sdAll) Object.keys(S.sdShown || {}).forEach(function (k) { S.sdOpen[k] = false; }); render(); return;   // v84
       case 'calprev': S.calYm = addMonths(S.calYm, -1); render(); return;
       case 'calnext': S.calYm = addMonths(S.calYm, 1); render(); return;
-      case 'calday': if (S.boxEd && v !== S.calDay) { if (bxCount().n) { toast('수정 중인 상자를 먼저 저장하거나 취소해 주십시오'); return; } S.boxEd = null; } S.calDay = v; render(); var dc = document.getElementById('daycard'); if (dc && dc.scrollIntoView) dc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
+      case 'calday': if (S.boxEd && v !== S.calDay) { if (bxCount().n) { toast('수정 중인 상자를 먼저 저장하거나 취소해 주십시오'); return; } S.boxEd = null; } S.calDay = v; S.sdOpen = {}; render(); var dc = document.getElementById('daycard'); if (dc && dc.scrollIntoView) dc.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return;
       case 'caladd': if (v === '출고예정') { formStart({ kind: 'new', date: S.calDay >= S.today ? S.calDay : '', from: 'ship' }); return; }   // v73 담기식
         formStart({ kind: 'ship', date: S.calDay <= S.today ? S.calDay : S.today, from: 'ship' }); return;
       case 'calback': S.outMode = 'cal'; S.po = false; S.poNeedDate = false; S.poQueue = false; S.pick = null; S.qty = {}; S.price = {}; S.sheet = null; render(); return;
