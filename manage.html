@@ -98,22 +98,23 @@ button,input{font:inherit;color:inherit}
 .legend{display:flex;align-items:flex-start;gap:8px;margin:18px 4px 0;font-size:14px;color:var(--muted)}
 .legend svg{flex-shrink:0;margin-top:3px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:12px 18px;border-radius:12px;background:#0F172A;color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(15,23,42,.3)}
-/* v86 (2026-11-30 17:39 지시 "업무에 마우스 커서를 올리면 업무현황 관리부 대외사업부가 나오고 영업출고 마우스커서 올리면 발주서관리 출고관리 나오고 나머지도 다 그렇게"):
-   PC(마우스): 대분류 칸은 머리글만 — 마우스를 올리면(키보드로 들어가도) 칸 아래로 소분류 단추가 펼쳐짐. 메뉴 찾기에 글을 넣으면 맞는 것만 펼쳐 보임.
-   휴대폰 · 태블릿(터치)은 예전처럼 소분류가 늘 보임. 인사·급여는 소분류가 하나라 칸 전체가 그 화면으로 가는 단추 그대로 */
-@media (hover:hover) and (pointer:fine) and (min-width:880px){
-  .grid{align-items:stretch}
-  .sect:not(.one){position:relative;padding:14px;transition:box-shadow .12s ease}
-  .sect:not(.one) .sh{margin:0;border-radius:12px;outline:0}
-  .sect:not(.one) .sh:focus-visible{outline:3px solid #F4B400;outline-offset:4px}
-  .sect:not(.one) .subs{position:absolute;left:-1px;right:-1px;top:100%;z-index:31;padding:12px 14px 14px;background:var(--card) linear-gradient(var(--line),var(--line)) no-repeat 14px 0/calc(100% - 28px) 1px;
-    border:1px solid var(--line);border-top:0;border-radius:0 0 20px 20px;box-shadow:0 16px 30px rgba(15,23,42,.18);
-    visibility:hidden;opacity:0;transform:translateY(-4px);transition:opacity .12s ease,transform .12s ease,visibility 0s linear .12s}
-  .sect:not(.one):hover,.sect:not(.one):focus-within{z-index:30;border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:0 16px 30px rgba(15,23,42,.18)}
-  .sect:not(.one):hover .subs,.sect:not(.one):focus-within .subs{visibility:visible;opacity:1;transform:none;transition-delay:.05s,.05s,0s}
-  .grid.q .sect:not(.one){border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
-  .grid.q .sect:not(.one) .subs{position:static;visibility:visible;opacity:1;transform:none;margin-top:12px;padding:12px 0 0;border:0;border-radius:0;box-shadow:none;background:var(--card) linear-gradient(var(--line),var(--line)) no-repeat 0 0/100% 1px}
-}
+/* v86 (2026-11-30 17:39 지시 "업무에 마우스 커서를 올리면 업무현황 관리부 대외사업부가 나오고 영업출고 마우스커서 올리면 발주서관리 출고관리 나오고 나머지도 다 그렇게")
+   v88 (19:53 지시 "첫줄 둘째줄 셋째줄 좀 띄워라 공간을 좀 줘라 그리고 마우스커서 올리면 보이고 커서 안올리면 사라져야지 왜 계속 보이냐"):
+   마우스가 있는 기기(#groups.hov — 브라우저가 마우스 있음이라고 알려 주거나 마우스를 한 번이라도 움직이면): 대분류 칸은 머리글만,
+   마우스를 올리면 칸 아래로 소분류가 펼쳐지고 치우면 사라짐. 키보드로 들어가면 펼침, 터치로 누르면 펼침 고정(다른 곳을 누르면 닫힘).
+   메뉴 찾기에 글을 넣으면 맞는 것만 펼쳐 보임. 휴대폰(터치만)은 예전처럼 소분류가 늘 보임. 인사·급여는 칸 전체가 그 화면으로 가는 단추 */
+.grid.hov{row-gap:30px;column-gap:18px;align-items:stretch}
+.grid.hov .sect:not(.one){position:relative;padding:16px 16px 14px;transition:box-shadow .12s ease}
+.grid.hov .sect:not(.one) .sh{margin:0;border-radius:12px;outline:0}
+.grid.hov .sect:not(.one) .sh:focus-visible{outline:3px solid #F4B400;outline-offset:4px}
+.grid.hov .sect:not(.one) .subs{position:absolute;left:-1px;right:-1px;top:100%;z-index:31;padding:12px 16px 16px;background:var(--card) linear-gradient(var(--line),var(--line)) no-repeat 16px 0/calc(100% - 32px) 1px;
+  border:1px solid var(--line);border-top:0;border-radius:0 0 20px 20px;box-shadow:0 16px 30px rgba(15,23,42,.18);
+  visibility:hidden;opacity:0;transform:translateY(-4px);transition:opacity .12s ease,transform .12s ease,visibility 0s linear .12s}
+.grid.hov .sect:not(.one):hover,.grid.hov .sect:not(.one):has(:focus-visible),.grid.hov .sect.open{z-index:30;border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:0 16px 30px rgba(15,23,42,.18)}
+.grid.hov .sect:not(.one):hover .subs,.grid.hov .sect:not(.one):has(:focus-visible) .subs,.grid.hov .sect.open .subs{visibility:visible;opacity:1;transform:none;transition-delay:.05s,.05s,0s}
+.grid.hov.q .sect:not(.one){border-radius:20px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.grid.hov.q .sect:not(.one) .subs{position:static;visibility:visible;opacity:1;transform:none;margin-top:12px;padding:12px 0 0;border:0;border-radius:0;box-shadow:none;background:var(--card) linear-gradient(var(--line),var(--line)) no-repeat 0 0/100% 1px}
+.grid.hov + .mnone + .pushline{margin-top:24px}
 </style>
 </head>
 <body>
@@ -228,8 +229,6 @@ button,input{font:inherit;color:inherit}
   }
   /* ── 대분류 → 소분류 (2026-11-25 10:11 지시 "전체카테고리 -소카테고리로 해서 좀 정리를 하자. 정렬도 하고 전체적으로 체계적으로"): 목록은 menu.js ── */
   function e(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  /** v86 PC(마우스): 대분류는 머리글만, 마우스를 올리면 소분류 */
-  function hoverMode() { try { return window.matchMedia('(hover:hover) and (pointer:fine) and (min-width:880px)').matches; } catch (x) { return false; } }
   function buildMenu() {
     var M = window.NMCMenu, box = $('groups');
     if (!M) { box.innerHTML = '<p class="wait">메뉴를 불러오지 못했습니다. 새로고침해 주십시오.</p>'; return; }
@@ -248,7 +247,7 @@ button,input{font:inherit;color:inherit}
         }).join('') + '</div></section>';
     }).join('');
     var wk = box.querySelector('[data-g="work"]');
-    if (wk && !hoverMode()) wk.appendChild($('pushLine'));   // 아침 알림 등록은 업무 칸 아래 (v86 PC = 칸들 아래)
+    // v88: 아침 알림 등록 줄은 늘 칸들 아래 (예전에는 업무 칸 안)
   }
   function findNow() {
     var M = window.NMCMenu, q = $('mq');
@@ -259,6 +258,24 @@ button,input{font:inherit;color:inherit}
     return r;
   }
   buildMenu();
+  /* v88 마우스 기기 = 대분류 머리글만 · 올리면 소분류 (#groups.hov). 터치로 누르면 펼침 고정, 다른 곳을 누르면 닫힘 */
+  (function () {
+    var GR = $('groups'), lastPT = '';
+    var on = function () { GR.classList.add('hov'); };
+    try { if (window.matchMedia('(any-hover:hover)').matches || window.matchMedia('(hover:hover)').matches) on(); } catch (x) {}
+    document.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') on(); }, { passive: true });
+    document.addEventListener('pointerdown', function (e) { lastPT = e.pointerType || ''; }, { passive: true, capture: true });
+    var closeAll = function (keep) { Array.prototype.forEach.call(GR.querySelectorAll('.sect.open'), function (x) { if (x !== keep) x.classList.remove('open'); }); };
+    GR.addEventListener('click', function (ev) {
+      if (!GR.classList.contains('hov') || lastPT === 'mouse') return;   // 마우스는 올리면 보이고 치우면 사라짐
+      var sh = ev.target.closest('.sect:not(.one) > .sh');
+      if (!sh) return;
+      var sec = sh.parentNode;
+      closeAll(sec);
+      sec.classList.toggle('open');
+    });
+    document.addEventListener('click', function (ev) { if (!(ev.target.closest && ev.target.closest('#groups .sect'))) closeAll(null); });
+  })();
   $('mq').addEventListener('input', findNow);   // 칸은 그대로 두고 아래 목록만 걸러 보임 (한글 조합이 깨지지 않게)
   $('mq').addEventListener('keydown', function (ev) {
     if (ev.isComposing || ev.keyCode === 229) return;   // 한글 조합 중 엔터 · Esc는 건드리지 않음
