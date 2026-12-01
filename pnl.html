@@ -184,7 +184,7 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
 .appr .side{width:24px;background:#f2f2f2;writing-mode:vertical-rl;letter-spacing:4px}
 .rep-title{font-weight:800;font-size:24px;margin:4px 0;color:#111}
 .rep-verdict{font-weight:700;font-size:15px;background:#E3EEF6;color:#111;border-radius:8px;padding:10px 12px}
-@page{size:A4;margin:10mm} @media print{body *{visibility:hidden} #reportBody,#reportBody *{visibility:visible} #reportBody{position:absolute;left:0;top:0;box-shadow:none;padding:0;max-width:none;min-width:0}}
+@page{size:A4;margin:10mm} @media print{body *{visibility:hidden} #printArea,#printArea *{visibility:visible} #printArea{display:block!important;position:absolute;left:0;top:0;box-shadow:none;padding:0;max-width:none;min-width:0;width:100%} #printArea .pbreak{page-break-before:always}}   /* v95 */
 .login{max-width:420px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
 .login h1{font-size:24px;margin:0 0 6px}
 .login .hint{word-break:keep-all}
@@ -196,6 +196,84 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
 .login .back a{color:var(--accent);font-weight:700;text-decoration:none}
 .hidden{position:absolute;left:-9999px}
 #app[hidden],[hidden]{display:none!important}
+/* ───── v95 보고서형 화면 (2026-12-02) ───── */
+.stack{display:flex;flex-direction:column;gap:16px}
+.mbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.mnav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mbtn{min-width:48px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:18px;cursor:pointer;color:var(--ink)}
+.mbtn:disabled{opacity:.35;cursor:default}
+.mtitle{margin:0 6px;font-size:clamp(22px,3.4vw,28px);font-weight:800;min-width:150px;text-align:center}
+.mpick input{min-height:42px}
+.mact{display:flex;flex-wrap:wrap;gap:6px}
+.tabs{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px;overflow-x:auto}
+.tabs button{flex:1 0 auto;min-height:46px;border:0;border-radius:9px;background:transparent;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer;padding:0 14px;white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.view{display:flex;flex-direction:column;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+.kpi .k{font-size:13px;color:var(--muted);font-weight:700}
+.kpi .v{font-size:clamp(20px,3vw,28px);font-weight:800;line-height:1.2;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12.5px;color:var(--muted);margin-top:2px}
+.kpi.good{border-color:#9CCFB0;background:var(--good-soft)} .kpi.good .v{color:var(--good)}
+.kpi.bad{border-color:#E8A9A3;background:var(--bad-soft)} .kpi.bad .v{color:var(--bad)}
+.up{color:var(--good)} .down{color:var(--bad)}
+.say{background:var(--accent-soft);border:1px solid #B9D3EA;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:700;margin:0}
+.say.bad{background:var(--bad-soft);border-color:#E8A9A3}
+.ph2{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ph2 h2{margin:0}
+.tools2{display:flex;flex-wrap:wrap;gap:6px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.fs{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14.5px;min-width:640px}
+table.fs th{background:#F4F6F8;color:#3B4652;font-size:12.5px;font-weight:700;text-align:right;padding:9px 10px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);white-space:nowrap}
+table.fs th:first-child{text-align:left}
+table.fs td{padding:8px 10px;border-bottom:1px solid var(--soft);text-align:right;white-space:nowrap}
+table.fs td:first-child{text-align:left;white-space:normal;word-break:keep-all}
+table.fs tr.l1 td{font-weight:800;background:#FAFBFC;border-top:1px solid var(--line)}
+table.fs tr.l2 td:first-child{padding-left:26px;color:#2B3540}
+table.fs tr.l3 td{font-size:13px;color:var(--muted)} table.fs tr.l3 td:first-child{padding-left:44px}
+table.fs tr.subt td{font-weight:800;background:#EEF4FB;border-top:1px solid #B9D3EA;border-bottom:1px solid #B9D3EA}
+table.fs tr.fin td{font-weight:800;font-size:15.5px;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink);background:#F4F6F8}
+table.fs tr.tot td{font-weight:800;border-top:2px solid var(--ink);background:#F4F6F8}
+table.fs tr.dim td{color:#9AA4AE}
+table.fs td.n0{color:#9AA4AE}
+table.fs td small,table.fs th small{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
+table.fs .neg,table.fs td.neg{color:var(--bad)}
+table.fs.cmp th:first-child,table.fs.cmp td:first-child{position:sticky;left:0;background:inherit;z-index:1}
+table.fs.cmp td:first-child{background:var(--panel)} table.fs.cmp th:first-child{background:#F4F6F8}
+table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:first-child{background:#EEF4FB} table.fs.cmp tr.fin td:first-child,table.fs.cmp tr.tot td:first-child{background:#F4F6F8}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;margin-left:6px;vertical-align:1px;background:var(--soft);color:var(--muted)}
+.tag.est{background:var(--warn-soft);color:var(--warn)} .tag.act{background:var(--good-soft);color:var(--good)} .tag.pay{background:var(--accent-soft);color:var(--accent)}
+.basis{font-size:12.5px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+.basis b{color:var(--ink);font-weight:700}
+.loading{color:var(--muted);font-size:14px;padding:18px 4px}
+.sec-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:0 0 8px}
+.sec-h h2{font-size:17px;margin:0;font-weight:800}
+.sec-h .unit{font-size:12.5px;color:var(--muted)}
+.bars{display:flex;gap:10px;align-items:flex-end;overflow-x:auto;padding:6px 2px 2px;margin-bottom:6px}
+.bars .bc{flex:1 0 54px;display:flex;flex-direction:column;align-items:center;min-width:54px}
+.bars .bpair{height:150px;display:flex;align-items:flex-end;gap:4px}
+.bars .bv,.bars .bp{width:18px;border-radius:3px 3px 0 0;min-height:1px}
+.bars .bv{background:var(--accent)} .bars .bp{background:var(--good)} .bars .bp.neg{background:var(--bad)}
+.bars .bl{font-size:12px;color:var(--muted);margin-top:3px;border-top:1px solid var(--line);width:100%;text-align:center;padding-top:3px}
+.legend2{display:flex;gap:14px;font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.legend2 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.print-only{display:none}
+#status:empty{display:none}
+@media (max-width:560px){.mtitle{min-width:0;font-size:22px} .mpick{display:none} .mact .btn{padding:8px 12px}}
+/* 보고서 (인쇄 · PDF) */
+.paper table.rep td.l{text-align:left;font-family:var(--f-body)}
+.paper table.rep tr.l1 td{font-weight:700;background:#F7F8FA}
+.paper table.rep tr.subt td{font-weight:700;background:#EEF4FB}
+.paper table.rep tr.fin td{font-weight:800;background:#EEF1F5;border-top:2px solid #111;border-bottom:2px solid #111}
+.paper table.rep td.ind{padding-left:16px} .paper table.rep td.ind2{padding-left:28px;color:#555}
+.paper .kpiline{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 4px}
+.paper .kpiline div{border:1px solid #c9ced6;border-radius:6px;padding:6px 8px}
+.paper .kpiline .k{font-size:10.5px;color:#555} .paper .kpiline .v{font-size:15px;font-weight:800;font-family:var(--f-num)}
+.paper .pbreak{page-break-before:always;break-before:page}
+.paper .rnote{font-size:10.5px;color:#555;margin:4px 0 0}
+.set-row input#signIn{width:min(100%,280px);text-align:left;font-family:inherit}
+.paper table.rep.nw td,.paper table.rep.nw th{white-space:nowrap;font-size:10.5px;padding:4px 5px}
 </style>
 </head>
 <body>
@@ -215,17 +293,26 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
   <header class="top">
     <div>
       <h1><span>NMC</span>월별 손익계산서</h1>
-      <p class="sub">판매량은 출고 실적, 인건비는 급여대장 기준입니다. 모든 금액은 부가세를 제외한 공급가액입니다.</p>
+      <p class="sub">달을 고르면 출고 실적 · 매출 장부 · 매입 장부 · 급여대장으로 저절로 만들어집니다. 금액은 부가세 제외 공급가액입니다.</p>
     </div>
     <nav class="nav" aria-label="화면 이동" data-nmc-slot data-nmc-hub="manage.html" data-nmc-hub-name="관리자">
       <a class="nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>메뉴</span></a><button type="button" id="logoutBtn">로그아웃</button>
     </nav>
   </header>
-  <div class="controls">
-    <label class="mon" for="month">대상 월 <input type="month" id="month"></label>
-    <button class="btn ghost" id="stockBtn" type="button">출고 실적 다시 불러오기</button>
-    <button class="btn ghost" id="reportBtn" type="button">월간 보고서</button>
-    <button class="btn" id="save" type="button">당월 저장</button>
+  <!-- v95 (2026-12-02 07:51 지시 "월별손익계산서 보기 너무 어렵다 … 이걸로 보고도 해야되고 월매출매입 보고도 … 만들기 쉽도록 만들고 보기 쉽도록"):
+       달을 고르면 출고 · 장부 · 급여대장으로 저절로 계산 (저장하지 않아도 됨). 칸: 손익계산서 · 매출 보고 · 매입 보고 · 월별 추이 · 자료 수정 · 설정 -->
+  <div class="mbar">
+    <div class="mnav">
+      <button type="button" class="mbtn" id="mPrev" aria-label="이전 달">◀</button>
+      <h2 class="mtitle" id="mTitle">-</h2>
+      <button type="button" class="mbtn" id="mNext" aria-label="다음 달">▶</button>
+      <label class="mpick" for="month"><span class="sr">달 고르기</span><input type="month" id="month"></label>
+    </div>
+    <div class="mact">
+      <button class="btn" id="printBtn" type="button">인쇄</button>
+      <button class="btn ghost" id="pdfBtn" type="button">PDF 저장</button>
+      <button class="btn ghost" id="xlsxBtn" type="button">엑셀 저장</button>
+    </div>
   </div>
   <p class="status" id="status" role="status"></p>
   <p class="banner info" id="srcBanner" hidden></p>
@@ -235,112 +322,79 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
     <span class="status" id="payMsg" role="status"></span>
   </form>
 
-  <details class="panel paste" id="pastePanel">
-    <summary>엑셀 업로드 · 붙여넣기 — 매출·매입 자동 분류</summary>
-    <p class="hint" style="margin-top:8px">엑셀 표를 복사(Ctrl+C)해 아래 입력란에 붙여넣거나 파일을 업로드하면 분류 · 반영 · 저장이 자동으로 처리됩니다. 일자가 있으면 해당 월로, 없으면 위에서 선택한 대상 월로 등록됩니다. 매출 보고서, 거래명세서, 매입 일일지출현황, 통장 거래내역을 모두 지원합니다. 매출 자료를 업로드하면 출고 실적 대신 해당 자료로 판매량을 반영합니다.</p>
-    <div class="paste-ctl">
-      <div class="seg" role="radiogroup" aria-label="자료 종류">
-        <label><input type="radio" name="ptype" value="auto" checked> 자동 판별</label>
-        <label><input type="radio" name="ptype" value="sale"> 매출 자료</label>
-        <label><input type="radio" name="ptype" value="buy"> 매입 · 지출 자료</label>
-      </div>
-      <label class="chk"><input type="checkbox" id="pvat" checked> 금액에 부가세 포함 (공급가액 칸이 없으면 ÷1.1)</label>
-    </div>
-    <div class="dropzone" id="dropZone">
-      <input type="file" id="fileIn" accept=".xlsx,.xls,.xlsm,.csv" multiple hidden>
-      <button class="btn" type="button" id="fileBtn">엑셀 파일 업로드</button>
-      <span>또는 엑셀 파일을 이 영역에 끌어다 놓으십시오 · 월별 시트가 여러 개여도 월별로 나누어 저장합니다</span>
-    </div>
-    <textarea id="pasteBox" rows="6" placeholder="엑셀 표를 이 칸에 붙여넣으십시오"></textarea>
-    <div class="paste-ctl"><button class="btn ghost" id="parseBtn" type="button">다시 분류</button><button class="btn ghost" id="pasteClear" type="button">초기화</button><span class="status" id="pasteMsg"></span></div>
-    <div id="pasteOut" hidden>
-      <div class="paste-sum" id="pasteSum"></div>
-      <div class="hist-wrap"><table class="hist ptable"><thead><tr><th>원본 내용 (품목·거래처·내역)</th><th>수량 (kg)</th><th>단가</th><th>금액 (공급가)</th><th>분류</th></tr></thead><tbody id="pasteBody"></tbody></table></div>
-      <p class="hint" style="margin-top:8px">노란색 행은 분류 규칙에 없어 자동으로 추정한 항목입니다. 분류를 변경하면 이후 같은 항목에 그대로 적용됩니다.</p>
-      <div class="paste-ctl" id="pasteActs"></div>
-    </div>
-  </details>
+  <div class="tabs" role="tablist" aria-label="보기" id="tabs">
+    <button type="button" role="tab" data-tab="pl" aria-selected="true">손익계산서</button>
+    <button type="button" role="tab" data-tab="sale" aria-selected="false">매출 보고</button>
+    <button type="button" role="tab" data-tab="buy" aria-selected="false">매입 보고</button>
+    <button type="button" role="tab" data-tab="trend" aria-selected="false">월별 추이</button>
+    <button type="button" role="tab" data-tab="edit" aria-selected="false">자료 수정 · 설정</button>
+  </div>
 
-  <div class="grid">
+  <div id="view" class="view" aria-live="polite"></div>
+
+  <div id="editView" class="stack" hidden>
     <section class="panel" aria-labelledby="h-in">
-      <h2 id="h-in">① 당월 판매 실적</h2>
-      <p class="hint">출고 실적을 자동 반영합니다(자사 시공 '남명' 출고분 제외). 노란색 칸을 수정하면 이 화면의 계산만 바뀌며 재고 기록은 변경되지 않습니다. 같은 제품을 여러 단가로 판매한 경우 [다른 단가 추가]로 구분해 입력하십시오. 시공 매출은 매출 장부(분류 시공 · 공사 프로젝트 시공 완료분)에서 자동 반영되며, 장부에 없으면 금액을 직접 입력합니다.</p>
+      <div class="ph2"><h2 id="h-in">판매 실적 수정</h2><span class="tools2"><button class="btn ghost" id="stockBtn" type="button">출고 실적으로 다시 계산</button> <button class="btn" id="save" type="button">수정 내용 확정 저장</button></span></div>
+      <p class="hint">손익계산서는 출고 실적 · 매출 장부 · 급여대장으로 저절로 만들어집니다. 숫자를 고쳐야 할 때만 아래 노란 칸을 고치고 [수정 내용 확정 저장]을 누르십시오. 저장한 달은 저장한 숫자로 고정되고, [출고 실적으로 다시 계산]을 누르면 다시 자동 계산으로 돌아갑니다. 같은 제품을 여러 단가로 판매한 경우 [다른 단가 추가]로 나눠 적습니다.</p>
       <div class="slip-wrap">
       <table class="slip">
         <colgroup><col><col class="c-kg"><col class="c-pr"><col class="c-amt"></colgroup>
         <thead><tr><th>품목</th><th>판매량 (kg)</th><th>단가 (원/kg)</th><th>매출액</th></tr></thead>
         <tbody id="slipBody"></tbody>
-        <tfoot><tr><td>매출액 합계</td><td></td><td></td><td class="amt" id="slipTotal">0</td></tr></tfoot>
+        <tfoot><tr><td>출고 · 시공 매출 합계</td><td></td><td></td><td class="amt" id="slipTotal">0</td></tr></tfoot>
       </table>
       </div>
+      <p class="hint" id="slipX" style="margin:10px 0 0"></p>
     </section>
 
-    <section class="result" aria-labelledby="h-out">
-      <div class="panel">
-        <h2 id="h-out">② 당월 손익 <span class="hint" id="resMonth" style="font-weight:400"></span></h2>
-        <div class="flow" style="margin-top:10px">
-          <div><div class="k">매출액</div><div class="v" id="vSales">0</div></div>
-          <div><div class="k">총지출 (원리금 포함)</div><div class="v" id="vOut">0</div></div>
-          <div><div class="k">약정 원금 상환액</div><div class="v" id="vPrin">0</div></div>
+    <details class="panel paste" id="pastePanel">
+      <summary>엑셀 업로드 · 붙여넣기 (출고 기록이 없던 달의 매출 · 매입 자료)</summary>
+      <p class="hint" style="margin-top:8px">엑셀 표를 복사(Ctrl+C)해 아래 입력란에 붙여넣거나 파일을 업로드하면 분류 · 반영 · 저장이 자동으로 처리됩니다. 일자가 있으면 해당 월로, 없으면 위에서 고른 달로 등록됩니다. 매출 보고서, 거래명세서, 매입 일일지출현황, 통장 거래내역을 모두 지원합니다. 매출 자료를 올리면 그 달은 출고 실적 대신 올린 자료로 판매량을 반영합니다.</p>
+      <div class="paste-ctl">
+        <div class="seg" role="radiogroup" aria-label="자료 종류">
+          <label><input type="radio" name="ptype" value="auto" checked> 자동 판별</label>
+          <label><input type="radio" name="ptype" value="sale"> 매출 자료</label>
+          <label><input type="radio" name="ptype" value="buy"> 매입 · 지출 자료</label>
         </div>
-        <div class="left-box good" id="leftBox" style="margin-top:12px">
-          <div class="k" id="leftLabel">원리금 상환 후 잉여금</div>
-          <div class="v" id="vLeft">0</div>
-        </div>
-        <p class="verdict" id="verdict" style="margin-top:10px"></p>
-        <h3 class="stmt-h">손익계산서 요약 <span class="hint" style="font-weight:400">추정 · 감가상각 · 법인세 미반영</span></h3>
-        <div class="out-list stmt" id="stmtList"></div>
-        <div style="margin-top:14px">
-          <div class="bar" id="bar" aria-hidden="true"></div>
-          <div class="legend"><span><i style="background:var(--mat)"></i>변동비 (재료·원료·외주·운송)</span><span><i style="background:var(--fix)"></i>월 고정비</span><span><i style="background:var(--bank)"></i>원리금 (이자+원금)</span><span><i style="background:var(--good)"></i>잉여금</span></div>
-          <div class="out-list" id="outList"></div>
-        </div>
+        <label class="chk"><input type="checkbox" id="pvat" checked> 금액에 부가세 포함 (공급가액 칸이 없으면 ÷1.1)</label>
       </div>
+      <div class="dropzone" id="dropZone">
+        <input type="file" id="fileIn" accept=".xlsx,.xls,.xlsm,.csv" multiple hidden>
+        <button class="btn" type="button" id="fileBtn">엑셀 파일 업로드</button>
+        <span>또는 엑셀 파일을 이 영역에 끌어다 놓으십시오 · 월별 시트가 여러 개여도 월별로 나누어 저장합니다</span>
+      </div>
+      <textarea id="pasteBox" rows="6" placeholder="엑셀 표를 이 칸에 붙여넣으십시오"></textarea>
+      <div class="paste-ctl"><button class="btn ghost" id="parseBtn" type="button">다시 분류</button><button class="btn ghost" id="pasteClear" type="button">초기화</button><span class="status" id="pasteMsg"></span></div>
+      <div id="pasteOut" hidden>
+        <div class="paste-sum" id="pasteSum"></div>
+        <div class="hist-wrap"><table class="hist ptable"><thead><tr><th>원본 내용 (품목·거래처·내역)</th><th>수량 (kg)</th><th>단가</th><th>금액 (공급가)</th><th>분류</th></tr></thead><tbody id="pasteBody"></tbody></table></div>
+        <p class="hint" style="margin-top:8px">노란색 행은 분류 규칙에 없어 자동으로 추정한 항목입니다. 분류를 변경하면 이후 같은 항목에 그대로 적용됩니다.</p>
+        <div class="paste-ctl" id="pasteActs"></div>
+      </div>
+    </details>
 
-      <div class="panel" id="actualCard" hidden>
-        <h2>등록 매입 자료 기준</h2>
-        <p class="hint">변동비(재료·원료·외주·운송)는 등록된 실제 매입액으로, 월 고정비와 원리금은 위와 같은 값으로 계산했습니다.</p>
-        <div class="out-list" id="actualList"></div>
-        <div class="left-box good" id="actualBox" style="margin-top:10px"><div class="k">실제 매입 기준 잉여금</div><div class="v" id="actualLeft">0</div></div>
-      </div>
-
-      <div class="panel">
-        <h2>부문별 손익</h2>
-        <p class="hint" id="linesHint"></p>
-        <div class="lines" id="lines"></div>
-      </div>
-
-      <div class="panel be">
-        <h3>EPDM 손익분기점 분석</h3>
-        <div class="track" id="track"><div class="fill" id="trackFill"></div></div>
-        <p id="beText"></p>
-      </div>
+    <section class="panel" aria-labelledby="h-hist">
+      <h2 id="h-hist">확정 저장한 달</h2>
+      <p class="hint">저장하지 않은 달은 출고 · 장부 · 급여대장으로 자동 계산합니다. 저장한 달을 지우면 그 달은 다시 자동 계산됩니다.</p>
+      <div class="hist-wrap"><table class="hist">
+        <thead><tr><th>월</th><th>매출액</th><th>영업이익</th><th>원리금 상환 후 잉여금</th><th>저장 시각</th><th></th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table></div>
+      <div class="empty" id="histEmpty">확정 저장한 달이 없습니다. 모든 달을 자동 계산합니다.</div>
     </section>
+
+    <details class="panel" id="settings">
+      <summary>기준 설정 — 재료비 · 월 고정비 · 기본 단가 · 차입금 (변경 시 자동 저장)</summary>
+      <div class="set-grid" id="setGrid"></div>
+      <div class="set-grid"><fieldset><legend>보고서 결재란 (인쇄 · PDF)</legend>
+        <div class="set-row"><label for="signIn">결재 칸 <small>쉼표로 구분 · 이 기기에 저장</small></label><input id="signIn" autocomplete="off" maxlength="60"></div>
+      </fieldset></div>
+      <p class="foot" style="margin-top:12px">설정은 구글 시트 'NMC 통합 관리'의 '손익설정' 시트에 저장됩니다. 급여대장이 있는 월의 인건비는 급여대장 지급합계(실적) + '급여대장 외 인건비'입니다. 급여대장 외 인건비를 입력하지 않으면 '인건비 설정 − 급여대장 지급합계'로 추정합니다.</p>
+    </details>
   </div>
 
-  <section class="panel report" id="report" hidden aria-label="월간 보고서">
-    <div class="paste-ctl" style="justify-content:space-between;margin-top:0"><strong>월간 보고서</strong><span><button class="btn" id="reportPdf" type="button">PDF로 저장</button> <button class="btn ghost" id="reportPrint" type="button">인쇄</button> <button class="btn ghost" id="reportClose" type="button">닫기</button></span></div>
-    <p class="status" id="reportMsg"></p>
-    <div class="paper-wrap"><div id="reportBody" class="paper"></div></div>
-  </section>
-
-  <section class="panel" aria-labelledby="h-hist">
-    <h2 id="h-hist">③ 월별 실적</h2>
-    <p class="hint">저장한 월별 실적이 누적됩니다. 월을 선택하면 해당 월 자료를 다시 불러옵니다.</p>
-    <div class="hist-wrap"><table class="hist">
-      <thead><tr><th>월</th><th>매출액</th><th>총지출</th><th>잉여금</th><th>EPDM 판매량 · 평균 단가</th><th>누적 잉여금</th><th></th></tr></thead>
-      <tbody id="histBody"></tbody>
-    </table></div>
-    <div class="empty" id="histEmpty">저장된 월이 없습니다. [당월 저장]을 누르면 이곳에 누적됩니다.</div>
-    <div class="sum-row" id="histSum" hidden></div>
-  </section>
-
-  <details class="panel" id="settings">
-    <summary>④ 기준 설정 — 재료비 · 월 고정비 · 차입금 (변경 시 자동 저장)</summary>
-    <div class="set-grid" id="setGrid"></div>
-    <p class="foot" style="margin-top:12px">설정은 구글 시트 'NMC 통합 관리'의 '손익설정' 시트에 저장됩니다. 급여대장이 있는 월의 인건비는 급여대장 지급합계(실적) + '급여대장 외 인건비'입니다. 급여대장 외 인건비를 입력하지 않으면 '인건비 설정 − 급여대장 지급합계'로 추정합니다.</p>
-  </details>
-  <p class="foot">모든 결과는 입력값과 설정값으로 계산한 추정치입니다. 감가상각비 · 재고 증감 · 매출채권(미수금)은 반영하지 않습니다. 잉여금은 대출 원금 상환액까지 차감한 금액으로, 회계상 당기순이익과 다릅니다.</p>
+  <div id="printArea" class="paper print-only" aria-hidden="true"></div>
+  <p class="foot">변동비 · 고정비는 기준 설정의 추정값이고, 인건비는 급여대장(없으면 설정값)입니다. 감가상각비 · 재고 증감 · 미수금은 반영하지 않습니다. 잉여금은 대출 원금 상환까지 차감한 금액으로, 회계상 당기순이익과 다릅니다.</p>
 </div>
 
 <script>
@@ -371,8 +425,9 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
 
   var S = null;            // 설정 (서버에서 받음)
   var records = {};        // ym -> 저장된 달
-  var L = {}, P = null, SR = null, BR = null, PAY = null, PAY_YM = '', SRC = '', PASTE = null;
+  var L = {}, P = null, SR = null, BR = null, PAY = null, PAY_YM = '', SRC = '', PASTE = null, X = null;   // v95 X: 그 달 장부 매출(시공 밖)
   var payCache = {};       // ym -> {gross, n} | 'none'
+  var ATT_P = null, ATT_T = 0;
   var PAY_LOCK = '';       // v59: 직원 급여 비밀번호 확인 전 'pay_auth' · 설정 전 'pay_unset'
   var token = '';
   try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
@@ -444,7 +499,8 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
     if (c && Date.now() - c.t < 300000) return Promise.resolve(c.v);
     if (!window.NMCPay || !window.NMCPay.computeMonth) return Promise.resolve(null);
     // 근태(결근 · 지각 공제, 2026-11-22)도 같이 — 못 불러오면 공제 없이 셈하고, 다음에 다시 불러오도록 저장하지 않음
-    var attP = post({ action: 'stock.call', fn: 'apiAttList', args: [] }).then(function (r) { return (r && r.att) || []; }, function () { return null; });
+    if (!ATT_P || Date.now() - ATT_T > 300000) { ATT_T = Date.now(); ATT_P = post({ action: 'stock.call', fn: 'apiAttList', args: [] }).then(function (r) { return (r && r.att) || []; }, function () { ATT_P = null; return null; }); }
+    var attP = ATT_P;   // v95: 근태 목록은 5분에 한 번
     return Promise.all([post({ action: 'data', ym: ym }), attP]).then(function (res) {
       var d0 = res[0], pv = window.NMCPay.carryPrev ? window.NMCPay.carryPrev(d0) : '';   // 지난달 입사 · 다음 달 합산인 사람 (2026-11-30)
       if (!pv) return res;
@@ -532,36 +588,47 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
     });
   }
 
-  /* ───────── 계산 (손익판과 같은 식, 인건비만 급여대장 반영) ───────── */
-  function laborOf(set, pay) {
-    var fixedLabor = num(set.fixed.labor);
+  /* ───────── 계산 (손익판과 같은 식, 인건비만 급여대장 반영) ─────────
+     v95 (2026-12-02): ① 장부 매출 중 시공 밖(칼라칩 · SBR 고무분말 · 분철 · 기타)도 매출에 넣음 — 매출 장부 화면과 같은 기준
+     ② 진행 중인 달은 고정비 · 이자 · 원금을 지난 날만큼만(frac) — 재고 분석 화면과 같은 방식 */
+  function laborOf(set, pay, frac) {
+    var fr = frac == null ? 1 : frac, fixedLabor = num(set.fixed.labor) * fr;
     if (!pay || !(pay.gross > 0)) return { total: fixedLabor, pay: null };
     var est = set.laborOther == null || set.laborOther === '';
-    var other = est ? Math.max(0, fixedLabor - pay.gross) : num(set.laborOther);
+    var other = est ? Math.max(0, fixedLabor - pay.gross) : num(set.laborOther) * fr;
     return { total: pay.gross + other, pay: pay, other: other, est: est };
   }
-  function compute(Lx, set, pay) {
-    var lab = laborOf(set, pay);
-    var fx = {}; Object.keys(set.fixed).forEach(function (k) { fx[k] = num(set.fixed[k]); }); fx.labor = lab.total;
+  function compute(Lx, set, pay, Xx, frac) {
+    var fr = frac == null ? 1 : frac, xs = Xx || {};
+    var lab = laborOf(set, pay, fr);
+    var fx = {}; Object.keys(set.fixed).forEach(function (k) { fx[k] = num(set.fixed[k]) * fr; }); fx.labor = lab.total;
     var F = 0; Object.keys(fx).forEach(function (k) { F += fx[k]; });
     var sales = {}, q = {};
     ITEMS.forEach(function (it) {
       var v = Lx[it.k];
       if (it.amountOnly) { sales[it.k] = num(v); q[it.k] = 0; }
-      else { var s = 0, kq = 0; v.forEach(function (r) { s += num(r.kg) * num(r.price); kq += num(r.kg); }); sales[it.k] = s; q[it.k] = kq; }
+      else { var s = 0, kq = 0; (v || []).forEach(function (r) { s += num(r.kg) * num(r.price); kq += num(r.kg); }); sales[it.k] = s; q[it.k] = kq; }
     });
-    var eSales = sales.nm + sales.lok, tSales = 0; TIRE.forEach(function (k) { tSales += sales[k]; }); var sSales = sales.sigong;
-    var eMat = q.nm * set.matNM + q.lok * set.matLOK + eSales * set.epdmTr;
+    var x = { chip: num(xs.chip), sbr: num(xs.sbr), bun: num(xs.bun), etc: num(xs.etc) };
+    var eShip = sales.nm + sales.lok, eKg = q.nm + q.lok;
+    var eMatShip = q.nm * set.matNM + q.lok * set.matLOK + eShip * set.epdmTr;
+    var pNM = num(set.prices.nm), eRate = eShip > 0 ? eMatShip / eShip : (pNM > 0 ? set.matNM / pNM + set.epdmTr : 0);
+    var eSales = eShip + x.chip, eMat = eMatShip + x.chip * eRate;
+    var sbrSales = sales.s57 + sales.s23 + sales.s12 + sales.mibun + x.sbr, bunSales = sales.cord + sales.bead + x.bun;
+    var tSales = sbrSales + bunSales, sSales = sales.sigong, oSales = x.etc;
     var tMat = tSales * set.tireRate, sMat = sSales * set.sigongRate;
-    var total = eSales + tSales + sSales, mat = eMat + tMat + sMat;
-    var fE = F * set.epdmShare, fT = F - fE, bank = num(set.interest) + num(set.principal);
+    var total = eSales + tSales + sSales + oSales, mat = eMat + tMat + sMat;
+    var fE = F * set.epdmShare, fT = F - fE;
+    var interest = num(set.interest) * fr, principal = num(set.principal) * fr, bank = interest + principal;
     var out = mat + F + bank, left = total - out;
-    var eKg = q.nm + q.lok;
-    var eMargin = eKg > 0 ? (eSales * (1 - set.epdmTr) - q.nm * set.matNM - q.lok * set.matLOK) / eKg : (num(set.prices.nm) * (1 - set.epdmTr) - set.matNM);
+    var eMargin = eKg > 0 ? (eShip * (1 - set.epdmTr) - q.nm * set.matNM - q.lok * set.matLOK) / eKg : (pNM * (1 - set.epdmTr) - set.matNM);
     var beKg = eMargin > 0 ? fE / eMargin : Infinity;
-    var goalKg = eMargin > 0 ? Math.max(0, (F + bank - (tSales - tMat) - (sSales - sMat))) / eMargin : Infinity;
-    return { q: q, sales: sales, eSales: eSales, tSales: tSales, sSales: sSales, eMat: eMat, tMat: tMat, sMat: sMat, total: total, mat: mat, F: F, fx: fx, lab: lab, fE: fE, fT: fT,
-      bank: bank, out: out, left: left, eKg: eKg, eMargin: eMargin, beKg: beKg, goalKg: goalKg, eLeft: eSales - eMat - fE, tLeft: tSales - tMat - fT, sLeft: sSales - sMat };
+    var others = (tSales - tMat) + (sSales - sMat) + oSales + x.chip * (1 - eRate);
+    var goalKg = eMargin > 0 ? Math.max(0, F + bank - others) / eMargin : Infinity;
+    return { q: q, sales: sales, x: x, eShip: eShip, eSales: eSales, sbrSales: sbrSales, bunSales: bunSales, tSales: tSales, sSales: sSales, oSales: oSales,
+      eMat: eMat, tMat: tMat, sMat: sMat, total: total, mat: mat, F: F, fx: fx, lab: lab, fE: fE, fT: fT, interest: interest, principal: principal,
+      bank: bank, out: out, left: left, op: total - mat - F, opi: total - mat - F - interest, eKg: eKg, eMargin: eMargin, beKg: beKg, goalKg: goalKg, frac: fr,
+      eLeft: eSales - eMat - fE, tLeft: tSales - tMat - fT, sLeft: sSales - sMat, oLeft: oSales };
   }
   /** 직원 급여 비밀번호 띠 (v59) */
   function payBannerSync() {
@@ -574,85 +641,395 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
       : '인건비는 설정값을 적용했습니다. 급여대장을 반영하려면 비밀번호를 입력하십시오.';
     $('payRow').hidden = unset;
   }
-  function addRow(list, color, label, value, bold, note) {
-    var d = document.createElement('span'); d.className = 'dot'; d.style.background = color;
-    var t = document.createElement('span'); t.textContent = label;
-    if (note) { var sm = document.createElement('small'); sm.textContent = note; t.appendChild(sm); }
-    var n = document.createElement('span'); n.className = 'n'; n.textContent = won(value);
-    if (bold) { t.style.fontWeight = '700'; n.style.borderTop = '1px solid var(--ink)'; }
-    list.appendChild(d); list.appendChild(t); list.appendChild(n);
+  /* ───────── 그리기 (v95 보고서형: 손익계산서 · 매출 보고 · 매입 보고 · 월별 추이) ─────────
+     화면 · 인쇄 · 엑셀이 같은 표(spec)를 씁니다: { head: [...], rows: [{ c: [이름, 값…], k: 줄 모양, tag, sm, star }], note } */
+  var TAB = 'pl', TODAY = '', CURR = null, RD_T = null;
+  function addYM(ym, n) { var p = ym.split('-').map(Number); var d = new Date(p[0], p[1] - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function prevYM(ym) { return addYM(ym, -1); }
+  function daysIn(ym) { var p = ym.split('-').map(Number); return new Date(p[0], p[1], 0).getDate(); }
+  function todayStr() { if (TODAY) return TODAY; var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function curYM() { return todayStr().slice(0, 7); }
+  /** 그 달 가운데 센 날의 비율: 지난 달 1, 이번 달은 오늘까지 */
+  function fracOf(ym) { var t = todayStr(); if (ym !== t.slice(0, 7)) return ym > t.slice(0, 7) ? 0 : 1; return Math.max(1, Number(t.slice(8, 10))) / daysIn(ym); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function cm(v) { v = Math.round(v || 0); return v < 0 ? '−' + comma(-v) : comma(v); }
+  function pctTxt(a, b) { if (!b) return ''; var v = Math.round(a / b * 1000) / 10; return (v < 0 ? '−' + (-v).toFixed(1) : v.toFixed(1)) + '%'; }
+  function cellTxt(v) { return v == null ? '' : typeof v === 'number' ? cm(v) : String(v); }
+  function redraw() { clearTimeout(RD_T); RD_T = setTimeout(function () { if (TAB !== 'edit') render(); }, 80); }
+  /** 불러온 달의 계산 (고르고 있는 달은 고친 숫자 그대로) */
+  function resOf(ym) {
+    if (ym === $('month').value && CURR) return CURR;
+    var m = MD[ym]; return m ? compute(m.L, m.set, m.pay, m.X, fracOf(ym)) : null;
   }
-  function calc() {
-    var r = compute(L, S, PAY); updateAmounts(); payBannerSync();
-    $('slipTotal').textContent = comma(r.total) + '원';
-    $('resMonth').textContent = '· ' + fmtYM($('month').value);
-    $('vSales').textContent = won(r.total); $('vOut').textContent = won(r.out); $('vPrin').textContent = won(num(S.principal));
-    $('leftBox').className = 'left-box ' + (r.left >= 0 ? 'good' : 'bad');
-    $('leftLabel').textContent = r.left >= 0 ? '원리금 상환 후 잉여금' : '원리금 상환 부족액';
-    $('vLeft').textContent = won(r.left);
-    var v;
-    if (r.total === 0) v = '판매량을 입력하면 결과가 표시됩니다.';
-    else if (r.left >= 0) v = '당월은 월 고정비 · 이자 · 약정 원금을 모두 충당하고 ' + won(r.left) + '의 잉여금이 발생합니다. 잉여금은 추가 상환 또는 비수기 대비 자금으로 활용할 수 있습니다.';
-    else if (r.left + num(S.principal) >= 0) v = '월 고정비와 이자는 충당했으나 약정 원금 ' + won(num(S.principal)) + ' 중 ' + won(-r.left) + '이 부족합니다. 성수기 적립 자금으로 보전해야 합니다.';
-    else v = '월 고정비와 이자를 충당하지 못했습니다. 원금 상환분을 제외해도 ' + won(-(r.left + num(S.principal))) + '이 부족합니다.';
-    $('verdict').textContent = v;
-    var base = Math.max(r.total, r.out, 1), segs = [[r.mat, 'var(--mat)'], [r.F, 'var(--fix)'], [r.bank, 'var(--bank)']];
-    if (r.left > 0) segs.push([r.left, 'var(--good)']);
-    $('bar').innerHTML = segs.map(function (s) { return '<span style="width:' + (100 * s[0] / base).toFixed(2) + '%;background:' + s[1] + '"></span>'; }).join('');
-    var list = $('outList'); list.innerHTML = '';
-    addRow(list, 'var(--mat)', 'EPDM 재료비 (배합 원료 + 운송, 추정)', r.eMat);
-    addRow(list, 'var(--mat)', '폐타이어 원료·운송비 (추정)', r.tMat);
-    addRow(list, 'var(--mat)', '시공 외주·자재비 (추정)', r.sMat);
-    Object.keys(FIXED_LABELS).forEach(function (k) {
-      if (k === 'labor' && r.lab.pay) {
-        addRow(list, 'var(--fix)', '인건비', r.lab.total, false, '급여대장 ' + r.lab.pay.n + '명 지급합계 ' + won(r.lab.pay.gross) + (r.lab.pay.partial ? ' (당월 누계)' : '') +
-          ' + 급여대장 외 ' + won(r.lab.other) + (r.lab.est ? ' (추정: 설정 인건비 − 급여대장)' : ''));
-      } else addRow(list, 'var(--fix)', FIXED_LABELS[k] + (k === 'labor' ? ' (설정값)' : ''), r.fx[k]);
+  function hasData(m, r) { return !!m && !!r && (Math.round(r.total) !== 0 || !!(m.meta && m.meta.count)); }
+  var SUMK = ['total', 'eShip', 'eSales', 'sbrSales', 'bunSales', 'tSales', 'sSales', 'oSales', 'eMat', 'tMat', 'sMat', 'mat', 'F', 'fE', 'fT', 'interest', 'principal', 'bank', 'out', 'left', 'op', 'opi', 'eKg', 'eLeft', 'tLeft', 'sLeft', 'oLeft'];
+  function sumR(list) {
+    var o = { fx: {}, q: {}, sales: {}, x: {}, lab: { total: 0 } };
+    SUMK.forEach(function (k) { o[k] = 0; });
+    list.forEach(function (r) {
+      SUMK.forEach(function (k) { o[k] += r[k] || 0; });
+      ['fx', 'q', 'sales', 'x'].forEach(function (g) { Object.keys(r[g] || {}).forEach(function (k) { o[g][k] = (o[g][k] || 0) + (r[g][k] || 0); }); });
+      o.lab.total += r.lab ? r.lab.total : 0;
     });
-    addRow(list, 'var(--bank)', '이자비용', num(S.interest));
-    addRow(list, 'var(--bank)', '약정 원금 상환', num(S.principal));
-    addRow(list, 'var(--ink)', '총지출 합계', r.out, true);
-    // 손익계산서 요약 (2026-11-20 "손익계산서라고 해라") — 위와 같은 숫자를 손익계산서 순서로
-    var st = $('stmtList'); st.innerHTML = '';
-    var op = r.total - r.mat - r.F, opi = op - num(S.interest);
-    addRow(st, 'var(--good)', '매출액', r.total);
-    addRow(st, 'var(--mat)', '(−) 변동비 (재료·원료·외주·운송)', -r.mat);
-    addRow(st, 'var(--ink)', '공헌이익', r.total - r.mat, true);
-    addRow(st, 'var(--fix)', '(−) 월 고정비', -r.F);
-    addRow(st, 'var(--ink)', '영업이익', op, true);
-    addRow(st, 'var(--bank)', '(−) 이자비용', -num(S.interest));
-    addRow(st, 'var(--ink)', '이자 차감 후 이익 (법인세 차감 전)', opi, true);
-    addRow(st, 'var(--bank)', '(−) 약정 원금 상환', -num(S.principal));
-    addRow(st, 'var(--ink)', '원리금 상환 후 잉여금', r.left, true);
-    $('linesHint').textContent = '월 고정비 8개 항목은 EPDM ' + Math.round(S.epdmShare * 100) + '%, 폐타이어 ' + (100 - Math.round(S.epdmShare * 100)) + '%로 배부했습니다(설정에서 변경). 시공은 EPDM 인력이 수행하므로 별도로 배부하지 않았습니다.';
-    var LINES = [['EPDM 칩', r.eSales, r.eMat, r.fE, r.eLeft], ['폐타이어 (SBR 고무분말·미분·코드·비드)', r.tSales, r.tMat, r.fT, r.tLeft], ['시공', r.sSales, r.sMat, 0, r.sLeft]];
-    $('lines').innerHTML = '';
-    LINES.forEach(function (l) {
-      var d = document.createElement('div'); d.className = 'line';
-      d.innerHTML = '<h3></h3><div class="row">매출액<b></b></div><div class="row">변동비<b></b></div><div class="row">고정비 배부액<b></b></div><div class="row total">부문 이익<b></b></div>';
-      d.querySelector('h3').textContent = l[0]; var bs = d.querySelectorAll('b');
-      bs[0].textContent = won(l[1]); bs[1].textContent = won(-l[2]); bs[2].textContent = l[3] ? won(-l[3]) : '–'; bs[3].textContent = won(l[4]); bs[3].className = l[4] >= 0 ? 'pos' : 'neg';
-      $('lines').appendChild(d);
+    return o;
+  }
+  /** 올해 1월(또는 첫 기록 달) ~ 고른 달 누계 */
+  function ytdOf(ym) {
+    var list = [], wait = 0, rs = [], first = '';
+    for (var k = ym.slice(0, 4) + '-01'; k <= ym; k = addYM(k, 1)) list.push(k);
+    list.forEach(function (k) {
+      var m = MD[k]; if (!m) { wait++; return; }
+      var rr = resOf(k); if (!hasData(m, rr)) return;
+      if (!first) first = k; rs.push(rr);
     });
-    var be = r.beKg, goal = r.goalKg;
-    var max = Math.max(isFinite(goal) ? goal : 0, isFinite(be) ? be : 0, r.eKg, 1) * 1.12;
-    $('trackFill').style.width = (100 * r.eKg / max).toFixed(1) + '%';
-    $('track').querySelectorAll('.mark').forEach(function (m) { m.remove(); });
-    if (isFinite(be)) addMark(be / max, '손익분기점 ' + Math.round(be / 1000) + '톤', 't', '');
-    if (isFinite(goal)) addMark(goal / max, '원리금 상환 ' + Math.round(goal / 1000) + '톤', 'b', 'goal');
-    var bt = '당월 EPDM ' + comma(r.eKg / 1000) + '톤, kg당 공헌이익 ' + comma(r.eMargin) + '원. ';
-    if (!isFinite(be)) bt += 'kg당 공헌이익이 0 이하여서 손익분기점을 산출할 수 없습니다. 단가와 재료비를 확인하십시오.';
-    else {
-      bt += r.eKg >= be ? 'EPDM 고정비 배부액(' + won(r.fE) + ')을 충당했습니다(손익분기점 달성). ' : 'EPDM 고정비 배부액(' + won(r.fE) + ') 충당까지 ' + comma(Math.ceil((be - r.eKg) / 1000)) + '톤 추가 판매가 필요합니다. ';
-      bt += r.eKg >= goal ? '폐타이어 · 시공 공헌이익을 합하면 원리금 상환까지 충당합니다.' : '원리금 상환까지 충당하려면 ' + comma(Math.ceil((goal - r.eKg) / 1000)) + '톤 추가 판매가 필요합니다.';
+    if (wait) return { label: '계산 중 ' + (list.length - wait) + '/' + list.length, r: null, wait: wait };
+    if (!rs.length) return null;
+    return { label: Number(first.slice(5)) + '~' + Number(ym.slice(5)) + '월', r: sumR(rs), n: rs.length, from: first };
+  }
+
+  /* ── 표 그리기 ── */
+  function tblHtml(sp, cls) {
+    var h = '<div class="tw"><table class="fs' + (cls ? ' ' + cls : '') + '"><thead><tr>' + sp.head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>';
+    sp.rows.forEach(function (r) {
+      h += '<tr' + (r.k ? ' class="' + r.k + '"' : '') + '>' + r.c.map(function (v, i) {
+        if (i === 0) return '<td>' + esc(v) + (r.tag ? ' <span class="tag ' + r.tag[1] + '">' + esc(r.tag[0]) + '</span>' : '') + (r.sm ? '<small>' + esc(r.sm) + '</small>' : '') + '</td>';
+        var neg = typeof v === 'number' && Math.round(v) < 0, zero = v == null || v === '' || (typeof v === 'number' && Math.round(v) === 0);
+        return '<td' + (neg ? ' class="neg"' : zero ? ' class="n0"' : '') + '>' + esc(cellTxt(v)) + (r.star && r.star.indexOf(i) >= 0 ? '*' : '') + '</td>';
+      }).join('') + '</tr>';
+    });
+    return h + '</tbody></table></div>' + (sp.note ? '<p class="basis">' + esc(sp.note) + '</p>' : '');
+  }
+  function secHead(t, sub, unit) { return '<div class="sec-h"><h2>' + esc(t) + (sub ? ' <span class="unit">' + esc(sub) + '</span>' : '') + '</h2>' + (unit ? '<span class="unit">' + esc(unit) + '</span>' : '') + '</div>'; }
+  function panel(inner) { return '<section class="panel">' + inner + '</section>'; }
+  function loadingHtml(t) { return '<p class="loading">' + esc(t || '조회 중…') + '</p>'; }
+
+  /* ── 손익계산서 ── */
+  function plSpec(ym, r, pr, yt) {
+    var rows = [], yr = yt && yt.r;
+    function add(lbl, f, k, tag, sm, always) {
+      var c = f(r), p = pr ? f(pr) : null, y = yr ? f(yr) : null;
+      if (!always && !Math.round(c) && !Math.round(p || 0) && !Math.round(y || 0)) return;
+      rows.push({ c: [lbl, c, r.total ? pctTxt(c, r.total) : '', p, p == null ? null : c - p, y], k: k, tag: tag, sm: sm });
     }
-    $('beText').textContent = bt;
-    renderActual(r);
-    return r;
+    var part = r.frac < 1 ? '1~' + Math.round(r.frac * daysIn(ym)) + '일분' : '';
+    add('Ⅰ. 매출액', function (x) { return x.total; }, 'l1', null, null, true);
+    add('칼라칩', function (x) { return x.eSales; }, 'l2', null, null, true);
+    add('SBR 고무분말', function (x) { return x.sbrSales; }, 'l2', null, null, true);
+    add('분철 (타이어 코드 · 비드)', function (x) { return x.bunSales; }, 'l2', null, null, true);
+    add('시공', function (x) { return x.sSales; }, 'l2', null, null, true);
+    add('기타', function (x) { return x.oSales; }, 'l2');
+    add('Ⅱ. 변동비', function (x) { return x.mat; }, 'l1', ['추정', 'est'], null, true);
+    add('칼라칩 재료 · 운송비', function (x) { return x.eMat; }, 'l2', null, null, true);
+    add('폐타이어 원료 · 운송비', function (x) { return x.tMat; }, 'l2', null, null, true);
+    add('시공 외주 · 자재비', function (x) { return x.sMat; }, 'l2', null, null, true);
+    add('Ⅲ. 공헌이익 (Ⅰ − Ⅱ)', function (x) { return x.total - x.mat; }, 'subt', null, null, true);
+    add('Ⅳ. 고정비', function (x) { return x.F; }, 'l1', ['설정값', 'est'], part, true);
+    Object.keys(FIXED_LABELS).forEach(function (k) {
+      var lab = k === 'labor' && r.lab.pay;
+      add(FIXED_LABELS[k], function (x) { return x.fx[k] || 0; }, 'l2', k === 'labor' ? (lab ? ['급여대장', 'pay'] : ['설정값', 'est']) : null,
+        lab ? r.lab.pay.n + '명 지급합계 ' + cm(r.lab.pay.gross) + '원 + 급여대장 외 ' + cm(r.lab.other) + '원' + (r.lab.est ? ' (추정)' : '') : null, true);
+    });
+    add('Ⅴ. 영업이익 (Ⅲ − Ⅳ)', function (x) { return x.op; }, 'subt', null, null, true);
+    add('Ⅵ. 이자비용', function (x) { return x.interest; }, 'l1', null, part, true);
+    add('Ⅶ. 이자 차감 후 이익 (Ⅴ − Ⅵ)', function (x) { return x.opi; }, 'subt', null, null, true);
+    add('Ⅷ. 약정 원금 상환', function (x) { return x.principal; }, 'l1', null, part, true);
+    add('Ⅸ. 원리금 상환 후 잉여금 (Ⅶ − Ⅷ)', function (x) { return x.left; }, 'fin', null, null, true);
+    var pm = Number(prevYM(ym).slice(5));
+    return { head: ['과목', '당월', '매출 대비', '전월<small>' + pm + '월</small>', '증감', '누계<small>' + esc(yt ? yt.label : '-') + '</small>'], rows: rows };
   }
-  function addMark(x, label, pos, cls) {
-    var m = document.createElement('div'); m.className = 'mark ' + pos + ' ' + cls; m.style.left = Math.min(99.5, 100 * x).toFixed(1) + '%';
-    var s = document.createElement('span'); s.textContent = label; m.appendChild(s); $('track').appendChild(m);
+  function kpiHtml(r, pr) {
+    function tile(k, v, d, cls) { return '<div class="kpi' + (cls ? ' ' + cls : '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + esc(won(v)) + '</div><div class="d">' + d + '</div></div>'; }
+    var ch = pr && pr.total ? (r.total / pr.total - 1) * 100 : null;
+    var d1 = ch == null ? '전월 자료 없음' : '전월 대비 <b class="' + (ch >= 0 ? 'up' : 'down') + '">' + (ch >= 0 ? '▲ ' : '▼ ') + Math.abs(ch).toFixed(1) + '%</b>';
+    return '<div class="kpis">' + tile('매출액', r.total, d1) +
+      tile('영업이익', r.op, '영업이익률 ' + (pctTxt(r.op, r.total) || '–'), r.op < 0 ? 'bad' : '') +
+      tile('이자 차감 후 이익', r.opi, '이자 ' + esc(won(r.interest)), r.opi < 0 ? 'bad' : '') +
+      tile(r.left >= 0 ? '원리금 상환 후 잉여금' : '원리금 상환 부족액', r.left, '약정 원금 ' + esc(won(r.principal)), r.left >= 0 ? 'good' : 'bad') + '</div>';
+  }
+  function verdictOf(r, ym) {
+    var pre = r.frac < 1 ? fmtYM(ym) + ' 1~' + Math.round(r.frac * daysIn(ym)) + '일 기준으로 ' : fmtYM(ym) + '은 ';
+    if (r.left >= 0) return pre + '고정비 · 이자 · 약정 원금을 모두 충당하고 ' + won(r.left) + '이 남았습니다.';
+    if (r.left + r.principal >= 0) return pre + '고정비와 이자는 충당했으나 약정 원금 ' + won(r.principal) + ' 중 ' + won(-r.left) + '이 부족합니다.';
+    return pre + '고정비와 이자를 충당하지 못했습니다. 원금 상환분을 빼도 ' + won(-(r.left + r.principal)) + '이 부족합니다.';
+  }
+  function estOf(Lx) {
+    var a = 0, kg = 0;
+    ITEMS.forEach(function (it) { if (it.amountOnly) return; (Lx[it.k] || []).forEach(function (x) { if (x.src && x.src !== 'rec') { a += num(x.kg) * num(x.price); kg += num(x.kg); } }); });
+    return { amt: a, kg: kg };
+  }
+  function basisTxt(m, r, ym) {
+    var a = [], mt = m.meta || {}, e = estOf(m.L), xn = m.X ? m.X.n : 0;
+    if (m.saved) a.push('확정 저장본 (' + (mt.savedAt || '') + ' 저장 · 설정을 바꿔도 이 달 숫자는 그대로)');
+    else if (mt.src === 'excel') a.push('올린 매출 자료 기준 (저장 전)');
+    a.push('매출 = 출고 실적' + (mt.count != null ? ' ' + comma(mt.count) + '건' : '') + (e.amt ? ' (단가가 적히지 않은 ' + comma(e.kg) + ' kg은 기본 단가로 추정한 ' + comma(e.amt) + '원 포함)' : '') +
+      ' + 매출 장부 ' + xn + '건');
+    var own = mt.ownG ? Object.keys(mt.ownG).filter(function (g) { return mt.ownG[g]; }).map(function (g) { return g + ' ' + comma(mt.ownG[g]) + ' kg'; }).join(' · ') : (mt.ownKg ? comma(mt.ownKg) + ' kg' : '');
+    if (own) a.push('남명(자사 시공) 출고 ' + own + ' 제외');
+    if (mt.unmapped && mt.unmapped.length) a.push('손익 품목에 없는 출고 ' + mt.unmapped.length + '건 제외');
+    a.push('변동비 · 고정비 = 기준 설정의 추정값');
+    a.push('인건비 = ' + (r.lab.pay ? '급여대장 ' + r.lab.pay.n + '명 지급합계' + (r.lab.pay.partial ? '(이 달 지금까지)' : '') : '설정값'));
+    if (r.frac < 1) a.push('진행 중인 달: 고정비 · 이자 · 원금은 ' + Math.round(r.frac * daysIn(ym)) + '/' + daysIn(ym) + '일분');
+    a.push('부가세 제외 공급가액');
+    return a.join(' · ');
+  }
+  function segSpec(r) {
+    var rows = [], sh = Math.round(num(S.epdmShare) * 100);
+    function seg(n, s, mt, f, l, k) { rows.push({ c: [n, s, mt, s - mt, f, l, s ? pctTxt(l, s) : ''], k: k }); }
+    seg('칼라칩', r.eSales, r.eMat, r.fE, r.eLeft);
+    seg('폐타이어 (SBR 고무분말 · 분철)', r.tSales, r.tMat, r.fT, r.tLeft);
+    seg('시공', r.sSales, r.sMat, 0, r.sLeft);
+    if (Math.round(r.oSales)) seg('기타', r.oSales, 0, 0, r.oLeft);
+    seg('합계', r.total, r.mat, r.F, r.op, 'fin');
+    return { head: ['부문', '매출액', '변동비', '공헌이익', '고정비 배부', '부문 이익', '이익률'], rows: rows,
+      note: '고정비는 칼라칩 ' + sh + '% · 폐타이어 ' + (100 - sh) + '%로 배부했습니다(기준 설정). 시공 · 기타에는 배부하지 않았습니다. 부문 이익 합계 = 영업이익.' };
+  }
+  function beText(r) {
+    var bt = 'EPDM ' + comma(r.eKg / 1000) + '톤 판매, kg당 공헌이익 ' + comma(r.eMargin) + '원. ';
+    if (!isFinite(r.beKg)) return bt + 'kg당 공헌이익이 0 이하여서 손익분기점을 산출할 수 없습니다. 단가와 재료비를 확인하십시오.';
+    bt += r.eKg >= r.beKg ? 'EPDM 고정비 배부액(' + won(r.fE) + ')을 충당했습니다(손익분기점 달성). ' : 'EPDM 고정비 배부액(' + won(r.fE) + ') 충당까지 ' + comma(Math.ceil((r.beKg - r.eKg) / 1000)) + '톤 더 팔아야 합니다. ';
+    return bt + (r.eKg >= r.goalKg ? '폐타이어 · 시공 공헌이익을 더하면 원리금 상환까지 충당합니다.' : '원리금 상환까지 충당하려면 ' + comma(Math.ceil((r.goalKg - r.eKg) / 1000)) + '톤 더 팔아야 합니다.');
+  }
+  function beHtml(r) {
+    var be = r.beKg, goal = r.goalKg, max = Math.max(isFinite(goal) ? goal : 0, isFinite(be) ? be : 0, r.eKg, 1) * 1.12;
+    function mark(x, label, pos, cls) { return '<div class="mark ' + pos + ' ' + cls + '" style="left:' + Math.min(99.5, 100 * x).toFixed(1) + '%"><span>' + esc(label) + '</span></div>'; }
+    var h = '<section class="panel be"><h3>EPDM 손익분기점</h3><div class="track"><div class="fill" style="width:' + (100 * r.eKg / max).toFixed(1) + '%"></div>';
+    if (isFinite(be)) h += mark(be / max, '손익분기점 ' + Math.round(be / 1000) + '톤', 't', '');
+    if (isFinite(goal)) h += mark(goal / max, '원리금 상환 ' + Math.round(goal / 1000) + '톤', 'b', 'goal');
+    return h + '</div><p>' + esc(beText(r)) + '</p></section>';
+  }
+  function noDataHtml(ym, m) {
+    var nb = m ? m.rows.filter(function (e) { return e.kind === '매입'; }).length : 0;
+    return panel('<p class="say">' + esc(fmtYM(ym)) + '은 출고 · 매출 장부 기록이 없습니다.</p><p class="hint" style="margin-top:10px">이 앱으로 기록하기 전 달은 위쪽 [자료 수정 · 설정] 칸의 [엑셀 업로드]에 그 달 매출 엑셀을 올리면 손익계산서가 만들어집니다.' +
+      (nb ? ' 이 달 매입 장부 기록 ' + nb + '건은 [매입 보고] 칸에 있습니다.' : '') + '</p>');
+  }
+  function plHtml(ym) {
+    var m = MD[ym];
+    if (!m) return loadingHtml(fmtYM(ym) + ' 자료 조회 중…');
+    var r = CURR || resOf(ym);
+    if (!hasData(m, r)) return noDataHtml(ym, m);
+    var pv = prevYM(ym), pm = MD[pv], pr = pm ? resOf(pv) : null, yt = ytdOf(ym);
+    if (pm && !hasData(pm, pr)) pr = null;
+    var h = kpiHtml(r, pr) + '<p class="say' + (r.left < 0 ? ' bad' : '') + '">' + esc(verdictOf(r, ym)) + '</p>';
+    h += panel(secHead('손익계산서', fmtYM(ym) + (r.frac < 1 ? ' (진행 중)' : ''), '단위: 원') + tblHtml(plSpec(ym, r, pr, yt), 'cmp') + '<p class="basis">' + esc(basisTxt(m, r, ym)) + '</p>');
+    h += panel(secHead('부문별 손익', '', '단위: 원') + tblHtml(segSpec(r), 'cmp'));
+    return h + beHtml(r);
+  }
+
+  /* ── 매출 보고 ── */
+  var SALE_GRP = [['칼라칩', ['nm', 'lok'], 'chip'], ['SBR 고무분말', ['s57', 's23', 's12', 'mibun'], 'sbr'], ['분철 (타이어 코드 · 비드)', ['cord', 'bead'], 'bun']];
+  var ITEM_NM = { nm: '일반 · NM 칩', lok: '락칩 (LOK-CHIP)', s57: '5-7mm', s23: '2-3mm', s12: '1-2mm', mibun: '미분', cord: '타이어 코드', bead: '타이어 비드' };
+  function saleSpec(r, pr) {
+    var rows = [];
+    function ln(lbl, kg, amt, pamt, k, avg) {
+      rows.push({ c: [lbl, kg == null ? '' : kg, avg != null ? avg : (kg ? Math.round(amt / kg) : ''), amt, r.total ? pctTxt(amt, r.total) : '', pamt, pamt == null ? null : amt - pamt], k: k });
+    }
+    SALE_GRP.forEach(function (G) {
+      var kg = 0, ship = 0, amt = 0, pamt = pr ? 0 : null;
+      G[1].forEach(function (k) { kg += r.q[k]; ship += r.sales[k]; if (pr) pamt += pr.sales[k]; });
+      amt = ship + r.x[G[2]]; if (pr) pamt += pr.x[G[2]];
+      ln(G[0], kg, amt, pamt, 'l1', kg ? Math.round(ship / kg) : '');
+      G[1].forEach(function (k) { if (r.sales[k] || r.q[k] || (pr && pr.sales[k])) ln(ITEM_NM[k], r.q[k], r.sales[k], pr ? pr.sales[k] : null, 'l2'); });
+      if (r.x[G[2]] || (pr && pr.x[G[2]])) ln('출고 외 장부 매출', null, r.x[G[2]], pr ? pr.x[G[2]] : null, 'l2');
+    });
+    ln('시공', null, r.sSales, pr ? pr.sSales : null, 'l1');
+    if (r.oSales || (pr && pr.oSales)) ln('기타', null, r.oSales, pr ? pr.oSales : null, 'l1');
+    ln('합계', null, r.total, pr ? pr.total : null, 'fin');
+    return { head: ['구분', '판매량 (kg)', '평균 단가 (원/kg)', '매출액', '구성비', '전월 매출액', '증감'], rows: rows,
+      note: '칼라칩 · SBR 고무분말 · 분철의 kg은 서로 더하지 않습니다(묶음 안에서만 합계). 평균 단가는 출고분 기준. 남명(자사 시공) 출고는 매출이 아닙니다.' };
+  }
+  function grpOfName(g, prod) {
+    var s = String(g || '') + ' ' + String(prod || '');
+    if (/칼라칩/.test(s)) return 'chip';
+    if (/SBR|고무분말|분말/i.test(s)) return 'sbr';
+    if (/분철|코드|비드/.test(s)) return 'bun';
+    return 'chip';
+  }
+  var LED_SALE = { '칼라칩': 'chip', 'SBR 고무분말': 'sbr', '분철': 'bun', '시공': 'sig', '기타': 'etc' };
+  /** 업체별 매출: 출고(apiStats 거래처 줄, 단가 없는 kg은 그 달 같은 묶음의 추정 단가) + 장부 매출 */
+  function custSpec(ym, r, m, st) {
+    var by = {}, unk = { chip: 0, sbr: 0, bun: 0 }, estAmt = { chip: 0, sbr: 0, bun: 0 };
+    function C(n) { return by[n] || (by[n] = { name: n, chip: 0, sbr: 0, bun: 0, sig: 0, etc: 0, est: {}, u: { chip: 0, sbr: 0, bun: 0 } }); }
+    (st.cust || []).forEach(function (c) {
+      if (c[0] !== ym) return;
+      var n = String(c[1] || '').trim() || '거래처 미기재';
+      if (n.replace(/\s+/g, '') === '남명') return;
+      var g = grpOfName(c[5], ''), o = C(n);
+      o[g] += num(c[3]); var u = Math.max(0, num(c[2]) - num(c[4]));
+      if (u > 0) { o.u[g] += u; unk[g] += u; }
+    });
+    SALE_GRP.forEach(function (G) { G[1].forEach(function (k) { (m.L[k] || []).forEach(function (x) { if (x.src && x.src !== 'rec') estAmt[G[2]] += num(x.kg) * num(x.price); }); }); });
+    var defP = { chip: num(S.prices.nm), sbr: num(S.prices.s57), bun: num(S.prices.cord) };
+    Object.keys(by).forEach(function (n) {
+      var o = by[n];
+      ['chip', 'sbr', 'bun'].forEach(function (g) {
+        if (!o.u[g]) return;
+        var p = unk[g] > 0 && estAmt[g] > 0 ? estAmt[g] / unk[g] : defP[g];
+        o[g] += o.u[g] * p; o.est[g] = 1;
+      });
+    });
+    (m.X ? m.X.rows : []).forEach(function (e) { var o = C(String(e.cust || '').trim() || '거래처 미기재'), k = LED_SALE[e.cat] || 'etc'; o[k] += e.supply; });
+    var list = Object.keys(by).map(function (n) { var o = by[n]; o.tot = o.chip + o.sbr + o.bun + o.sig + o.etc; return o; }).filter(function (o) { return Math.round(o.tot) !== 0; })
+      .sort(function (a, b) { return b.tot - a.tot; });
+    var hasEtc = list.some(function (o) { return Math.round(o.etc); }), T = { chip: 0, sbr: 0, bun: 0, sig: 0, etc: 0, tot: 0 };
+    var rows = [], show = list.slice(0, 50), rest = list.slice(50);
+    function cols(o) { var a = [o.chip, o.sbr, o.bun, o.sig]; if (hasEtc) a.push(o.etc); a.push(o.tot); return a; }
+    show.forEach(function (o, i) {
+      var star = []; ['chip', 'sbr', 'bun'].forEach(function (g, j) { if (o.est[g]) star.push(1 + j); });
+      rows.push({ c: [(i + 1) + '. ' + o.name].concat(cols(o)).concat([r.total ? pctTxt(o.tot, r.total) : '']), star: star });
+    });
+    if (rest.length) {
+      var R = { chip: 0, sbr: 0, bun: 0, sig: 0, etc: 0, tot: 0 };
+      rest.forEach(function (o) { Object.keys(R).forEach(function (k) { R[k] += o[k]; }); });
+      rows.push({ c: ['그 밖 ' + rest.length + '곳'].concat(cols(R)).concat([r.total ? pctTxt(R.tot, r.total) : '']), k: 'l3' });
+    }
+    list.forEach(function (o) { Object.keys(T).forEach(function (k) { T[k] += o[k]; }); });
+    rows.push({ c: ['합계 (' + list.length + '곳)'].concat(cols(T)).concat([r.total ? pctTxt(T.tot, r.total) : '']), k: 'fin' });
+    var head = ['거래처', '칼라칩', 'SBR 고무분말', '분철', '시공'].concat(hasEtc ? ['기타'] : []).concat(['합계', '비중']);
+    var diff = Math.round(r.total - T.tot), note = '* 단가가 적히지 않은 출고는 그 달 같은 묶음의 기본 단가로 셈한 추정 금액이 들어 있습니다. 남명(자사 시공) 출고는 뺐습니다.';
+    if (Math.abs(diff) >= 1000) note += ' 손익계산서 매출액과 ' + cm(diff) + '원 차이(손익 품목에 없는 출고 · 고친 판매 실적 등).';
+    return { head: head, rows: rows, note: note };
+  }
+  function saleHtml(ym) {
+    var m = MD[ym];
+    if (!m) return loadingHtml(fmtYM(ym) + ' 자료 조회 중…');
+    var r = CURR || resOf(ym), pv = prevYM(ym), pm = MD[pv], pr = pm ? resOf(pv) : null;
+    if (pm && !hasData(pm, pr)) pr = null;
+    if (!hasData(m, r)) return noDataHtml(ym, m);
+    var h = panel(secHead('부문별 매출', fmtYM(ym), '단위: 원 · kg') + tblHtml(saleSpec(r, pr), 'cmp'));
+    var y = ym.slice(0, 4), st = SD[y];
+    if (!st) { statsYear(y).then(redraw, function () { SDERR[y] = 1; redraw(); }); }
+    h += panel(secHead('업체별 매출', fmtYM(ym), '단위: 원') + (st ? tblHtml(custSpec(ym, r, m, st), 'cmp') : SDERR[y] ? '<p class="hint">업체별 출고를 불러오지 못했습니다. 화면을 새로고침해 주십시오.</p>' : loadingHtml('업체별 출고 조회 중…')));
+    return h;
+  }
+
+  /* ── 매입 보고 (매입 장부: 세금계산서 · 카드 · 통장 자동 수집 + 직접 입력 + 입고) ── */
+  var BUY_ORDER = ['칼라칩 관련', 'SBR·폐타이어 관련', '시공 관련', '사무실 관련'];
+  function buysOf(m) { return m ? m.rows.filter(function (e) { return e.kind === '매입'; }) : []; }
+  function catsOf(rows) {
+    var o = {}, order = BUY_ORDER.slice();
+    rows.forEach(function (e) { var c = e.cat || '분류 없음'; if (order.indexOf(c) < 0) order.push(c); var x = o[c] || (o[c] = { s: 0, t: 0, a: 0, n: 0 }); x.s += e.supply; x.t += e.tax; x.a += e.total; x.n++; });
+    return { o: o, order: order };
+  }
+  function buyCatSpec(rows, prows) {
+    var C = catsOf(rows), P = prows ? catsOf(prows) : null, tot = { s: 0, t: 0, a: 0, n: 0 }, ptot = 0, out = [];
+    C.order.forEach(function (c) {
+      var x = C.o[c] || { s: 0, t: 0, a: 0, n: 0 }, p = P ? ((P.o[c] || {}).s || 0) : null;
+      if (!x.n && !p) return;
+      tot.s += x.s; tot.t += x.t; tot.a += x.a; tot.n += x.n; if (P) ptot += p;
+      out.push({ c: [c, x.s, x.t, x.a, x.n ? x.n + '건' : '', '', p, p == null ? null : x.s - p], k: 'l1' });
+    });
+    out.forEach(function (row) { row.c[5] = tot.s ? pctTxt(row.c[1], tot.s) : ''; });
+    out.push({ c: ['합계', tot.s, tot.t, tot.a, tot.n + '건', tot.s ? '100.0%' : '', P ? ptot : null, P ? tot.s - ptot : null], k: 'fin' });
+    return { head: ['분류', '공급가액', '세액', '합계 (부가세 포함)', '건수', '구성비', '전월 공급가액', '증감'], rows: out };
+  }
+  function buyVendSpec(rows) {
+    var by = {};
+    rows.forEach(function (e) { var n = String(e.cust || '').trim() || '거래처 미기재', o = by[n] || (by[n] = { name: n, c: {}, tot: 0, n: 0 }); o.c[e.cat] = (o.c[e.cat] || 0) + e.supply; o.tot += e.supply; o.n++; });
+    var cats = catsOf(rows).order.filter(function (c) { return rows.some(function (e) { return (e.cat || '분류 없음') === c; }); });
+    var list = Object.keys(by).map(function (n) { return by[n]; }).filter(function (o) { return Math.round(o.tot) !== 0; }).sort(function (a, b) { return b.tot - a.tot; });
+    var out = [], show = list.slice(0, 40), rest = list.slice(40), T = { c: {}, tot: 0, n: 0 };
+    function line(lbl, o, k) { out.push({ c: [lbl].concat(cats.map(function (c) { return o.c[c] || 0; })).concat([o.tot, o.n + '건']), k: k }); }
+    show.forEach(function (o, i) { line((i + 1) + '. ' + o.name, o); });
+    if (rest.length) { var R = { c: {}, tot: 0, n: 0 }; rest.forEach(function (o) { Object.keys(o.c).forEach(function (c) { R.c[c] = (R.c[c] || 0) + o.c[c]; }); R.tot += o.tot; R.n += o.n; }); line('그 밖 ' + rest.length + '곳', R, 'l3'); }
+    list.forEach(function (o) { Object.keys(o.c).forEach(function (c) { T.c[c] = (T.c[c] || 0) + o.c[c]; }); T.tot += o.tot; T.n += o.n; });
+    line('합계 (' + list.length + '곳)', T, 'fin');
+    return { head: ['거래처'].concat(cats).concat(['합계', '건수']), rows: out, note: '공급가액 기준. 마이너스는 수정 · 취소 세금계산서입니다.' };
+  }
+  function buySubSpec(rows) {
+    var C = catsOf(rows), out = [], any = rows.some(function (e) { return e.sub; });
+    if (!any) return null;
+    C.order.forEach(function (c) {
+      var rs = rows.filter(function (e) { return (e.cat || '분류 없음') === c; }); if (!rs.length) return;
+      var subs = {}; rs.forEach(function (e) { var k = e.sub || '항목 미기재'; var x = subs[k] || (subs[k] = { s: 0, n: 0 }); x.s += e.supply; x.n++; });
+      out.push({ c: [c, C.o[c].s, C.o[c].n + '건'], k: 'l1' });
+      Object.keys(subs).sort(function (a, b) { return subs[b].s - subs[a].s; }).forEach(function (k) { out.push({ c: [k, subs[k].s, subs[k].n + '건'], k: 'l2' }); });
+    });
+    return { head: ['분류 · 세부 항목', '공급가액', '건수'], rows: out };
+  }
+  function proofTxt(rows) {
+    var o = {}; rows.forEach(function (e) { var k = e.src === '입고' ? '입고' : (e.proof || e.src || '직접'); o[k] = (o[k] || 0) + e.supply; });
+    return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).map(function (k) { return k + ' ' + cm(o[k]) + '원'; }).join(' · ');
+  }
+  function buyHtml(ym) {
+    var m = MD[ym];
+    if (!m) return loadingHtml(fmtYM(ym) + ' 자료 조회 중…');
+    var rows = buysOf(m), pm = MD[prevYM(ym)], prows = pm ? buysOf(pm) : null;
+    if (!rows.length) return panel('<p class="say">' + esc(fmtYM(ym)) + ' 매입 장부에 기록이 없습니다.</p><p class="hint" style="margin-top:10px">매입은 [매입 장부] 화면에 모입니다(세금계산서 · 카드 · 통장 자동 수집과 직접 입력). <a href="ledger.html?view=buy">매입 장부 열기</a></p>');
+    var h = panel(secHead('분류별 매입', fmtYM(ym), '단위: 원') + tblHtml(buyCatSpec(rows, prows && prows.length ? prows : null), 'cmp') + '<p class="basis">증빙별: ' + esc(proofTxt(rows)) + ' · 고치거나 지우려면 <a href="ledger.html?view=buy">매입 장부</a>에서.</p>');
+    h += panel(secHead('업체별 매입', fmtYM(ym), '단위: 원') + tblHtml(buyVendSpec(rows), 'cmp'));
+    var sub = buySubSpec(rows);
+    h += panel(secHead('세부 항목별 매입', fmtYM(ym), '단위: 원') + (sub ? tblHtml(sub, 'cmp') : '<p class="hint">세부 항목이 적힌 매입이 없습니다. 매입 장부에서 세부 항목(원재료 · 전력비 등)을 적으면 여기에 나뉘어 나옵니다.</p>'));
+    if (P && Object.keys(P).length) {
+      var names = {}; BUY_CATS.forEach(function (c) { names[c[0]] = c[1]; });
+      var pt = 0; Object.keys(P).forEach(function (k) { pt += P[k]; });
+      h += panel(secHead('올린 매입 엑셀 (참고)', '', '단위: 원') + tblHtml({ head: ['분류', '금액 (공급가액)', '구성비'], rows: Object.keys(P).sort(function (a, b) { return P[b] - P[a]; }).map(function (k) { return { c: [names[k] || k, P[k], pctTxt(P[k], pt)] }; }).concat([{ c: ['합계', pt, '100.0%'], k: 'fin' }]) }));
+    }
+    return h;
+  }
+
+  /* ── 월별 추이 (연간 결산표) ── */
+  function trendList(ym) { var a = []; for (var k = ym.slice(0, 4) + '-01'; k <= ym; k = addYM(k, 1)) a.push(k); return a; }
+  function trendSpec(ym) {
+    var rows = [], rs = [], buyT = 0;
+    trendList(ym).forEach(function (k) {
+      var m = MD[k], lb = Number(k.slice(5)) + '월';
+      if (!m) { rows.push({ c: [lb, '조회 중', '', '', '', '', '', '', '', ''], k: 'dim' }); return; }
+      var r = resOf(k), b = 0; buysOf(m).forEach(function (e) { b += e.supply; }); buyT += b;
+      if (!hasData(m, r)) { rows.push({ c: [lb, '기록 없음', '', '', '', '', '', '', '', b || ''], k: 'dim' }); return; }
+      rs.push(r);
+      rows.push({ c: [lb + (r.frac < 1 ? ' (진행 중)' : ''), r.eSales, r.sbrSales, r.bunSales, r.sSales + r.oSales, r.total, r.op, pctTxt(r.op, r.total), r.left, b] });
+    });
+    if (rs.length) { var T = sumR(rs); rows.push({ c: ['합계 (' + rs.length + '개월)', T.eSales, T.sbrSales, T.bunSales, T.sSales + T.oSales, T.total, T.op, pctTxt(T.op, T.total), T.left, buyT], k: 'fin' }); }
+    return { head: ['월', '칼라칩', 'SBR 고무분말', '분철', '시공 · 기타', '매출액', '영업이익', '이익률', '잉여금', '매입 (장부)'], rows: rows, rs: rs };
+  }
+  function barsHtml(ym) {
+    var list = trendList(ym).filter(function (k) { return MD[k] && hasData(MD[k], resOf(k)); });
+    if (!list.length) return '';
+    var R = list.map(function (k) { return resOf(k); }), mx = Math.max.apply(null, R.map(function (r) { return Math.max(r.total, Math.abs(r.op)); }).concat([1]));
+    var h = '<div class="bars" aria-hidden="true">';
+    R.forEach(function (r, i) {
+      h += '<div class="bc"><div class="bpair"><div class="bv" style="height:' + (100 * r.total / mx).toFixed(1) + '%" title="매출액 ' + cm(r.total) + '"></div>' +
+        '<div class="bp' + (r.op < 0 ? ' neg' : '') + '" style="height:' + (100 * Math.abs(r.op) / mx).toFixed(1) + '%" title="영업이익 ' + cm(r.op) + '"></div></div><div class="bl">' + Number(list[i].slice(5)) + '월</div></div>';
+    });
+    return h + '</div><div class="legend2"><span><i style="background:var(--accent)"></i>매출액</span><span><i style="background:var(--good)"></i>영업이익</span><span><i style="background:var(--bad)"></i>영업손실</span></div>';
+  }
+  function loanTxt(ym) {
+    var sp = trendSpec(ym), prin = 0, extra = 0, cum = 0;
+    sp.rs.forEach(function (r) { prin += r.principal; cum += r.left; if (r.left > 0) extra += r.left; });
+    if (!sp.rs.length) return '';
+    return '기록 달 ' + sp.rs.length + '개월 · 잉여금 누계 ' + won(cum) + ' · 약정 원금 상환 누계 ' + won(prin) + ' · 잉여금을 모두 상환에 쓴다고 보면 예상 차입금 잔액 ' + won(num(S.loanStart) - prin - extra) + ' (기준 설정의 현재 차입금 잔액 기준)';
+  }
+  function trendHtml(ym) {
+    var sp = trendSpec(ym), wait = trendList(ym).filter(function (k) { return !MD[k]; }).length;
+    var h = panel(secHead('월별 추이', ym.slice(0, 4) + '년 1월 ~ ' + Number(ym.slice(5)) + '월' + (wait ? ' · 조회 중 ' + wait + '개월' : ''), '단위: 원') + barsHtml(ym) + tblHtml(sp, 'cmp') +
+      '<p class="basis">' + esc(loanTxt(ym)) + (loanTxt(ym) ? ' · ' : '') + '매입 (장부)은 매입 장부 공급가액 합계로, 손익계산서의 변동비 · 고정비(기준 설정 추정)와 다를 수 있습니다.</p>');
+    return h;
+  }
+
+  /* ── 화면 ── */
+  function render() {
+    var ym = $('month').value;
+    if (!ym) return;
+    $('mTitle').textContent = fmtYM(ym);
+    $('mNext').disabled = ym >= curYM();
+    document.querySelectorAll('#tabs [data-tab]').forEach(function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === TAB)); });
+    $('editView').hidden = TAB !== 'edit';
+    $('view').hidden = TAB === 'edit';
+    if (TAB === 'edit') return;
+    $('view').innerHTML = TAB === 'pl' ? plHtml(ym) : TAB === 'sale' ? saleHtml(ym) : TAB === 'buy' ? buyHtml(ym) : trendHtml(ym);
+  }
+  /** 판매 실적 · 설정을 고치면: 그 달 계산 다시 → 화면 */
+  function calc() {
+    var ym = $('month').value;
+    if (MD[ym]) { MD[ym].L = L; MD[ym].X = X; MD[ym].pay = PAY; }
+    var r = compute(L, MD[ym] && MD[ym].saved ? MD[ym].set : S, PAY, X, fracOf(ym)); CURR = r;
+    updateAmounts(); payBannerSync();
+    var slip = 0; ITEMS.forEach(function (it) { slip += r.sales[it.k] || 0; });
+    $('slipTotal').textContent = comma(slip) + '원';
+    var xs = [['칼라칩', r.x.chip], ['SBR 고무분말', r.x.sbr], ['분철', r.x.bun], ['기타', r.x.etc]].filter(function (a) { return Math.round(a[1]); });
+    $('slipX').textContent = xs.length ? '여기에 매출 장부의 출고 외 매출 ' + xs.map(function (a) { return a[0] + ' ' + comma(a[1]) + '원'; }).join(' · ') + '이 더해져 손익계산서 매출액 ' + comma(r.total) + '원이 됩니다. 장부 매출은 매출 장부 화면에서 고칩니다.' : '';
+    render();
+    return r;
   }
 
   /* ───────── 설정 ───────── */
@@ -696,61 +1073,113 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
     return pnl('saveSettings', { s: S }).then(function (r) { status('설정이 저장되었습니다.'); }, function (e) { status('설정 저장에 실패했습니다. ' + errText(e)); });
   }
 
-  /* ───────── 월별 기록 ───────── */
+  /* ───────── 달 자료 (v95: 저장하지 않아도 출고 · 매출 장부 · 급여대장으로 저절로 계산) ─────────
+     MON[달] = 불러오는 중인 약속, MD[달] = 받은 자료 { ym, saved, L, X(장부 매출), set, pay, rows(그 달 장부 줄), meta }
+     확정 저장한 달(records)은 저장한 숫자 그대로. 장부는 해마다 한 번(apiLed), 업체별 출고는 해마다 한 번(apiStats). */
+  var MON = {}, MD = {}, LED = {}, SD = {}, SDP = {}, SDERR = {}, GEN = 0;
   function recSettings(rec) { return Object.assign({}, S, rec.s || {}, { fixed: Object.assign({}, S.fixed, (rec.s || {}).fixed || {}), prices: Object.assign({}, S.prices, (rec.s || {}).prices || {}) }); }
+  function ledYear(y) {
+    if (!LED[y]) LED[y] = post({ action: 'stock.call', fn: 'apiLed', args: [y] }).then(function (d) {
+      return (d && d.rows || []).map(function (a) {
+        return { id: a[0], date: String(a[1] || ''), kind: String(a[2] || ''), cat: String(a[3] || ''), sub: String(a[4] || ''), cust: String(a[5] || ''), desc: String(a[6] || ''),
+          qty: a[7], unit: a[8] || '', supply: num(a[10]), tax: num(a[11]), total: num(a[12]), pay: String(a[13] || ''), proof: String(a[14] || ''), src: String(a[15] || '') };
+      });
+    }, function (e) { delete LED[y]; throw e; });
+    return LED[y];
+  }
+  function ledRows(ym) { return ledYear(ym.slice(0, 4)).then(function (rows) { return rows.filter(function (e) { return e.date.slice(0, 7) === ym; }); }); }
+  /** 그 달 장부 매출 (시공은 출고 판매표의 '시공'으로 이미 들어감 — 여기서는 칼라칩 · SBR 고무분말 · 분철 · 기타만 더함) */
+  function ledSales(rows) {
+    var x = { chip: 0, sbr: 0, bun: 0, etc: 0, sig: 0, n: 0, rows: [] };
+    rows.forEach(function (e) {
+      if (e.kind !== '매출') return;
+      var k = LED_SALE[e.cat] || 'etc';
+      x[k] += e.supply; x.n++; x.rows.push(e);
+    });
+    return x;
+  }
+  function statsYear(y) {
+    if (!SDP[y]) SDP[y] = post({ action: 'stock.call', fn: 'apiStats', args: [y] }).then(function (d) { SD[y] = d || { cust: [] }; delete SDERR[y]; return SD[y]; },
+      function (e) { delete SDP[y]; SDERR[y] = 1; throw e; });
+    return SDP[y];
+  }
+  function liveMonth(ym, force) {
+    if (MON[ym] && !force) return MON[ym];
+    var rec = records[ym], p;
+    if (rec && !force) {
+      p = ledRows(ym).catch(function () { return []; }).then(function (rows) {
+        return { ym: ym, saved: true, L: normL(rec.L), X: rec.x || ledSales(rows), set: recSettings(rec), pay: rec.pay || null, rows: rows, P: rec.purch || null, SR: rec.saleRows || null, BR: rec.buyRows || null,
+          meta: { src: rec.src || 'saved', savedAt: rec.savedAt || '' } };
+      });
+    } else {
+      p = Promise.all([pnl('stockSales', { ym: ym }), ledRows(ym), payOf(ym).catch(function () { return null; })]).then(function (res) {
+        var r = res[0] || {}, Lx = blankL();
+        Lx.sigong = num(r.sigong);
+        Object.keys(r.L || {}).forEach(function (k) { if (Array.isArray(Lx[k]) && r.L[k].length) Lx[k] = r.L[k].map(function (x) { return { kg: num(x.kg), price: num(x.price), src: x.src }; }); });
+        return { ym: ym, saved: false, L: Lx, X: ledSales(res[1]), set: S, pay: res[2], rows: res[1], P: null, SR: null, BR: null,
+          meta: { src: 'stock', count: r.count || 0, kg: r.kg || 0, ownKg: r.ownKg || 0, ownG: r.ownG || null, unmapped: r.unmapped || [], sigN: r.sigongN || 0 } };
+      });
+    }
+    MON[ym] = p.then(function (m) { MD[ym] = m; return m; }, function (e) { delete MON[ym]; throw e; });
+    return MON[ym];
+  }
+  /** 받은 달 자료를 지금 화면(판매 실적 표 · 계산)에 */
+  function useData(m) {
+    L = m.L; X = m.X; PAY = m.pay; P = m.P; SR = m.SR; BR = m.BR; SRC = m.meta.src; PAY_YM = m.ym;
+  }
+  function srcNote(m) {
+    var mt = m.meta || {};
+    if (m.saved) { showSrc(fmtYM(m.ym) + '은 확정 저장한 숫자입니다' + (mt.savedAt ? ' (' + mt.savedAt + ' 저장)' : '') + '. 자동 계산으로 되돌리려면 [자료 수정 · 설정] 칸의 [출고 실적으로 다시 계산]을 누르십시오.'); return; }
+    var warn = mt.unmapped && mt.unmapped.length;
+    showSrc(warn ? '손익 품목에 없는 출고 ' + mt.unmapped.length + '건은 빠졌습니다: ' + mt.unmapped.slice(0, 3).map(function (x) { return x.prod + ' ' + x.color; }).join(', ') : '', !!warn);
+  }
+  /** 고르고 있는 달 바꿈 (자료를 아직 안 받은 달은 빈 표) */
+  function useMonth(ym) {
+    if (MD[ym]) useData(MD[ym]);
+    else { L = blankL(); X = null; PAY = null; P = null; SR = null; BR = null; SRC = ''; PAY_YM = ''; }
+    CURR = null; buildSlip(); calc(); renderHist();
+  }
+  /** 출고 실적으로 다시 계산 (그 달 저장본은 그대로 두고 화면만 · 엑셀 올리기 전 판매표 채울 때) */
+  function fillFromStock(ym) {
+    return liveMonth(ym, true).then(function (m) {
+      if ($('month').value === ym) { useData(m); buildSlip(); calc(); }
+      return m;
+    });
+  }
+  /** 올해 1월 ~ 고른 달 (누계 · 월별 추이) — 한 번에 셋씩 */
+  function loadTrend(ym) {
+    var queue = trendList(ym).filter(function (k) { return !MON[k]; }), running = 0;
+    (function next() {
+      while (running < 3 && queue.length) {
+        var k = queue.shift(); running++;
+        liveMonth(k).then(function () { running--; redraw(); next(); }, function () { running--; redraw(); next(); });
+      }
+    })();
+  }
+  function showSrc(text, warn) { var b = $('srcBanner'); b.textContent = text || ''; b.hidden = !text; b.className = 'banner ' + (warn ? 'warn' : 'info'); }
+  /** 확정 저장한 달 목록 (자료 수정 · 설정 칸) */
   function renderHist() {
     var tb = $('histBody'); tb.innerHTML = ''; var keys = Object.keys(records).sort();
-    $('histEmpty').hidden = keys.length > 0; $('histSum').hidden = keys.length === 0;
-    var cum = 0, prinSum = 0, extra = 0;
+    $('histEmpty').hidden = keys.length > 0;
     keys.forEach(function (ym) {
-      var rec = records[ym], set = recSettings(rec), r = compute(normL(rec.L), set, rec.pay || null);
-      cum += r.left; prinSum += num(set.principal); if (r.left > 0) extra += r.left;
+      var rec = records[ym], r = compute(normL(rec.L), recSettings(rec), rec.pay || null, rec.x || null, fracOf(ym));
       var tr = document.createElement('tr'); if (ym === $('month').value) tr.className = 'sel';
-      var c = [fmtYM(ym), won(r.total), won(r.out), won(r.left), comma(r.eKg / 1000) + '톤' + (r.eKg ? ' · 평균 ' + comma(r.eSales / r.eKg) + '원' : ''), won(cum)];
-      c.forEach(function (x, i) {
+      [fmtYM(ym), won(r.total), won(r.op), won(r.left), rec.savedAt || ''].forEach(function (x, i) {
         var td = document.createElement('td');
-        if (i === 0) { var b = document.createElement('button'); b.className = 'link'; b.type = 'button'; b.textContent = x; b.onclick = function () { $('month').value = ym; loadMonth(); }; td.appendChild(b); }
+        if (i === 0) { var b = document.createElement('button'); b.className = 'link'; b.type = 'button'; b.textContent = x; b.onclick = function () { goMonth(ym); }; td.appendChild(b); }
         else td.textContent = x;
-        if (i === 3 || i === 5) td.className = (i === 3 ? r.left : cum) >= 0 ? 'pos' : 'neg';
+        if (i === 3) td.className = r.left >= 0 ? 'pos' : 'neg';
         tr.appendChild(td);
       });
-      var td2 = document.createElement('td'); var del = document.createElement('button'); del.className = 'link danger'; del.type = 'button'; del.textContent = '삭제';
+      var td2 = document.createElement('td'); var del = document.createElement('button'); del.className = 'link danger'; del.type = 'button'; del.textContent = '자동 계산으로 되돌리기';
       var armed = false, tm;
       del.onclick = function () {
-        if (!armed) { armed = true; del.textContent = '삭제 확인'; tm = setTimeout(function () { armed = false; del.textContent = '삭제'; }, 3000); return; }
+        if (!armed) { armed = true; del.textContent = '한 번 더 누르면 되돌림'; tm = setTimeout(function () { armed = false; del.textContent = '자동 계산으로 되돌리기'; }, 3000); return; }
         clearTimeout(tm); removeMonth(ym);
       };
       td2.appendChild(del); tr.appendChild(td2); tb.appendChild(tr);
     });
-    var remain = num(S.loanStart) - prinSum - extra;
-    $('histSum').innerHTML = '';
-    [['저장 월 수', keys.length + '개월'], ['누적 잉여금', won(cum)], ['약정 원금 상환 누계', won(prinSum)], ['잉여금 전액 상환 시 예상 차입금 잔액', won(remain)]].forEach(function (x) {
-      var s = document.createElement('span'); s.textContent = x[0] + ' '; var bb = document.createElement('b'); bb.textContent = x[1]; s.appendChild(bb); $('histSum').appendChild(s);
-    });
-  }
-
-  /* ───────── 재고 출고 → 판매량 ───────── */
-  function showSrc(text, warn) { var b = $('srcBanner'); b.textContent = text || ''; b.hidden = !text; b.className = 'banner ' + (warn ? 'warn' : 'info'); }
-  function fillFromStock(ym) {
-    return pnl('stockSales', { ym: ym }).then(function (r) {
-      var keep = L.sigong;
-      L = blankL(); L.sigong = r.sigongN ? num(r.sigong) : keep;   // 시공 매출 = 매출 장부 '시공'(공사 프로젝트 완료분 등), 장부에 없으면 입력해 둔 값 (2026-11-21)
-      Object.keys(r.L).forEach(function (k) { if (L[k]) L[k] = r.L[k].map(function (x) { return { kg: x.kg, price: x.price, src: x.src }; }); });
-      SRC = 'stock';
-      var gk = KG_GRP.map(function (G) {
-        var kg = 0;
-        G.keys.forEach(function (k) { (r.L[k] || []).forEach(function (x) { kg += num(x.kg); }); });
-        return kg ? G.name + ' ' + comma(kg) + ' kg' : '';
-      }).filter(Boolean);
-      var ownT = r.ownG ? Object.keys(r.ownG).filter(function (g) { return r.ownG[g]; }).map(function (g) { return g + ' ' + comma(r.ownG[g]) + ' kg'; }).join(' · ') : (r.ownKg ? comma(r.ownKg) + ' kg' : '');
-      var msg = '출고 실적 ' + r.count + '건(' + (gk.length ? gk.join(' · ') : comma(r.kg) + ' kg') + ')으로 판매량을 반영했습니다' + (ownT ? ' (자사 시공 남명 ' + ownT + ' 제외)' : '') + '.';
-      if (r.unmapped.length) msg += ' 손익계산서 품목에 없는 출고 ' + r.unmapped.length + '건은 제외되었습니다: ' + r.unmapped.slice(0, 3).map(function (x) { return x.prod + ' ' + x.color; }).join(', ');
-      if (!r.count) msg = fmtYM(ym) + ' 출고 실적이 없습니다. 판매량을 직접 입력하거나 매출 엑셀을 업로드해 주십시오.';
-      if (r.sigongN) msg += ' 시공 매출은 매출 장부 ' + r.sigongN + '건(' + comma(r.sigong) + '원, 공급가액)을 반영했습니다.';
-      showSrc(msg, !!r.unmapped.length);
-      buildSlip(); calc();
-      return r;
-    });
+    redraw();
   }
 
   /* ───────── 붙여넣기 · 엑셀 (분류 규칙은 서버에 있음) ───────── */
@@ -913,7 +1342,7 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
   }
   function applyParsed(type, items, ym) {
     var wait = Promise.resolve();
-    if (ym && ym !== $('month').value) { $('month').value = ym; useMonth(ym); $('report').hidden = true; }
+    if (ym && ym !== $('month').value) { $('month').value = ym; useMonth(ym); }
     if (type === 'buy' && !records[$('month').value] && !SRC) wait = fillFromStock($('month').value).catch(function () {});
     return wait.then(function () { PASTE = { type: type, items: items }; if (type === 'sale') applySale(true, true); else applyBuy(true); });
   }
@@ -1035,203 +1464,205 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
     PASTE.items.forEach(function (x) { if (x.cat !== 'skip') P[x.cat] = (P[x.cat] || 0) + Math.round(x.amt); });
     calc(); if (!quiet) $('pasteMsg').textContent = '매입을 반영했습니다.';
   }
-  function renderActual(r) {
-    var card = $('actualCard'); if (!P || !Object.keys(P).length) { card.hidden = true; return; } card.hidden = false;
-    var names = {}; BUY_CATS.forEach(function (c) { names[c[0]] = c[1]; });
-    var list = $('actualList'); list.innerHTML = ''; var varSum = 0;
-    Object.keys(P).sort(function (a, b) { return P[b] - P[a]; }).forEach(function (k) {
-      var isVar = VAR_BUY.indexOf(k) >= 0; if (isVar) varSum += P[k];
-      addRow(list, isVar ? 'var(--mat)' : 'var(--fix)', names[k] + (isVar ? '' : ' (참고 · 계산은 위의 값 사용)'), P[k]);
+  /* ───────── 보고서 (인쇄 · PDF · 엑셀) — 화면과 같은 표 ───────── */
+  function noop() {}
+  /** 보고서에 필요한 것 모두: 그 달 · 전월 · 올해 다른 달(누계 · 추이) · 업체별 출고 */
+  function needAll(ym) {
+    var jobs = [liveMonth(ym), liveMonth(prevYM(ym)).catch(noop), statsYear(ym.slice(0, 4)).catch(noop)].concat(trendList(ym).map(function (k) { return liveMonth(k).catch(noop); }));
+    return Promise.all(jobs);
+  }
+  /** 표 숫자를 천원으로 (보고서 월별 추이: A4 한 줄에 들어가게) */
+  function kSpec(sp) { return { head: sp.head, note: sp.note, rows: sp.rows.map(function (r) { return Object.assign({}, r, { c: r.c.map(function (v, i) { return i && typeof v === 'number' ? Math.round(v / 1000) : v; }) }); }) }; }
+  function repTable(sp, cls) {
+    var h = '<table class="hist rep' + (cls ? ' ' + cls : '') + '"><thead><tr>' + sp.head.map(function (x) { return '<th>' + x.replace(/<small>/g, ' ').replace(/<\/small>/g, '') + '</th>'; }).join('') + '</tr></thead><tbody>';
+    sp.rows.forEach(function (r) {
+      h += '<tr' + (r.k ? ' class="' + r.k + '"' : '') + '>' + r.c.map(function (v, i) {
+        if (i === 0) return '<td class="l' + (r.k === 'l2' ? ' ind' : r.k === 'l3' ? ' ind2' : '') + '">' + esc(v) + (r.tag ? ' (' + esc(r.tag[0]) + ')' : '') + '</td>';
+        var neg = typeof v === 'number' && Math.round(v) < 0;
+        return '<td style="text-align:right"' + (neg ? ' class="neg"' : '') + '>' + esc(cellTxt(v)) + (r.star && r.star.indexOf(i) >= 0 ? '*' : '') + '</td>';
+      }).join('') + '</tr>';
     });
-    addRow(list, 'var(--ink)', '추정 변동비 대비 차이 (실제 − 추정)', varSum - r.mat);
-    var left = r.total - varSum - r.F - r.bank; $('actualLeft').textContent = won(left); $('actualBox').className = 'left-box ' + (left >= 0 ? 'good' : 'bad');
+    return h + '</tbody></table>' + (sp.note ? '<p class="rnote">' + esc(sp.note) + '</p>' : '');
   }
-
-  /* ───────── 월간 보고서 ───────── */
-  function prevYM(ym) { var p = ym.split('-').map(Number); var d = new Date(p[0], p[1] - 2, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
-  function buildReport(ym) {
-    var rec = records[ym] || {};
-    var cur = ym === $('month').value ? { L: L, S: S, P: P, SR: SR, BR: BR, pay: PAY } : { L: normL(rec.L), S: recSettings(rec), P: rec.purch || null, SR: rec.saleRows || null, BR: rec.buyRows || null, pay: rec.pay || null };
-    var r = compute(cur.L, cur.S, cur.pay), pv = records[prevYM(ym)], pr = pv ? compute(normL(pv.L), recSettings(pv), pv.pay || null) : null;
-    var pct = function (a, b) { return b ? Math.round((a / b - 1) * 1000) / 10 + '%' : '-'; };
-    var sec = [];
-    // 소계 (2026-11-20): 공헌이익 = 매출액 − 변동비, 영업이익 = 공헌이익 − 고정비, 이자 차감 후 이익 = 영업이익 − 이자비용 (표에 보이는 숫자 그대로)
-    var curInt = r.total ? num(cur.S.interest) : 0, prInt = pr && pr.total ? num(recSettings(pv).interest) : '';
-    var opRow = ['영업이익', r.total - r.mat - (r.total ? r.F : 0), pr ? pr.total - pr.mat - (pr.total ? pr.F : 0) : '', ''];
-    var sum = [['매출액', r.total, pr ? pr.total : '', pr ? pct(r.total, pr.total) : '-'],
-      ['EPDM 재료비 (배합 원료 + 운송, 추정)', r.eMat, pr ? pr.eMat : '', ''], ['폐타이어 원료·운송비 (추정)', r.tMat, pr ? pr.tMat : '', ''], ['시공 외주·자재비 (추정)', r.sMat, pr ? pr.sMat : '', ''],
-      ['공헌이익', r.total - r.mat, pr ? pr.total - pr.mat : '', '']]
-      .concat(Object.keys(FIXED_LABELS).map(function (k) { return [FIXED_LABELS[k] + (k === 'labor' && r.lab.pay ? ' (급여대장 반영)' : ''), r.total ? r.fx[k] : 0, pr && pr.total ? pr.fx[k] : '', '']; }))
-      .concat([opRow, ['이자비용', curInt, prInt, ''], ['이자 차감 후 이익 (법인세 차감 전)', opRow[1] - curInt, pr && pr.total ? opRow[2] - prInt : '', ''], ['약정 원금 상환', r.total ? num(cur.S.principal) : 0, pr && pr.total ? num(recSettings(pv).principal) : '', ''],
-        ['총지출 합계', r.out, pr ? pr.out : '', ''], ['원리금 상환 후 잉여금', r.left, pr ? pr.left : '', '']]);
-    var varSum = null;
-    if (cur.P) { varSum = 0; Object.keys(cur.P).forEach(function (k) { if (VAR_BUY.indexOf(k) >= 0) varSum += cur.P[k]; }); sum.push(['실제 매입 기준 잉여금', r.total - varSum - r.F - r.bank, '', '']); }
-    sec.push({ title: '손익계산서 요약', head: ['항목', '당월 (원)', '전월 (원)', '전월 대비'], rows: sum, num: [1, 2] });
-    var prod = [];
-    ITEMS.forEach(function (it) { var kg = r.q[it.k], s = r.sales[it.k]; if (!s) return; prod.push([it.g, it.name.split(' (')[0], it.amountOnly ? '' : kg, it.amountOnly || !kg ? '' : Math.round(s / kg), s, r.total ? Math.round(s / r.total * 1000) / 10 + '%' : '']); });
-    KG_GRP.forEach(function (G) {
-      var ks = G.keys.filter(function (k) { return r.sales[k]; });
-      if (ks.length < 2) return;
-      var kg = 0, s = 0;
-      ks.forEach(function (k) { kg += r.q[k]; s += r.sales[k]; });
-      prod.push([G.name + ' 합계', '', kg, kg ? Math.round(s / kg) : '', s, r.total ? Math.round(s / r.total * 1000) / 10 + '%' : '']);
-    });
-    prod.push(['합계 (금액)', '', '', '', r.total, '100%']);
-    sec.push({ title: '매출 보고서 (품목별)', head: ['구분', '품목', '판매량 (kg)', '평균 단가 (원/kg)', '매출액 (원)', '비중'], rows: prod, num: [2, 3, 4] });
-    if (cur.SR && cur.SR.length) {
-      var g = {}; cur.SR.filter(function (x) { return x.c !== 'skip'; }).forEach(function (x) { g[x.p] = (g[x.p] || 0) + x.a; });
-      var rows = Object.keys(g).sort(function (a, b) { return g[b] - g[a]; }).slice(0, 40).map(function (p, i) { return [i + 1, p, g[p], r.total ? Math.round(g[p] / r.total * 1000) / 10 + '%' : '']; });
-      sec.push({ title: '매출 보고서 (거래처별, 등록 자료 기준)', head: ['순위', '거래처', '매출액 (원)', '비중'], rows: rows, num: [2] });
-    }
-    var names = {}; BUY_CATS.forEach(function (c) { names[c[0]] = c[1]; });
-    if (cur.P) {
-      var tot = 0; Object.keys(cur.P).forEach(function (k) { tot += cur.P[k]; });
-      var rows2 = Object.keys(cur.P).sort(function (a, b) { return cur.P[b] - cur.P[a]; }).map(function (k) { return [names[k] || k, VAR_BUY.indexOf(k) >= 0 ? '변동비' : '고정비 · 기타', cur.P[k], tot ? Math.round(cur.P[k] / tot * 1000) / 10 + '%' : '']; });
-      rows2.push(['합계', '', tot, '100%']);
-      sec.push({ title: '매입 보고서 (분류별, 등록 자료 기준)', head: ['분류', '비용 성격', '금액 (원, 공급가액)', '비중'], rows: rows2, num: [2] });
-      if (cur.BR && cur.BR.length) {
-        var g2 = {}; cur.BR.filter(function (x) { return x.c !== 'skip'; }).forEach(function (x) { var k = x.p || x.t; if (!g2[k]) g2[k] = { a: 0, c: x.c }; g2[k].a += x.a; });
-        sec.push({ title: '매입 보고서 (주요 거래처)', head: ['순위', '거래처', '분류', '금액 (원)'], rows: Object.keys(g2).sort(function (a, b) { return g2[b].a - g2[a].a; }).slice(0, 30).map(function (p, i) { return [i + 1, p, names[g2[p].c] || g2[p].c, g2[p].a]; }), num: [3] });
-      }
-    } else sec.push({ title: '매입 보고서', head: ['안내'], rows: [['당월 등록된 매입 자료가 없습니다. 매입 일일지출현황 또는 통장 출금 내역을 업로드하면 분류별 매입이 이곳에 정리됩니다.']], num: [] });
-    if (r.lab.pay) sec.push({ title: '인건비 (급여대장 연결)', head: ['항목', '금액 (원)'], rows: [['급여대장 지급합계 (' + r.lab.pay.n + '명' + (r.lab.pay.partial ? ', 해당 월 진행 중' : '') + ')', r.lab.pay.gross], ['급여대장 외 인건비' + (r.lab.est ? ' (추정: 설정 인건비 − 급여대장)' : ' (설정)'), r.lab.other], ['인건비 합계', r.lab.total]], num: [1] });
-    var keys = Object.keys(records).sort().filter(function (k) { return k <= ym; }), cum = 0, prin = 0, extra = 0;
-    keys.forEach(function (k) { var rs = recSettings(records[k]), rr = compute(normL(records[k].L), rs, records[k].pay || null); cum += rr.left; prin += num(rs.principal); if (rr.left > 0) extra += rr.left; });
-    sec.push({ title: 'EPDM 손익분기점 · 차입금 상환', head: ['항목', '값'], rows: [['EPDM 판매량 (kg)', r.eKg], ['EPDM 평균 단가 (원/kg)', r.eKg ? Math.round(r.eSales / r.eKg) : 0], ['EPDM kg당 공헌이익 (원)', Math.round(r.eMargin)], ['EPDM 손익분기점 판매량 (kg)', isFinite(r.beKg) ? Math.round(r.beKg) : '-'], ['원리금 상환 기준 필요 EPDM 판매량 (kg)', isFinite(r.goalKg) ? Math.round(r.goalKg) : '-'], ['저장 월 누적 잉여금 (원)', cum], ['예상 차입금 잔액 (원, 잉여금 전액 상환 가정)', num(S.loanStart) - prin - extra]], num: [1] });
-    var verdict = r.left >= 0 ? '이자와 약정 원금 상환 후 ' + won(r.left) + '의 잉여금이 발생했습니다.' : (r.left + num(cur.S.principal) >= 0 ? '월 고정비와 이자는 충당했으나 약정 원금이 ' + won(-r.left) + ' 부족합니다.' : '월 고정비와 이자를 충당하지 못했습니다. ' + won(-r.left) + ' 부족합니다.');
-    var tips = [], listNM = num(cur.S.prices.nm), listLOK = num(cur.S.prices.lok);
-    var leak = (r.q.nm * listNM - r.sales.nm) + (r.q.lok * listLOK - r.sales.lok);
-    if (r.total === 0) tips.push(['자료', '당월 판매 자료가 없습니다. 판매량 또는 매출 보고서를 입력하면 분석이 표시됩니다.']);
-    else {
-      if (r.left >= 0) tips.push(['상환', '이자와 약정 원금 상환 후 ' + won(r.left) + '의 잉여금이 발생했습니다. 비수기(1·2월) 대비 자금을 일부 확보하고, 나머지는 금리가 가장 높은 차입금부터 추가 상환하는 것이 이자 절감 효과가 가장 큽니다.']);
-      else tips.push(['상환', '약정 원금 상환까지 ' + won(-r.left) + ' 부족합니다. EPDM 약 ' + comma(Math.ceil(-r.left / Math.max(1, r.eMargin) / 1000)) + '톤 추가 판매 또는 같은 금액의 고정비 절감이 필요합니다.']);
-      if (leak > 500000) tips.push(['단가', 'EPDM을 기본 단가(EPDM 칩 ' + comma(listNM) + '원, 락칩 ' + comma(listLOK) + '원) 미만으로 판매하여 당월 매출액이 ' + won(leak) + ' 감소했습니다. 할인 거래처와 할인 폭을 점검하고 최저 판매가를 정해 준수하는 것이 가장 빠른 개선 방안입니다.']);
-      else if (r.eKg) tips.push(['단가', 'EPDM은 기본 단가 수준으로 판매했습니다. 현 단가를 유지하십시오.']);
-      if (isFinite(r.goalKg) && r.eKg < r.goalKg) tips.push(['물량', 'EPDM ' + comma(Math.round(r.eKg / 1000)) + '톤 판매. 원리금 상환까지 ' + comma(Math.ceil(r.goalKg / 1000)) + '톤이 필요하여 ' + comma(Math.ceil((r.goalKg - r.eKg) / 1000)) + '톤 부족합니다. 관급 및 신규 시공업체 물량 확보가 필요합니다.']);
-      else if (isFinite(r.goalKg) && r.eKg) tips.push(['물량', 'EPDM ' + comma(Math.round(r.eKg / 1000)) + '톤으로 필요 물량(' + comma(Math.ceil(r.goalKg / 1000)) + '톤)을 초과 달성했습니다.']);
-      if (pr && pr.total) { var ch = (r.total / pr.total - 1) * 100; tips.push(['추세', '매출액이 전월 대비 ' + (ch >= 0 ? Math.round(ch) + '% 증가했습니다.' : Math.round(-ch) + '% 감소했습니다.') + (ch < -15 ? ' 감소 품목과 거래처를 확인하십시오.' : '')]); }
-      if (r.eKg && r.q.lok / r.eKg < 0.2) tips.push(['제품 구성', '락칩 비중이 EPDM의 ' + Math.round(r.q.lok / r.eKg * 100) + '%입니다. 락칩은 kg당 공헌이익이 EPDM 칩보다 약 ' + comma((listLOK - num(cur.S.matLOK)) - (listNM - num(cur.S.matNM))) + '원 높아 비중을 높일수록 유리합니다.']);
-    }
-    if (cur.P && r.mat && Math.abs(varSum - r.mat) / r.mat > 0.15) tips.push(['원가', '실제 변동비 매입액(' + won(varSum) + ')이 추정치(' + won(r.mat) + ')와 ' + Math.round((varSum / r.mat - 1) * 100) + '% 차이가 납니다. 재고 선매입 또는 원료 단가 변동 여부를 확인하고, 차이가 지속되면 설정의 kg당 재료비를 수정하십시오.']);
-    if (cur.P && cur.P.capex > 0) tips.push(['투자', '당월 설비투자로 ' + won(cur.P.capex) + '이 지출되었습니다. 상환 기간에는 필수 설비 외 투자는 보류하는 것이 원칙입니다.']);
-    if (cur.SR && cur.SR.length) {
-      var gg = {}, tt = 0; cur.SR.filter(function (x) { return x.c !== 'skip'; }).forEach(function (x) { gg[x.p] = (gg[x.p] || 0) + x.a; tt += x.a; });
-      var top = Object.keys(gg).sort(function (a, b) { return gg[b] - gg[a]; })[0];
-      if (top && tt && gg[top] / tt > 0.2) tips.push(['거래처', top + ' 한 곳이 매출액의 ' + Math.round(gg[top] / tt * 100) + '%를 차지합니다. 해당 거래처 이탈 시 손익에 직접 영향을 주므로 거래처 다변화가 필요합니다.']);
-    }
-    sec.push({ title: '경영 분석 및 개선 방향 (자동)', head: ['분야', '내용'], rows: tips, num: [] });
-    sec.forEach(function (x, i) { x.title = (i + 1) + '. ' + x.title; });
-    return { ym: ym, title: '남명 ' + fmtYM(ym) + ' 월간 보고서', made: new Date().toLocaleDateString('ko-KR'), verdict: verdict, sections: sec };
+  /** 보고서 결재란: 기본은 회사 결재선(담당 → 이사 → 대표이사), 설정에서 바꾸면 이 기기에 저장 */
+  var SIGN_DEF = '담당, 이사, 대표이사';
+  function signSplit(v) { return String(v || '').split(/[,，]/).map(function (s) { return s.trim().slice(0, 10); }).filter(Boolean).slice(0, 6); }
+  function signList() { var v = ''; try { v = localStorage.getItem('nmc-pnl-sign') || ''; } catch (e) {} var a = signSplit(v); return a.length ? a : signSplit(SIGN_DEF); }
+  function buildPaper(ym) {
+    var m = MD[ym], r = CURR || resOf(ym), pv = prevYM(ym), pm = MD[pv], pr = pm ? resOf(pv) : null, y = ym.slice(0, 4), n = 0;
+    if (pm && !hasData(pm, pr)) pr = null;
+    var made = new Date().toLocaleDateString('ko-KR');
+    var h = '<div class="rep-head"><div><h2 class="rep-title">남명 ' + esc(fmtYM(ym)) + ' 월간 보고서</h2><p class="hint">주식회사 남명 · 작성일 ' + esc(made) + ' · 단위: 원 (부가세 제외 공급가액)</p></div>' +
+      '<table class="appr"><tr><th class="side" rowspan="2">결재</th>' + signList().map(function (s) { return '<th>' + esc(s) + '</th>'; }).join('') + '</tr><tr>' + signList().map(function () { return '<td></td>'; }).join('') + '</tr></table></div>';
+    function sec(t, body, brk) { n++; return '<h3' + (brk ? ' class="pbreak"' : '') + '>' + n + '. ' + esc(t) + '</h3>' + body; }
+    if (hasData(m, r)) {
+      var yt = ytdOf(ym);
+      h += '<p class="rep-verdict">' + esc(verdictOf(r, ym)) + '</p>';
+      h += '<div class="kpiline">' + [['매출액', r.total, ''], ['영업이익', r.op, pctTxt(r.op, r.total)], ['이자 차감 후 이익', r.opi, ''], [r.left >= 0 ? '원리금 상환 후 잉여금' : '원리금 상환 부족액', r.left, '']].map(function (k) {
+        return '<div><div class="k">' + esc(k[0]) + (k[2] ? ' (' + esc(k[2]) + ')' : '') + '</div><div class="v">' + esc(cm(k[1])) + '</div></div>';
+      }).join('') + '</div>';
+      h += sec('손익계산서', repTable(plSpec(ym, r, pr, yt)) + '<p class="rnote">' + esc(basisTxt(m, r, ym)) + '</p>');
+      h += sec('부문별 손익', repTable(segSpec(r)));
+      h += sec('매출 보고 — 부문별', repTable(saleSpec(r, pr)));
+      if (SD[y]) h += sec('매출 보고 — 업체별', repTable(custSpec(ym, r, m, SD[y])));
+    } else h += '<p class="rep-verdict">' + esc(fmtYM(ym)) + '은 출고 · 매출 장부 기록이 없습니다.</p>';
+    var rows = buysOf(m), pb = pm ? buysOf(pm) : null;
+    if (rows.length) {
+      h += sec('매입 보고 — 분류별', repTable(buyCatSpec(rows, pb && pb.length ? pb : null)) + '<p class="rnote">증빙별: ' + esc(proofTxt(rows)) + '</p>', true);
+      h += sec('매입 보고 — 업체별', repTable(buyVendSpec(rows)));
+      var sub = buySubSpec(rows); if (sub) h += sec('매입 보고 — 세부 항목별', repTable(sub));
+    } else h += sec('매입 보고', '<p class="rnote">이 달 매입 장부에 기록이 없습니다.</p>', true);
+    var lt = loanTxt(ym);
+    h += sec('월별 추이 (' + y + '년 · 단위: 천원)', repTable(kSpec(trendSpec(ym)), 'nw') + (lt ? '<p class="rnote">' + esc(lt) + '</p>' : ''), true);
+    h += '<p class="rnote" style="margin-top:14px">※ 매출은 출고 실적(단가가 적히지 않은 출고는 기본 단가로 추정)과 매출 장부, 매입은 매입 장부(세금계산서 · 카드 · 통장 자동 수집 · 직접 입력) 기준입니다. 변동비 · 고정비는 기준 설정의 추정값, 인건비는 급여대장(없으면 설정값)입니다. 잉여금은 대출 원금 상환까지 차감한 금액으로 회계상 당기순이익과 다릅니다.</p>';
+    return h;
   }
-  function renderReport(rep) {
-    var el = $('reportBody'); el.innerHTML = '';
-    var head = document.createElement('div'); head.className = 'rep-head';
-    var left = document.createElement('div');
-    var h = document.createElement('h2'); h.className = 'rep-title'; h.textContent = rep.title; left.appendChild(h);
-    var m = document.createElement('p'); m.className = 'hint'; m.textContent = '주식회사 남명 · 작성일 ' + rep.made + ' · 금액: 부가세 제외 공급가액(원) · 원가와 고정비는 설정값 기준 추정 (인건비는 급여대장 등록 시 반영)'; left.appendChild(m);
-    var ap = document.createElement('table'); ap.className = 'appr'; ap.innerHTML = '<tr><th class="side" rowspan="2">결재</th><th>담당</th><th>전무이사</th><th>대표이사</th></tr><tr><td></td><td></td><td></td></tr>';
-    head.appendChild(left); head.appendChild(ap); el.appendChild(head);
-    var v = document.createElement('p'); v.className = 'rep-verdict'; v.textContent = rep.verdict; el.appendChild(v);
-    rep.sections.forEach(function (sc) {
-      var h3 = document.createElement('h3'); h3.textContent = sc.title; el.appendChild(h3);
-      var w = document.createElement('div'); w.className = 'hist-wrap'; var t = document.createElement('table'); t.className = 'hist rep';
-      t.innerHTML = '<thead><tr>' + sc.head.map(function () { return '<th></th>'; }).join('') + '</tr></thead><tbody></tbody>';
-      t.querySelectorAll('th').forEach(function (th, i) { th.textContent = sc.head[i]; });
-      sc.rows.forEach(function (row) {
-        var tr = document.createElement('tr');
-        row.forEach(function (c, i) {
-          var td = document.createElement('td'); td.textContent = (typeof c === 'number' && sc.num.indexOf(i) >= 0) ? comma(c) : String(c);
-          if (typeof c === 'number' && c < 0) td.className = 'neg';
-          td.style.textAlign = (typeof c === 'number' || /^-?[\d.,]+%?$/.test(String(c))) ? 'right' : 'left'; tr.appendChild(td);
-        });
-        if (/^합계| 합계$|^원리금 상환 후 잉여금$|^공헌이익$|^영업이익$|^이자 차감 후 이익/.test(String(row[0]))) tr.className = 'tot';
-        t.tBodies[0].appendChild(tr);
-      });
-      w.appendChild(t); el.appendChild(w);
-    });
-    var f = document.createElement('p'); f.className = 'hint'; f.style.marginTop = '16px';
-    f.textContent = '※ 판매량은 출고 실적(또는 업로드한 매출 자료), 매입 보고서는 등록된 매입 자료 기준입니다. 원가는 설정의 재료비·비율, 인건비는 급여대장(미등록 월은 설정 금액), 전력비·수선비·보험료·인증수수료·카드·리스·수도통신비·세금과공과는 설정의 월 금액을 적용했습니다. 잉여금은 대출 원금 상환액까지 차감한 금액으로 회계상 당기순이익과 다릅니다.';
-    el.appendChild(f);
+  function loadLib(src, g) {
+    if (window[g]) return Promise.resolve();
+    return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = function () { sc.remove(); rej(new Error('lib')); }; document.head.appendChild(sc); });
   }
-  function openReport() { var rep = buildReport($('month').value); renderReport(rep); $('report').hidden = false; $('report').scrollIntoView({ behavior: 'smooth' }); if (window.NMCNav) NMCNav.sync(); return rep; }
-  var PDF_LOADING = null;
-  function loadPdfLib() {
-    if (window.html2pdf) return Promise.resolve();
-    if (!PDF_LOADING) PDF_LOADING = new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; sc.onload = res; sc.onerror = function () { PDF_LOADING = null; rej(new Error('lib')); }; document.head.appendChild(sc); });
-    return PDF_LOADING;
-  }
-  function makePdf() {
-    var ym = $('month').value, name = '남명_월간보고서_' + ym + '.pdf';
-    return loadPdfLib().then(function () {
+  function makePdf(ym) {
+    var name = '남명_월간보고서_' + ym + '.pdf';
+    return loadLib('lib/html2pdf.bundle.min.js', 'html2pdf').then(function () {
       var sy = window.scrollY; window.scrollTo(0, 0);
       var holder = document.createElement('div'); holder.style.cssText = 'position:absolute;left:0;top:0;width:740px;z-index:-1;background:#fff';
-      var clone = $('reportBody').cloneNode(true); clone.removeAttribute('id'); clone.style.cssText = 'box-shadow:none;max-width:none;min-width:0;width:740px;margin:0;padding:20px 22px';
-      holder.appendChild(clone); document.body.appendChild(holder);
-      return html2pdf().set({ margin: [8, 6, 8, 6], image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'h3', '.rep-head'] } })
-        .from(clone).outputPdf('blob').then(function (blob) { holder.remove(); window.scrollTo(0, sy); return { blob: blob, name: name }; }, function (e) { holder.remove(); window.scrollTo(0, sy); throw e; });
+      var paper = document.createElement('div'); paper.className = 'paper'; paper.style.cssText = 'box-shadow:none;max-width:none;min-width:0;width:740px;margin:0;padding:20px 22px';
+      paper.innerHTML = buildPaper(ym); holder.appendChild(paper); document.body.appendChild(holder);
+      return html2pdf().set({ margin: [8, 6, 8, 6], image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'h3', '.rep-head', '.kpiline'] } })
+        .from(paper).outputPdf('blob').then(function (blob) { holder.remove(); window.scrollTo(0, sy); return { blob: blob, name: name }; }, function (e) { holder.remove(); window.scrollTo(0, sy); throw e; });
     });
   }
+  function makeXlsx(ym) {
+    var name = '남명_월간보고서_' + ym + '.xlsx';
+    return loadLib('lib/exceljs.min.js', 'ExcelJS').then(function () {
+      var wb = new ExcelJS.Workbook(), m = MD[ym], r = CURR || resOf(ym), pv = prevYM(ym), pm = MD[pv], pr = pm ? resOf(pv) : null, y = ym.slice(0, 4);
+      if (pm && !hasData(pm, pr)) pr = null;
+      var thin = { style: 'thin', color: { argb: 'FFC9CED6' } }, B = { top: thin, left: thin, bottom: thin, right: thin };
+      function put(ws, row, title, sp) {
+        ws.getCell(row, 1).value = title; ws.getCell(row, 1).font = { bold: true, size: 12, color: { argb: 'FF1F3864' } }; row++;
+        sp.head.forEach(function (hd, i) {
+          var c = ws.getCell(row, i + 1); c.value = hd.replace(/<small>/g, ' ').replace(/<[^>]+>/g, '');
+          c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F3864' } };
+          c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; c.border = B;
+        });
+        row++;
+        sp.rows.forEach(function (rw) {
+          rw.c.forEach(function (v, i) {
+            var c = ws.getCell(row, i + 1), star = rw.star && rw.star.indexOf(i) >= 0;
+            if (i === 0) c.value = (rw.k === 'l2' ? '   ' : rw.k === 'l3' ? '      ' : '') + v + (rw.tag ? ' (' + rw.tag[0] + ')' : '');
+            else if (typeof v === 'number') { c.value = Math.round(v); c.numFmt = star ? '#,##0"*";[Red]-#,##0"*"' : '#,##0;[Red]-#,##0'; }
+            else c.value = v == null || v === '' ? null : String(v);
+            c.border = B; c.alignment = { horizontal: i === 0 ? 'left' : 'right', vertical: 'middle' };
+            if (rw.k === 'l1' || rw.k === 'subt' || rw.k === 'fin' || rw.k === 'tot') c.font = { bold: true };
+            if (rw.k === 'subt') c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF4FB' } };
+            if (rw.k === 'fin') { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF1F5' } }; c.border = { top: { style: 'medium' }, left: thin, bottom: { style: 'medium' }, right: thin }; }
+            if (rw.k === 'dim' || rw.k === 'l3') c.font = { color: { argb: 'FF777777' } };
+          });
+          row++;
+        });
+        if (sp.note) { ws.getCell(row, 1).value = sp.note; ws.getCell(row, 1).font = { size: 9, color: { argb: 'FF666666' } }; row++; }
+        return row + 1;
+      }
+      function sheet(nm, cols) { var ws = wb.addWorksheet(nm, { pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } }); ws.columns = cols.map(function (w) { return { width: w }; }); return ws; }
+      var ws1 = sheet('손익계산서', [38, 17, 11, 17, 16, 18, 12]), row = 1;
+      ws1.getCell(1, 1).value = '남명 ' + fmtYM(ym) + ' 손익계산서 (단위: 원, 부가세 제외)'; ws1.getCell(1, 1).font = { bold: true, size: 14 }; row = 3;
+      if (hasData(m, r)) {
+        ws1.getCell(2, 1).value = verdictOf(r, ym);
+        row = put(ws1, row, '손익계산서', plSpec(ym, r, pr, ytdOf(ym)));
+        ws1.getCell(row - 1, 1).value = basisTxt(m, r, ym); ws1.getCell(row - 1, 1).font = { size: 9, color: { argb: 'FF666666' } };
+        row = put(ws1, row + 1, '부문별 손익', segSpec(r));
+        var ws2 = sheet('매출 보고', [34, 15, 15, 15, 15, 15, 15, 15, 10]), r2 = put(ws2, 1, fmtYM(ym) + ' 부문별 매출', saleSpec(r, pr));
+        if (SD[y]) put(ws2, r2, fmtYM(ym) + ' 업체별 매출', custSpec(ym, r, m, SD[y]));
+      } else ws1.getCell(2, 1).value = fmtYM(ym) + '은 출고 · 매출 장부 기록이 없습니다.';
+      var rows = buysOf(m), pb = pm ? buysOf(pm) : null, ws3 = sheet('매입 보고', [34, 16, 16, 16, 16, 16, 16, 12]), r3 = 1;
+      if (rows.length) {
+        r3 = put(ws3, r3, fmtYM(ym) + ' 분류별 매입', buyCatSpec(rows, pb && pb.length ? pb : null));
+        r3 = put(ws3, r3, fmtYM(ym) + ' 업체별 매입', buyVendSpec(rows));
+        var sub = buySubSpec(rows); if (sub) put(ws3, r3, fmtYM(ym) + ' 세부 항목별 매입', sub);
+      } else ws3.getCell(1, 1).value = fmtYM(ym) + ' 매입 장부에 기록이 없습니다.';
+      var ws4 = sheet('월별 추이', [16, 15, 15, 15, 15, 16, 16, 10, 16, 16]), r4 = put(ws4, 1, y + '년 월별 추이', trendSpec(ym)), lt = loanTxt(ym);
+      if (lt) ws4.getCell(r4, 1).value = lt;
+      return wb.xlsx.writeBuffer().then(function (buf) { return { blob: new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name: name }; });
+    });
+  }
+  function download(blob, name) {
+    var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
+  }
+  function doExport(kind) {
+    var ym = $('month').value, btn = $(kind === 'print' ? 'printBtn' : kind === 'pdf' ? 'pdfBtn' : 'xlsxBtn');
+    if (!ym || !S) return Promise.resolve();
+    btn.disabled = true; status('보고서 만드는 중… (전월 · 누계 · 업체별 자료 확인)');
+    return needAll(ym).then(function () {
+      if (kind === 'print') { $('printArea').innerHTML = buildPaper(ym); status(''); setTimeout(function () { window.print(); }, 60); return null; }
+      return (kind === 'pdf' ? makePdf(ym) : makeXlsx(ym)).then(function (x) { download(x.blob, x.name); status(x.name + ' 파일을 만들었습니다. (내려받기 폴더)'); });
+    }).catch(function (e) { status('보고서를 만들지 못했습니다. ' + (e && e.message === 'lib' ? '도구 파일을 불러오지 못했습니다. 화면을 새로고침한 뒤 다시 눌러 주십시오.' : errText(e))); })
+      .then(function () { btn.disabled = false; });
+  }
 
-  /* ───────── 저장·불러오기 ───────── */
+  /* ───────── 저장 · 불러오기 ───────── */
   function makeRec() {
-    var rec = { L: JSON.parse(JSON.stringify(L)), s: JSON.parse(JSON.stringify(Object.assign({}, S, { learn: undefined }))), src: SRC };
+    var rec = { L: JSON.parse(JSON.stringify(L)), s: JSON.parse(JSON.stringify(Object.assign({}, S, { learn: undefined }))), src: SRC === 'stock' ? 'stock' : SRC || 'saved' };
+    if (X) rec.x = { chip: X.chip, sbr: X.sbr, bun: X.bun, etc: X.etc, sig: X.sig, n: X.n, rows: (X.rows || []).slice(0, 300) };
     if (P) rec.purch = JSON.parse(JSON.stringify(P)); if (SR) rec.saleRows = SR; if (BR) rec.buyRows = BR; if (PAY) rec.pay = PAY;
     return rec;
   }
   function saveMonth() {
-    var ym = $('month').value; if (!ym) { status('대상 월을 선택해 주십시오.'); return Promise.resolve(); }
-    if (compute(L, S, PAY).total === 0 && !(P && Object.keys(P).length)) { status('판매량을 1건 이상 입력해 주십시오.'); return Promise.resolve(); }
+    var ym = $('month').value; if (!ym) { status('달을 골라 주십시오.'); return Promise.resolve(); }
+    if (compute(L, S, PAY, X, fracOf(ym)).total === 0 && !(P && Object.keys(P).length)) { status('판매량을 1건 이상 입력해 주십시오.'); return Promise.resolve(); }
     $('save').disabled = true;
-    var payReady = PAY_YM === ym ? Promise.resolve() : payOf(ym).then(function (p) {
-      if ($('month').value !== ym) return;
-      PAY = p || (records[ym] && records[ym].pay) || null; PAY_YM = ym;
-    }, function () {});
-    var rec;
-    return payReady.then(function () {
-      rec = makeRec();
-      return pnl('saveMonth', { ym: ym, rec: rec });
-    }).then(function (r) {
-      rec.savedAt = r.savedAt; records[ym] = rec; renderHist(); status(fmtYM(ym) + ' 실적이 저장되었습니다.' + (PAY_LOCK && !rec.pay ? ' 인건비는 설정값으로 저장했습니다.' : ''));
-    }, function (e) { status('저장에 실패했습니다. ' + errText(e)); }).then(function () { $('save').disabled = false; calc(); });
+    var rec = makeRec();
+    return pnl('saveMonth', { ym: ym, rec: rec }).then(function (r) {
+      rec.savedAt = r.savedAt; records[ym] = rec;
+      MD[ym] = { ym: ym, saved: true, L: L, X: X, set: recSettings(rec), pay: PAY, rows: (MD[ym] && MD[ym].rows) || [], P: P, SR: SR, BR: BR, meta: { src: 'saved', savedAt: r.savedAt } };
+      MON[ym] = Promise.resolve(MD[ym]); SRC = 'saved';
+      renderHist(); calc(); srcNote(MD[ym]);
+      status(fmtYM(ym) + ' 숫자를 확정 저장했습니다.' + (PAY_LOCK && !rec.pay ? ' 인건비는 설정값으로 저장했습니다.' : ''));
+    }, function (e) { status('저장에 실패했습니다. ' + errText(e)); }).then(function () { $('save').disabled = false; });
   }
   function removeMonth(ym) {
-    return pnl('deleteMonth', { ym: ym }).then(function () { delete records[ym]; renderHist(); status(fmtYM(ym) + ' 실적이 삭제되었습니다.'); if (ym === $('month').value) loadMonth(); },
-      function (e) { status('삭제에 실패했습니다. ' + errText(e)); });
-  }
-  /** 화면을 그 달로 맞춥니다 (저장된 달이면 그 숫자, 아니면 빈 표) */
-  function useMonth(ym) {
-    var rec = records[ym];
-    if (rec) { L = normL(rec.L); P = rec.purch || null; SR = rec.saleRows || null; BR = rec.buyRows || null; PAY = rec.pay || null; SRC = rec.src || 'saved'; }
-    else { L = blankL(); P = null; SR = null; BR = null; PAY = null; SRC = ''; }
-    PAY_YM = '';
-    buildSlip(); calc(); renderHist();
+    return pnl('deleteMonth', { ym: ym }).then(function () {
+      delete records[ym]; delete MON[ym]; delete MD[ym];
+      renderHist(); status(fmtYM(ym) + '을 자동 계산으로 되돌렸습니다.');
+      if (ym === $('month').value) return loadMonth();
+      redraw();
+    }, function (e) { status('되돌리지 못했습니다. ' + errText(e)); });
   }
   function loadMonth() {
-    var ym = $('month').value, rec = records[ym];
+    var ym = $('month').value; if (!ym || !S) return Promise.resolve();
+    var g = ++GEN;
     useMonth(ym);
-    $('report').hidden = true;
-    var jobs = [];
-    if (rec) showSrc(fmtYM(ym) + ' 저장된 실적입니다' + (rec.savedAt ? ' (' + rec.savedAt + ' 저장)' : '') + '. 출고 실적을 다시 반영하려면 [출고 실적 다시 불러오기]를 누르십시오.');
-    else { showSrc('출고 실적 조회 중…'); jobs.push(fillFromStock(ym).catch(function (e) { showSrc('출고 실적을 불러오지 못했습니다. ' + errText(e), true); })); }
-    jobs.push(payOf(ym).then(function (p) {
-      if ($('month').value !== ym) return;
-      var snap = records[ym] && records[ym].pay;
-      if (p) PAY = p; else if (!snap) PAY = null;
-      PAY_YM = ym;
-      if (p && snap && (p.gross !== snap.gross)) status('저장 이후 급여대장이 변경되어 현재 급여대장 기준으로 계산했습니다. 월별 실적에 반영하려면 [당월 저장]을 누르십시오.');
-      calc();
-    }).catch(function () {}));
-    return Promise.all(jobs);
+    if (!MD[ym]) showSrc('');
+    return liveMonth(ym).then(function (m) {
+      if (g !== GEN || $('month').value !== ym) return;
+      useData(m); srcNote(m); buildSlip(); calc(); renderHist();
+      liveMonth(prevYM(ym)).then(redraw, noop);
+      loadTrend(ym);
+      if (TAB === 'sale') statsYear(ym.slice(0, 4)).then(redraw, redraw);
+    }, function (e) {
+      if (g !== GEN) return;
+      if (String(e && e.message) === 'auth') return;
+      $('view').innerHTML = panel('<p class="say bad">' + esc(fmtYM(ym)) + ' 자료를 불러오지 못했습니다. ' + esc(errText(e)) + '</p><p style="margin:10px 0 0"><button class="btn" type="button" id="retryBtn">다시 조회</button></p>');
+      var b = $('retryBtn'); if (b) b.onclick = function () { loadMonth(); };
+    });
   }
+  function goMonth(ym) { if (!ym || ym > curYM()) return; $('month').value = ym; loadMonth(); }
 
   /* ───────── 시작 ───────── */
-  function thisMonth() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function thisMonth() { return curYM(); }
+  /** 처음 여는 달: 이 달 10일까지는 지난달(보고할 달), 그 뒤는 이번 달. 주소 ?ym=2026-11 로도 */
+  function firstYM() {
+    var q = /[?&]ym=(\d{4}-\d{2})(?:&|$)/.exec(location.search);
+    if (q && q[1] <= curYM()) return q[1];
+    var t = todayStr(); return Number(t.slice(8, 10)) <= 10 ? prevYM(t.slice(0, 7)) : t.slice(0, 7);
+  }
   function startApp() {
     status('조회 중…');
     return pnl('init').then(function (d) {
-      S = d.settings; records = d.months || {};
+      S = d.settings; records = d.months || {}; TODAY = String(d.today || '').slice(0, 10);
       $('loginView').hidden = true; $('app').hidden = false;
-      if (!$('month').value) $('month').value = (d.today || '').slice(0, 7) || thisMonth();
+      if (!$('month').value) $('month').value = firstYM();
+      $('month').max = curYM();
       buildSettings(); status('');
       return loadMonth();
     }, function (e) { if (String(e && e.message) !== 'auth') { $('loginView').hidden = false; $('loginErr').textContent = errText(e); } });
@@ -1244,42 +1675,50 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
       function (e) { $('loginErr').textContent = errText(e); });
   });
   $('logoutBtn').addEventListener('click', function () { post({ action: 'logout' }).catch(function () {}); logoutLocal(''); });
-  $('payBanner').addEventListener('submit', function (ev) {   // v59: 직원 급여 비밀번호 → 급여대장 반영 (판매량 표는 그대로)
+  $('payBanner').addEventListener('submit', function (ev) {   // v59: 직원 급여 비밀번호 → 급여대장 반영 · v95: 저장 안 한 달은 모두 다시 계산
     ev.preventDefault();
     var v = $('payPw').value; $('payPw').value = ''; if (!v) return;
     $('payMsg').textContent = '확인하는 중…'; $('payGo').disabled = true;
     post({ action: 'pay.login', pw: v, dev: devId() }).then(function (r) {
       try { sessionStorage.setItem(PTOKEN_KEY, r.ptoken); } catch (e) {}
       $('payMsg').textContent = ''; PAY_LOCK = ''; payCache = {};
-      var ym = $('month').value;
-      return payOf(ym).then(function (p) {
-        if ($('month').value !== ym) return;
-        if (p) PAY = p;
-        PAY_YM = ym; calc();
-        if (!PAY_LOCK) status('급여대장을 반영했습니다.');
-      });
+      Object.keys(MD).forEach(function (k) { if (!MD[k].saved) { delete MD[k]; delete MON[k]; } });
+      return loadMonth().then(function () { if (!PAY_LOCK) status('급여대장을 반영했습니다.'); });
     }, function (e) {
       var c = String((e && e.message) || '');
       if (c === 'auth') { logoutLocal(ERR.auth); return; }
       $('payMsg').textContent = c === 'bad_pw' ? '비밀번호가 맞지 않습니다.' : c === 'pay_unset' ? '비밀번호가 아직 설정되지 않았습니다.' : errText(e);
     }).then(function () { $('payGo').disabled = false; });
   });
-  $('month').addEventListener('change', function () { loadMonth(); });
-  $('save').addEventListener('click', saveMonth);
-  $('stockBtn').addEventListener('click', function () { var ym = $('month').value; fillFromStock(ym).then(function () { status('출고 실적으로 판매량을 다시 반영했습니다. 저장하려면 [당월 저장]을 누르십시오.'); }, function (e) { status(errText(e)); }); });
-  $('reportBtn').addEventListener('click', openReport);
-  $('reportClose').addEventListener('click', function () { $('report').hidden = true; if (window.NMCNav) NMCNav.sync(); });
-  $('reportPrint').addEventListener('click', function () { if ($('report').hidden) openReport(); window.print(); });
-  $('reportPdf').addEventListener('click', function () {
-    if ($('report').hidden) openReport();
-    $('reportPdf').disabled = true; $('reportMsg').textContent = 'PDF 생성 중…';
-    makePdf().then(function (x) {
-      var url = URL.createObjectURL(x.blob), a = document.createElement('a'); a.href = url; a.download = x.name; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 30000);
-      $('reportMsg').textContent = x.name + ' 파일이 생성되었습니다.';
-    }, function (e) { $('reportMsg').textContent = e && e.message === 'lib' ? 'PDF 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주십시오.' : 'PDF 생성에 실패했습니다. 다시 시도해 주십시오.'; })
-      .then(function () { $('reportPdf').disabled = false; });
+  $('mPrev').addEventListener('click', function () { goMonth(prevYM($('month').value)); });
+  $('mNext').addEventListener('click', function () { var n = addYM($('month').value, 1); if (n <= curYM()) goMonth(n); });
+  $('month').addEventListener('change', function () { if (!$('month').value) return; if ($('month').value > curYM()) $('month').value = curYM(); loadMonth(); });
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]'); if (!b) return;
+    TAB = b.getAttribute('data-tab'); render();
+    if (window.NMCNav) NMCNav.sync();
   });
+  $('save').addEventListener('click', saveMonth);
+  $('stockBtn').addEventListener('click', function () {   // 출고 실적 · 장부로 다시 계산 (확정 저장한 달은 저장을 풀고)
+    var ym = $('month').value;
+    if (records[ym]) { removeMonth(ym); return; }
+    delete MON[ym]; delete MD[ym]; payCache = {};
+    loadMonth().then(function () { status('출고 실적 · 매출 장부 · 급여대장으로 다시 계산했습니다.'); });
+  });
+  $('printBtn').addEventListener('click', function () { doExport('print'); });
+  $('pdfBtn').addEventListener('click', function () { doExport('pdf'); });
+  $('xlsxBtn').addEventListener('click', function () { doExport('xlsx'); });
+
+  (function () {   // v95 보고서 결재란
+    var i = $('signIn'); if (!i) return;
+    i.value = signList().join(', ');
+    i.addEventListener('change', function () {
+      var v = signSplit(i.value).join(', ');
+      try { if (v && v !== SIGN_DEF) localStorage.setItem('nmc-pnl-sign', v); else localStorage.removeItem('nmc-pnl-sign'); } catch (e) {}
+      i.value = signList().join(', ');
+      status('보고서 결재란: ' + i.value);
+    });
+  })();
   $('parseBtn').addEventListener('click', parsePaste);
   $('pasteBox').addEventListener('paste', function () { setTimeout(parsePaste, 60); });
   $('fileBtn').addEventListener('click', function () { $('fileIn').click(); });
@@ -1292,10 +1731,10 @@ details.panel>summary::before{content:"▸ ";color:var(--muted)} details[open].p
   })();
   $('pasteClear').addEventListener('click', function () { $('pasteBox').value = ''; $('pasteOut').hidden = true; $('pasteMsg').textContent = ''; });
 
-  if (DEMO) window.__pnl = { get L() { return L; }, get S() { return S; }, get P() { return P; }, get PAY() { return PAY; }, get records() { return records; }, compute: compute, parsePaste: parsePaste, handleFiles: handleFiles };
+  if (DEMO) window.__pnl = { get L() { return L; }, get S() { return S; }, get P() { return P; }, get PAY() { return PAY; }, get records() { return records; }, get MD() { return MD; }, get TAB() { return TAB; }, compute: compute, parsePaste: parsePaste, handleFiles: handleFiles, buildPaper: buildPaper, makeXlsx: makeXlsx };
   if (token) startApp(); else { $('loginView').hidden = false; $('pw').focus(); }
-  /* 뒤로 = 온 길로 한 걸음 (공통 nav.js): 이 화면 안에서 기록에 남는 것 = 월간 보고서 열기 (뒤로 → 닫고 보던 자리로) */
-  if (window.NMCNav) NMCNav.page({ get: function () { return { report: $('report').hidden ? 0 : 1 }; }, set: function (v) { if (!(v && v.report)) $('report').hidden = true; } });
+  /* 뒤로 = 온 길로 한 걸음 (공통 nav.js): 이 화면 안에서 기록에 남는 것 = 칸 (손익계산서 · 매출 보고 · 매입 보고 · 월별 추이 · 자료 수정) */
+  if (window.NMCNav) NMCNav.page({ get: function () { return { tab: TAB === 'pl' ? 0 : TAB }; }, set: function (v) { TAB = (v && v.tab) || 'pl'; render(); } });
 })();
 </script>
 </body>
