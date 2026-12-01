@@ -245,8 +245,8 @@
     });
   }
   /** v93 1~12월 서식 크기 · 모양 통일 (2026-12-01 08:43 지시 "1월부터 12월까지 양식 크기 모양이 다 제각각인데 통일시켜라"):
-   *  서식-1 = 달마다 한 쪽, 줄 수 같게 (그해 가장 많은 달 + 빈 줄 1, 적어도 LAY.f1)
-   *  서식-2 = 달마다 두 쪽, 쪽마다 줄 수 같게 (날짜 묶음은 쪽을 넘기지 않음, 1월 년초재고 3줄 포함) */
+   *  v94c (2026-12-01 16:23 지시 "11/30일 하고 아래 남아있는 칸 왜 만들어놨나?"): 빈 줄은 채우지 않음 — 여기 줄 수는 엑셀 서식-2 쪽 나눔(한 쪽에 넣을 줄)에만 씀.
+   *  달마다 새 쪽 · 모든 쪽 같은 인쇄 배율은 그대로 (글씨 크기 같음) */
   function layout(M) {
     var n1 = 0, need = [];
     M.months.forEach(function (T) {
@@ -370,10 +370,11 @@
       var iHdr = h + 2;
       C(ws, iHdr, 9, i === 0 ? T.tire0 : null, { f: B11, a: ['center', 'middle'], b: 'm m . m' });   // 원본: 전월보관량 값은 1월 칸에만
       var rows = f1Rows(T);   // v93: 화면과 같은 줄
-      while (rows.length < M.lay.f1) rows.push(null);   // v93: 달마다 같은 줄 수
-      var d0 = h + 3, rr = d0;
+      if (!rows.length) rows.push(null);   // v94c (2026-12-01 16:23 지시 "양식을 좀 양식답게"): 빈 줄을 채우지 않음 — 기록 없는 달만 빈 줄 하나
+      var d0 = h + 3, rr = d0, pd1 = '';
       rows.forEach(function (o) {
-        C(ws, rr, 1, o ? dval(o.date) : null, { f: D9, a: ['right', 'middle'], n: NF.md, b: 'm m . h' });
+        C(ws, rr, 1, o && o.date !== pd1 ? dval(o.date) : null, { f: D9, a: ['right', 'middle'], n: NF.md, b: 'm m . h' });   // v94c: 같은 날 둘째 줄부터 날짜 칸 비움 (보내 주신 서식과 같게)
+        if (o) pd1 = o.date;
         C(ws, rr, 2, o && o.co ? o.co : null, { f: D9, a: ['center', 'middle'], b: 'm t h h' });
         C(ws, rr, 3, o && o.net != null ? o.net : null, { f: D9, a: ['right', 'middle'], n: NF.kg, b: 't m . h' });
         C(ws, rr, 4, o ? '*' : null, { f: B11, a: ['center', 'middle'], b: '. t . h' });   // 원본: 방법및기준 '*'는 줄마다
@@ -499,16 +500,25 @@
           rr++;
         }
       };
-      var pg = f2Pages(M, T);
-      pg[0].forEach(group);
-      padTo(h + 3 + M.lay.p);
-      maxH = Math.max(maxH, rowsH(ws, r0, rr - 1, 16.5));
-      ws.getRow(rr - 1).addPageBreak();   // v93: 첫 쪽 끝
-      var h2 = rr; hdr(h2); rr = h2 + 3;
-      pg[1].forEach(group);
-      padTo(h2 + 3 + M.lay.q);
+      // v94c (2026-12-01 16:23 지시 "11/30일 하고 아래 남아있는 칸 왜 만들어놨나? 양식을 좀 양식답게"): 빈 줄을 채우지 않음.
+      //   달 정리(6줄)까지 한 쪽에 들어가면 한 쪽, 아니면 날짜 묶음 앞에서 둘째 쪽(머리글 다시) — 둘째 쪽에 달 정리만 남지 않게 마지막 묶음은 둘째 쪽으로
+      var gs = f2Groups(M, T), P1 = M.lay.p - (i === 0 ? 3 : 0), tot = 0, cut = gs.length, h2 = h, pTop = r0;
+      gs.forEach(function (G) { tot += G.rows.length; });
+      if (tot + 6 > P1) {   // 달 정리 6줄
+        var n1 = 0; cut = 0;
+        while (cut < gs.length && n1 + gs[cut].rows.length <= P1) n1 += gs[cut++].rows.length;
+        if (cut === gs.length && cut > 0) cut--;
+      }
+      gs.slice(0, cut).forEach(group);
+      if (!gs.length && i !== 0) padTo(rr + 1);   // 기록 없는 달만 빈 줄 하나
+      if (cut < gs.length) {
+        maxH = Math.max(maxH, rowsH(ws, r0, rr - 1, 16.5));
+        ws.getRow(rr - 1).addPageBreak();   // 첫 쪽 끝
+        h2 = rr; pTop = rr; hdr(h2); rr = h2 + 3;
+        gs.slice(cut).forEach(group);
+      }
       // 달 정리: 생산량 · 누계 · 공급량 · 누계 · 금액 · 보관량
-      for (var e = 0; e < 2; e++) {
+      for (var e = 1; e < 2; e++) {   // v94c: 달 정리 위 빈 줄 없앰 ('보관량' 머리 줄만)
         C(ws, rr, 1, null, { f: DO10, b: '. m . .' }); C(ws, rr, 2, null, { b: 'm . . .' }); C(ws, rr, 3, null, { b: 't m . .' });
         mg(ws, rr, 4, rr, 5); C(ws, rr, 4, null, { b: '. . . m' }); C(ws, rr, 6, null, { b: 't t . .' }); C(ws, rr, 7, null, { b: '. m . .' });
         C(ws, rr, 9, e === 1 ? '보관량' : null, { f: DO8, a: ['center', 'middle'], b: 'm m . .' });
@@ -551,7 +561,7 @@
       C(ws, rt, 8, fx(prev ? 'H' + sr['섬유'] + '+H' + prev.rt : 'H' + sr['섬유'], T.cumSteelAmt), { f: ['맑은 고딕', 11], a: [null, 'middle'], n: NF.kgR });   // 원본: 철심 판매금액 누계
       C(ws, rt, 9, fx(sum3('I'), add3(T.stk)), { f: ['맑은 고딕', 11], a: [null, 'middle'], n: NF.kgR });
       prev = { sr: sr, rt: rt };
-      maxH = Math.max(maxH, rowsH(ws, h2, rt, 16.5));
+      maxH = Math.max(maxH, rowsH(ws, pTop, rt, 16.5));   // v94c: 마지막 쪽 (한 쪽이면 제목부터)
       if (i < M.months.length - 1) ws.getRow(rt).addPageBreak();   // v93: 달마다 새 쪽
       r = rt + 1;
     });

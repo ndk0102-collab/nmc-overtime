@@ -115,6 +115,8 @@ table.fm.fix{table-layout:fixed;width:100%;min-width:900px}table.fm.fix td{overf
 table.fm tr.pg2 td{border-top:2px dashed #44505C}   /* v93: 서식-2 둘째 쪽 시작 (엑셀과 같은 자리) */
 table.fm td.ie{cursor:text}table.fm td.ie:hover{box-shadow:inset 0 0 0 1px #6B8EB8}table.fm td.ie.on{padding:0!important;box-shadow:inset 0 0 0 2px #1D5FD0;background:#fff}   /* v94 칸 바로 입력 */
 table.fm td.ie.dr{background:#FFF3C4}table.fm td.ie.sv{color:#6B7280}
+.formx{margin:-4px 4px 16px}.formx .tools{margin-top:6px}   /* v94c 서식 카드 밖 안내 · 단추 */
+table.fm tr.ienew td{background:#F2F6FB;border-top:2px dashed #8DA4BE}table.fm tr.ienew td.ie.dr{background:#FFF3C4}.ieph{color:#7B8794;font-size:12px}   /* v94c 새로 입력하는 줄 (인쇄 안 함) */
 input.iein{display:block;width:100%;min-width:0;height:100%;min-height:26px;border:0;outline:0;background:transparent;font:inherit;color:inherit;text-align:inherit;padding:3px 6px;box-sizing:border-box}
 .iebar{position:absolute;z-index:40;background:#1F2937;color:#fff;font-size:12px;line-height:1.4;border-radius:6px;padding:5px 8px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}.iebar button{background:#4B5563;color:#fff;border:0;border-radius:4px;padding:2px 8px;margin-left:8px;font:inherit;cursor:pointer}
 @media print{table.fm td.ie:hover{box-shadow:none}table.fm td.ie.dr{background:none}.iebar{display:none}}
@@ -422,15 +424,18 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
 
   /* v85 (2026-11-30 16:58 지시 "수기로 수정하고 등록할수있도록"): 칸마다 위쪽에 등록 단추, 줄을 누르면 그 줄 수정 */
   var REG = {
-    f1: [['add-in', '+ 입고 등록'], ['prod-add', '+ 재활용량(생산) 입력'], ['etc-add', '+ 그 밖의 사항 등록'], ['paste', '엑셀에서 붙여넣기']],
-    f2: [['prod-add', '+ 생산 등록'], ['sale-add', '+ 판매 등록']],
+    f1: [['ie-add', '+ 표에 바로 입력'], ['add-in', '+ 입고 등록'], ['prod-add', '+ 재활용량(생산) 입력'], ['etc-add', '+ 그 밖의 사항 등록'], ['paste', '엑셀에서 붙여넣기']],
+    f2: [['ie-add', '+ 표에 바로 입력'], ['prod-add', '+ 생산 등록'], ['sale-add', '+ 판매 등록']],
     weigh: [['add-in', '+ 매입 계량 등록'], ['sale-add-w', '+ 매출 계량 등록'], ['paste', '엑셀에서 붙여넣기']],
     tax: [['sale-add', '+ 세금계산서 등록']]
   };
   function regBar(v) {
     var b = REG[v];
     if (!b) return '';
-    return '<div class="regbar noprint">' + b.map(function (x, i) { return '<button type="button" class="btn sm' + (i ? ' ghost' : '') + '" data-act="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
+    return '<div class="regbar noprint">' + b.map(function (x, i) {
+      var on = x[0] === 'ie-add' && ieNewOpen(v);   // v94c
+      return '<button type="button" class="btn sm' + (i ? ' ghost' : '') + '" data-act="' + x[0] + '"' + (x[0] === 'ie-add' ? ' aria-pressed="' + on + '"' : '') + '>' + (on ? '새 줄 닫기' : x[1]) + '</button>';
+    }).join('') +
       '<span class="reghint">칸을 누르면 그 자리에서 바로 입력 · 수정합니다 (Enter 저장 · Esc 취소 · Tab 다음 칸). 달 정리 칸은 누르면 수기 수정 창.</span></div>';
   }
   /** 서식에서 뺀 계근대 입고 (그 달) — 누르면 '서식에 다시 넣기' */
@@ -470,12 +475,13 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         (first ? td(o.rec, 'pc ie', ieAttr('rec', { date: o.date })) : '<td></td>') +
         (e ? tdt(e.co, 'c pc ie', ieAttr('etc-co', { id: e.id })) + tdt(e.how, 'c pc ie', ieAttr('etc-how', { id: e.id })) + td(e.qty, 'pc ie', ieAttr('etc-qty', { id: e.id })) : ieNeTds(o.date, first)) + '<td></td></tr>';
     });
-    for (var pz = rows.length; pz < M.lay.f1; pz++) h += ieNewRow1(pz);   // v93: 달마다 같은 줄 수 · v94: 빈 줄 = 새로 입력
+    if (ieNewOpen('f1')) h += ieNewRow1(0);   // v94c: '+ 표에 바로 입력'을 누를 때만 맨 아래 새 줄 하나 (인쇄 · 엑셀에는 없음)
+    else if (!rows.length) h += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';   // v94c: 빈 줄을 채우지 않음 (기록 없는 달만 표 모양 한 줄)
     h += '<tr class="sum"><td class="c b">' + Tm.m + '월합계</td><td></td>' + td(Tm.inKg) + '<td></td>' + td(Tm.rec, 'yel pc', madj('rec', Tm.m)) + '<td></td><td></td>' + td(Tm.etcKg || null) + '<td></td></tr>';
     h += '<tr class="sum"><td class="c b" colspan="2">수율적용(월계*' + M.R.yield + ')</td>' + td(Tm.yld) + td(0) + '<td></td><td></td><td></td><td></td><td></td></tr>';
-    h += '<tr class="cum"><td class="c b">누 계</td><td></td>' + td(Tm.cum.yld) + td(0) + td(Tm.cum.rec) + '<td></td><td></td>' + td(Tm.cum.etc || null) + td(Tm.tire, 'pc', madj('tire', Tm.m)) + '</tr></tbody></table></div>' +
+    h += '<tr class="cum"><td class="c b">누 계</td><td></td>' + td(Tm.cum.yld) + td(0) + td(Tm.cum.rec) + '<td></td><td></td>' + td(Tm.cum.etc || null) + td(Tm.tire, 'pc', madj('tire', Tm.m)) + '</tr></tbody></table></div></section><div class="formx noprint">' +
       offHtml(M) + ieDraftNote() + asisHint(M, Tm, 'f1') + ieLists() + dlTools('f1') +
-      '<p class="hint noprint">칸을 누르면 그 자리에서 바로 입력 · 수정합니다 — Enter 저장 · Esc 취소 · Tab 다음 칸. 아래 빈 줄에 날짜 · 업체명 · 회수량을 쓰면 새 입고, 재활용량을 쓰면 그 날짜 생산, 그 밖의 사항 세 칸을 쓰면 새 그 밖의 사항으로 들어갑니다(다 차기 전에는 노란 칸). 입고 1대 = 1줄 (회수량 = 계량증명서 매입 실중량). 재활용량은 그날 서식-2 생산량 합(고무분말 + 철심 + 섬유)이며, 재활용량 칸에 합을 쓰면 고무분말 · 철심은 철심 비율로 나눕니다(종류마다는 서식-2 생산량 칸). 보관량 = 전월 + 수율 적용 − 재활용량.</p></section>';
+      '<p class="hint noprint">칸을 누르면 그 자리에서 바로 입력 · 수정합니다 — Enter 저장 · Esc 취소 · Tab 다음 칸. 새 줄은 위 ‘+ 표에 바로 입력’을 누르면 표 맨 아래에 생깁니다 — 날짜 · 업체명 · 회수량을 쓰면 새 입고, 재활용량을 쓰면 그 날짜 생산, 그 밖의 사항 세 칸을 쓰면 새 그 밖의 사항(다 차기 전에는 노란 칸, 인쇄 · 엑셀에는 나오지 않음). 입고 1대 = 1줄 (회수량 = 계량증명서 매입 실중량). 재활용량은 그날 서식-2 생산량 합(고무분말 + 철심 + 섬유)이며, 재활용량 칸에 합을 쓰면 고무분말 · 철심은 철심 비율로 나눕니다(종류마다는 서식-2 생산량 칸). 보관량 = 전월 + 수율 적용 − 재활용량.</p></div>';
     return h;
   }
 
@@ -490,9 +496,9 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       '<thead><tr><th rowspan="3">연월일</th><th colspan="2">1)생산내역</th><th colspan="4">2)재활용제품 판매 맟 부산물 처리내역</th><th rowspan="3">4)보관량</th></tr>' +
       '<tr><th>재활용제품</th><th rowspan="2">생산량</th><th rowspan="2">업체명</th><th>판매량</th><th rowspan="2">단가</th><th>판매금액</th></tr>' +
       '<tr><th>및 부산물</th><th>(처리량)</th><th>(처리비용)</th></tr></thead><tbody>';
-    var pages = T.f2Pages(M, Tm), cap = [M.lay.p, M.lay.q];   // v93: 엑셀과 같은 두 쪽 (쪽마다 같은 줄 수)
+    var pages = [T.f2Groups(M, Tm)];   // v94c: 화면은 한 표 (쪽 나눔 · 빈 줄 없음 — 쪽 나눔은 엑셀 · 인쇄에서만)
     pages.forEach(function (gs, pi) {
-      var n0 = 0, pg = pi === 1;
+      var n0 = 0, pg = false;
       if (pi === 0 && Tm.m === 1) { K.forEach(function (k, j) { h += '<tr class="rb' + (j === 0 ? ' gtop' : '') + '"' + act('set-open', 'k', k) + '><td class="c b">' + (j === 0 ? '년초재고' : '') + '</td><td class="c b">' + k + '</td>' + td(Tm.stk0[k], 'b') + '<td></td><td></td><td></td><td></td><td></td></tr>'; }); n0 = 3; }
       gs.forEach(function (G) {
         var day = G.day, date = G.date, first = true;
@@ -509,10 +515,11 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
           first = false; pg = false; n0++;
         });
       });
-      for (; n0 < cap[pi]; n0++) { h += ieNewRow2(pi * 1000 + n0, pg); pg = false; }   // v94: 빈 줄 = 새로 입력
+      if (ieNewOpen('f2')) h += ieNewRow2(0, false);   // v94c: '+ 표에 바로 입력'을 누를 때만 새 줄 하나
+      else if (!n0) h += '<tr><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';   // 기록 없는 달만 표 모양 한 줄
     });
     var add = function (o) { return o['고무분말'] + o['철심'] + o['섬유']; };
-    h += '<tr class="gtop"><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="c sm">보관량</td></tr>' +
+    h += '<tr class="gtop"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="c sm">보관량</td></tr>' +   // v94c: 달 정리 위 빈 줄 없앰
       '<tr><td></td><td></td><td class="sm">생산량</td><td class="c sm">생산량누계</td><td class="sm">공급량</td><td class="sm">공급량누계</td><td></td>' + td(Tm.rec, 'yel pc', madj('rec', Tm.m)) + '</tr>';
     K.forEach(function (k) {
       var mk = k !== '섬유';   // v92: 고무분말 · 철심 생산량 · 보관량 칸을 누르면 수기 수정 (섬유는 생산 입력 창에서)
@@ -520,12 +527,12 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         (k === '섬유' && !Tm.sale[k] ? '<td></td>' : td(Tm.sale[k], 'pc', goAct('tax', Tm.m))) + td(Tm.cum.sale[k]) +
         (k === '고무분말' ? '<td></td>' : td(Tm.amt['철심'])) + td(Tm.stk[k], mk ? 'pc' : '', mk ? madj('stk:' + k, Tm.m) : '') + '</tr>';
     });
-    h += '<tr class="cum"><td></td><td class="c">합계</td>' + td(add(Tm.prod)) + td(add(Tm.cum.prod)) + td(Tm.sale['고무분말'] + Tm.sale['철심'], 'blu') + td(add(Tm.cum.sale)) + td(Tm.cumSteelAmt) + td(add(Tm.stk)) + '</tr></tbody></table></div>';
+    h += '<tr class="cum"><td></td><td class="c">합계</td>' + td(add(Tm.prod)) + td(add(Tm.cum.prod)) + td(Tm.sale['고무분말'] + Tm.sale['철심'], 'blu') + td(add(Tm.cum.sale)) + td(Tm.cumSteelAmt) + td(add(Tm.stk)) + '</tr></tbody></table></div></section><div class="formx noprint">';
     h += ieDraftNote() + asisHint(M, Tm, 'f2') + ieLists();
     var off = Tm.sales.filter(function (l) { return l.own; }).concat(M.lines.filter(function (l) { return l.ex && String(l.sdate).slice(0, 4) === M.y && mOf(l.sdate) === S.m; }));
     if (off.length) h += '<p class="hint">자사 사용(처리량 · 금액 없음) · 서식에서 뺀 판매: ' + off.map(function (l) { return '<button type="button" class="link"' + act('sale-edit', 'key', l.key) + '>' + esc(md(l.sdate) + ' ' + l.cust + ' ' + kg(l.qty) + 'kg' + (l.ex ? ' (뺌)' : '')) + '</button>'; }).join(' · ') + '</p>';
     h += dlTools('f2') +
-      '<p class="hint noprint">칸을 누르면 그 자리에서 바로 입력 · 수정합니다 — Enter 저장 · Esc 취소 · Tab 다음 칸. 판매가 없는 종류 줄에 업체명 · 판매량을 쓰면 그날 새 판매, 아래 빈 줄에 날짜 · 종류(고무분말 · 철심) · 생산량 또는 업체명 · 판매량 · 단가를 쓰면 새 생산 · 판매로 들어갑니다(다 차기 전에는 노란 칸). 생산량: 생산 화면(재고)의 SBR 고무분말 생산이 날짜별로 자동으로 들어오고(철심 = 고무분말 × ' + M.R.steelR + '), 생산량 칸을 누르면 서식 값을 고칩니다. 하늘색 칸은 자동 산정(총괄표 → 생산 자동 산정)한 생산량입니다. 판매: 재고 화면의 SBR 고무분말 · 분철 출고가 계산서 발행일로 들어오며, 줄을 누르면 업체 · 수량 · 단가 · 계산서일 · 계량을 고칩니다(서식에만 반영). 출고 기록에 없는 판매는 \'+ 판매 등록\'.</p></section>';
+      '<p class="hint noprint">칸을 누르면 그 자리에서 바로 입력 · 수정합니다 — Enter 저장 · Esc 취소 · Tab 다음 칸. 판매가 없는 종류 줄에 업체명 · 판매량을 쓰면 그날 새 판매, ‘+ 표에 바로 입력’을 누르면 표 맨 아래에 새 줄이 생기고, 날짜 · 종류(고무분말 · 철심) · 생산량 또는 업체명 · 판매량 · 단가를 쓰면 새 생산 · 판매로 들어갑니다(다 차기 전에는 노란 칸, 인쇄 · 엑셀에는 나오지 않음). 생산량: 생산 화면(재고)의 SBR 고무분말 생산이 날짜별로 자동으로 들어오고(철심 = 고무분말 × ' + M.R.steelR + '), 생산량 칸을 누르면 서식 값을 고칩니다. 하늘색 칸은 자동 산정(총괄표 → 생산 자동 산정)한 생산량입니다. 판매: 재고 화면의 SBR 고무분말 · 분철 출고가 계산서 발행일로 들어오며, 줄을 누르면 업체 · 수량 · 단가 · 계산서일 · 계량을 고칩니다(서식에만 반영). 출고 기록에 없는 판매는 \'+ 판매 등록\'.</p></div>';
     return h;
   }
 
@@ -546,9 +553,9 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     h += '<tr class="sum ylw"><td class="c b">' + Tm.m + '월결산</td><td colspan="10"></td>' + td(Tm.wInKg, 'b') + '</tr>';
     var g = 0, t = 0;
     Tm.wOut.forEach(function (l) { h += row('매출', l.cust, l.item, l.date, l.w, l.qty, act('sale-edit', 'key', l.key)); if (l.w && l.w.gross != null && l.w.tare != null) { g += l.w.gross; t += l.w.tare; } });
-    h += '<tr class="sum ylw"><td class="c b">' + Tm.m + '월매출</td><td></td><td class="c">' + Tm.m + '월분</td><td colspan="6"></td>' + td(g || null) + td(t || null) + td(Tm.wOutNet, 'b') + '</tr></tbody></table></div>' +
+    h += '<tr class="sum ylw"><td class="c b">' + Tm.m + '월매출</td><td></td><td class="c">' + Tm.m + '월분</td><td colspan="6"></td>' + td(g || null) + td(t || null) + td(Tm.wOutNet, 'b') + '</tr></tbody></table></div></section><div class="formx noprint">' +
       offHtml(M) + dlTools('weigh') +
-      '<p class="hint noprint">매입 = 폐타이어 입고 1대 (서식-1 회수량과 같은 숫자). 매출 = 재고 화면의 SBR 고무분말 · 분철 출고(출고일 기준) — 줄을 누르면 차량번호 · 계량 시각 · 총중량 · 공차중량을 고칩니다(계근대 값도, 서식에만 반영 · 계량 기록은 그대로). 계량하지 않은 출고는 실중량 칸에 판매 수량이 들어갑니다.</p></section>';
+      '<p class="hint noprint">매입 = 폐타이어 입고 1대 (서식-1 회수량과 같은 숫자). 매출 = 재고 화면의 SBR 고무분말 · 분철 출고(출고일 기준) — 줄을 누르면 차량번호 · 계량 시각 · 총중량 · 공차중량을 고칩니다(계근대 값도, 서식에만 반영 · 계량 기록은 그대로). 계량하지 않은 출고는 실중량 칸에 판매 수량이 들어갑니다.</p></div>';
     return h;
   }
 
@@ -566,10 +573,10 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         td(l.qty, 'red yel') + '<td>' + (l.price != null ? pr(l.price) : '') + '</td>' + (l.supply == null ? '<td class="warnc">단가 없음</td><td></td>' : td(l.supply) + td(l.tax)) +
         (j === Tm.tax.length - 1 ? td(Tm.taxKg, 'mut') : '<td></td>') + '</tr>';
     });
-    h += '</tbody></table></div>';
+    h += '</tbody></table></div></section><div class="formx noprint">';
     var off = Tm.sales.filter(function (l) { return l.own; }).concat(M.lines.filter(function (l) { return l.ex && String(l.sdate).slice(0, 4) === M.y && mOf(l.sdate) === S.m; }));
     if (off.length) h += '<p class="hint">세금계산서에 넣지 않은 출고 (자사 사용 · 서식에서 뺀 것): ' + off.map(function (l) { return '<button type="button" class="link"' + act('sale-edit', 'key', l.key) + '>' + esc(md(l.sdate) + ' ' + l.cust + ' ' + kg(l.qty) + 'kg') + '</button>'; }).join(' · ') + '</p>';
-    h += dlTools('tax') + '<p class="hint noprint">재고 화면의 SBR 고무분말 · 분철 출고가 저절로 들어옵니다 (공급가액 = 수량 × 단가, 세액 = 10% 원 미만 버림). 줄을 누르면 업체 · 품목 · 수량 · 단가 · 금액 · 발행일을 고칩니다(서식에만 반영, 출고 기록은 그대로). 출고 기록에 없는 판매는 \'+ 세금계산서 등록\'.</p></section>';
+    h += dlTools('tax') + '<p class="hint noprint">재고 화면의 SBR 고무분말 · 분철 출고가 저절로 들어옵니다 (공급가액 = 수량 × 단가, 세액 = 10% 원 미만 버림). 줄을 누르면 업체 · 품목 · 수량 · 단가 · 금액 · 발행일을 고칩니다(서식에만 반영, 출고 기록은 그대로). 출고 기록에 없는 판매는 \'+ 세금계산서 등록\'.</p></div>';
     return h;
   }
 
@@ -594,8 +601,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var E = M.end;
     for (var fm = M.months.length + 1; fm <= 12 && E; fm++) blk(fm + '월', '', null, E.tire, null, null, arr(E.stk));
     if (E) blk('누계', '', E.cum.yld, E.tire, arr(E.cum.prod), arr(E.cum.sale), arr(E.stk));
-    h += '</tbody></table></div><div class="tools noprint"><button type="button" class="btn ghost sm" data-act="set-open" data-k="tire">전년재고 · 계산 기준</button><button type="button" class="btn ghost sm" data-act="ta-open">생산 자동 산정</button></div>' +
-      '<p class="hint noprint">반입량 = 서식-1 수율 적용, 생산량 · 판매량 · 재고량 = 서식-2 달 정리, 폐타이어 재고량 = 서식-1 보관량과 같은 숫자입니다. 년월을 누르면 그 달 서식-1로 갑니다. 생산량 · 재고량 · 폐타이어 재고량 칸을 누르면 수기로 고치고(그 달 생산량을 고쳐 맞춤), 반입량 · 판매량 칸을 누르면 그 달 줄 목록으로 갑니다.</p></section>';
+    h += '</tbody></table></div></section><div class="formx noprint"><div class="tools noprint"><button type="button" class="btn ghost sm" data-act="set-open" data-k="tire">전년재고 · 계산 기준</button><button type="button" class="btn ghost sm" data-act="ta-open">생산 자동 산정</button></div>' +
+      '<p class="hint noprint">반입량 = 서식-1 수율 적용, 생산량 · 판매량 · 재고량 = 서식-2 달 정리, 폐타이어 재고량 = 서식-1 보관량과 같은 숫자입니다. 년월을 누르면 그 달 서식-1로 갑니다. 생산량 · 재고량 · 폐타이어 재고량 칸을 누르면 수기로 고치고(그 달 생산량을 고쳐 맞춤), 반입량 · 판매량 칸을 누르면 그 달 줄 목록으로 갑니다.</p></div>';
     h += '<section class="card noprint"><h2>엑셀 내려받기 <small>' + esc(M.y) + '년 ' + (M.lastM ? '1월~' + M.lastM + '월' : '자료 없음') + '</small></h2>' +
       '<div class="tools" style="margin-top:4px"><button type="button" class="btn" data-act="dl-all"' + (S.dl || !M.lastM ? ' disabled' : '') + '>' + (S.dl === 'all' ? '만드는 중…' : '5가지 한 번에 받기 (zip)') + '</button></div>' +
       '<div class="tools">' + T.FORMS.map(function (f) { return '<button type="button" class="btn ghost sm" data-act="dl-one" data-form="' + f.k + '"' + (S.dl || !M.lastM ? ' disabled' : '') + '>' + (S.dl === f.k ? '만드는 중…' : esc(f.name)) + '</button>'; }).join('') +
@@ -1473,7 +1480,10 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   var IE_DATE = { 'in-date': 1, 'n-date': 1, 'n2-date': 1 };
   var IE_LAB = { date: '연월일', co: '업체명', net: '회수량', rec: '재활용량', eco: '그 밖의 사항 업체명', ehow: '처리방법', eqty: '처리량', kind: '재활용제품(고무분말 · 철심 · 섬유)', prod: '생산량',
     cust: '업체명', qty: '판매량', price: '단가', supply: '판매금액', p2: '생산량', how: '처리방법' };
-  S.ie = null; S.ieDraft = {}; S.ieBusy = false; S.ieNext = null;
+  S.ie = null; S.ieDraft = {}; S.ieBusy = false; S.ieNext = null; S.ieAdd = {};   // ieAdd: 서식마다 새로 입력하는 줄을 열었는지 (v94c)
+  function ieNewP(v) { return v === 'f2' ? 'n2' : 'n'; }
+  function ieNewHas(v) { var dr = S.ieDraft[ieDk(ieNewP(v), 0)]; return !!dr && Object.keys(dr).some(function (x) { return x !== 'date' && dr[x] != null && dr[x] !== ''; }); }
+  function ieNewOpen(v) { return !!S.ieAdd[v] || ieNewHas(v); }   // 저장 전 값이 있으면 열어 둠
   function ieAttr(kind, o) {
     var a = ' data-ie="' + kind + '"';
     Object.keys(o || {}).forEach(function (k) { if (o[k] != null && o[k] !== '') a += ' data-ie' + k + '="' + esc(String(o[k])) + '"'; });
@@ -1492,7 +1502,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   }
   function ieCell(kind, o, cls, v, isNum) {   // 빈 줄 · 새 칸: 입력해 둔 값은 노란 칸
     var has = v != null && v !== '';
-    return '<td class="' + cls + ' ie' + (has ? ' dr' : '') + '"' + ieAttr(kind, o) + '>' + (has ? esc(/date$/.test(kind) ? md2(v) : isNum ? (/price$/.test(kind) ? pr(v) : kg(v)) : String(v)) : '') + '</td>';
+    return '<td class="' + cls + ' ie' + (has ? ' dr' : '') + '"' + ieAttr(kind, o) + '>' + (has ? esc(/date$/.test(kind) ? md2(v) : isNum ? (/price$/.test(kind) ? pr(v) : kg(v)) : String(v)) : /^n2?-date$/.test(kind) ? '<span class="ieph">새 줄</span>' : '') + '</td>';
   }
   function ieNeTds(date, first) {   // 서식-1: 그 밖의 사항이 없는 날 첫 줄 = 새 그 밖의 사항
     if (!first) return '<td></td><td></td><td></td>';
@@ -1505,12 +1515,12 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   }
   function ieNewRow1(pz) {
     var dr = S.ieDraft[ieDk('n', pz)] || {}, o = { pad: pz };
-    return '<tr class="pad">' + ieCell('n-date', o, 'r', dr.date) + ieCell('n-co', o, 'c', dr.co) + ieCell('n-net', o, '', dr.net, true) + '<td></td>' + ieCell('n-rec', o, '', dr.rec, true) +
+    return '<tr class="ienew noprint">' + ieCell('n-date', o, 'r', dr.date) + ieCell('n-co', o, 'c', dr.co) + ieCell('n-net', o, '', dr.net, true) + '<td></td>' + ieCell('n-rec', o, '', dr.rec, true) +
       ieCell('n-eco', o, 'c', dr.eco) + ieCell('n-ehow', o, 'c', dr.ehow) + ieCell('n-eqty', o, '', dr.eqty, true) + '<td></td></tr>';
   }
   function ieNewRow2(pz, pg) {
     var dr = S.ieDraft[ieDk('n2', pz)] || {}, o = { pad: pz };
-    return '<tr class="pad' + (pg ? ' pg2' : '') + '">' + ieCell('n2-date', o, 'r', dr.date) + ieCell('n2-kind', o, 'c', dr.kind ? K2[dr.kind] || dr.kind : '') + ieCell('n2-prod', o, '', dr.prod, true) +
+    return '<tr class="ienew noprint' + (pg ? ' pg2' : '') + '">' + ieCell('n2-date', o, 'r', dr.date) + ieCell('n2-kind', o, 'c', dr.kind ? K2[dr.kind] || dr.kind : '') + ieCell('n2-prod', o, '', dr.prod, true) +
       ieCell('n2-cust', o, 'l', dr.cust) + ieCell('n2-qty', o, '', dr.qty, true) + ieCell('n2-price', o, '', dr.price, true) + ieCell('n2-supply', o, '', dr.supply, true) + '<td></td></tr>';
   }
   function ieDraftNote() {   // 이 달에 저장 전 노란 칸이 있으면 알림
@@ -1574,7 +1584,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     if (IE_NUM[kind] != null) inp.setAttribute('inputmode', IE_NUM[kind] ? 'decimal' : 'numeric');
     if (/(^|-)(co|eco)$/.test(kind)) inp.setAttribute('list', 'ieCo');
     if (/cust$/.test(kind)) inp.setAttribute('list', 'ieCust');
-    if (IE_DATE[kind]) inp.setAttribute('placeholder', '11/5');
+    if (IE_DATE[kind]) inp.setAttribute('placeholder', /^n2?-date$/.test(kind) ? md2(ieDefDate(/^n2-/.test(kind))) : '11/5');   // v94c: 새 줄 = 비워 두면 들어갈 날짜
     td.textContent = ''; td.appendChild(inp);
     inp.focus(); try { inp.select(); } catch (e) {}
     ieBar(td, kind, o);
@@ -1608,6 +1618,11 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     if (saving) { E.td.textContent = v; E.td.classList.add('sv'); } else E.td.innerHTML = E.html;
   }
   function ieCancel() { ieClose(false); }
+  function ieEsc() {   // v94c: 새 줄에서 Esc = 새 줄 닫기 (날짜 말고 쓴 값이 있으면 그 칸만 취소)
+    var E = S.ie, nw = E && E.td.closest && E.td.closest('tr.ienew');
+    ieCancel();
+    if (nw && (S.view === 'f1' || S.view === 'f2') && !ieNewHas(S.view)) { delete S.ieDraft[ieDk(ieNewP(S.view), 0)]; S.ieAdd[S.view] = false; render(); }
+  }
   function ieNextSel(td, back) {
     var all = Array.prototype.slice.call(root.querySelectorAll('td[data-ie]')), i = all.indexOf(td), n = i >= 0 ? all[i + (back ? -1 : 1)] : null;
     return n ? ieSel(n.getAttribute('data-ie'), ieOf(n)) : null;
@@ -1617,16 +1632,16 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var E = S.ie; if (!E) return;
     var inp = E.td.querySelector('input.iein'), raw = inp ? inp.value.trim() : String(E.v0);
     var go = function () { if (next) { var t = root.querySelector(next); if (t) ieStart(t); } };
-    if (raw === String(E.v0).trim()) { ieClose(false); go(); return; }
+    if (raw === String(E.v0).trim()) { if (!next && how === 'enter' && /^n2?-/.test(E.kind)) next = ieNextSel(E.td); ieClose(false); go(); return; }   // v94c: 새 줄은 그대로 Enter도 다음 칸
     var r = ieSave(E.kind, E.o, raw, how);
     if (typeof r === 'string' && r !== 'draft' && r !== 'saving') {   // 잘못된 값
       toast(r);
       if (how === 'enter' || how === 'tab') { if (inp) inp.focus(); return; }
       ieClose(false); return;
     }
-    if (r === 'draft') { ieClose(false); S.ieNext = next || null; render(); return; }   // 노란 칸으로 다시 그림 (Tab이면 다음 칸)
+    if (r === 'draft') { var nx2 = next || (how === 'enter' && /^n2?-/.test(E.kind) ? ieNextSel(E.td) : null); ieClose(false); S.ieNext = nx2; render(); return; }   // v94c: 새 줄은 Enter도 다음 칸   // 노란 칸으로 다시 그림 (Tab이면 다음 칸)
     if (S.sheet && S.sheet.inline) S.sheet.ieRetry = { sel: ieSel(E.kind, E.o), val: raw };
-    S.ieNext = next || null;
+    S.ieNext = next || (how === 'enter' && /^n2?-/.test(E.kind) ? ieSel(/^n2-/.test(E.kind) ? 'n2-date' : 'n-date', { pad: 0 }) : null);   // v94c: 새 줄 저장 뒤 다음 새 줄
     ieClose(true);
     return 'busy';
   }
@@ -1817,6 +1832,12 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       case 'etc-add': openEtc(null); return;
       case 'etc-edit': { var eid = el.getAttribute('data-id'); openEtc((cur().etc || []).filter(function (x) { return x.id === eid; })[0] || null); return; }
       case 'etc-save': saveEtc(); return;
+      case 'ie-add': {   // v94c: 표 맨 아래 새로 입력하는 줄 열기 · 닫기
+        var vv = S.view;
+        if (ieNewOpen(vv)) { var had = ieNewHas(vv); delete S.ieDraft[ieDk(ieNewP(vv), 0)]; S.ieAdd[vv] = false; if (had) toast('새 줄에 쓰던 값(저장 전)은 지웠습니다.'); }
+        else { S.ieAdd[vv] = true; S.ieNext = ieSel(ieNewP(vv) + '-date', { pad: 0 }); }
+        render(); return;
+      }
       case 'etc-del': {
         var sd = S.sheet; if (!sd || !sd.id) return;
         if (sd.arm !== act) { sd.arm = act; renderSheet(); return; }
@@ -2004,7 +2025,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     if (ev.target && ev.target.classList && ev.target.classList.contains('iein')) {   // v94 칸 바로 입력
       if (ev.isComposing || ev.keyCode === 229) return;   // 한글 조합 중
       if (ev.key === 'Enter') { ev.preventDefault(); ieCommit('enter'); return; }
-      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); ieCancel(); return; }
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); ieEsc(); return; }
       if (ev.key === 'Tab') { ev.preventDefault(); ieCommit('tab', S.ie ? ieNextSel(S.ie.td, ev.shiftKey) : null); return; }
       return;
     }
