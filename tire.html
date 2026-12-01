@@ -113,6 +113,11 @@ b,.big,td,th{font-variant-numeric:tabular-nums}
 table.fm{border-collapse:collapse;font-size:13px;min-width:100%;background:#fff}
 table.fm.fix{table-layout:fixed;width:100%;min-width:900px}table.fm.fix td{overflow:hidden;text-overflow:ellipsis}   /* v93: 1~12월 같은 크기 · 모양 */
 table.fm tr.pg2 td{border-top:2px dashed #44505C}   /* v93: 서식-2 둘째 쪽 시작 (엑셀과 같은 자리) */
+table.fm td.ie{cursor:text}table.fm td.ie:hover{box-shadow:inset 0 0 0 1px #6B8EB8}table.fm td.ie.on{padding:0!important;box-shadow:inset 0 0 0 2px #1D5FD0;background:#fff}   /* v94 칸 바로 입력 */
+table.fm td.ie.dr{background:#FFF3C4}table.fm td.ie.sv{color:#6B7280}
+input.iein{display:block;width:100%;min-width:0;height:100%;min-height:26px;border:0;outline:0;background:transparent;font:inherit;color:inherit;text-align:inherit;padding:3px 6px;box-sizing:border-box}
+.iebar{position:absolute;z-index:40;background:#1F2937;color:#fff;font-size:12px;line-height:1.4;border-radius:6px;padding:5px 8px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25)}.iebar button{background:#4B5563;color:#fff;border:0;border-radius:4px;padding:2px 8px;margin-left:8px;font:inherit;cursor:pointer}
+@media print{table.fm td.ie:hover{box-shadow:none}table.fm td.ie.dr{background:none}.iebar{display:none}}
 .asisb{border:1px solid #9FB3C8;border-radius:10px;padding:12px;background:#F7FAFD;margin:0 0 12px}.asisb table{border-collapse:collapse;font-size:12.5px;margin:6px 0}.asisb td,.asisb th{border:1px solid #C9D3DD;padding:3px 6px;text-align:right}.asisb th{background:#EEF2F6}
 table.fm th,table.fm td{height:28px;padding:3px 6px;border:1px solid #8C96A3;text-align:right;white-space:nowrap}
 table.fm th{background:#F3F5F8;font-size:12.5px;font-weight:800;color:#1F2933;text-align:center;line-height:1.3}
@@ -342,7 +347,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
      2026-11-25 22:00 지시: "서식1 보고서 서식 2보고서 계량증명서관리 세금계산서관리 총괄표 전부다 똑같이 해서 만들어야지 다르게 만들지마라"
      → 칸 = 서식 5가지. 칸마다 그 서식을 엑셀과 같은 모양(제목 · 머리글 · 줄 · 합계 줄)으로 보이고, 줄을 누르면 그 자리에서 넣기 · 고치기. */
   function render() {
-    document.body.classList.toggle('noscroll', !!S.sheet);
+    document.body.classList.toggle('noscroll', !!(S.sheet && !S.sheet.inline));
+    if (S.ie) { S.ie = null; ieBarHide(); }   // v94: 다시 그리면 입력 중이던 칸은 닫힘
     $('title').textContent = TITLE[S.view];
     document.title = 'NMC ' + TITLE[S.view];
     var vt = '';
@@ -364,6 +370,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     fab.hidden = true;   // v85: 칸마다 위쪽 등록 단추 (같은 단추를 두 곳에 두지 않음)
     fab.textContent = FAB[S.view] || '';
     if (!S.authed) { var pw = $('pw'); if (pw && !S.sheet) pw.focus(); }
+    if (S.ieNext && !S.ieBusy) { var nx = S.ieNext; S.ieNext = null; setTimeout(function () { var t2 = typeof nx === 'string' ? root.querySelector(nx) : root.querySelector(nx.sel); if (t2 && !S.sheet && !S.ie) ieStart(t2, typeof nx === 'string' ? null : nx.val); }, 0); }   // v94: 저장 뒤 다음 칸
   }
   function errHtml() { return '<section class="card"><p class="err" role="alert">' + esc(S.err) + '</p><div class="tools"><button type="button" class="btn" data-act="retry">다시 조회</button></div></section>'; }
   function loginHtml() {
@@ -424,7 +431,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var b = REG[v];
     if (!b) return '';
     return '<div class="regbar noprint">' + b.map(function (x, i) { return '<button type="button" class="btn sm' + (i ? ' ghost' : '') + '" data-act="' + x[0] + '">' + x[1] + '</button>'; }).join('') +
-      '<span class="reghint">각 줄 · 달 정리 칸을 누르면 수기로 수정합니다.</span></div>';
+      '<span class="reghint">칸을 누르면 그 자리에서 바로 입력 · 수정합니다 (Enter 저장 · Esc 취소 · Tab 다음 칸). 달 정리 칸은 누르면 수기 수정 창.</span></div>';
   }
   /** 서식에서 뺀 계근대 입고 (그 달) — 누르면 '서식에 다시 넣기' */
   function offHtml(M) {
@@ -454,17 +461,21 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       '<tr><th rowspan="2">업체명</th><th rowspan="2">회수량</th><th colspan="2">2)재활용</th><th colspan="3">3)그 밖의 사항</th><th>전월보관량</th></tr>' +
       '<tr><th>방법및기준</th><th>재활용량</th><th>업체명</th><th>처리방법</th><th>처리량</th>' + (Tm.m === 1 ? '<th class="v"' + act('set-open', 'k', 'tire') + '>' + kg(Tm.tire0) + '</th>' : '<th></th>') + '</tr></thead><tbody>';
     var rows = T.f1Rows(Tm);   // v93: 엑셀과 같은 줄 (입고 1대 = 1줄)
-    rows.forEach(function (o) {
-      var e = o.etc, ea = e ? act('etc-edit', 'id', e.id) : '';
-      h += '<tr class="rb"' + (o.id ? act('in-edit', 'id', o.id) : o.rec != null || !e ? act('prod-edit', 'date', o.date) : act('etc-edit', 'id', e.id)) + '><td class="r">' + md2(o.date) + '</td>' + tdt(o.co, 'c', o.co ? ' title="' + esc(o.co) + '"' : '') + td(o.net) + '<td class="c">*</td>' +
-        td(o.rec, 'pc', o.rec != null ? act('prod-edit', 'date', o.date) : '') + (e ? tdt(e.co, 'c pc', ea) + tdt(e.how, 'c pc', ea) + td(e.qty, 'pc', ea) : '<td></td><td></td><td></td>') + '<td></td></tr>';
+    var pdt = '';
+    rows.forEach(function (o) {   // v94: 칸마다 바로 입력 (줄의 다른 칸 = 고치기 창) · 같은 날 둘째 줄부터 날짜 칸 비움 (보내 주신 서식과 같게)
+      var e = o.etc, first = o.date !== pdt, dt = first ? md2(o.date) : ''; pdt = o.date;
+      h += '<tr class="rb"' + (o.id ? act('in-edit', 'id', o.id) : o.rec != null || !e ? act('prod-edit', 'date', o.date) : act('etc-edit', 'id', e.id)) + '>' +
+        (o.id ? '<td class="r ie"' + ieAttr('in-date', { id: o.id }) + '>' + dt + '</td>' + tdt(o.co, 'c ie', ieAttr('in-co', { id: o.id }) + (o.co ? ' title="' + esc(o.co) + '"' : '')) + td(o.net, 'ie', ieAttr('in-net', { id: o.id }))
+          : '<td class="r">' + dt + '</td><td></td><td></td>') + '<td class="c">*</td>' +
+        (first ? td(o.rec, 'pc ie', ieAttr('rec', { date: o.date })) : '<td></td>') +
+        (e ? tdt(e.co, 'c pc ie', ieAttr('etc-co', { id: e.id })) + tdt(e.how, 'c pc ie', ieAttr('etc-how', { id: e.id })) + td(e.qty, 'pc ie', ieAttr('etc-qty', { id: e.id })) : ieNeTds(o.date, first)) + '<td></td></tr>';
     });
-    for (var pz = rows.length; pz < M.lay.f1; pz++) h += '<tr class="pad"><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';   // v93: 달마다 같은 줄 수
+    for (var pz = rows.length; pz < M.lay.f1; pz++) h += ieNewRow1(pz);   // v93: 달마다 같은 줄 수 · v94: 빈 줄 = 새로 입력
     h += '<tr class="sum"><td class="c b">' + Tm.m + '월합계</td><td></td>' + td(Tm.inKg) + '<td></td>' + td(Tm.rec, 'yel pc', madj('rec', Tm.m)) + '<td></td><td></td>' + td(Tm.etcKg || null) + '<td></td></tr>';
     h += '<tr class="sum"><td class="c b" colspan="2">수율적용(월계*' + M.R.yield + ')</td>' + td(Tm.yld) + td(0) + '<td></td><td></td><td></td><td></td><td></td></tr>';
     h += '<tr class="cum"><td class="c b">누 계</td><td></td>' + td(Tm.cum.yld) + td(0) + td(Tm.cum.rec) + '<td></td><td></td>' + td(Tm.cum.etc || null) + td(Tm.tire, 'pc', madj('tire', Tm.m)) + '</tr></tbody></table></div>' +
-      offHtml(M) + asisHint(M, Tm, 'f1') + dlTools('f1') +
-      '<p class="hint noprint">입고 1대 = 1줄 (회수량 = 계량증명서 매입 실중량). 줄을 누르면 고칩니다. 재활용량은 그날 서식-2 생산량 합(고무분말 + 철심 + 섬유)이며, 재활용량 칸을 누르면 생산을 고칩니다. 보관량 = 전월 + 수율 적용 − 재활용량.</p></section>';
+      offHtml(M) + ieDraftNote() + asisHint(M, Tm, 'f1') + ieLists() + dlTools('f1') +
+      '<p class="hint noprint">칸을 누르면 그 자리에서 바로 입력 · 수정합니다 — Enter 저장 · Esc 취소 · Tab 다음 칸. 아래 빈 줄에 날짜 · 업체명 · 회수량을 쓰면 새 입고, 재활용량을 쓰면 그 날짜 생산, 그 밖의 사항 세 칸을 쓰면 새 그 밖의 사항으로 들어갑니다(다 차기 전에는 노란 칸). 입고 1대 = 1줄 (회수량 = 계량증명서 매입 실중량). 재활용량은 그날 서식-2 생산량 합(고무분말 + 철심 + 섬유)이며, 재활용량 칸에 합을 쓰면 고무분말 · 철심은 철심 비율로 나눕니다(종류마다는 서식-2 생산량 칸). 보관량 = 전월 + 수율 적용 − 재활용량.</p></section>';
     return h;
   }
 
@@ -487,14 +498,18 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         var day = G.day, date = G.date, first = true;
         G.rows.forEach(function (x) {
           var k = x.k, l = x.l, pv = x.first && day ? (k === '고무분말' ? day.rubber : k === '철심' ? day.steel : (day.fiber || null)) : null;
+          var est = day && day.est ? ' est' : '', sk = l ? { key: l.key } : null;   // v94: 칸마다 바로 입력
           h += '<tr class="' + (first ? 'gtop' : '') + (l ? ' rb' : '') + (pg ? ' pg2' : '') + '"' + (l ? act('sale-edit', 'key', l.key) : '') + '><td class="r">' + (first ? md2(date) : '') + '</td><td class="c">' + (x.first ? K2[k] : '') + '</td>' +
-            td(pv, 'pc' + (day && day.est ? ' est' : ''), x.first ? act('prod-edit', 'date', date) : '') + '<td class="l' + (l && (l.ex || l.own) ? ' mut' : '') + '"' + (l ? ' title="' + esc(l.cust) + '"' : '') + '>' + esc(l ? l.cust : '') + '</td>' + td(l ? l.qty : null) +
-            '<td>' + (l && l.price != null && !l.own ? pr(l.price) : '') + '</td>' + (l && !l.own && l.supply == null ? '<td class="warnc">단가 없음</td>' : td(l && !l.own ? l.supply : null)) +
-            (x.last && day ? td(day.tot, 'pc' + (day.est ? ' est' : ''), act('prod-edit', 'date', date)) : '<td></td>') + '</tr>';
+            (x.first ? td(pv, 'pc ie' + est, ieAttr('p2', { date: date, k: k })) : '<td></td>') +
+            (l ? '<td class="l ie' + (l.ex || l.own ? ' mut' : '') + '" title="' + esc(l.cust) + '"' + ieAttr('s-cust', sk) + '>' + esc(l.cust) + '</td>' + td(l.qty, 'ie', ieAttr('s-qty', sk)) +
+                (l.own ? '<td></td><td></td>' : '<td class="ie"' + ieAttr('s-price', sk) + '>' + (l.price != null ? pr(l.price) : '') + '</td>' +
+                  (l.supply == null ? '<td class="warnc ie"' + ieAttr('s-supply', sk) + '>단가 없음</td>' : td(l.supply, 'ie', ieAttr('s-supply', sk))))
+              : ieNsTds(date, k)) +
+            (x.last && day ? td(day.tot, 'pc ie' + est, ieAttr('rec', { date: date })) : '<td></td>') + '</tr>';
           first = false; pg = false; n0++;
         });
       });
-      for (; n0 < cap[pi]; n0++) { h += '<tr class="pad' + (pg ? ' pg2' : '') + '"><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'; pg = false; }
+      for (; n0 < cap[pi]; n0++) { h += ieNewRow2(pi * 1000 + n0, pg); pg = false; }   // v94: 빈 줄 = 새로 입력
     });
     var add = function (o) { return o['고무분말'] + o['철심'] + o['섬유']; };
     h += '<tr class="gtop"><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="c sm">보관량</td></tr>' +
@@ -506,11 +521,11 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         (k === '고무분말' ? '<td></td>' : td(Tm.amt['철심'])) + td(Tm.stk[k], mk ? 'pc' : '', mk ? madj('stk:' + k, Tm.m) : '') + '</tr>';
     });
     h += '<tr class="cum"><td></td><td class="c">합계</td>' + td(add(Tm.prod)) + td(add(Tm.cum.prod)) + td(Tm.sale['고무분말'] + Tm.sale['철심'], 'blu') + td(add(Tm.cum.sale)) + td(Tm.cumSteelAmt) + td(add(Tm.stk)) + '</tr></tbody></table></div>';
-    h += asisHint(M, Tm, 'f2');
+    h += ieDraftNote() + asisHint(M, Tm, 'f2') + ieLists();
     var off = Tm.sales.filter(function (l) { return l.own; }).concat(M.lines.filter(function (l) { return l.ex && String(l.sdate).slice(0, 4) === M.y && mOf(l.sdate) === S.m; }));
     if (off.length) h += '<p class="hint">자사 사용(처리량 · 금액 없음) · 서식에서 뺀 판매: ' + off.map(function (l) { return '<button type="button" class="link"' + act('sale-edit', 'key', l.key) + '>' + esc(md(l.sdate) + ' ' + l.cust + ' ' + kg(l.qty) + 'kg' + (l.ex ? ' (뺌)' : '')) + '</button>'; }).join(' · ') + '</p>';
     h += dlTools('f2') +
-      '<p class="hint noprint">생산량: 생산 화면(재고)의 SBR 고무분말 생산이 날짜별로 자동으로 들어오고(철심 = 고무분말 × ' + M.R.steelR + '), 생산량 칸을 누르면 서식 값을 고칩니다. 하늘색 칸은 자동 산정(총괄표 → 생산 자동 산정)한 생산량입니다. 판매: 재고 화면의 SBR 고무분말 · 분철 출고가 계산서 발행일로 들어오며, 줄을 누르면 업체 · 수량 · 단가 · 계산서일 · 계량을 고칩니다(서식에만 반영). 출고 기록에 없는 판매는 \'+ 판매 등록\'.</p></section>';
+      '<p class="hint noprint">칸을 누르면 그 자리에서 바로 입력 · 수정합니다 — Enter 저장 · Esc 취소 · Tab 다음 칸. 판매가 없는 종류 줄에 업체명 · 판매량을 쓰면 그날 새 판매, 아래 빈 줄에 날짜 · 종류(고무분말 · 철심) · 생산량 또는 업체명 · 판매량 · 단가를 쓰면 새 생산 · 판매로 들어갑니다(다 차기 전에는 노란 칸). 생산량: 생산 화면(재고)의 SBR 고무분말 생산이 날짜별로 자동으로 들어오고(철심 = 고무분말 × ' + M.R.steelR + '), 생산량 칸을 누르면 서식 값을 고칩니다. 하늘색 칸은 자동 산정(총괄표 → 생산 자동 산정)한 생산량입니다. 판매: 재고 화면의 SBR 고무분말 · 분철 출고가 계산서 발행일로 들어오며, 줄을 누르면 업체 · 수량 · 단가 · 계산서일 · 계량을 고칩니다(서식에만 반영). 출고 기록에 없는 판매는 \'+ 판매 등록\'.</p></section>';
     return h;
   }
 
@@ -793,7 +808,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     return { kind: 'f2', prod: list.filter(function (o) { return o.date <= S.today; }), sales: sales, open: open0, sums: sums, bad: bad };
   }
   function parseF1(rows, y) {
-    var ins = [], etc = [], last = '', bad = [], open = null, sums = {}, cm = 0;
+    var ins = [], etc = [], last = '', bad = [], open = null, sums = {}, cm = 0, recs = {};   // v94: recs = 날짜별 재활용량 (E칸)
     rows.forEach(function (x, i) {
       var a = x.c[1], p = vmd(a), co = vtxt(x.c[2]), n = vnum(x.c[3]), at = vtxt(a).replace(/\s/g, '');
       if (open == null) x.c.forEach(function (v, c) {   // v93: 1월 머리글 '전월보관량' 아래 칸 = 폐타이어 전년 재고
@@ -810,6 +825,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         last = '';
       }
       if (!last) return;
+      var rq = vnum(x.c[5]);
+      if (rq != null && rq > 0 && rq === Math.round(rq) && rq <= 300000 && last <= S.today) recs[last] = (recs[last] || 0) + rq;
       var eco = vtxt(x.c[6]), eq = vnum(x.c[8]);   // v93: 3) 그 밖의 사항 (업체명 · 처리방법 · 처리량)
       if (eco && eq != null && eq > 0 && !/업체명|합계/.test(eco)) etc.push({ row: x.r, date: last, co: eco, how: vtxt(x.c[7]), qty: Math.round(eq) });
       if (!co || n == null || /업체명|합계/.test(co)) return;
@@ -817,7 +834,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       if (last > S.today) { bad.push(x.r + '행(미래 날짜)'); return; }
       ins.push({ row: x.r, date: last, co: co, item: '폐타이어', net: n, gross: null, tare: null, car: '', no: '', t1: '', t2: '' });
     });
-    return { kind: 'f1', ins: ins, etc: etc, open: open, sums: sums, bad: bad };
+    return { kind: 'f1', ins: ins, etc: etc, open: open, sums: sums, recs: recs, bad: bad };
   }
   /** 세금계산서(매출): 구분이 '…매출'인 줄. 공급받는자 = 두 번째 '업체명' 칸 */
   function parseTax(rows, y) {
@@ -965,6 +982,28 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var d = curD(), R = cur().R, sumK = function (a, f) { return a.reduce(function (s, x) { return s + (Number(f(x)) || 0); }, 0); };
     var ins = F1 ? F1.ins.filter(function (x) { return inR(x.date); }) : [];
     var prod = F2 ? F2.prod.filter(function (x) { return inR(x.date); }) : [];
+    // v94 (2026-12-01 지시 "서식 1 2 랑 똑같이"): 서식-1 재활용량 = 그날 생산량 합. 달 합이 서식-2보다 크면 서식-2에 생산량이 없는 날을 서식-1 값으로 채움
+    var tot = function (x) { return (x.rubber || 0) + (x.steel || 0) + (x.fiber || 0); }, pd = {}, fill = [], dd = [];
+    prod.forEach(function (x) { pd[x.date] = x; });
+    var rec1 = F1 && F1.recs ? F1.recs : {};
+    if (F1 && F2) {
+      for (var fm = 1; fm <= 12; fm++) {
+        var ds1 = Object.keys(rec1).filter(function (k) { return inR(k) && mOf(k) === fm; }).sort();
+        var t1 = ds1.reduce(function (a, k) { return a + rec1[k]; }, 0), t2 = prod.filter(function (x) { return mOf(x.date) === fm; }).reduce(function (a, x) { return a + tot(x); }, 0);
+        if (t1 - t2 <= 5) continue;
+        ds1.forEach(function (k) {
+          if (pd[k]) return;
+          var v = rec1[k], ru = Math.round(v / (1 + (Number(R.steelR) || 0)));
+          var o = { date: k, rubber: ru, steel: v - ru, fiber: 0, f1: true };
+          fill.push(o); pd[k] = o;
+        });
+      }
+      prod = prod.concat(fill).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      Object.keys(rec1).concat(Object.keys(pd)).filter(function (k, i, a) { return a.indexOf(k) === i && inR(k); }).sort().forEach(function (k) {
+        var a1 = rec1[k] || 0, a2 = pd[k] ? tot(pd[k]) : 0;
+        if (Math.round(a1) !== Math.round(a2)) dd.push([k, a1, a2]);
+      });
+    }
     var sales = F2 ? F2.sales.filter(function (x) { return inR(x.date); }) : [];
     var fib = sales.filter(function (x) { return x.kind === '섬유'; });
     var steelItem = function (sl) {   // 철심 판매 품목: 같이 올린 세금계산서에서 찾고, 없으면 타이어코드
@@ -975,7 +1014,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var P = {
       y: S.y, asis: A, open: open,
       ins: ins.map(function (x) { return { date: x.date, co: x.co, item: '폐타이어', net: x.net }; }),
-      prod: prod.map(function (x) { return { date: x.date, rubber: x.rubber, steel: x.steel != null ? x.steel : 0, fiber: x.fiber != null ? x.fiber : 0 }; }),
+      prod: prod.map(function (x) { return { date: x.date, rubber: x.rubber, steel: x.steel != null ? x.steel : 0, fiber: x.fiber != null ? x.fiber : 0 }; }),   // v94: 서식-1로 채운 날 포함
       sales: sales.filter(function (x) { return x.kind !== '섬유'; }).map(function (x) {
         return { date: x.date, cust: x.cust, item: x.kind === '고무분말' ? '고무분말' : steelItem(x), qty: x.qty, price: x.price == null ? '' : x.price, supply: x.supply == null ? '' : x.supply };
       })
@@ -1000,7 +1039,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       '<div class="fld" style="max-width:260px"><label class="lab" for="impAsis">기준일 (이 날까지 옮김)</label><input class="inp" id="impAsis" data-f="asis" type="date" min="' + esc(from) + '" max="' + esc(S.today) + '" value="' + esc(A) + '"></div>' +
       '<table><tr><th style="text-align:left">옮기는 것</th><th>줄</th><th>kg</th></tr>' +
       (F1 ? '<tr><td style="text-align:left">서식-1 입고 (회수량)</td><td>' + P.ins.length + '</td><td>' + kg(sumK(P.ins, function (x) { return x.net; })) + '</td></tr>' : '') +
-      (F2 ? '<tr><td style="text-align:left">서식-2 생산일 (고무분말 · 철심)</td><td>' + P.prod.length + '</td><td>' + kg(sumK(P.prod, function (x) { return x.rubber; })) + ' · ' + kg(sumK(P.prod, function (x) { return x.steel; })) + '</td></tr>' +
+      (fill.length ? '<tr><td style="text-align:left">서식-1 재활용량으로 채운 생산일 (서식-2에 생산량 없음)</td><td>' + fill.length + '</td><td>' + kg(sumK(fill, tot)) + '</td></tr>' : '') +
+      (F2 ? '<tr><td style="text-align:left">서식-2 생산일 (고무분말 · 철심)' + (fill.length ? ' — 채운 날 포함' : '') + '</td><td>' + P.prod.length + '</td><td>' + kg(sumK(P.prod, function (x) { return x.rubber; })) + ' · ' + kg(sumK(P.prod, function (x) { return x.steel; })) + '</td></tr>' +
         '<tr><td style="text-align:left">서식-2 판매 (고무분말 · 철심)</td><td>' + P.sales.length + '</td><td>' + kg(sumK(P.sales.filter(function (x) { return x.item === '고무분말'; }), function (x) { return x.qty; })) + ' · ' + kg(sumK(P.sales.filter(function (x) { return x.item !== '고무분말'; }), function (x) { return x.qty; })) + '</td></tr>' : '') +
       '<tr><td style="text-align:left">전년재고 (폐타이어 · 고무분말 · 철심 · 섬유)</td><td></td><td>' + [open.tire, open.rubber, open.steel, open.fiber].map(function (v) { return v == null ? '그대로' : kg(v); }).join(' · ') + '</td></tr></table>';
     var miss = [];
@@ -1008,6 +1048,10 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     if (outs.length) miss.push('재고 화면 출고 ' + outs.length + '건 ' + kg(sumK(outs, function (o) { return o.qty; })) + 'kg');
     if (sps.length) miss.push('생산 화면 기록 ' + sps.length + '일 ' + kg(sumK(sps, function (a) { return a[1]; })) + 'kg');
     if (miss.length) h += '<p class="hint">기준일까지 지금 앱에 있는 기록 중 서식에 쓰지 않게 되는 것: ' + esc(miss.join(' · ')) + '.</p>';
+    if (fill.length) h += '<p class="hint">서식-2에 생산량이 비어 있는 날은 서식-1 재활용량을 생산으로 넣습니다(고무분말 · 철심은 철심 비율 ' + esc(String(R.steelR)) + '로 나눔): ' +
+      esc(fill.map(function (o) { return md(o.date) + ' ' + kg(tot(o)) + '(고무분말 ' + kg(o.rubber) + ' · 철심 ' + kg(o.steel) + ')'; }).join(' · ')) + '. 그래서 앱의 서식-2에도 이날 생산량이 나옵니다.</p>';
+    if (dd.length) h += '<p class="warnbox">서식-1 재활용량과 서식-2 생산량(고무분말 + 철심 + 섬유)이 다른 날 ' + dd.length + '곳 — 앱은 두 서식이 같은 생산 기록을 쓰므로 서식-2 값으로 옮깁니다(서식-2가 비어 있으면 서식-1 값):<br>' +
+      dd.slice(0, 20).map(function (x) { return esc(md(x[0]) + ' 서식-1 ' + (x[1] ? kg(x[1]) : '없음') + ' · 서식-2 ' + (x[2] ? kg(x[2]) : '없음')); }).join('<br>') + (dd.length > 20 ? '<br>외 ' + (dd.length - 20) + '곳' : '') + '</p>';
     if (F1 && F1.etc.length) h += '<p class="warnbox">서식-1 그 밖의 사항 ' + F1.etc.length + '줄은 옮기지 않습니다. 서식-1 화면의 ‘+ 그 밖의 사항 등록’으로 넣어 주십시오.</p>';
     if (fib.length) h += '<p class="warnbox">섬유 판매 ' + fib.length + '건은 품목이 없어 옮기지 않습니다.</p>';
     if (diff.length) h += '<p class="warnbox">파일의 달 합계 칸이 날짜별 줄을 더한 값과 다른 곳 ' + diff.length + '곳 — 앱은 날짜별 줄을 그대로 옮기고 합계는 그 줄을 더해서 냅니다:<br>' +
@@ -1074,7 +1118,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
 
   /* ───────── 넣기 창 ───────── */
   function openSheet(kind, o) { S.sheet = Object.assign({ kind: kind, msg: '', busy: false }, o || {}); renderSheet(); render(); }   // render → 기록에 한 칸 (뒤로 = 창 닫기)
-  function closeSheet() { if (!S.sheet) return; closeSheetNow(); if (window.NMCNav) NMCNav.sync(); }   // 앱에서 닫으면 기록도 한 칸 되돌림
+  function closeSheet() { if (!S.sheet) return; var nn = S.sheet.noNav; closeSheetNow(); if (window.NMCNav && !nn) NMCNav.sync(); }   // 앱에서 닫으면 기록도 한 칸 되돌림
   function closeSheetNow() {
     var was = !!S.sheet;
     S.sheet = null; sheetEl.hidden = true; sheetEl.innerHTML = ''; document.body.classList.remove('noscroll');
@@ -1088,7 +1132,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     return '<div class="fld"><label class="lab" for="' + id + '">' + lab + (o.sub ? '<small>' + o.sub + '</small>' : '') + '</label>' + (o.unit ? '<div class="inrow">' + inp + '<span class="unit">' + o.unit + '</span></div>' : inp) + (o.after || '') + '</div>';
   }
   function renderSheet() {
-    var sh = S.sheet; if (!sh) return;
+    var sh = S.sheet; if (!sh || sh.inline) return;   // v94: 칸 바로 입력의 저장은 창 없이
     var b = '', foot = '', title = '';
     var f = sh.f;
     if (sh.msg) b += '<p class="smsg ' + (sh.msgOk ? 'info' : 'err') + '" role="alert">' + esc(sh.msg) + '</p>';
@@ -1355,8 +1399,14 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   function fmtF(v, dec) { return v == null || v === '' ? '' : fmtIn(String(v), dec); }
   function nOrE(v) { var n = num(v); return n == null ? '' : n; }
   function busy(on) { S.sheet.busy = on; if (on) { S.sheet.msg = ''; S.sheet.arm = false; } renderSheet(); }
-  function fail(e) { if (!S.sheet) return; S.sheet.busy = false; S.sheet.msg = errText(e); S.sheet.msgOk = false; renderSheet(); }
+  function fail(e) {
+    S.ieBusy = false;
+    if (S.sheet && S.sheet.inline) { var it = S.sheet.ieRetry; S.sheet = null; S.ieNext = it || null; toast(errText(e)); render(); return; }   // v94: 칸 바로 입력 — 알림 · 그 칸 다시 열기
+    if (!S.sheet) return; S.sheet.busy = false; S.sheet.msg = errText(e); S.sheet.msgOk = false; renderSheet();
+  }
   function done(t, d) {
+    S.ieBusy = false;
+    if (S.sheet && S.sheet.inline) S.sheet.noNav = true;
     if (d && /^\d{4}-\d{2}-\d{2}$/.test(d)) {
       if (d.slice(0, 4) !== S.y) { S.data = {}; S.M = {}; S.y = d.slice(0, 4); }
       S.m = mOf(d);
@@ -1374,6 +1424,11 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     if (sh.id) p.id = sh.id;
     busy(true);
     call('apiTireIn', [sh.id ? 'edit' : 'add', p]).then(function () { done(sh.id ? '입고를 수정했습니다' : '입고를 등록했습니다', p.date); }, fail);
+  }
+  function saveEtc() {
+    var se = S.sheet, fe = se.f, n0 = function (v) { return String(v == null ? '' : v).replace(/,/g, ''); };
+    busy(true);
+    call('apiTireEtc', [se.id ? 'edit' : 'add', { id: se.id, date: fe.date, co: fe.co, how: fe.how, qty: n0(fe.qty), memo: fe.memo }]).then(function () { done('그 밖의 사항을 저장했습니다', fe.date); }, fail);
   }
   function saveProd() {
     var f = S.sheet.f, p = { date: f.date, rubber: nOrE(f.rubber), steel: nOrE(f.steel), fiber: nOrE(f.fiber), memo: f.memo };
@@ -1409,8 +1464,329 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     call('apiTireSale', [op, p]).then(function () { done('판매를 저장했습니다', l ? (p.invDate || p.odate || l.o && l.o.date || l.sdate) : (p.invDate || p.date)); }, fail);
   }
 
+
+  /* ───────── v94 대장 칸 바로 입력 (2026-12-01 15:39 지시: "대장에 바로쓰도록 만들어라. 우리가 대장에 클릭하고 숫자 입력 업체명도 우리가 바로쓸수 있도록 만들어라")
+     서식-1 · 서식-2 칸을 누르면 그 칸이 입력칸 → Enter(또는 다른 곳 누르기) 저장 · Esc 취소 · Tab 저장하고 다음 칸.
+     저장은 고치기 창과 같은 서버 호출(창의 처음 값 + 바꾼 칸). 빈 줄 · 새 판매 · 새 그 밖의 사항은 필요한 칸이 다 차면 저장(그 전까지 노란 칸). */
+  var IE_NUM = { 'in-net': 0, rec: 0, 'etc-qty': 0, 'ne-qty': 0, p2: 0, 's-qty': 0, 's-price': 2, 's-supply': 0, 'ns-qty': 0, 'ns-price': 2,
+    'n-net': 0, 'n-rec': 0, 'n-eqty': 0, 'n2-prod': 0, 'n2-qty': 0, 'n2-price': 2, 'n2-supply': 0 };
+  var IE_DATE = { 'in-date': 1, 'n-date': 1, 'n2-date': 1 };
+  var IE_LAB = { date: '연월일', co: '업체명', net: '회수량', rec: '재활용량', eco: '그 밖의 사항 업체명', ehow: '처리방법', eqty: '처리량', kind: '재활용제품(고무분말 · 철심 · 섬유)', prod: '생산량',
+    cust: '업체명', qty: '판매량', price: '단가', supply: '판매금액', p2: '생산량', how: '처리방법' };
+  S.ie = null; S.ieDraft = {}; S.ieBusy = false; S.ieNext = null;
+  function ieAttr(kind, o) {
+    var a = ' data-ie="' + kind + '"';
+    Object.keys(o || {}).forEach(function (k) { if (o[k] != null && o[k] !== '') a += ' data-ie' + k + '="' + esc(String(o[k])) + '"'; });
+    return a;
+  }
+  function ieSel(kind, o) {
+    var q = 'td[data-ie="' + kind + '"]';
+    Object.keys(o || {}).forEach(function (k) { if (o[k] != null && o[k] !== '') q += '[data-ie' + k + '="' + String(o[k]).replace(/["\\]/g, '\\$&') + '"]'; });
+    return q;
+  }
+  function ieOf(td) { var o = {}; ['id', 'date', 'k', 'key', 'pad'].forEach(function (k) { var v = td.getAttribute('data-ie' + k); if (v != null) o[k] = v; }); return o; }
+  function ieDk(p, pz) { return p + '|' + S.y + '-' + pad(S.m) + '|' + pz; }
+  function ieLists() {   // 업체명 · 거래처 고르기 (지금까지 쓴 이름)
+    var nm = (curD() && curD().names) || {}, op = function (a) { return (a || []).map(function (n) { return '<option value="' + esc(n) + '">'; }).join(''); };
+    return '<datalist id="ieCo">' + op(nm.co) + '</datalist><datalist id="ieCust">' + op(nm.cust) + '</datalist>';
+  }
+  function ieCell(kind, o, cls, v, isNum) {   // 빈 줄 · 새 칸: 입력해 둔 값은 노란 칸
+    var has = v != null && v !== '';
+    return '<td class="' + cls + ' ie' + (has ? ' dr' : '') + '"' + ieAttr(kind, o) + '>' + (has ? esc(/date$/.test(kind) ? md2(v) : isNum ? (/price$/.test(kind) ? pr(v) : kg(v)) : String(v)) : '') + '</td>';
+  }
+  function ieNeTds(date, first) {   // 서식-1: 그 밖의 사항이 없는 날 첫 줄 = 새 그 밖의 사항
+    if (!first) return '<td></td><td></td><td></td>';
+    var dr = S.ieDraft['ne|' + date] || {}, o = { date: date };
+    return ieCell('ne-co', o, 'c pc', dr.co) + ieCell('ne-how', o, 'c pc', dr.how) + ieCell('ne-qty', o, 'pc', dr.qty, true);
+  }
+  function ieNsTds(date, k) {   // 서식-2: 판매가 없는 종류 줄 = 새 판매 (업체명 · 판매량 · 단가)
+    var dr = S.ieDraft['ns|' + date + '|' + k] || {}, o = { date: date, k: k };
+    return ieCell('ns-cust', o, 'l', dr.cust) + ieCell('ns-qty', o, '', dr.qty, true) + ieCell('ns-price', o, '', dr.price, true) + '<td></td>';
+  }
+  function ieNewRow1(pz) {
+    var dr = S.ieDraft[ieDk('n', pz)] || {}, o = { pad: pz };
+    return '<tr class="pad">' + ieCell('n-date', o, 'r', dr.date) + ieCell('n-co', o, 'c', dr.co) + ieCell('n-net', o, '', dr.net, true) + '<td></td>' + ieCell('n-rec', o, '', dr.rec, true) +
+      ieCell('n-eco', o, 'c', dr.eco) + ieCell('n-ehow', o, 'c', dr.ehow) + ieCell('n-eqty', o, '', dr.eqty, true) + '<td></td></tr>';
+  }
+  function ieNewRow2(pz, pg) {
+    var dr = S.ieDraft[ieDk('n2', pz)] || {}, o = { pad: pz };
+    return '<tr class="pad' + (pg ? ' pg2' : '') + '">' + ieCell('n2-date', o, 'r', dr.date) + ieCell('n2-kind', o, 'c', dr.kind ? K2[dr.kind] || dr.kind : '') + ieCell('n2-prod', o, '', dr.prod, true) +
+      ieCell('n2-cust', o, 'l', dr.cust) + ieCell('n2-qty', o, '', dr.qty, true) + ieCell('n2-price', o, '', dr.price, true) + ieCell('n2-supply', o, '', dr.supply, true) + '<td></td></tr>';
+  }
+  function ieDraftNote() {   // 이 달에 저장 전 노란 칸이 있으면 알림
+    var ym = S.y + '-' + pad(S.m), any = Object.keys(S.ieDraft).some(function (k) {
+      if (k.indexOf(ym) < 0) return false;
+      var dr = S.ieDraft[k]; return Object.keys(dr).some(function (x) { return x !== 'date' && dr[x] != null && dr[x] !== ''; });
+    });
+    return any ? '<p class="warnbox noprint">노란 칸은 아직 저장되지 않았습니다 — 입고는 업체명 · 회수량, 판매는 업체명 · 판매량(단가), 그 밖의 사항은 업체명 · 처리방법 · 처리량을 채우고 마지막 칸에서 Enter를 누르면 저장됩니다.</p>' : '';
+  }
+  function ieRec(id) { var M = cur(); return (M.ins || []).concat(M.insOff || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function ieEtc(id) { return (cur().etc || []).filter(function (x) { return x.id === id; })[0] || null; }
+  function ieLine(key) { return (cur().lines || []).filter(function (x) { return x.key === key; })[0] || null; }
+  function ieDay(date) { var b = cur().dayBy || {}; return b[date] || null; }
+  function ieDraftOf(kind, o) {
+    if (/^ne-/.test(kind)) return S.ieDraft['ne|' + o.date] || {};
+    if (/^ns-/.test(kind)) return S.ieDraft['ns|' + o.date + '|' + o.k] || {};
+    return S.ieDraft[ieDk(/^n2-/.test(kind) ? 'n2' : 'n', o.pad)] || {};
+  }
+  /** 입력칸에 처음 보일 값 (null = 바로 입력하지 않는 칸 — 고치기 창을 엶) */
+  function ieText(kind, o) {
+    var r, e, l, d;
+    switch (kind) {
+      case 'in-date': r = ieRec(o.id); return r ? md2(r.date) : null;
+      case 'in-co': r = ieRec(o.id); return r ? r.co : null;
+      case 'in-net':
+        r = ieRec(o.id); if (!r) return null;
+        if (r.gross != null && r.tare != null && r.gross !== '' && r.tare !== '') { openIn(r); toast('계량 무게(총중량 · 공차중량)가 있는 입고는 이 창에서 고칩니다.'); return null; }
+        return fmtIn(String(r.net));
+      case 'rec': d = ieDay(o.date); return d && d.tot ? fmtIn(String(d.tot)) : '';
+      case 'p2': d = ieDay(o.date); if (!d) return ''; var pv = o.k === '고무분말' ? d.rubber : o.k === '철심' ? d.steel : d.fiber; return pv ? fmtIn(String(pv)) : '';
+      case 'etc-co': case 'etc-how': case 'etc-qty':
+        e = ieEtc(o.id); if (!e) return null;
+        return kind === 'etc-co' ? e.co : kind === 'etc-how' ? e.how : fmtIn(String(e.qty));
+      case 's-cust': case 's-qty': case 's-price': case 's-supply':
+        l = ieLine(o.key); if (!l) return null;
+        if (l.own && (kind === 's-price' || kind === 's-supply')) return null;
+        return kind === 's-cust' ? l.cust : kind === 's-qty' ? fmtIn(String(l.qty)) : kind === 's-price' ? (l.price != null ? fmtIn(String(l.price), true) : '') : (l.supply != null ? fmtIn(String(l.supply)) : '');
+    }
+    var dr = ieDraftOf(kind, o), fk = kind.replace(/^(n2|n|ne|ns)-/, ''), v = dr[fk];
+    if (v == null || v === '') return '';
+    return fk === 'date' ? md2(v) : fk === 'kind' ? (K2[v] || v) : IE_NUM[kind] != null ? fmtIn(String(v), IE_NUM[kind] ? true : 0) : String(v);
+  }
+  function ieStart(td, val) {
+    if (S.ieBusy || (S.sheet && S.sheet.inline)) { toast('저장 중입니다. 잠시 후 다시 누르십시오.'); return; }
+    if (S.ie) {
+      if (S.ie.td === td) return;
+      var sel = ieSel(td.getAttribute('data-ie'), ieOf(td));
+      if (ieCommit('switch') === 'busy') { S.ieNext = sel; return; }   // 앞 칸 저장 뒤 이 칸
+      if (!document.body.contains(td)) td = root.querySelector(sel);
+      if (!td || S.ie) return;
+    }
+    if (!document.body.contains(td)) return;
+    var kind = td.getAttribute('data-ie'), o = ieOf(td), t = ieText(kind, o);
+    if (t == null) return;
+    S.ie = { td: td, kind: kind, o: o, v0: t, html: td.innerHTML };
+    td.classList.add('on');
+    var inp = document.createElement('input');
+    inp.className = 'iein'; inp.type = 'text'; inp.setAttribute('autocomplete', 'off'); inp.value = val != null ? val : t;
+    var fk = kind.replace(/^(n2|n|ne|ns|in|etc|s)-/, '');
+    inp.setAttribute('aria-label', IE_LAB[fk] || IE_LAB[kind] || '입력');
+    if (IE_NUM[kind] != null) inp.setAttribute('inputmode', IE_NUM[kind] ? 'decimal' : 'numeric');
+    if (/(^|-)(co|eco)$/.test(kind)) inp.setAttribute('list', 'ieCo');
+    if (/cust$/.test(kind)) inp.setAttribute('list', 'ieCust');
+    if (IE_DATE[kind]) inp.setAttribute('placeholder', '11/5');
+    td.textContent = ''; td.appendChild(inp);
+    inp.focus(); try { inp.select(); } catch (e) {}
+    ieBar(td, kind, o);
+  }
+  function ieBar(td, kind, o) {
+    ieBarHide();
+    var more = /^(in|etc|s)-/.test(kind) || kind === 'rec' || kind === 'p2';
+    var b = document.createElement('div');
+    b.className = 'iebar noprint'; b.id = 'iebar';
+    b.innerHTML = 'Enter 저장 · Esc 취소 · Tab 다음 칸' + (more ? '<button type="button" data-ie-more="1">자세히 (창)</button>' : '');
+    b.addEventListener('mousedown', function (e) { e.preventDefault(); });   // 입력칸에서 눈을 떼지 않음
+    var r = td.getBoundingClientRect();
+    b.style.left = Math.max(4, r.left + window.scrollX) + 'px'; b.style.top = (r.bottom + window.scrollY + 3) + 'px';
+    document.body.appendChild(b);
+  }
+  function ieBarHide() { var b = document.getElementById('iebar'); if (b) b.parentNode.removeChild(b); }
+  function ieMore() {   // 그 칸의 고치기 창 (차량번호 · 계량 · 메모 등)
+    var E = S.ie; if (!E) return;
+    var kind = E.kind, o = E.o;
+    ieCancel();
+    if (/^in-/.test(kind)) { var r = ieRec(o.id); if (r) openIn(r); }
+    else if (/^etc-/.test(kind)) { var e = ieEtc(o.id); if (e) openEtc(e); }
+    else if (/^s-/.test(kind)) { var l = ieLine(o.key); if (l) openSale(l); }
+    else openProd(o.date);
+  }
+  function ieClose(saving) {
+    var E = S.ie; S.ie = null; ieBarHide();
+    if (!E) return;
+    var inp = E.td.querySelector('input.iein'), v = inp ? inp.value : '';
+    E.td.classList.remove('on');
+    if (saving) { E.td.textContent = v; E.td.classList.add('sv'); } else E.td.innerHTML = E.html;
+  }
+  function ieCancel() { ieClose(false); }
+  function ieNextSel(td, back) {
+    var all = Array.prototype.slice.call(root.querySelectorAll('td[data-ie]')), i = all.indexOf(td), n = i >= 0 ? all[i + (back ? -1 : 1)] : null;
+    return n ? ieSel(n.getAttribute('data-ie'), ieOf(n)) : null;
+  }
+  /** how: enter · tab · blur · switch. 돌려줌: 'busy' = 서버에 저장 시작 */
+  function ieCommit(how, next) {
+    var E = S.ie; if (!E) return;
+    var inp = E.td.querySelector('input.iein'), raw = inp ? inp.value.trim() : String(E.v0);
+    var go = function () { if (next) { var t = root.querySelector(next); if (t) ieStart(t); } };
+    if (raw === String(E.v0).trim()) { ieClose(false); go(); return; }
+    var r = ieSave(E.kind, E.o, raw, how);
+    if (typeof r === 'string' && r !== 'draft' && r !== 'saving') {   // 잘못된 값
+      toast(r);
+      if (how === 'enter' || how === 'tab') { if (inp) inp.focus(); return; }
+      ieClose(false); return;
+    }
+    if (r === 'draft') { ieClose(false); S.ieNext = next || null; render(); return; }   // 노란 칸으로 다시 그림 (Tab이면 다음 칸)
+    if (S.sheet && S.sheet.inline) S.sheet.ieRetry = { sel: ieSel(E.kind, E.o), val: raw };
+    S.ieNext = next || null;
+    ieClose(true);
+    return 'busy';
+  }
+  function ieParseDate(raw) {
+    var t = String(raw || '').trim(), y = Number(S.y), m = S.m, d = null, x;
+    if ((x = /^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?$/.exec(t))) { y = +x[1]; m = +x[2]; d = +x[3]; }
+    else if ((x = /^(\d{1,2})\s*[-./월]\s*(\d{1,2})\s*일?$/.exec(t))) { m = +x[1]; d = +x[2]; }
+    else if ((x = /^(\d{1,2})\s*일?$/.exec(t))) d = +x[1];
+    else return '';
+    if (String(y) !== S.y || m < 1 || m > 12 || d < 1 || d > dim(y, m)) return '';
+    return ymd(y, m, d);
+  }
+  function ieKind(raw) {
+    var t = String(raw || '').replace(/\s/g, '');
+    return /^(고무|분말|sbr)/i.test(t) ? '고무분말' : /^(철|분철|코드|비드)/.test(t) ? '철심' : /^섬유/.test(t) ? '섬유' : '';
+  }
+  function ieRun(fnSave) {   // 창의 저장 함수를 그대로 (창 없이) — 저장 전에 막히면 그 알림을 돌려줌
+    S.ieBusy = true; fnSave();
+    if (S.sheet && S.sheet.inline && S.sheet.msg && !S.sheet.busy) { var m = S.sheet.msg; S.sheet = null; S.ieBusy = false; return m; }
+    return 'saving';
+  }
+  function ieSheet(st) { S.sheet = Object.assign({ msg: '', busy: false }, st, { inline: true }); }
+  function ieState(fn, arg) {   // 고치기 창을 열지 않고 그 창의 처음 값만 받음
+    var keep = openSheet, got = null;
+    openSheet = function (kind, o) { got = Object.assign({ kind: kind }, o || {}); };
+    try { fn(arg); } finally { openSheet = keep; }
+    return got;
+  }
+  function ieDefDate(two) {   // 빈 줄의 날짜: 그 달 마지막 줄 날짜 (없으면 이번 달 = 오늘, 지난 달 = 1일)
+    var M = cur(), Tm = monthT(M), ds = Tm ? (two ? T.f2Groups(M, Tm).map(function (g) { return g.date; }) : T.f1Rows(Tm).map(function (x) { return x.date; })) : [];
+    var last = ds.length ? ds[ds.length - 1] : '';
+    if (last) return last;
+    return S.y === S.today.slice(0, 4) && S.m === mOf(S.today) ? S.today : ymd(Number(S.y), S.m, 1);
+  }
+  function ieProd(date, n, k) {
+    var p0 = ((curD() && curD().prod) || []).filter(function (x) { return x.date === date; })[0];
+    if (date > S.today) return '오늘 뒤 날짜는 넣을 수 없습니다.';
+    if (n == null && !k) {   // 재활용량을 비움 → 그날 직접 넣은 생산 지움
+      if (!p0) return '지울 생산 기록이 없습니다 (생산 화면 · 자동 산정 값은 생산 창에서 고칩니다).';
+      ieSheet({ kind: 'prod', f: { date: date } });
+      S.ieBusy = true;
+      call('apiTireProd', ['del', { date: date }]).then(function () { done('그날 생산을 지웠습니다', date); }, fail);
+      return 'saving';
+    }
+    ieSheet(ieState(openProd, date));
+    var f = S.sheet.f, R = cur().R;
+    if (!k) {   // 재활용량(합) → 고무분말 · 철심(철심 비율) · 섬유(있던 값)
+      var fb = num(f.fiber); fb = fb == null || isNaN(fb) || fb > n ? 0 : fb;
+      var ru = Math.round((n - fb) / (1 + (Number(R.steelR) || 0)));
+      f.rubber = fmtIn(String(ru)); f.steel = fmtIn(String(n - fb - ru)); f.fiber = fmtIn(String(fb));
+    } else {
+      var fl = k === '고무분말' ? 'rubber' : k === '철심' ? 'steel' : 'fiber';
+      f[fl] = n == null ? (fl === 'rubber' ? '0' : '') : fmtIn(String(n));
+      if (fl !== 'rubber' && (f.rubber == null || f.rubber === '')) f.rubber = '0';
+    }
+    return ieRun(saveProd);
+  }
+  function ieSaleLater(dr, how) { return how === 'tab' && (dr.price == null || dr.price === '') && (dr.supply == null || dr.supply === ''); }   // Tab으로 단가 칸에 가는 중이면 단가까지 받고 저장
+  function ieSaleAdd(date, kind, dr) {
+    if (kind === '섬유') return '섬유 판매는 판매 등록 창(+ 판매 등록)에서 넣어 주십시오.';
+    if (date > S.today) return '오늘 뒤 날짜는 넣을 수 없습니다.';
+    var hasP = dr.price != null && dr.price !== '', sp = hasP ? Math.round(dr.qty * dr.price) : (dr.supply != null && dr.supply !== '' ? dr.supply : null);
+    ieSheet({ kind: 'sale', id: '', line: null, f: { date: date, cust: dr.cust, item: kind === '고무분말' ? '고무분말' : '타이어코드', spec: '', qty: fmtIn(String(dr.qty)),
+      price: hasP ? fmtIn(String(dr.price), true) : '', supply: sp != null ? fmtIn(String(sp)) : '', tax: sp != null ? fmtIn(String(Math.floor(sp / 10))) : '',
+      invDate: '', car: '', no: '', t1: '', t2: '', gross: '', tare: '', memo: '' } });
+    return ieRun(saveSale);
+  }
+  /** 돌려줌: 'saving' (서버 저장 시작) · 'draft' (빈 줄에 적어 둠) · 그 밖의 글 = 잘못된 값 알림 */
+  function ieSave(kind, o, raw, how) {
+    var n = null, d = '', r, e, l, f, dr, key;
+    if (IE_NUM[kind] != null) {
+      n = num(raw);
+      if (raw !== '' && (n == null || isNaN(n) || n < 0)) return '숫자로 입력해 주십시오.';
+      if (n != null && !IE_NUM[kind] && n !== Math.round(n)) return 'kg · 원은 정수로 입력해 주십시오.';
+    }
+    if (IE_DATE[kind]) {
+      d = ieParseDate(raw);
+      if (!d) return '날짜를 11/5 또는 ' + S.y + '-11-05처럼 입력해 주십시오 (' + S.y + '년 안).';
+      if (d > S.today) return '오늘 뒤 날짜는 넣을 수 없습니다.';
+    }
+    switch (kind) {
+      case 'in-date': case 'in-co': case 'in-net':
+        r = ieRec(o.id); if (!r) return '그 입고를 찾지 못했습니다. 새로고침 후 다시 해 주십시오.';
+        if (kind === 'in-co' && !raw) return '업체명을 입력해 주십시오.';
+        if (kind === 'in-net' && !(n > 0)) return '회수량을 입력해 주십시오.';
+        ieSheet(ieState(openIn, r)); f = S.sheet.f;
+        if (kind === 'in-date') f.date = d; else if (kind === 'in-co') f.co = raw; else { f.net = fmtIn(String(n)); f.gross = ''; f.tare = ''; }
+        return ieRun(saveIn);
+      case 'rec': return ieProd(o.date, n, null);
+      case 'p2': return ieProd(o.date, n, o.k);
+      case 'etc-co': case 'etc-how': case 'etc-qty':
+        e = ieEtc(o.id); if (!e) return '그 밖의 사항을 찾지 못했습니다.';
+        if (kind !== 'etc-qty' && !raw) return kind === 'etc-co' ? '업체명을 입력해 주십시오.' : '처리방법을 입력해 주십시오.';
+        if (kind === 'etc-qty' && !(n > 0)) return '처리량을 입력해 주십시오.';
+        ieSheet(ieState(openEtc, e)); f = S.sheet.f;
+        if (kind === 'etc-co') f.co = raw; else if (kind === 'etc-how') f.how = raw; else f.qty = fmtIn(String(n));
+        return ieRun(saveEtc);
+      case 'ne-co': case 'ne-how': case 'ne-qty':
+        key = 'ne|' + o.date; dr = S.ieDraft[key] = S.ieDraft[key] || {};
+        dr[kind.slice(3)] = kind === 'ne-qty' ? (n == null ? '' : n) : raw;
+        if (dr.co && dr.how && dr.qty > 0) {
+          if (o.date > S.today) return '오늘 뒤 날짜는 넣을 수 없습니다.';
+          delete S.ieDraft[key];
+          ieSheet({ kind: 'etc', id: '', f: { date: o.date, co: dr.co, how: dr.how, qty: String(dr.qty), memo: '' } });
+          return ieRun(saveEtc);
+        }
+        return 'draft';
+      case 's-cust': case 's-qty': case 's-price': case 's-supply':
+        l = ieLine(o.key); if (!l) return '그 판매를 찾지 못했습니다. 새로고침 후 다시 해 주십시오.';
+        if (kind === 's-cust' && !raw) return '업체명을 입력해 주십시오.';
+        if (kind === 's-qty' && !(n > 0)) return '판매량을 입력해 주십시오.';
+        ieSheet(ieState(openSale, l)); f = S.sheet.f;
+        if (kind === 's-cust') f.cust = raw;
+        else if (kind === 's-supply') { f.supply = n == null ? '' : fmtIn(String(n)); f.tax = n == null ? '' : fmtIn(String(Math.floor(n / 10))); }
+        else {
+          if (kind === 's-qty') f.qty = fmtIn(String(n)); else f.price = n == null ? '' : fmtIn(String(n), true);
+          var q = num(f.qty), pz = num(f.price);
+          if (q != null && pz != null && !isNaN(q) && !isNaN(pz)) { var sp = Math.round(q * pz); f.supply = fmtIn(String(sp)); f.tax = fmtIn(String(Math.floor(sp / 10))); }
+        }
+        return ieRun(saveSale);
+      case 'ns-cust': case 'ns-qty': case 'ns-price':
+        key = 'ns|' + o.date + '|' + o.k; dr = S.ieDraft[key] = S.ieDraft[key] || {};
+        dr[kind.slice(3)] = kind === 'ns-cust' ? raw : (n == null ? '' : n);
+        if (dr.cust && dr.qty > 0 && !ieSaleLater(dr, how)) { var rs = ieSaleAdd(o.date, o.k, dr); if (rs === 'saving') delete S.ieDraft[key]; return rs; }
+        return 'draft';
+    }
+    // 빈 줄 (서식-1 n- · 서식-2 n2-)
+    var two = /^n2-/.test(kind), fk = kind.replace(/^n2?-/, '');
+    key = ieDk(two ? 'n2' : 'n', o.pad); dr = S.ieDraft[key] = S.ieDraft[key] || {};
+    if (fk === 'date') dr.date = d;
+    else if (fk === 'kind') { var kk = ieKind(raw); if (raw && !kk) return '고무분말 · 철심 · 섬유 중 하나로 입력해 주십시오.'; dr.kind = kk; }
+    else dr[fk] = IE_NUM[kind] != null ? (n == null ? '' : n) : raw;
+    if (!dr.date) dr.date = ieDefDate(two);
+    var rr;
+    if (!two) {
+      if (dr.rec != null && dr.rec !== '') { var rv = dr.rec; delete dr.rec; rr = ieProd(dr.date, rv, null); if (rr !== 'saving') dr.rec = rv; return rr; }
+      if (dr.eco && dr.ehow && dr.eqty > 0) {
+        ieSheet({ kind: 'etc', id: '', f: { date: dr.date, co: dr.eco, how: dr.ehow, qty: String(dr.eqty), memo: '' } });
+        delete dr.eco; delete dr.ehow; delete dr.eqty;
+        return ieRun(saveEtc);
+      }
+      if (dr.co && dr.net > 0) {
+        ieSheet({ kind: 'in', id: '', gate: false, fix: false, off: false, jrow: false, f: { date: dr.date, co: dr.co, item: '폐타이어', car: '', no: '', t1: '', t2: '', gross: '', tare: '', net: fmtIn(String(dr.net)), memo: '' } });
+        delete dr.co; delete dr.net;
+        if (!Object.keys(dr).some(function (x) { return x !== 'date' && dr[x] != null && dr[x] !== ''; })) delete S.ieDraft[key];
+        return ieRun(saveIn);
+      }
+      return 'draft';
+    }
+    if (dr.kind && dr.prod != null && dr.prod !== '') { var pv = dr.prod; delete dr.prod; rr = ieProd(dr.date, pv, dr.kind); if (rr !== 'saving') dr.prod = pv; return rr; }
+    if (dr.kind && dr.cust && dr.qty > 0 && !ieSaleLater(dr, how)) { rr = ieSaleAdd(dr.date, dr.kind, dr); if (rr === 'saving') delete S.ieDraft[key]; return rr; }
+    return 'draft';
+  }
+
   /* ───────── 누르기 ───────── */
   document.addEventListener('click', function (ev) {
+    if (ev.target.closest && ev.target.closest('input.iein, .iebar')) { var mb = ev.target.closest('.iebar [data-ie-more]'); if (mb) ieMore(); return; }   // v94
+    if ((S.ieBusy || (S.sheet && S.sheet.inline)) && !ev.target.closest('#sheet')) { if (ev.target.closest('[data-act], td[data-ie]')) toast('저장 중입니다. 잠시 후 다시 누르십시오.'); return; }   // v94: 칸 저장 중
+    var ie = ev.target.closest && ev.target.closest('td[data-ie]');
+    if (ie && S.authed && !S.sheet) { ieStart(ie); return; }   // v94: 칸 바로 입력
     var el = ev.target.closest('[data-act]');
     if (!el) { if (ev.target === sheetEl) closeSheet(); return; }
     var act = el.getAttribute('data-act'), M = cur();
@@ -1440,12 +1816,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       case 'go-view': S.view = el.getAttribute('data-v') || S.view; S.m = Number(el.getAttribute('data-m')) || S.m; render(); window.scrollTo(0, 0); return;
       case 'etc-add': openEtc(null); return;
       case 'etc-edit': { var eid = el.getAttribute('data-id'); openEtc((cur().etc || []).filter(function (x) { return x.id === eid; })[0] || null); return; }
-      case 'etc-save': {
-        var se = S.sheet, fe = se.f, n0 = function (v) { return String(v == null ? '' : v).replace(/,/g, ''); };
-        busy(true);
-        call('apiTireEtc', [se.id ? 'edit' : 'add', { id: se.id, date: fe.date, co: fe.co, how: fe.how, qty: n0(fe.qty), memo: fe.memo }]).then(function () { done('그 밖의 사항을 저장했습니다', fe.date); }, fail);
-        return;
-      }
+      case 'etc-save': saveEtc(); return;
       case 'etc-del': {
         var sd = S.sheet; if (!sd || !sd.id) return;
         if (sd.arm !== act) { sd.arm = act; renderSheet(); return; }
@@ -1577,6 +1948,11 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   }
   fab.setAttribute('data-act', 'add');
   document.addEventListener('input', function (ev) {
+    if (ev.target.classList && ev.target.classList.contains('iein')) {   // v94: 숫자 칸은 천 단위 쉼표
+      var ik = S.ie && S.ie.kind, iv = ev.target;
+      if (ik && IE_NUM[ik] != null) { var nv2 = fmtIn(iv.value, IE_NUM[ik] ? true : 0); if (nv2 !== iv.value) { iv.value = nv2; try { iv.setSelectionRange(nv2.length, nv2.length); } catch (e2) {} } }
+      return;
+    }
     var el = ev.target, k = el.getAttribute('data-f');
     if (!k || !S.sheet) return;
     var f = S.sheet.f;
@@ -1609,6 +1985,11 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     S.sheet.f = { date: date, rubber: p ? fmtF(p.rubber) : st ? fmtF(st[1]) : '', steel: p ? fmtF(p.steel) : '', fiber: p ? fmtF(p.fiber) : '', memo: p ? p.memo || '' : '' };
     renderSheet();
   }
+  document.addEventListener('focusout', function (ev) {   // v94: 입력칸 밖을 누르면 저장
+    var t = ev.target;
+    if (!t.classList || !t.classList.contains('iein')) return;
+    setTimeout(function () { if (S.ie && S.ie.td.contains(t) && document.activeElement !== t) ieCommit('blur'); }, 150);
+  });
   document.addEventListener('submit', function (ev) {
     if (ev.target.id !== 'loginForm') return;
     ev.preventDefault();
@@ -1620,16 +2001,23 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       function (e) { S.loginErr = errText(e); render(); });
   });
   document.addEventListener('keydown', function (ev) {
+    if (ev.target && ev.target.classList && ev.target.classList.contains('iein')) {   // v94 칸 바로 입력
+      if (ev.isComposing || ev.keyCode === 229) return;   // 한글 조합 중
+      if (ev.key === 'Enter') { ev.preventDefault(); ieCommit('enter'); return; }
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); ieCancel(); return; }
+      if (ev.key === 'Tab') { ev.preventDefault(); ieCommit('tab', S.ie ? ieNextSel(S.ie.td, ev.shiftKey) : null); return; }
+      return;
+    }
     if (ev.key === 'Escape' && S.sheet) { closeSheet(); return; }
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.getAttribute && ev.target.getAttribute('role') === 'button' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); ev.target.click(); return; }
     if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && S.sheet && ev.target.tagName === 'INPUT' && ev.target.type !== 'checkbox') { ev.preventDefault(); ev.target.blur(); }   // 한글 조합 중 엔터는 조합만 끝냄
   });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.authed && S.y && !S.sheet && !S.dl) reload(true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && S.authed && S.y && !S.sheet && !S.dl && !S.ie && !S.ieBusy) reload(true); });
   var toastT = null;
   function toast(t) { toastEl.textContent = t; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, 3600); }
 
   /* 뒤로 = 온 길로 한 걸음 (공통 nav.js): 기록에 남는 것 = 칸 · 달 · 열어 본 창 */
-  function navGet() { return { view: S.view, sheet: S.sheet ? S.sheet.kind + (S.sheet.id ? ':' + S.sheet.id : '') : '' }; }
+  function navGet() { return { view: S.view, sheet: S.sheet && !S.sheet.inline ? S.sheet.kind + (S.sheet.id ? ':' + S.sheet.id : '') : '' }; }
   function navSet(v) {
     v = v || {};
     if (S.sheet && !v.sheet) closeSheetNow();

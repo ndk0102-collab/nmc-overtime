@@ -157,7 +157,7 @@
       if (l.w && l.w.net != null && Math.abs(l.w.net - l.qty) > LIMIT.weighGap) chk('info', mOf(l.date), l.date + ' ' + l.cust + ' 계량 실중량 ' + l.w.net.toLocaleString('ko-KR') + 'kg ≠ 판매 수량 ' + l.qty.toLocaleString('ko-KR') + 'kg (차이 ' + Math.abs(l.w.net - l.qty).toLocaleString('ko-KR') + 'kg).', { v: 'sale', id: l.key });
     });
     (d.wgFree || []).forEach(function (r) {   // 계근대 매출 계량인데 출고와 연결되지 않음 → 계량증명서(매출)에 없음
-      if (!inY(r.date)) return;
+      if (!inY(r.date) || past(r.date)) return;   // v94: 서식 이관 기준일까지는 옮긴 서식 그대로
       chk('warn', mOf(r.date), r.date + ' ' + (r.co ? r.co + ' ' : '') + r.item + ' 계근대 매출 계량 ' + (Number(r.net) || 0).toLocaleString('ko-KR') + 'kg — 출고와 연결되지 않아 계량증명서(매출)에 들어가지 않았습니다. 계근대 계량 화면에서 출고를 연결해 주십시오.', { v: 'wgate', id: r.id, d: r.date });
     });
     var saleL = lines.filter(function (l) { return !l.ex && !l.asis && inY(l.sdate); });                  // 서식-2 · 총괄표 (자사 사용 = 처리량)
