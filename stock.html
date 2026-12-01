@@ -142,6 +142,7 @@ select.text{padding-right:8px}
 .optseg.big{margin:0}
 .optseg.big button{min-height:44px;flex:1 1 auto}
 .anarange{margin:-2px 2px 0;font-size:13.5px;color:var(--muted)}
+.anamon{background:var(--card,#fff);border:1px solid var(--line,#dfe3ea);border-radius:14px;padding:6px 8px;margin:0}   /* v95a 월별 분석 달 넘기기 */
 .tent{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin-top:10px}
 .tent th,.tent td{padding:6px 3px;border-bottom:1px solid var(--soft);text-align:right;white-space:nowrap}
 .tent th[scope="row"]{white-space:normal;word-break:keep-all;line-height:1.3}
@@ -2364,7 +2365,7 @@ div.shbhd{cursor:default}
      원가·기본 단가·고정비는 손익 서버의 설정에서 관리자 열쇠로 받습니다. 이 파일에는 회사 숫자를 적지 않습니다.
      매출 규칙(손익 화면과 같음): 남명(자사 시공) 출고는 매출에서 뺌. 단가 = 기록 단가 → 품목 기준 단가 → 손익 기본 단가(추정). */
   var TIRE_KEYS = { s57: 1, s23: 1, s12: 1, mibun: 1, cord: 1, bead: 1 };
-  var PERIODS = [['m', '당월'], ['3m', '최근 3개월'], ['y', '금년'], ['all', '전체']];
+  var PERIODS = [['m', '월별'], ['3m', '최근 3개월'], ['y', '금년'], ['all', '전체']];   // v95a: 당월 → 월별 (달을 골라 봄, 2026-12-02 지시)
   function num0(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function pct(v) { return Math.round(num0(v) * 1000) / 10 + '%'; }
   function sum3(v) { return v[0] + v[1] + v[2]; }
@@ -2786,13 +2787,21 @@ div.shbhd{cursor:default}
       return '<button type="button" role="radio" aria-checked="' + (S.anaPer === x[0]) + '" data-act="anaper" data-v="' + x[0] + '">' + x[1] + '</button>';
     }).join('') + '</div>';
     if (!fy) return h + statsWait() + '</div>';
-    var per = S.anaPer, a = per === 'm' ? cur : per === '3m' ? addMonths(cur, -2) : per === 'y' ? cur.slice(0, 4) + '-01' : fy;
+    var per = S.anaPer;
+    if (per === 'm') {   // v95a: 월별 = 고른 달 하나 (기본 이번 달)
+      if (!S.anaYm || S.anaYm > cur) S.anaYm = cur;
+      if (S.anaYm < fy) S.anaYm = fy;
+      h += '<div class="calhead anamon"><button type="button" class="ghost sm" data-act="anaprev"' + (S.anaYm > fy ? '' : ' disabled') + ' aria-label="이전 달">◀</button>' +
+        '<h2>' + esc(fmtYm(S.anaYm)) + '</h2><button type="button" class="ghost sm" data-act="ananext"' + (S.anaYm < cur ? '' : ' disabled') + ' aria-label="다음 달">▶</button></div>';
+    }
+    var a = per === 'm' ? S.anaYm : per === '3m' ? addMonths(cur, -2) : per === 'y' ? cur.slice(0, 4) + '-01' : fy;
     if (a < fy) a = fy;
-    var yms = ymRange(a, cur), rows = rowsOf(yms);
+    var b = per === 'm' ? S.anaYm : cur;
+    var yms = ymRange(a, b), rows = rowsOf(yms);
     if (!rows) return h + statsWait() + '</div>';
     if (S.money && !S.pnl && !S.pnlErr) return h + '<section class="card"><p class="hint">손익계산서 설정(원가표) 조회 중…</p></section></div>';
     var D = anaData(yms, rows);
-    var range = esc(fmtDate(a === fy ? firstDay() : a + '-01')) + ' ~ ' + esc(fmtDate(S.today));
+    var range = esc(fmtDate(a === fy ? firstDay() : a + '-01')) + ' ~ ' + esc(fmtDate(b < cur ? b + '-' + pad(daysIn(b)) : S.today));   // v95a: 지난 달은 말일까지
     h += '<p class="anarange">' + range + (a === fy && per !== 'm' ? ' (기록 시작부터)' : '') + '</p>';
     h += topCard(D) + (S.money ? profitCard(D) : '') + custCard2(D) + trendCard(fy) + tipsCard(D);
     if (S.money) h += '<button type="button" class="ghost wide" data-act="bpopen">기준 단가 입력·수정</button>';
@@ -10279,6 +10288,8 @@ div.shbhd{cursor:default}
       case 'sumnext': S.sumYm = addMonths(S.sumYm, 1); render(); return;
       case 'sumtype': S.sumType = v; render(); return;
       case 'anaper': S.anaPer = v; render(); return;
+      case 'anaprev': S.anaYm = addMonths(S.anaYm || curYm(), -1); render(); return;   // v95a 월별 분석: 이전 · 다음 달
+      case 'ananext': S.anaYm = addMonths(S.anaYm || curYm(), 1); render(); return;
       case 'statsretry': S.sErr = {}; S.pnlErr = false; render(); return;
       case 'retry': start(); return;
       case 'intype': S.pick = null; S.inType = v; store('nmc_inv_type', v); render(); return;
