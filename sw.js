@@ -2,7 +2,7 @@
    아침 알림(2026-11-21): 알림 신호(내용 없음)를 받으면 이 기기의 열쇠로 서버에서 오늘 할 일을 받아 알림을 띄웁니다. */
 const CACHE = 'nmc-ot-v120';
 const PUSH = 'nmc-push';   // 이 기기의 알림 열쇠 (화면 파일 저장소와 따로 — 새 판이 와도 지우지 않음)
-const SHELL = ['./', './index.html', './overtime.html', './stock.html', './ledger.html', './statement.html', './manage.html', './pj.html', './mix.html', './today.html', './docs.html', './work.html', './tire.html', './tire-forms.js', './weigh.html', './push.js', './period.js', './preview.js', './nav.js', './menu.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png', './icons/nmc-logo.png', './icons/nmc-logo-print.png', './login.html', './users.html', './auth.js'];
+const SHELL = ['./', './index.html', './overtime.html', './stock.html', './ledger.html', './statement.html', './manage.html', './pj.html', './mix.html', './today.html', './docs.html', './work.html', './tire.html', './tire-forms.js', './weigh.html', './push.js', './period.js', './preview.js', './nav.js', './menu.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/favicon-32.png', './icons/nmc-logo.png', './icons/nmc-logo-print.png', './login.html', './users.html', './bid.html', './auth.js'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

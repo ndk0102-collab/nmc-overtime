@@ -1,0 +1,1033 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>NMC 입찰 레이더</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1E5AA8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+window.NMC_API = "https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec";
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+<script src="auth.js?v=96"></script>
+<script src="nav.js"></script>
+<script src="menu.js"></script>
+<!--PREVIEW_SERVER-->
+<style>
+/* 입찰 레이더 (v97, 2026-12-02 지시 "우리 관리프로그램에 입찰프로그램 만들거다 … 이것도 관리프로그램 안에 넣을 것이다")
+   기관이 공식으로 여는 공개 API(나라장터 · 지방재정365 · 열린재정 등)를 서버가 받아, 회사가 참여할 수 있는 건을 골라 보여 줍니다.
+   회사 정보(업종 · 지역) · 찾을 단어 · 인증키는 서버(구글 시트 · 스크립트 속성)에만 있고, 관리자 로그인 뒤에 받아 옵니다. */
+:root{
+  --bg:#F2F4F3; --panel:#FFFFFF; --ink:#16201C; --muted:#5E6B66; --line:#D9DFDC; --soft:#E8EDEA; --soft2:#F6F8F7;
+  --accent:#1E5AA8; --accent-soft:#E3EEF6; --bar:#2563C4;
+  --good:#1F8A4C; --good-soft:#E2F3E8; --bad:#C2372E; --bad-soft:#FBE7E5; --warn:#9A6400; --warn-soft:#FFF3D6; --hl:#FDE8D8;
+  --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-num:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;padding:16px max(14px,env(safe-area-inset-left,0px)) 48px}
+.wrap{max-width:1280px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
+h1{font-weight:800;font-size:clamp(24px,4vw,32px);line-height:1.15;margin:0}
+h1 span{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:2px 9px;margin-right:8px;font-size:.62em;vertical-align:4px;letter-spacing:.06em}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.nav{display:flex;flex-wrap:wrap;gap:6px}
+.nav a,.nav button{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+input,button,select,textarea{font:inherit;color:inherit}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:38px;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.btn.plain{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sm{min-height:32px;padding:3px 10px;font-size:13px}
+.link{border:0;background:none;padding:0;color:var(--accent);font-weight:700;cursor:pointer;text-decoration:none}
+.link:hover{text-decoration:underline}
+/* 위 칸 */
+.rtabs{display:flex;align-items:center;gap:2px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.rtabs::-webkit-scrollbar{display:none}
+.rtabs button{flex:none;border:0;background:none;padding:12px 12px 10px;font-size:15px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.rtabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.rtabs .rstat{margin-left:auto;flex:none;font-size:12.5px;color:var(--muted);padding:0 4px;white-space:nowrap}
+.status{font-size:14px;margin:0;min-height:1.2em}
+.status:empty{display:none}
+.status.bad{color:var(--bad);font-weight:700}
+.vh{margin:4px 0 0}
+.vh h2{margin:0;font-size:26px;font-weight:800;letter-spacing:-.01em}
+.vh p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.vh p b{color:var(--ink)}
+.vhrow{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+/* 카드 */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h3{margin:0;font-size:16.5px;font-weight:800;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card h3 small{font-size:13px;color:var(--muted);font-weight:600}
+.card .desc{margin:4px 0 8px;color:var(--muted);font-size:13.5px;line-height:1.6}
+.more{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--muted);font-weight:600;border:0;background:none;padding:0;cursor:pointer}
+.more:hover{color:var(--accent)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px}
+@media (max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
+/* 수집 상태 */
+.stbar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:14px}
+.stbar .s{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.stbar .t{color:var(--muted);font-size:13px}
+.pill{display:inline-flex;align-items:center;padding:1px 8px;border-radius:6px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.pill.ok{background:var(--good-soft);color:var(--good)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.off{background:var(--soft);color:var(--muted)} .pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.hl{background:var(--hl);color:#9A3412}
+/* 숫자 네 칸 */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative;min-width:0}
+.kpi .k{font-size:14px;color:var(--muted);font-weight:600}
+.kpi .v{font-size:30px;font-weight:800;line-height:1.2;margin:4px 0 2px;letter-spacing:-.01em}
+.kpi .v small{font-size:15px;font-weight:600;margin-left:3px}
+.kpi .d{font-size:13px;color:var(--muted)}
+.kpi svg{position:absolute;right:14px;top:44px}
+.kpi.click{cursor:pointer}
+@media (max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 공고 한 줄 */
+.bl{display:flex;flex-direction:column}
+.bi{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--soft);align-items:flex-start}
+.bi:first-child{border-top:0}
+.dd{flex:none;width:78px;border:1px solid #F1B9B4;background:#FDECEA;color:#B42318;border-radius:10px;text-align:center;padding:7px 4px}
+.dd b{display:block;font-size:17px;font-weight:800;line-height:1.2}
+.dd span{font-size:12.5px}
+.dd.far{border-color:var(--line);background:var(--soft2);color:var(--ink)}
+.dd.gone{border-color:var(--line);background:var(--soft);color:var(--muted)}
+.bt{min-width:0;flex:1}
+.bt .tt{display:flex;align-items:flex-start;gap:8px;font-weight:700;font-size:15.5px;line-height:1.45}
+.bt .tt a,.bt .tt button.ti{color:var(--ink);text-decoration:none;cursor:pointer;border:0;background:none;padding:0;text-align:left;font:inherit;font-weight:700}
+.bt .tt a:hover,.bt .tt button.ti:hover{text-decoration:underline}
+.bt .mt{color:var(--muted);font-size:13.5px;margin-top:2px}
+.bt .ok{font-size:13.5px;margin-top:2px;color:var(--ink)}
+.bt .ok b{color:var(--good)} .bt .ok b.no{color:var(--bad)} .bt .ok b.q{color:var(--warn)}
+.gr{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:6px;font-size:13px;font-weight:800;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.gr.gA{background:var(--hl);border-color:#F4C7A8;color:#9A3412} .gr.gB{background:var(--soft);border-color:var(--soft);color:#334155} .gr.gC{background:#fff;color:var(--muted)}
+.tag{display:inline-flex;align-items:center;padding:0 7px;border:1px solid var(--line);border-radius:6px;font-size:12.5px;font-weight:600;color:var(--muted);background:#fff;white-space:nowrap}
+.tag.y{border-color:#F1D48A;background:var(--warn-soft);color:var(--warn)}
+mark{background:var(--hl);color:inherit;border-radius:3px;padding:0 1px}
+.lim{margin-top:4px;font-size:13px;color:var(--muted)} .lim .tag{margin-right:4px}
+.acts{flex:none;display:flex;gap:6px;align-items:center}
+.empty{color:var(--muted);font-size:14px;padding:12px 0}
+.chk{display:flex;align-items:center;gap:6px;color:var(--good);font-size:14px}
+/* 막대 */
+.bars .br{padding:6px 0}
+.bars .bh{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.bars .bh b{font-weight:700}
+.bars .bb{height:10px;border-radius:6px;background:var(--soft);margin-top:4px;overflow:hidden}
+.bars .bb i{display:block;height:100%;background:var(--bar);border-radius:6px}
+.bars .rv{margin-left:6px}
+/* 예산 신호 */
+.sig3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sig3 .sc{min-width:0}
+.sig3 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sig3 .sh b{font-size:15px}
+.sig3 .sh b small{font-weight:600;color:var(--muted);margin-left:4px}
+.sig3 .sd{font-size:12.5px;color:var(--muted);margin:2px 0 6px}
+.sig3 .si{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--soft);font-size:14px}
+.sig3 .si div{min-width:0}
+.sig3 .si .o{display:block;font-size:12.5px;color:var(--muted)}
+.sig3 .si .a{flex:none;font-size:13.5px;color:var(--muted);align-self:flex-end}
+@media (max-width:860px){.sig3{grid-template-columns:minmax(0,1fr)}}
+/* 표 */
+.tw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table.rt{width:100%;border-collapse:collapse;font-size:13.5px}
+table.rt th{position:sticky;top:0;background:#F4F6F8;color:#475569;font-weight:700;text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:13px}
+table.rt td{padding:10px;border-bottom:1px solid var(--soft);vertical-align:top}
+table.rt td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.rt th.n{text-align:right}
+table.rt td.nw{white-space:nowrap}
+table.rt td.tt{min-width:210px}
+table.rt td .s{display:block;color:var(--muted);font-size:12.5px}
+table.rt tr:hover td{background:#FAFBFC}
+table.rt .ttl{font-weight:700;color:var(--ink);cursor:pointer;border:0;background:none;padding:0;text-align:left;font:inherit;font-weight:700}
+table.rt .ttl:hover{text-decoration:underline}
+.cnt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);font-size:14px}
+.cnt b{font-weight:800}
+.rate{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+.rate i{display:block;width:70px;height:6px;border-radius:4px;background:var(--soft);overflow:hidden}
+.rate i em{display:block;height:100%;background:var(--bar)}
+/* 거르기 */
+.flt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.flt select,.flt input{min-height:38px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px;font-size:14px}
+.flt input[type=search]{min-width:200px;flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:7px 12px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.ktabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.ktabs button{flex:none;border:0;background:none;padding:9px 12px;font-size:14.5px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.ktabs button span{font-weight:600;margin-left:4px;font-variant-numeric:tabular-nums}
+.ktabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.rgbox{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 18px;font-size:13.5px;margin-top:6px}
+.rgbox b{font-weight:700}
+.note{font-size:13px;color:var(--muted);margin:0}
+/* 상세 */
+.dgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:980px){.dgrid{grid-template-columns:minmax(0,1fr)}}
+dl.kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px;margin:10px 0 0;font-size:14px}
+dl.kv dt{color:var(--muted)} dl.kv dd{margin:0;word-break:keep-all}
+.elist .er{display:grid;grid-template-columns:140px 64px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--soft);font-size:14px}
+.elist .er .w{font-size:13.5px} .elist .er .w .s{display:block;color:var(--muted);font-size:12.5px}
+@media (max-width:640px){.elist .er{grid-template-columns:minmax(0,1fr)}}
+.li2 .lr{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--soft);font-size:14px}
+.li2 .lr .o{display:block;font-size:12.5px;color:var(--muted)}
+.li2 .lr .a{flex:none;font-size:13.5px;color:var(--muted)}
+.orig{font-weight:700;color:#9A3412;text-decoration:underline;text-underline-offset:3px}
+details.raw summary{cursor:pointer;font-weight:700}
+details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;background:var(--soft2);border-radius:8px;padding:10px;max-height:320px;overflow:auto}
+/* 내 관심 */
+.ifm{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-top:10px;font-size:14px}
+.ifm label{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.ifm select,.ifm input{min-height:38px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px;font-size:14px;color:var(--ink)}
+.ifm input.memo{flex:1;min-width:220px}
+.ihist{margin-top:10px;padding-top:8px;border-top:1px solid var(--soft);font-size:13px;color:var(--muted)}
+.icard{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel)}
+.icard .ih{display:flex;justify-content:space-between;gap:10px}
+.icard .ih .ti{font-weight:800;font-size:15.5px;cursor:pointer;border:0;background:none;padding:0;text-align:left}
+.icard .ih .ti:hover{text-decoration:underline}
+.icard .ih .dt{flex:none;border:1px solid var(--line);border-radius:6px;padding:0 8px;font-size:13px;height:26px;display:inline-flex;align-items:center}
+.icard .im{color:var(--muted);font-size:13.5px}
+/* 설정 */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:16px;align-items:start}
+.frow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px;align-items:center;margin-top:8px;font-size:14px}
+.frow label{color:var(--muted);font-weight:600}
+.frow input,.frow textarea,.frow select{width:100%;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;font-size:14px}
+.frow textarea{min-height:64px;resize:vertical}
+.coitem,.gitem{border:1px solid var(--soft);border-radius:10px;padding:10px 12px;margin-top:10px;background:var(--soft2)}
+.srcs{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+.srcs td,.srcs th{padding:7px 8px;border-bottom:1px solid var(--soft);text-align:left;vertical-align:top}
+.srcs th{color:var(--muted);font-weight:600;font-size:12.5px}
+.foot{font-size:12.5px;color:var(--muted);margin:4px 0 0}
+.login{max-width:440px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.login h1{font-size:24px;margin:0 0 6px}
+.login form{display:flex;gap:8px;margin-top:6px}
+.login input{flex:1;min-width:0;min-height:46px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:16px}
+.login .err{color:var(--bad);font-weight:700}
+.hint{color:var(--muted);font-size:13px;margin:0 0 12px}
+.sr{position:absolute;left:-9999px}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media print{
+  body{background:#fff;padding:0} header.top,.rtabs,.flt,.ktabs,.noprint,.acts,.status{display:none!important}
+  .tw{border:0;overflow:visible} table.rt{font-size:10.5px} table.rt th{position:static}
+}
+</style>
+</head>
+<body>
+<div id="loginView" class="login" hidden>
+  <h1>NMC 입찰 레이더</h1>
+  <p class="hint">관리자 전용 화면입니다. 관리자 계정으로 로그인해 주십시오.</p>
+  <form id="loginForm" autocomplete="off">
+    <label class="sr" for="pw">비밀번호</label>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="공용 관리자 비밀번호" required maxlength="100">
+    <button class="btn" type="submit">로그인</button>
+  </form>
+  <p class="err" id="loginErr" role="alert"></p>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <div>
+      <h1><span>NMC</span>입찰 레이더</h1>
+      <p class="sub">공공데이터포털(나라장터) · 지방재정365 · 열린재정의 공개 자료를 받아, 회사가 참여할 수 있는 건을 골라 보여 줍니다.</p>
+    </div>
+    <nav class="nav" aria-label="화면 이동" data-nmc-slot data-nmc-hub="manage.html" data-nmc-hub-name="관리자">
+      <a class="nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>메뉴</span></a><button type="button" id="logoutBtn">로그아웃</button>
+    </nav>
+  </header>
+  <nav class="rtabs" id="tabs" role="tablist" aria-label="입찰 레이더 칸">
+    <button type="button" data-tab="today">오늘</button>
+    <button type="button" data-tab="perf" id="perfTab">실적</button>
+    <button type="button" data-tab="local">지자체 계약</button>
+    <button type="button" data-tab="budget">지자체 예산</button>
+    <button type="button" data-tab="national">국가 예산</button>
+    <button type="button" data-tab="bid">입찰 정보</button>
+    <button type="button" data-tab="mine">내 관심</button>
+    <button type="button" data-tab="set">설정</button>
+    <span class="rstat" id="lastCol"></span>
+  </nav>
+  <p class="status" id="status" role="status"></p>
+  <main id="view"></main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var DEMO = window.__SERVER__ || null;   // 시험용 화면에서만
+  var API = DEMO ? '' : String(window.NMC_API || '');
+  var TOKEN_KEY = 'nmc_pay_token';
+  var token = '';
+  try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+  var $ = function (id) { return document.getElementById(id); };
+  var D = null, TAB = 'today', DID = '', BACK = 'today', BUSY = false;
+  var IDX = {};   // id → 공고
+  var F = {
+    bid: { kind: 'bid', open: 'open', lic: '', elig: '', group: '', sido: '', sort: 'fit', q: '', qv: '' },
+    local: { per: '30', group: '', sido: '', method: '', who: '', sort: 'new', q: '', qv: '', hid: false },
+    budget: { sig: 'all', year: '', group: '', sido: '', sort: 'fit', q: '', qv: '', hid: false },
+    national: { group: '', min: '', sort: 'fit', q: '', qv: '' },
+    perf: { per: '30', co: '' },
+    mine: { stage: '검토' }
+  };
+  var KINDS = [['bid', '입찰'], ['pre', '사전규격'], ['plan', '발주계획'], ['award', '낙찰'], ['dsgn', '설계용역 낙찰'], ['cntr', '계약'], ['deliv', '납품요구']];
+  var KIND_NM = { bid: '입찰', pre: '사전규격', plan: '발주계획', award: '낙찰', dsgn: '설계용역 낙찰', cntr: '계약', deliv: '납품요구' };
+  var STAGES = ['신규', '검토', '영업중', '참여납품', '수주', '실패', '보류', '제외'];
+  var NEXT_ACTS = ['없음', '전화', '방문', '메일 · 자료 발송', '견적 제출', '설계 반영 요청', '입찰 참여', '기타'];
+  var DESIGN = ['선택 안 함', '요청 전', '요청함', '반영됨', '반영 안 됨'];
+  var ROUTES = ['선택 안 함', '입찰', '종합쇼핑몰', '수의계약', '설계 반영 후 발주', '모름'];
+  var WHO = ['공무원', '설계사무소', '시공사', '기타'];
+  var SIDO_SHORT = { '서울특별시': '서울', '부산광역시': '부산', '대구광역시': '대구', '인천광역시': '인천', '광주광역시': '광주', '대전광역시': '대전', '울산광역시': '울산', '세종특별자치시': '세종',
+    '경기도': '경기', '강원특별자치도': '강원', '강원도': '강원', '충청북도': '충북', '충청남도': '충남', '전북특별자치도': '전북', '전라북도': '전북', '전라남도': '전남', '경상북도': '경북', '경상남도': '경남', '제주특별자치도': '제주', '전남광주통합특별시': '전남광주' };
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+
+  /* ───────── 작은 도구 ───────── */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function num(v) { var n = Number(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }
+  function comma(n) { return Math.round(n).toLocaleString('ko-KR'); }
+  /** 금액: 1억 이상 '2.3억원', 1만 이상 '5,180만원', 그 밖 '9,800원' */
+  function won(n) {
+    n = num(n); if (!n) return '—';
+    var a = Math.abs(n), s = n < 0 ? '−' : '';
+    if (a >= 1e8) return s + (Math.round(a / 1e7) / 10).toLocaleString('ko-KR') + '억원';
+    if (a >= 1e4) return s + comma(a / 1e4) + '만원';
+    return s + comma(a) + '원';
+  }
+  /** 받은 자료의 주소는 http(s)만 연결 (다른 형식은 버림) */
+  function safeUrl(u) { u = String(u || '').trim(); return /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; }
+  function status(t, bad) { var s = $('status'); s.textContent = t || ''; s.className = 'status' + (bad ? ' bad' : ''); }
+  function today() { return (D && D.today) || ''; }
+  function dOf(s) { var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; }
+  function daysBetween(a, b) { var x = dOf(a), y = dOf(b); return x && y ? Math.round((y - x) / 86400000) : null; }
+  function md(s) { var d = dOf(s); return d ? (d.getUTCMonth() + 1) + '.' + pad(d.getUTCDate()) + '(' + WD[d.getUTCDay()] + ')' : ''; }
+  function mdt(s) { var t = String(s || '').slice(11, 16); return md(s) + (t && t !== '00:00' ? ' ' + t : ''); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymdDot(s) { return String(s || '').slice(0, 10).replace(/-/g, '.'); }
+  function ago(s) {
+    if (!s) return '—';
+    var m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); if (!m) return String(s);
+    var t = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 9, +m[5]), d = Math.max(0, Math.round((Date.now() - t) / 60000));
+    if (d < 1) return '방금';
+    if (d < 60) return d + '분 전'; if (d < 1440) return Math.round(d / 60) + '시간 전'; return Math.round(d / 1440) + '일 전';
+  }
+  function shortSido(s) { return SIDO_SHORT[s] || s || ''; }
+  function grade(g) { return g ? '<span class="gr g' + esc(g) + '">' + esc(g) + '</span>' : ''; }
+  /** 건명 안의 일치 단어에 칠 */
+  function hlTitle(t, words) {
+    var s = esc(t);
+    (words || []).slice(0, 4).forEach(function (w) { if (!w) return; var e = esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); s = s.replace(new RegExp(e, 'g'), '<mark>' + esc(w) + '</mark>'); });
+    return s;
+  }
+  function errText(e) {
+    var c = String((e && e.message) || e || '');
+    return { auth: '로그인 유효 시간이 지났습니다. 다시 로그인해 주십시오.', forbidden: '관리자 권한이 필요합니다.', bad_pw: '비밀번호가 일치하지 않습니다.', legacy_off: '공용 관리자 비밀번호는 꺼져 있습니다. 이메일로 로그인하십시오.',
+      net: '인터넷 연결을 확인해 주십시오.', timeout: '응답이 늦습니다. 잠시 후 다시 해 주십시오.', no_key: '인증키가 등록되지 않았습니다. 설정에서 넣어 주십시오.', bad_key: '인증키 모양이 맞지 않습니다.', busy: '자료를 받는 중입니다. 잠시 후 다시 해 주십시오.', set_too_big: '찾을 단어가 너무 많습니다. 줄여서 다시 저장해 주십시오.', bad_set: '제품군이 하나 이상 있어야 합니다.', bad_id: '건 번호가 맞지 않습니다.' }[c] || ('처리하지 못했습니다: ' + c);
+  }
+
+  /* ───────── 서버 ───────── */
+  function post(body) {
+    if (token && body.action !== 'login') body.token = token;
+    if (DEMO) return new Promise(function (res, rej) { setTimeout(function () { try { var j = JSON.parse(DEMO.post(JSON.stringify(body))); if (j.ok) res(j.data); else rej(new Error(j.error)); } catch (e) { rej(e); } }, 20); });
+    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 300000);
+    return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('net'); return r.json(); }, function (e) { throw new Error(e && e.name === 'AbortError' ? 'timeout' : 'net'); })
+      .then(function (j) { clearTimeout(tm); if (!j || !j.ok) throw new Error((j && j.error) || 'server'); return j.data; }, function (e) { clearTimeout(tm); throw e; });
+  }
+  function bid(fn, extra) {
+    var b = { action: 'bid.call', fn: fn };
+    Object.keys(extra || {}).forEach(function (k) { b[k] = extra[k]; });
+    return post(b).catch(function (e) { var c = String(e && e.message); if (c === 'auth' || c === 'forbidden') logoutLocal(errText(e)); throw e; });
+  }
+  function setToken(t) { token = t || ''; try { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  function devId() {
+    var k = 'nmc_dev', v = '';
+    try { v = localStorage.getItem(k) || ''; } catch (e) {}
+    if (!/^[0-9a-f]{32}$/.test(v)) { var a = new Uint8Array(16); crypto.getRandomValues(a); v = Array.prototype.map.call(a, function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join(''); try { localStorage.setItem(k, v); } catch (e) {} }
+    return v;
+  }
+  function logoutLocal(msg) { setToken(''); $('app').hidden = true; $('loginView').hidden = false; $('loginErr').textContent = msg || ''; }
+
+  /* ───────── 참여 가능 판정 (회사 업종 · 지역 ↔ 공고의 업종 제한 · 참가 가능 지역) ───────── */
+  function normTxt(s) { return String(s || '').replace(/\s+/g, '').replace(/[·ㆍ,]/g, ''); }
+  function licOk(c, l) { var L = normTxt(l); return (c.lic || []).concat(c.items || []).some(function (x) { var X = normTxt(x); return X && (X === L || L.indexOf(X) >= 0 || X.indexOf(L) >= 0); }); }
+  function rgnOk(c, r) {
+    r = String(r || '').trim(); if (!r || /전국/.test(r)) return true;
+    var sd = c.sido || '', ss = shortSido(sd), sg = c.sigungu || '';
+    if (r.indexOf(sd) < 0 && r.indexOf(ss) < 0) return false;
+    var rest = r.replace(sd, '').replace(ss, '').trim();
+    return !rest || (sg && rest.indexOf(sg) >= 0);
+  }
+  /* 판정: 면허 제한이 있으면 회사 업종 · 면허 · 등록 물품 중 하나라도 맞아야, 참가 지역이 있으면 본사 지역이 들어가야 함.
+     제한 정보를 아직 못 받았거나(rq 없음) 업종 제한 표시(lmt=Y)만 있고 면허 이름이 없으면 '확인 필요' */
+  function eligOf(n) {
+    var cos = (D.set && D.set.cos) || [], lic = n.lic || [], rgn = n.rgn || [];
+    var checked = !!n.rq, licUnknown = checked && !lic.length && n.lmt === 'Y';
+    var list = cos.map(function (c) {
+      var okL = !lic.length || lic.some(function (l) { return licOk(c, l); }), okR = !rgn.length || rgn.some(function (r) { return rgnOk(c, r); });
+      var why = [];
+      if (!okL) why.push('업종 없음: ' + lic.join(' · '));
+      if (!okR) why.push('지역: ' + rgn.join(', ') + '만 가능');
+      var good = !checked ? '제한 정보 받는 중 — 공고에서 확인' : licUnknown ? '업종 제한 있음(이름 없음) — 공고에서 확인' + (rgn.length ? ' · 지역 맞음' : '') : (lic.length || rgn.length ? (lic.length ? '업종' : '') + (lic.length && rgn.length ? ' · ' : '') + (rgn.length ? '지역' : '') + ' 맞음' : '업종 · 지역 제한 없음');
+      return { c: c, ok: okL && okR, okL: okL, okR: okR, why: okL && okR ? good : why.join(' · ') };
+    });
+    var n0 = list.filter(function (x) { return x.ok; }).length, named = /지명/.test(n.method || ''), unknown = !checked || licUnknown;
+    var st = !n0 ? 'no' : (named || unknown) ? 'q' : 'ok';
+    return { list: list, n: n0, named: named, unknown: unknown, open: checked && !lic.length && !rgn.length && !licUnknown, st: st };
+  }
+  function eligLine(n) {
+    var e = eligOf(n), names = e.list.filter(function (x) { return x.ok; }).map(function (x) { return x.c.name; });
+    var cond = (n.lic && n.lic.length ? '업종: ' + n.lic.join(' · ') : '') + (n.rgn && n.rgn.length ? (n.lic && n.lic.length ? ' / ' : '') + '지역: ' + n.rgn.join(', ') : '');
+    if (!e.n) return '<b class="no">불가</b> · ' + esc(e.list.map(function (x) { return x.c.name + '(' + (x.okL ? '' : '업종') + (!x.okL && !x.okR ? '·' : '') + (x.okR ? '' : '지역') + ')'; }).join(', ')) + (cond ? ' · ' + esc(cond) : '');
+    if (e.named) return '<b class="q">확인 필요</b> · 지명경쟁: 지명된 업체만' + (cond ? ' · ' + esc(cond) : '');
+    if (e.unknown) return '<b class="q">확인 필요</b> · ' + (n.rq ? '업종 제한 있음 — 공고에서 확인' : '제한 정보 받는 중 — 공고에서 확인') + (cond ? ' · ' + esc(cond) : '');
+    if (e.open) return '<b>가능 ' + e.n + '곳</b> · 업종 · 지역 제한 없음';
+    if (false) return '<b class="no">불가</b> · ' + esc(e.list.map(function (x) { return x.c.name + '(' + (x.okL ? '' : '업종') + (!x.okL && !x.okR ? '·' : '') + (x.okR ? '' : '지역') + ')'; }).join(', ')) + (cond ? ' · ' + esc(cond) : '');
+    return '<b>가능 ' + e.n + '곳</b> · ' + esc(names.join(', ')) + (cond ? ' · ' + esc(cond) : '');
+  }
+  function isOpen(n) {
+    if (n.kind === 'plan') return !n.planYm || n.planYm >= today().slice(0, 7);          // 발주 예정 월이 안 지난 것
+    if (n.kind === 'pre') return !n.closeAt || addDays(String(n.closeAt).slice(0, 10), 30) >= today();   // 사전규격은 의견 마감 뒤 한 달쯤 본 공고가 나옴
+    return !n.closeAt || String(n.closeAt).slice(0, 10) >= today();
+  }
+  function ddHtml(n) {
+    var d = n.closeAt ? daysBetween(today(), n.closeAt) : null;
+    if (d == null) return '<div class="dd far"><b>상시</b><span>마감 없음</span></div>';
+    if (d < 0) return '<div class="dd gone"><b>마감</b><span>' + esc(md(n.closeAt)) + '</span></div>';
+    return '<div class="dd' + (d > 3 ? ' far' : '') + '"><b>' + (d === 0 ? 'D-day' : 'D-' + d) + '</b><span>' + esc(md(n.closeAt)) + '</span></div>';
+  }
+  function interest(id) { return (D.interest && D.interest[id]) || null; }
+  function stageOf(id) { var i = interest(id); return i ? i.stage : '신규'; }
+  function inRegion(x) { var R = (D.set && D.set.regions) || []; return !R.length || R.some(function (r) { return x.sido === r || shortSido(x.sido) === shortSido(r); }); }
+
+  /* ───────── 그리기 ───────── */
+  function render() {
+    if (!D) return;
+    Array.prototype.forEach.call($('tabs').querySelectorAll('button[data-tab]'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-tab') === (TAB === 'detail' ? BACK : TAB))); });
+    var c0 = ((D.set && D.set.cos) || [])[0];
+    $('perfTab').textContent = c0 ? c0.name + ' 실적' : '실적';
+    var last = (D.status || []).map(function (s) { return s.at || ''; }).sort().pop();
+    $('lastCol').textContent = last ? '수집 ' + ago(last) : '아직 수집 안 함';
+    var h = '';
+    if (TAB === 'today') h = viewToday();
+    else if (TAB === 'perf') h = viewPerf();
+    else if (TAB === 'local') h = viewLocal();
+    else if (TAB === 'budget') h = viewBudget();
+    else if (TAB === 'national') h = viewNational();
+    else if (TAB === 'bid') h = viewBid();
+    else if (TAB === 'mine') h = viewMine();
+    else if (TAB === 'set') h = viewSet();
+    else if (TAB === 'detail') h = viewDetail();
+    $('view').innerHTML = h;
+    if (window.NMCNav) NMCNav.sync();
+  }
+
+  /* ── 오늘 ── */
+  function pill(st) {
+    return st === 'ok' ? '<span class="pill ok">정상</span>' : st === 'nokey' ? '<span class="pill off">키 없음</span>' : st === 'off' ? '<span class="pill off">꺼짐</span>' : st === 'wait' ? '<span class="pill warn">대기</span>' : st === 'check' ? '<span class="pill warn">확인 중</span>' : '<span class="pill bad">오류</span>';
+  }
+  function stBar() {
+    var S = (D.status || []).filter(function (s) { return s.show !== false; });
+    if (!S.length) return '<div class="stbar"><span class="t">아직 자료를 받는 곳이 없습니다. <button type="button" class="link" data-tab="set">설정</button>에서 인증키를 넣고 [지금 받기]를 누르십시오.</span></div>';
+    return '<div class="stbar">' + S.map(function (s) {
+      var p = pill(s.state);
+      return '<span class="s" title="' + esc(s.msg || '') + '">' + esc(s.name) + ' ' + p + ' <span class="t">' + esc(s.at ? ago(s.at) : '—') + '</span></span>';
+    }).join('') + '</div>';
+  }
+  function spark(vals) {
+    var w = 90, h = 30, mx = Math.max.apply(null, vals.concat([1])), n = vals.length;
+    if (n < 2) return '';
+    var pts = vals.map(function (v, i) { return (i * w / (n - 1)).toFixed(1) + ',' + (h - 3 - (v / mx) * (h - 8)).toFixed(1); });
+    var last = pts[pts.length - 1].split(',');
+    return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true"><polyline points="' + pts.join(' ') + '" fill="none" stroke="#475569" stroke-width="1.6"/><circle cx="' + last[0] + '" cy="' + last[1] + '" r="3" fill="#2563C4"/></svg>';
+  }
+  function openBids() { return (D.notices || []).filter(function (n) { return n.kind === 'bid' && isOpen(n) && stageOf(n.id) !== '제외'; }); }
+  function movable() {
+    var out = [];
+    (D.notices || []).forEach(function (n) { if ((n.kind === 'pre' || n.kind === 'plan') && isOpen(n) && stageOf(n.id) !== '제외') out.push(n); });
+    (D.budget || []).forEach(function (b) { if ((b.unspent || b.fresh || b.up) && stageOf(b.id) !== '제외') out.push(b); });
+    return out;
+  }
+  /* 실적 = 쇼핑몰 납품요구(취소 뺌) + 나라장터 계약(변경 계약 뺌). 지자체 직접 계약(지방재정365)은 나라장터 계약과 겹칠 수 있어 뺌 */
+  function perfIn(days) {
+    var P = D.perf || {}, from = days ? addDays(today(), -days) : '';
+    var dl = (P.deliv || []).filter(function (x) { return !from || x.date >= from; }), gc = (P.g2b || []).filter(function (x) { return (!from || x.date >= from) && !x.change; });
+    var amt = dl.reduce(function (a, x) { return a + (x.cancel ? 0 : num(x.amt)); }, 0) + gc.reduce(function (a, x) { return a + num(x.amt); }, 0);
+    return { n: dl.filter(function (x) { return !x.cancel; }).length + gc.length, dn: dl.filter(function (x) { return !x.cancel; }).length, gn: gc.length, cancel: dl.filter(function (x) { return x.cancel; }).length, amt: amt };
+  }
+  function addDays(s, n) { var d = dOf(s); if (!d) return ''; d = new Date(d.getTime() + n * 86400000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+  function todos() {
+    var t = today(), out = [];
+    Object.keys(D.interest || {}).forEach(function (id) { var i = D.interest[id]; if (i.next && i.next.date && i.next.act && i.next.act !== '없음' && i.next.date <= t && ['수주', '실패', '제외'].indexOf(i.stage) < 0) out.push(i); });
+    return out.sort(function (a, b) { return a.next.date < b.next.date ? -1 : 1; });
+  }
+  function viewToday() {
+    var t = today(), ob = openBids(), el = ob.filter(function (n) { return eligOf(n).st !== 'no'; });
+    var soon = el.filter(function (n) { var d = daysBetween(t, n.closeAt); return d != null && d <= 7; });
+    var mv = movable(), mvR = mv.filter(inRegion), p30 = perfIn(30), td = todos();
+    var months = [], P = D.perf || {};
+    for (var k = 11; k >= 0; k--) { var ym = ymAdd(t.slice(0, 7), -k); months.push((P.deliv || []).filter(function (x) { return !x.cancel && String(x.date).slice(0, 7) === ym; }).concat((P.g2b || []).filter(function (x) { return !x.change && String(x.date).slice(0, 7) === ym; })).reduce(function (a, x) { return a + num(x.amt); }, 0)); }
+    var cos = (D.set.cos || []).map(function (c) { return c.name; }).join('·') || '회사';
+    var h = '<div class="vh"><h2>오늘</h2><p>' + esc(ymdDot(t)) + '(' + WD[dOf(t).getUTCDay()] + ') 기준 · ' + esc(cos) + '이(가) 참여할 수 있는 입찰 <b>' + el.length + '건</b>(7일 안에 마감 ' + soon.length + '건) · 최근 30일 실적 <b>' + esc(won(p30.amt)) + '</b></p></div>';
+    h += stBar();
+    h += '<div class="kpis">' +
+      '<div class="kpi click" data-go="bid"><div class="k">지금 입찰 가능</div><div class="v">' + el.length + '<small>건</small></div><div class="d">7일 안에 마감 ' + soon.length + '건 · 불가 판정이 아닌 공고(확인 필요 포함)</div></div>' +
+      '<div class="kpi click" data-go="budget"><div class="k">움직일 수 있는 건</div><div class="v">' + mv.length + '<small>건</small></div><div class="d">우리 지역 ' + mvR.length + '건 · 예산 · 발주계획 · 사전규격 포함</div></div>' +
+      '<div class="kpi click" data-go="perf"><div class="k">' + esc((D.set.cos || []).length === 1 ? cos + ' 실적 (30일)' : '실적 (30일)') + '</div><div class="v">' + (p30.amt ? esc(won(p30.amt).replace(/원$/, '')) + '<small>원</small>' : '0<small>원</small>') + '</div><div class="d">납품요구 ' + p30.dn + '건 · 계약 ' + p30.gn + '건' + (p30.cancel ? ' · 취소 ' + p30.cancel + '건 뺌' : '') + ' · 선은 지난 12개월</div>' + spark(months) + '</div>' +
+      '<div class="kpi click" data-go="mine"><div class="k">오늘 할 일</div><div class="v">' + td.length + '<small>건</small></div><div class="d">' + (td.length ? '다음 행동 날짜가 오늘이거나 지남' : '잡힌 일 없음') + '</div></div></div>';
+    // 마감 임박
+    var top = el.slice().sort(function (a, b) { return (a.closeAt || '9') < (b.closeAt || '9') ? -1 : 1; }).slice(0, 6);
+    h += '<div class="grid2"><div class="card"><h3>마감 임박 입찰 · ' + esc(cos) + ' 참여 가능</h3><p class="desc">업종 · 지역 제한을 회사 정보와 맞춰 보고 걸리지 않는 공고만, 마감이 가까운 순서입니다. 지명경쟁 · 업종 정보가 없는 공고는 \'확인 필요\'로 표시합니다.</p>' +
+      '<button type="button" class="more" data-go="bid">' + el.length + '건 모두 보기 →</button>' +
+      '<div class="bl" style="margin-top:6px">' + (top.length ? top.map(bidItem).join('') : '<p class="empty">마감 전인 참여 가능 입찰이 없습니다.</p>') + '</div></div>';
+    // 오른쪽: 오늘 할 일 + 우리 지역 기회
+    h += '<div class="col"><div class="card"><h3>오늘 할 일</h3><p class="desc">내 관심 건 가운데 다음 행동 날짜가 오늘이거나 지난 건입니다.</p>' +
+      (td.length ? '<div class="li2">' + td.slice(0, 6).map(function (i) { return '<div class="lr"><div><button type="button" class="link" data-open="' + esc(i.id) + '">' + esc(i.title || i.id) + '</button><span class="o">' + esc((i.org || '') + ' · ' + i.stage) + '</span></div><span class="a"><span class="pill hl">' + esc(i.next.act) + '</span> ' + esc(i.next.date === t ? '오늘' : md(i.next.date)) + '</span></div>'; }).join('') + '</div>'
+        : '<p class="chk">✓ 오늘 잡힌 일이 없습니다. 관심 건에 다음 행동과 날짜를 넣으면 여기에 나옵니다.</p>') + '</div>';
+    h += '<div class="card"><h3>우리 지역 기회</h3><p class="desc">' + esc(regionDesc()) + '</p>' + regionBars() + '</div></div></div>';
+    // 움직일 수 있는 건 + 지자체 최근 계약
+    var mvTop = mv.slice().sort(function (a, b) { return gradeRank(a) - gradeRank(b) || ((b.firstAt || '') > (a.firstAt || '') ? 1 : -1); }).slice(0, 6);
+    h += '<div class="grid2"><div class="card"><h3>움직일 수 있는 건 <small>입찰 공고가 나오기 전 (사전규격 · 발주계획 · 예산)</small></h3><p class="desc">설계 · 규격에 남명 제품이 들어가도록 먼저 움직일 수 있는 건입니다. 처리하지 않은 채 2일이 넘으면 표시합니다.</p>' +
+      '<div class="bl">' + (mvTop.length ? mvTop.map(moveItem).join('') : '<p class="empty">지금은 없습니다.</p>') + '</div></div>';
+    var rc = (D.local || []).slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 7);
+    h += '<div class="card"><h3>지자체 최근 계약 <small>제품과 맞는 것</small></h3><div class="li2">' + (rc.length ? rc.map(function (c) {
+      return '<div class="lr"><div>' + grade(c.grade) + ' ' + esc(c.title) + '<span class="o">' + esc(md(c.date) + ' · ' + (c.vendor || '업체 미상')) + '</span></div><span class="a">' + esc(won(c.amt)) + '</span></div>'; }).join('') : '<p class="empty">받은 계약이 없습니다.</p>') +
+      '</div><button type="button" class="more" data-go="local" style="margin-top:8px">지자체 계약 모두 보기 →</button></div></div>';
+    h += sigCard();
+    h += '<p class="foot">출처: ' + esc(srcLine()) + '</p>';
+    return h;
+  }
+  function gradeRank(x) { return { A: 0, B: 1, C: 2 }[x.grade] != null ? { A: 0, B: 1, C: 2 }[x.grade] : 3; }
+  function ymAdd(ym, k) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + k; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + pad(m + 1); }
+  function srcLine() { return (D.status || []).filter(function (s) { return s.at; }).map(function (s) { return s.name + ' · 마지막 수집 ' + ago(s.at); }).join(' / ') || '아직 없음'; }
+  function bidItem(n) {
+    return '<div class="bi">' + ddHtml(n) + '<div class="bt"><div class="tt">' + grade(n.grade) + '<button type="button" class="ti" data-open="' + esc(n.id) + '">' + hlTitle(n.title, n.words) + '</button>' + (n.design ? ' <span class="tag">설계 단계</span>' : '') + '</div>' +
+      '<div class="mt">' + esc([n.org, shortSido(n.sido) + (n.sigungu ? ' ' + n.sigungu : ''), won(n.amt), n.closeAt ? '마감 ' + mdt(n.closeAt) : ''].filter(Boolean).join(' · ')) + '</div>' +
+      '<div class="ok">' + eligLine(n) + '</div></div></div>';
+  }
+  function moveItem(x) {
+    var isB = !!x.budgetKind, kindNm = isB ? '지자체 예산' : KIND_NM[x.kind], since = daysBetween(x.firstAt || today(), today());
+    var lim = '제한 모름: ' + (x.sido ? shortSido(x.sido) + ' 제한이면 ' + (regionMatch(x) ? cosNames() : '참여 불가') : '공고 때 확인');
+    return '<div class="bi"><div class="bt"><div class="tt">' + grade(x.grade) + '<button type="button" class="ti" data-open="' + esc(x.id) + '">' + hlTitle(x.title, x.words) + '</button></div>' +
+      '<div class="mt">' + esc((x.group || '') + (x.words && x.words.length ? ' · "' + x.words.slice(0, 2).join(', ') + '" 일치' : '')) + '</div>' +
+      '<div class="mt">' + esc([kindNm, x.org || x.sigungu || '', isB ? '예산 ' + won(x.budget) + (x.spent ? ' · 지출 ' + won(x.spent) : ' · 지출 0원') : won(x.amt), x.planYm ? '발주 예정 ' + x.planYm.replace('-', '.') : '', x.kind === 'pre' && x.closeAt ? '의견 마감 ' + md(x.closeAt) : ''].filter(Boolean).join(' · ')) + (stageOf(x.id) === '신규' && since >= 2 ? ' · <b style="color:var(--warn)">' + since + '일 넘게 미처리</b>' : '') + '</div>' +
+      (lim ? '<div class="lim"><span class="tag">제한</span>' + esc(lim) + '</div>' : '') + '</div>' +
+      '<div class="acts"><button type="button" class="btn sm plain" data-int="' + esc(x.id) + '" data-st="검토">관심</button><button type="button" class="link" data-int="' + esc(x.id) + '" data-st="제외" style="color:var(--muted);font-weight:600">제외</button></div></div>';
+  }
+  function cosNames() { return (D.set.cos || []).map(function (c) { return c.name; }).join(', ') || '없음'; }
+  function regionMatch(x) { return (D.set.cos || []).some(function (c) { return shortSido(c.sido) === shortSido(x.sido); }); }
+  function regionDesc() {
+    var R = D.set.regions || [];
+    if (R.length === 1) return shortSido(R[0]) + ' 안 시 · 군별로 참여 가능한 입찰 · 사전규격 · 발주계획 · 예산 사업을 셌습니다.';
+    return '회사 본사가 있는 시도와 관심 지역의 참여 가능한 입찰 · 사전규격 · 발주계획 · 예산 사업을 시도별로 셌습니다.';
+  }
+  function regionBars() {
+    var R = D.set.regions || [], by = {}, one = R.length === 1;
+    function add(x) {
+      if (!inRegion(x)) return;
+      if (x.kind === 'bid' && (!isOpen(x) || eligOf(x).st === 'no')) return;
+      var key = one ? (x.sigungu || '시 · 군 모름') : shortSido(x.sido);
+      by[key] = (by[key] || 0) + 1;
+    }
+    (D.notices || []).forEach(function (n) { if (['bid', 'pre', 'plan'].indexOf(n.kind) >= 0) add(n); });
+    (D.budget || []).forEach(add);
+    var rows = Object.keys(by).map(function (k) { return [k, by[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 7);
+    if (!rows.length) return '<p class="empty">우리 지역 건이 없습니다.</p>';
+    var mx = rows[0][1];
+    return '<div class="bars">' + rows.map(function (r) { return '<div class="br"><div class="bh"><span>' + esc(r[0]) + '</span><b>' + r[1] + '건</b></div><div class="bb"><i style="width:' + Math.max(3, Math.round(r[1] / mx * 100)) + '%"></i></div></div>'; }).join('') + '</div>';
+  }
+  function sigCard() {
+    var B = D.budget || [];
+    function col(title, desc, list, key) {
+      var top = list.slice().sort(function (a, b) { return gradeRank(a) - gradeRank(b) || num(b.budget) - num(a.budget); }).slice(0, 3);
+      return '<div class="sc"><div class="sh"><b>' + esc(title) + '<small>' + list.length + '건</small></b><button type="button" class="more" data-sig="' + key + '">모두 보기</button></div><div class="sd">' + esc(desc) + '</div>' +
+        (top.length ? top.map(function (b) { return '<div class="si"><div><button type="button" class="link" style="color:var(--ink);font-weight:600" data-open="' + esc(b.id) + '">' + esc(b.title) + '</button><span class="o">' + esc(shortSido(b.sido) + (b.sigungu ? ' ' + b.sigungu : '')) + '</span></div><span class="a">' + esc(won(b.budget)) + '</span></div>'; }).join('') : '<p class="empty">없음</p>') + '</div>';
+    }
+    var base = B.map(function (b) { return b.base; }).sort().pop() || '';
+    return '<div class="card"><h3>예산 신호</h3><p class="desc">지방재정365 ' + esc(ymdDot(base)) + ' 기준. 받은 사업 안에서만 셉니다. 아직 공고가 나기 전인 사업을 미리 알려 줍니다.</p><div class="sig3">' +
+      col('미집행 사업', '예산이 있는데 지출이 0원입니다. 아직 발주 전일 수 있습니다.', B.filter(function (b) { return b.unspent; }), 'unspent') +
+      col('올해 새로 생긴 사업', '사업 번호에 올해 연도가 들어 있습니다.', B.filter(function (b) { return b.fresh; }), 'fresh') +
+      col('예산 증액', '처음 편성액보다 현재 예산이 늘었습니다.', B.filter(function (b) { return b.up; }), 'up') + '</div></div>';
+  }
+
+  /* ── 입찰 정보 ── */
+  function kindRows(k) {
+    var N = D.notices || [];
+    if (k === 'dsgn') return N.filter(function (n) { return n.kind === 'award' && /설계/.test(n.title || ''); });
+    if (k === 'award') return N.filter(function (n) { return n.kind === 'award' && !/설계/.test(n.title || ''); });
+    return N.filter(function (n) { return n.kind === k; });
+  }
+  function filtBid() {
+    var f = F.bid, rows = kindRows(f.kind);
+    if (f.open === 'open' && ['bid', 'pre', 'plan'].indexOf(f.kind) >= 0) rows = rows.filter(isOpen);
+    if (f.lic) rows = rows.filter(function (n) { return (n.lic || []).indexOf(f.lic) >= 0; });
+    if (f.elig) rows = rows.filter(function (n) { return eligOf(n).st === f.elig; });
+    if (f.group) rows = rows.filter(function (n) { return n.group === f.group; });
+    if (f.sido) rows = rows.filter(function (n) { return shortSido(n.sido) === f.sido; });
+    if (f.qv) { var q = f.qv.toLowerCase(); rows = rows.filter(function (n) { return (n.title + ' ' + (n.org || '') + ' ' + (n.ntceOrg || '')).toLowerCase().indexOf(q) >= 0; }); }
+    rows = rows.filter(function (n) { return stageOf(n.id) !== '제외'; });
+    var s = f.sort;
+    rows.sort(function (a, b) {
+      if (s === 'close') return (a.closeAt || '9') < (b.closeAt || '9') ? -1 : 1;
+      if (s === 'amt') return num(b.amt) - num(a.amt);
+      if (s === 'new') return (a.postAt || '') < (b.postAt || '') ? 1 : -1;
+      return gradeRank(a) - gradeRank(b) || ((a.closeAt || '9') < (b.closeAt || '9') ? -1 : 1);
+    });
+    return rows;
+  }
+  function opts(list, cur, all) { return '<option value="">' + esc(all) + '</option>' + list.map(function (v) { var x = Array.isArray(v) ? v : [v, v]; return '<option value="' + esc(x[0]) + '"' + (x[0] === cur ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join(''); }
+  function uniq(a) { var s = {}; return a.filter(function (x) { if (!x || s[x]) return false; s[x] = 1; return true; }); }
+  function groupNames() { return (D.set.groups || []).map(function (g) { return g.name; }); }
+  function orgHist(org) {
+    var C = (D.local || []).concat((D.notices || []).filter(function (n) { return n.kind === 'cntr' || n.kind === 'award'; })).filter(function (c) { return c.org === org && c.vendor; });
+    var mine = C.filter(function (c) { return (D.set.cos || []).some(function (co) { return c.vendor.indexOf(co.name) >= 0; }); }).length, by = {};
+    C.forEach(function (c) { by[c.vendor] = (by[c.vendor] || 0) + 1; });
+    var top = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; })[0];
+    return '우리 ' + mine + '건' + (top ? ' · 최다 ' + top : '');
+  }
+  function viewBid() {
+    var f = F.bid, rows = filtBid(), N = D.notices || [];
+    var h = '<div class="vhrow"><div class="vh"><h2>입찰 정보</h2><p>공개 자료입니다. 입찰 참여는 각 사이트(나라장터 등)에서 직접 합니다.</p></div><div class="noprint" style="display:flex;gap:8px"><button type="button" class="btn plain" data-act="print">인쇄 · PDF</button><button type="button" class="btn plain" data-act="csv">엑셀(CSV)</button></div></div>';
+    h += '<div class="ktabs">' + KINDS.map(function (k) { return '<button type="button" data-kind="' + k[0] + '" aria-selected="' + (f.kind === k[0]) + '">' + esc(k[1]) + '<span>' + comma(kindRows(k[0]).length) + '</span></button>'; }).join('') + '</div>';
+    h += '<p class="note">참여 가능 업체는 공고의 업종 제한을 회사의 업종 · 면허 · 등록 물품과, 지역 제한을 본사 소재지와 맞춰 본 결과입니다(지점 · 공장은 인정 안 함). 실제 건설업 등록과 나라장터 업종 등록은 따로 확인하십시오.</p>';
+    h += '<div class="card"><h3>지역제한 공사 가능 지역</h3><p class="desc" style="margin-bottom:0">지역 제한이 이 도 전체이거나 이 시 · 군이면 참여 가능으로 봅니다. 업종 제한도 맞아야 합니다.</p><div class="rgbox">' +
+      (D.set.cos || []).map(function (c) { return '<span><b>' + esc(c.name) + '</b> : ' + esc(shortSido(c.sido) + ' / ' + shortSido(c.sido) + ' ' + (c.sigungu || '')) + (c.lic && c.lic.length ? ' · ' + esc(c.lic.join(', ')) : ' · 업종 · 면허 미입력') + '</span>'; }).join('') + '</div></div>';
+    var lics = uniq([].concat.apply([], N.map(function (n) { return n.lic || []; }))).sort();
+    var sidos = uniq(N.map(function (n) { return shortSido(n.sido); })).sort();
+    h += '<form class="flt" data-flt="bid"><select data-f="open"><option value="open"' + (f.open === 'open' ? ' selected' : '') + '>마감 전만</option><option value="all"' + (f.open === 'all' ? ' selected' : '') + '>마감 포함 전체</option></select>' +
+      '<select data-f="lic">' + opts(lics, f.lic, '업종 제한 전체') + '</select>' +
+      '<select data-f="elig">' + opts([['ok', '참여 가능'], ['q', '확인 필요'], ['no', '불가']], f.elig, '참여 가능 여부 전체') + '</select>' +
+      '<select data-f="group">' + opts(groupNames(), f.group, '제품군 전체') + '</select>' +
+      '<select data-f="sido">' + opts(sidos, f.sido, '시도 전체') + '</select>' +
+      '<select data-f="sort">' + [['fit', '적합도 높은 순'], ['close', '마감 임박 순'], ['amt', '금액 큰 순'], ['new', '최근 공고 순']].map(function (x) { return '<option value="' + x[0] + '"' + (f.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
+      '<input type="search" data-f="q" value="' + esc(f.q) + '" placeholder="건명, 수요기관"><button class="btn plain" type="submit">찾기</button></form>';
+    h += '<div class="tw"><div class="cnt"><span><b>' + comma(rows.length) + '</b>건</span></div><table class="rt"><thead><tr><th>적합도 · 근거</th><th>유형</th><th>남은 기간</th><th>건명</th><th>수요기관 · 지역</th><th class="n">금액</th><th>참여 가능 업체</th><th>구매 방식</th><th>기관 이력</th><th>담당자 · 전화</th><th>영업 상태</th><th class="noprint">동작</th></tr></thead><tbody>' +
+      (rows.length ? rows.slice(0, 300).map(bidRow).join('') : '<tr><td colspan="12" class="empty">조건에 맞는 건이 없습니다.</td></tr>') + '</tbody></table></div>' +
+      (rows.length > 300 ? '<p class="note">앞의 300건만 보입니다. 거르기로 줄이십시오. 엑셀(CSV)에는 모두 들어갑니다.</p>' : '');
+    return h;
+  }
+  function bidRow(n) {
+    var e = eligOf(n), d = n.closeAt ? daysBetween(today(), n.closeAt) : null;
+    var ddTxt = d == null ? '—' : d < 0 ? '마감' : d === 0 ? 'D-day' : 'D-' + d;
+    var okNames = esc(e.list.filter(function (x) { return x.ok; }).map(function (x) { return x.c.name; }).join(', '));
+    var eTxt = n.kind !== 'bid' ? '<span class="s">공고 전 — 제한 모름</span>'
+      : !e.n ? '<span class="pill bad">불가</span><span class="s">' + esc(e.list.map(function (x) { return x.c.name + '(' + x.why + ')'; }).join(' · ')) + '</span>'
+      : e.named ? '<span class="pill warn">확인 필요</span><span class="s">지명경쟁: 지명된 업체만</span>'
+      : e.unknown ? '<span class="pill warn">확인 필요</span><span class="s">' + (n.rq ? '업종 제한 있음 — 공고에서 확인' : '제한 정보 받는 중') + ' · 맞으면: ' + okNames + '</span>'
+      : '<span class="pill ok">가능 ' + e.n + '곳</span><span class="s">' + (e.open ? '제한 없음 · ' : '') + '가능: ' + okNames + '</span>';
+    var cond = (n.lic && n.lic.length ? '업종: ' + n.lic.join(' · ') : '') + (n.rgn && n.rgn.length ? ' / 지역: ' + n.rgn.join(', ') : '');
+    var st = stageOf(n.id);
+    return '<tr><td>' + grade(n.grade) + '<span class="s">' + esc((n.group || '') + (n.words && n.words.length ? ' · "' + n.words.slice(0, 2).join(', ') + '" 일치' : '')) + '</span></td>' +
+      '<td class="nw">' + esc(n.type || KIND_NM[n.kind]) + '<span class="s">' + esc(srcNm(n.src)) + '</span></td>' +
+      '<td class="nw">' + (d != null && d >= 0 ? '<span class="pill ' + (d <= 3 ? 'bad' : 'off') + '">' + ddTxt + '</span>' : esc(ddTxt)) + '<span class="s">' + esc(n.closeAt ? md(n.closeAt) : '') + '</span></td>' +
+      '<td class="tt"><button type="button" class="ttl" data-open="' + esc(n.id) + '">' + hlTitle(n.title, n.words) + '</button>' + (n.design ? ' <span class="tag">설계 단계</span>' : '') + '</td>' +
+      '<td>' + esc(n.org || '') + '<span class="s">' + esc(shortSido(n.sido) + (n.sigungu ? ' ' + n.sigungu : '')) + '</span></td>' +
+      '<td class="n">' + esc(won(n.amt)) + '<span class="s">' + esc(n.amtKind || '') + '</span></td>' +
+      '<td>' + eTxt + (cond ? '<span class="s">' + esc(cond) + '</span>' : '') + '</td>' +
+      '<td class="nw">' + esc(n.method || '—') + (n.vendor ? '<span class="s">' + esc(n.vendor) + '</span>' : '') + '</td>' +
+      '<td>' + esc(orgHist(n.org)) + '</td>' +
+      '<td>' + esc(n.contact || '—') + '</td>' +
+      '<td class="nw">' + (st === '신규' ? '—' : esc(st)) + '</td>' +
+      '<td class="noprint nw">' + (st === '신규' ? '<button type="button" class="btn sm plain" data-int="' + esc(n.id) + '" data-st="검토">관심</button> <button type="button" class="link" style="color:var(--muted);font-weight:600" data-int="' + esc(n.id) + '" data-st="제외">제외</button><br>' : '') +
+      (safeUrl(n.url) ? '<a class="link" href="' + esc(safeUrl(n.url)) + '" target="_blank" rel="noopener noreferrer">원문</a>' : '') + '</td></tr>';
+  }
+  function srcNm(s) { return { g2b: '나라장터', d2b: '국방전자조달', lh: 'LH', kwater: '수자원공사', kogas: '가스공사', wpower: '서부발전', lofin: '지방재정365', fiscal: '열린재정' }[s] || s || ''; }
+  function csv(rows) {
+    var head = ['구분', '적합도', '제품군', '일치 단어', '유형', '공고일', '마감', '건명', '수요기관', '시도', '시군구', '금액', '금액 종류', '구매 방식', '참여 가능', '업종 제한', '지역 제한', '담당자', '영업 상태', '원문'];
+    var lines = [head].concat(rows.map(function (n) {
+      var e = eligOf(n);
+      return [KIND_NM[n.kind], n.grade, n.group, (n.words || []).join(' '), n.type, n.postAt, n.closeAt, n.title, n.org, n.sido, n.sigungu, num(n.amt) || '', n.amtKind, n.method,
+        e.named ? '확인 필요(지명)' : e.unknown ? '확인 필요' : e.n ? '가능 ' + e.n + '곳' : '불가', (n.lic || []).join(' / '), (n.rgn || []).join(' / '), n.contact, stageOf(n.id), n.url];
+    }));
+    var txt = '﻿' + lines.map(function (r) { return r.map(function (v) { var s = String(v == null ? '' : v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(','); }).join('\r\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }));
+    a.download = '입찰정보_' + KIND_NM[F.bid.kind] + '_' + today() + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    status(rows.length + '건을 엑셀(CSV) 파일로 내려받았습니다.');
+  }
+
+  /* ── 지자체 계약 ── */
+  function filtLocal() {
+    var f = F.local, L = D.local || [], from = f.per === 'all' ? '' : addDays(today(), -Number(f.per));
+    var R = (D.set.rivals || []);
+    return L.filter(function (c) {
+      if (from && c.date < from) return false;
+      if (f.group && c.group !== f.group) return false;
+      if (f.sido && shortSido(c.sido) !== f.sido) return false;
+      if (f.method && c.method !== f.method) return false;
+      if (f.who === 'rival' && !R.some(function (r) { return c.vendor && c.vendor.indexOf(r) >= 0; })) return false;
+      if (f.qv) { var q = f.qv.toLowerCase(); if ((c.title + ' ' + (c.org || '') + ' ' + (c.vendor || '') + ' ' + (c.sigungu || '')).toLowerCase().indexOf(q) < 0) return false; }
+      return true;
+    }).sort(function (a, b) { return f.sort === 'amt' ? num(b.amt) - num(a.amt) : (a.date < b.date ? 1 : -1); });
+  }
+  function isRival(v) { return (D.set.rivals || []).some(function (r) { return v && v.indexOf(r) >= 0; }); }
+  function viewLocal() {
+    var f = F.local, rows = filtLocal(), L = D.local || [];
+    var h = '<div class="vh"><h2>지자체 계약</h2><p>시 · 군 · 구가 수의계약까지 포함해 직접 맺은 계약입니다(지방재정365). 어느 업체가 어디와 계약하는지 보면 경쟁사 움직임과 다음 기회가 보입니다.</p></div>';
+    h += '<form class="flt" data-flt="local"><span class="seg">' + [['7', '7일'], ['30', '30일'], ['90', '90일'], ['all', '전체']].map(function (x) { return '<button type="button" data-per="' + x[0] + '" aria-pressed="' + (f.per === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>' +
+      '<select data-f="group">' + opts(groupNames(), f.group, '제품군 전체') + '</select>' +
+      '<select data-f="sido">' + opts(uniq(L.map(function (c) { return shortSido(c.sido); })).sort(), f.sido, '시도 전체') + '</select>' +
+      '<select data-f="method">' + opts(uniq(L.map(function (c) { return c.method; })).sort(), f.method, '계약방법 전체') + '</select>' +
+      '<select data-f="who"><option value="">전체 업체</option><option value="rival"' + (f.who === 'rival' ? ' selected' : '') + '>경쟁사만</option></select>' +
+      '<select data-f="sort"><option value="new"' + (f.sort === 'new' ? ' selected' : '') + '>최신 계약순</option><option value="amt"' + (f.sort === 'amt' ? ' selected' : '') + '>금액 큰 순</option></select>' +
+      '<input type="search" data-f="q" value="' + esc(f.q) + '" placeholder="계약명, 지자체, 업체"><button class="btn plain" type="submit">찾기</button></form>';
+    var by = {}; rows.forEach(function (c) { if (c.vendor) by[c.vendor] = (by[c.vendor] || 0) + 1; });
+    var tv = Object.keys(by).map(function (k) { return [k, by[k]]; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 8), mx = tv.length ? tv[0][1] : 1;
+    var unknownV = rows.filter(function (c) { return !c.vendor; }).length;
+    h += '<div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="card"><h3>업체별 계약 건수</h3><p class="desc">받은 자료 기준, 상위 8곳입니다.' + (unknownV ? ' 업체를 알 수 없는 ' + unknownV + '건은 뺐습니다.' : '') + '</p><div class="bars">' +
+      (tv.length ? tv.map(function (x) { return '<div class="br"><div class="bh"><span>' + esc(x[0]) + (isRival(x[0]) ? '<span class="pill hl rv">경쟁사</span>' : '') + '</span><b>' + x[1] + '건</b></div><div class="bb"><i style="width:' + Math.round(x[1] / mx * 100) + '%"></i></div></div>'; }).join('') : '<p class="empty">없음</p>') + '</div></div>';
+    h += '<div class="card"><h3>날짜별 계약 건수</h3><p class="desc">받은 자료 기준입니다.</p>' + dayChart(rows) + '</div></div>';
+    h += '<div class="tw"><div class="cnt"><span>받은 자료 <b>' + comma(rows.length) + '</b>건' + (D.counts && D.counts.localHidden ? ' · 제품과 맞지 않아 숨긴 건 ' + comma(D.counts.localHidden) + '건' : '') + '</span></div><table class="rt"><thead><tr><th>계약일</th><th>지역 · 지자체</th><th>계약명</th><th>계약종류</th><th>계약방법</th><th>업체</th><th class="n">금액</th><th>적합도</th><th>참여 가능 업체</th></tr></thead><tbody>' +
+      (rows.length ? rows.slice(0, 300).map(function (c) {
+        return '<tr><td class="nw">' + esc(md(c.date)) + '</td><td>' + esc(shortSido(c.sido)) + '<span class="s">' + esc(c.sigungu || c.org || '') + '</span></td><td><b>' + hlTitle(c.title, c.words) + '</b></td><td class="nw">' + esc(c.ctype || '') + '</td><td class="nw">' + esc(c.method || '') + '</td>' +
+          '<td>' + esc(c.vendor || '업체 미상') + (isRival(c.vendor) ? ' <span class="pill hl">경쟁사</span>' : '') + '</td><td class="n">' + esc(won(c.amt)) + '</td><td>' + grade(c.grade) + '<span class="s">' + esc(c.group || '') + '</span></td>' +
+          '<td><span class="s">' + esc(localElig(c)) + '</span></td></tr>';
+      }).join('') : '<tr><td colspan="9" class="empty">조건에 맞는 계약이 없습니다.</td></tr>') + '</tbody></table></div>';
+    return h;
+  }
+  function localElig(c) {
+    var sd = shortSido(c.sido), ok = (D.set.cos || []).filter(function (co) { return shortSido(co.sido) === sd; }).map(function (co) { return co.name; });
+    var ok2 = (D.set.cos || []).filter(function (co) { return shortSido(co.sido) === sd && co.sigungu && (c.sigungu || '').indexOf(co.sigungu) >= 0; }).map(function (co) { return co.name; });
+    return '제한 정보 없음 · ' + sd + ' 제한이면: ' + (ok.join(', ') || '없음') + ' · ' + (c.sigungu || '시 · 군') + ' 제한이면: ' + (ok2.join(', ') || '없음') + ' · 제한이 없었다면 모두 가능';
+  }
+  function dayChart(rows) {
+    var by = {}, keys = [];
+    rows.forEach(function (c) { by[c.date] = (by[c.date] || 0) + 1; });
+    var per = F.local.per === 'all' ? 60 : Math.min(90, Number(F.local.per));
+    for (var i = per - 1; i >= 0; i--) keys.push(addDays(today(), -i));
+    var mx = Math.max.apply(null, keys.map(function (k) { return by[k] || 0; }).concat([1]));
+    var w = 520, h = 170, bw = w / keys.length;
+    var s = '<svg viewBox="0 0 ' + w + ' ' + (h + 22) + '" width="100%" role="img" aria-label="날짜별 계약 건수">';
+    [0, .5, 1].forEach(function (p) { var y = 4 + (h - 8) * (1 - p); s += '<line x1="0" x2="' + w + '" y1="' + y + '" y2="' + y + '" stroke="#E2E8F0"/><text x="0" y="' + (y - 2) + '" font-size="10" fill="#64748B">' + Math.round(mx * p) + '</text>'; });
+    keys.forEach(function (k, i) {
+      var v = by[k] || 0, bh = (h - 8) * v / mx;
+      if (v) s += '<rect x="' + (i * bw + bw * 0.15).toFixed(1) + '" y="' + (4 + h - 8 - bh).toFixed(1) + '" width="' + (bw * 0.7).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="2" fill="#2563C4"><title>' + k + ' · ' + v + '건</title></rect>';
+      if (i % Math.max(1, Math.round(keys.length / 7)) === 0) s += '<text x="' + (i * bw + bw / 2).toFixed(1) + '" y="' + (h + 16) + '" font-size="10" fill="#64748B" text-anchor="middle">' + k.slice(5).replace('-', '.') + '</text>';
+    });
+    return s + '</svg>';
+  }
+
+  /* ── 지자체 예산 ── */
+  function viewBudget() {
+    var f = F.budget, B = D.budget || [];
+    var rows = B.filter(function (b) {
+      if (f.sig === 'unspent' && !b.unspent) return false;
+      if (f.sig === 'fresh' && !b.fresh) return false;
+      if (f.sig === 'up' && !b.up) return false;
+      if (f.year && String(b.year) !== f.year) return false;
+      if (f.group && b.group !== f.group) return false;
+      if (f.sido && shortSido(b.sido) !== f.sido) return false;
+      if (f.qv) { var q = f.qv.toLowerCase(); if ((b.title + ' ' + (b.sigungu || '') + ' ' + (b.field || '')).toLowerCase().indexOf(q) < 0) return false; }
+      return stageOf(b.id) !== '제외';
+    }).sort(function (a, b) { return f.sort === 'amt' ? num(b.budget) - num(a.budget) : f.sort === 'rate' ? num(a.rate) - num(b.rate) : gradeRank(a) - gradeRank(b) || num(b.budget) - num(a.budget); });
+    var h = '<div class="vh"><h2>지자체 예산</h2><p>지자체 세부사업 예산과 집행 현황입니다(지방재정365). 지역과 제품군으로 골라, 공고가 나기 전에 먼저 찾아가 보십시오.</p></div>';
+    h += '<form class="flt" data-flt="budget"><span class="seg">' + [['all', '전체'], ['unspent', '미집행'], ['fresh', '올해 신규'], ['up', '증액']].map(function (x) { return '<button type="button" data-sig2="' + x[0] + '" aria-pressed="' + (f.sig === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>' +
+      '<select data-f="year">' + opts(uniq(B.map(function (b) { return String(b.year || ''); })).sort().reverse(), f.year, '연도 전체') + '</select>' +
+      '<select data-f="group">' + opts(groupNames(), f.group, '제품군 전체') + '</select>' +
+      '<select data-f="sido">' + opts(uniq(B.map(function (b) { return shortSido(b.sido); })).sort(), f.sido, '시도 전체') + '</select>' +
+      '<select data-f="sort">' + [['fit', '적합도 높은 순'], ['amt', '예산 큰 순'], ['rate', '집행률 낮은 순']].map(function (x) { return '<option value="' + x[0] + '"' + (f.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
+      '<input type="search" data-f="q" value="' + esc(f.q) + '" placeholder="사업명, 지자체, 분야"><button class="btn plain" type="submit">찾기</button></form>';
+    h += '<div class="tw"><div class="cnt"><span>받은 세부사업 <b>' + comma(rows.length) + '</b>건' + (D.counts && D.counts.budgetHidden ? ' · 제품과 맞지 않아 숨긴 건 ' + comma(D.counts.budgetHidden) + '건' : '') + '</span></div><table class="rt"><thead><tr><th>지자체</th><th>사업명</th><th>분야</th><th class="n">예산현액</th><th class="n">지출액</th><th class="n">집행률</th><th class="n">잔액</th><th>기준일</th><th>적합도</th><th class="noprint">동작</th></tr></thead><tbody>' +
+      (rows.length ? rows.slice(0, 300).map(function (b) {
+        var tags = (b.unspent ? '<span class="tag y">미집행</span> ' : '') + (b.fresh ? '<span class="tag y">올해 신규</span> ' : '') + (b.up ? '<span class="tag y">증액</span>' : '');
+        var r = Math.max(0, Math.min(100, num(b.rate)));
+        return '<tr><td class="nw">' + esc(shortSido(b.sido) + (b.sigungu ? ' ' + b.sigungu : '')) + '</td><td><button type="button" class="ttl" data-open="' + esc(b.id) + '">' + hlTitle(b.title, b.words) + '</button>' + (tags ? '<div style="margin-top:3px">' + tags + '</div>' : '') + '</td>' +
+          '<td>' + esc(b.field || '') + '</td><td class="n">' + esc(won(b.budget)) + '</td><td class="n">' + esc(num(b.spent) ? won(b.spent) : '0원') + '</td><td class="n"><span class="rate">' + r.toFixed(1).replace(/\.0$/, '') + '%<i><em style="width:' + r + '%"></em></i></span></td>' +
+          '<td class="n">' + esc(won(num(b.budget) - num(b.spent))) + '</td><td class="nw">' + esc(ymdDot(b.base)) + '</td><td>' + grade(b.grade) + '<span class="s">' + esc(b.group || '') + '</span></td>' +
+          '<td class="noprint nw">' + (stageOf(b.id) === '신규' ? '<button type="button" class="btn sm plain" data-int="' + esc(b.id) + '" data-st="검토">관심</button>' : esc(stageOf(b.id))) + '</td></tr>';
+      }).join('') : '<tr><td colspan="10" class="empty">조건에 맞는 사업이 없습니다.</td></tr>') + '</tbody></table></div>';
+    return h;
+  }
+
+  /* ── 국가 예산 ── */
+  function viewNational() {
+    var f = F.national, Nn = D.national || [];
+    var rows = Nn.filter(function (b) {
+      if (f.group && b.group !== f.group) return false;
+      if (f.min && b.ministry !== f.min) return false;
+      if (f.qv) { var q = f.qv.toLowerCase(); if ((b.title + ' ' + (b.ministry || '') + ' ' + (b.field || '')).toLowerCase().indexOf(q) < 0) return false; }
+      return true;
+    }).sort(function (a, b) { return f.sort === 'amt' ? num(b.budget) - num(a.budget) : f.sort === 'diff' ? (num(b.budget) - num(b.prev)) - (num(a.budget) - num(a.prev)) : gradeRank(a) - gradeRank(b) || num(b.budget) - num(a.budget); });
+    var h = '<div class="vh"><h2>국가 예산</h2><p>중앙부처 세부사업 예산입니다(열린재정). 지자체로 내려가는 보조사업(놀이터 · 산책로 · 체육시설 등)의 규모와 증감을 미리 봅니다.</p></div>';
+    h += '<form class="flt" data-flt="national"><select data-f="min">' + opts(uniq(Nn.map(function (b) { return b.ministry; })).sort(), f.min, '부처 전체') + '</select>' +
+      '<select data-f="group">' + opts(groupNames(), f.group, '제품군 전체') + '</select>' +
+      '<select data-f="sort">' + [['fit', '적합도 높은 순'], ['amt', '예산 큰 순'], ['diff', '증액 큰 순']].map(function (x) { return '<option value="' + x[0] + '"' + (f.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>' +
+      '<input type="search" data-f="q" value="' + esc(f.q) + '" placeholder="사업명, 부처, 분야"><button class="btn plain" type="submit">찾기</button></form>';
+    h += '<div class="tw"><div class="cnt"><span>받은 세부사업 <b>' + comma(rows.length) + '</b>건</span></div><table class="rt"><thead><tr><th>부처</th><th>사업명</th><th>분야 · 부문</th><th class="n">올해 예산</th><th class="n">작년 예산</th><th class="n">증감</th><th>적합도</th></tr></thead><tbody>' +
+      (rows.length ? rows.map(function (b) {
+        var d = num(b.budget) - num(b.prev);
+        return '<tr><td class="nw">' + esc(b.ministry || '') + '</td><td><b>' + hlTitle(b.title, b.words) + '</b>' + (b.desc ? '<span class="s">' + esc(b.desc) + '</span>' : '') + '</td><td>' + esc(b.field || '') + '</td><td class="n">' + esc(won(b.budget)) + '</td><td class="n">' + esc(won(b.prev)) + '</td>' +
+          '<td class="n" style="color:' + (d > 0 ? 'var(--good)' : d < 0 ? 'var(--bad)' : 'inherit') + '">' + (d ? (d > 0 ? '+' : '') + esc(won(d)) : '변화 없음') + '</td><td>' + grade(b.grade) + '<span class="s">' + esc(b.group || '') + '</span></td></tr>';
+      }).join('') : '<tr><td colspan="7" class="empty">받은 국가 예산 사업이 없습니다. 설정에서 열린재정 인증키를 넣어 주십시오.</td></tr>') + '</tbody></table></div>';
+    return h;
+  }
+
+  /* ── 남명 실적 ── */
+  function stOf(k) { return (D.status || []).filter(function (s) { return s.k === k; })[0] || {}; }
+  function viewPerf() {
+    var f = F.perf, P = D.perf || {}, t = today();
+    var from = f.per === 'all' ? '' : f.per === 'year' ? t.slice(0, 4) + '-01-01' : addDays(t, -Number(f.per));
+    var since0 = [(P.since || {}).g2b, (P.since || {}).deliv].filter(Boolean).sort()[0] || '';
+    function inP(x) { return (!from || x.date >= from) && (!f.co || x.co === f.co); }
+    var dl = (P.deliv || []).filter(inP), gc = (P.g2b || []).filter(inP), lc = (P.local || []).filter(inP);
+    var dOk = dl.filter(function (x) { return !x.cancel; }), dAmt = dOk.reduce(function (a, x) { return a + num(x.amt); }, 0), lAmt = lc.reduce(function (a, x) { return a + num(x.amt); }, 0);
+    var cos = D.set.cos || [];
+    var h = '<div class="vh"><h2>' + esc(cos.map(function (c) { return c.name; }).join('·') || '회사') + ' 실적</h2><p>' + esc(ymdDot(from > since0 ? from : (since0 || from))) + '부터 오늘까지.</p></div>';
+    h += '<div class="flt"><span class="seg">' + [['30', '30일'], ['90', '90일'], ['year', '올해'], ['all', '전체']].map(function (x) { return '<button type="button" data-pper="' + x[0] + '" aria-pressed="' + (f.per === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</span>' +
+      '<select data-pco>' + opts(cos.map(function (c) { return c.name; }), f.co, '회사 전체') + '</select></div>';
+    var sn = P.since || {}, sinceTxt = [['납품요구', sn.deliv], ['나라장터 계약', sn.g2b], ['지자체 계약', sn.local]].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + ymdDot(x[1]); });
+    h += '<p class="note">ⓘ ' + (sinceTxt.length ? '받아 둔 자료는 ' + esc(sinceTxt.join(', ')) + '부터입니다. 그 전 실적은 아직 받지 않아 보이지 않습니다.' : '아직 받아 둔 실적 자료가 없습니다.') +
+      ' 실적은 설정의 회사 사업자번호(번호가 없는 자료는 상호)로 찾습니다.' + (stOf('g2b_deliv').state !== 'ok' ? ' 쇼핑몰 납품요구는 자료 주소를 확인하는 중이라 아직 비어 있을 수 있습니다.' : '') + '</p>';
+    h += '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">' +
+      '<div class="kpi"><div class="k">쇼핑몰 납품요구</div><div class="v">' + dOk.length + '<small>건</small></div><div class="d">' + esc(won(dAmt)) + (dl.length - dOk.length ? ' · 취소 ' + (dl.length - dOk.length) + '건 뺌' : '') + '</div></div>' +
+      '<div class="kpi"><div class="k">나라장터 계약</div><div class="v">' + gc.length + '<small>건</small></div><div class="d">기존 계약 변경 ' + gc.filter(function (x) { return x.change; }).length + '건 포함 · 판매액 아님</div></div>' +
+      '<div class="kpi"><div class="k">지자체 직접 계약</div><div class="v">' + lc.length + '<small>건</small></div><div class="d">' + esc(won(lAmt)) + '</div></div></div>';
+    h += '<div class="tw"><div class="cnt"><span><b>회사별</b> · 회사 이름을 누르면 그 회사 건만 봅니다. 납품요구는 취소된 건을 뺀 판매액이고, 나라장터 계약은 한도라서 건수만 셉니다.</span></div><table class="rt"><thead><tr><th>회사</th><th>사업자번호</th><th class="n">쇼핑몰 납품요구</th><th class="n">나라장터 계약</th><th class="n">지자체 직접 계약</th></tr></thead><tbody>' +
+      cos.map(function (c) {
+        var a = dOk.filter(function (x) { return x.co === c.name; }), b = gc.filter(function (x) { return x.co === c.name; }), l = lc.filter(function (x) { return x.co === c.name; });
+        return '<tr><td><button type="button" class="ttl" data-pco2="' + esc(c.name) + '">' + esc(c.name) + '</button></td><td>' + esc(c.biz ? c.biz.replace(/^(\d{3})(\d{2})(\d{5})$/, '$1-$2-$3') : '미입력') + '</td><td class="n">' + (a.length ? a.length + '건 · ' + esc(won(a.reduce(function (s, x) { return s + num(x.amt); }, 0))) : '-') + '</td><td class="n">' + (b.length ? b.length + '건' : '-') + '</td><td class="n">' + (l.length ? l.length + '건 · ' + esc(won(l.reduce(function (s, x) { return s + num(x.amt); }, 0))) : '-') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    function list(title, rows, cols) {
+      return '<div class="tw"><div class="cnt"><span><b>' + esc(title) + ' ' + rows.length + '건</b></span></div><table class="rt"><thead><tr>' + cols.map(function (c) { return '<th' + (c[2] ? ' class="n"' : '') + '>' + esc(c[0]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        (rows.length ? rows.slice().sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 200).map(function (r) { return '<tr>' + cols.map(function (c) { var v = c[1](r); return '<td' + (c[2] ? ' class="n"' : '') + '>' + v + '</td>'; }).join('') + '</tr>'; }).join('') : '<tr><td colspan="' + cols.length + '" class="empty">없음</td></tr>') + '</tbody></table></div>';
+    }
+    h += list('쇼핑몰 납품요구', dl, [['납품요구일', function (r) { return esc(md(r.date)); }], ['수요기관', function (r) { return esc(r.org); }], ['품명 · 건명', function (r) { return esc(r.title) + (r.item ? '<span class="s">' + esc(r.item) + '</span>' : ''); }], ['수량', function (r) { return esc(r.qty || ''); }, 1], ['금액', function (r) { return esc(won(r.amt)); }, 1], ['상태', function (r) { return r.cancel ? '<span class="pill off">취소</span>' : '<span class="pill ok">정상</span>'; }], ['회사', function (r) { return esc(r.co); }]]);
+    h += list('나라장터 계약', gc, [['계약일', function (r) { return esc(md(r.date)); }], ['계약명', function (r) { return esc(r.title) + (r.change ? ' <span class="tag">변경</span>' : ''); }], ['수요기관', function (r) { return esc(r.org); }], ['계약 금액', function (r) { return esc(won(r.amt)); }, 1], ['회사', function (r) { return esc(r.co); }]]);
+    h += list('지자체 직접 계약', lc, [['계약일', function (r) { return esc(md(r.date)); }], ['계약명', function (r) { return esc(r.title); }], ['지자체', function (r) { return esc(r.org); }], ['계약방법', function (r) { return esc(r.method || ''); }], ['금액', function (r) { return esc(won(r.amt)); }, 1], ['회사', function (r) { return esc(r.co); }]]);
+    return h;
+  }
+
+  /* ── 내 관심 ── */
+  function viewMine() {
+    var f = F.mine, I = D.interest || {}, ids = Object.keys(I), cnt = {};
+    STAGES.forEach(function (s) { cnt[s] = 0; });
+    ids.forEach(function (id) { cnt[I[id].stage] = (cnt[I[id].stage] || 0) + 1; });
+    cnt['신규'] = (D.notices || []).filter(function (n) { return !I[n.id] && (n.kind !== 'bid' || isOpen(n)); }).length + (D.budget || []).filter(function (b) { return !I[b.id]; }).length;
+    var h = '<div class="vh"><h2>내 관심</h2><p>한 건에 30초를 넘기지 않게 고르기만 하면 됩니다. 칸을 바꾸면 바로 저장합니다.</p></div>';
+    h += '<div class="ktabs">' + STAGES.map(function (s) { return '<button type="button" data-stage="' + s + '" aria-selected="' + (f.stage === s) + '">' + s + '<span>' + comma(cnt[s] || 0) + '</span></button>'; }).join('') + '</div>';
+    if (f.stage === '신규') return h + '<p class="note">신규는 아직 처리하지 않은 건입니다. 오늘 · 입찰 정보 화면에서 [관심] 또는 [제외]를 누르면 여기서 빠집니다.</p>';
+    var list = ids.filter(function (id) { return I[id].stage === f.stage; }).map(function (id) { return I[id]; })
+      .sort(function (a, b) { return ((a.next && a.next.date) || '9') < ((b.next && b.next.date) || '9') ? -1 : 1; });
+    h += list.length ? '<div class="col">' + list.map(intCard).join('') + '</div>' : '<p class="empty">이 단계의 건이 없습니다.</p>';
+    return h + '<p class="note">메모에는 사실만 짧게 씁니다. 공고에 공개된 연락처만 쓰고, 금품 · 접대 · 청탁으로 읽힐 내용은 남기지 않습니다.</p>';
+  }
+  function sel(name, list, cur) { return '<select data-if="' + name + '">' + list.map(function (v) { return '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select>'; }
+  function intForm(i, compact) {
+    var nx = i.next || {}, h = '<div class="ifm" data-iid="' + esc(i.id) + '">';
+    h += '<label>다음 행동 ' + sel('act', NEXT_ACTS, nx.act || '없음') + '</label><label>날짜 <input type="date" data-if="date" value="' + esc(nx.date || '') + '"></label>';
+    h += '<label>설계 반영 ' + sel('design', DESIGN, i.design || '선택 안 함') + '</label><label>구매 경로 ' + sel('route', ROUTES, i.route || '선택 안 함') + '</label>';
+    h += '<label style="flex-basis:100%">메모 <input class="memo" data-if="memo" value="' + esc(i.memo || '') + '" placeholder="사실만 한 줄로" maxlength="200"></label>';
+    if (!compact) h += '<label style="flex-basis:100%">접촉 기록 ' + sel('who', WHO, '공무원') + '<input class="memo" data-if="log" placeholder="한 줄로" maxlength="200"><button type="button" class="btn sm plain" data-ilog="' + esc(i.id) + '">남기기</button></label>';
+    var nextSt = { '검토': [['영업중', '영업 시작'], ['제외', '제외']], '영업중': [['참여납품', '참여 · 납품'], ['수주', '수주'], ['실패', '실패'], ['보류', '보류']], '참여납품': [['수주', '수주'], ['실패', '실패']], '보류': [['검토', '다시 검토'], ['제외', '제외']], '실패': [['검토', '다시 검토']], '수주': [], '제외': [['검토', '되살리기']] }[i.stage] || [];
+    h += '<span style="display:flex;gap:8px;flex-basis:100%">' + nextSt.map(function (x, k) { return '<button type="button" class="' + (k ? 'link' : 'btn sm plain') + '" data-int="' + esc(i.id) + '" data-st="' + x[0] + '"' + (k ? ' style="color:var(--muted);font-weight:600"' : '') + '>' + x[1] + '</button>'; }).join('') + '</span>';
+    h += '</div>';
+    var hs = (i.hist || []).slice(-3).reverse();
+    if (hs.length || (i.logs || []).length) h += '<div class="ihist">' + hs.map(function (x) { return esc(ago(x.at)) + ' · ' + esc(x.text); }).join('<br>') + ((i.logs || []).length ? '<br>' + (i.logs || []).slice(-3).reverse().map(function (l) { return '접촉 ' + esc(md(l.at)) + ' · ' + esc(l.who) + ' · ' + esc(l.text); }).join('<br>') : '') + '</div>';
+    return h;
+  }
+  function intCard(i) {
+    var n = IDX[i.id] || {};
+    var dt = (i.next && i.next.date) || n.closeAt || '';
+    return '<div class="icard"><div class="ih"><div><button type="button" class="ti" data-open="' + esc(i.id) + '">' + esc(i.title || n.title || i.id) + '</button><div class="im">' + esc([i.org || n.org, won(i.amt || n.amt || n.budget)].filter(Boolean).join(' · ')) + '</div></div>' +
+      (dt ? '<span class="dt">' + esc(md(dt)) + '</span>' : '') + '</div>' + intForm(i, false) + '</div>';
+  }
+
+  /* ── 상세 ── */
+  function viewDetail() {
+    var n = IDX[DID];
+    if (!n) return '<p class="empty">찾지 못했습니다. 목록으로 돌아가 다시 고르십시오.</p>';
+    var isB = !!n.budgetKind, kindNm = isB ? '지자체 예산' : n.kind === 'lc' ? '지자체 계약' : KIND_NM[n.kind];
+    var h = '<div class="vhrow"><div class="vh"><h2 style="font-size:24px">' + esc(n.title) + '</h2><p>' + esc(kindNm + ' · ' + shortSido(n.sido) + (n.sigungu ? ' ' + n.sigungu : '') + (n.org ? ' · ' + n.org : '')) + '</p></div>' +
+      '<div style="display:flex;gap:12px;align-items:center"><button type="button" class="btn plain sm" data-back>← 목록</button>' + (safeUrl(n.url) ? '<a class="orig" href="' + esc(safeUrl(n.url)) + '" target="_blank" rel="noopener noreferrer">원문 보기 ↗</a>' : '') + '</div></div>';
+    var kv = isB ? [['구분', '지자체 세부사업 예산'], ['지자체', shortSido(n.sido) + ' ' + (n.sigungu || '')], ['분야', n.field], ['회계연도', n.year], ['예산현액', won(n.budget)], ['지출액', won(n.spent) === '—' ? '0원' : won(n.spent)], ['집행률', num(n.rate).toFixed(1) + '%'], ['처음 편성액', won(n.first)], ['기준일', ymdDot(n.base)]]
+      : [['단계', kindNm], ['종류', n.type || n.ctype], ['공고 · 계약 기관', n.ntceOrg || n.org], ['수요기관', n.org], ['지역', shortSido(n.sido) + ' ' + (n.sigungu || '')], [n.amtKind || '금액', n.amt ? comma(n.amt) + '원' : '—'],
+        ['방법', n.method || ''], ['업체', n.vendor || ''], ['낙찰률', n.rate ? n.rate + '%' : ''], ['참가 업체 수', n.prtcpt ? n.prtcpt + '곳' : ''], ['발주 예정', n.planYm ? n.planYm.replace('-', '.') : ''],
+        [n.kind === 'pre' ? '등록일' : '공고일', n.postAt ? mdt(n.postAt) : ''], [n.kind === 'pre' ? '의견 마감' : '마감', n.closeAt ? mdt(n.closeAt) : ''], ['개찰', n.openAt ? mdt(n.openAt) : ''], ['계약일', n.date && n.kind !== 'award' ? ymdDot(n.date) : ''], ['낙찰일', n.date && n.kind === 'award' ? ymdDot(n.date) : ''],
+        ['지역 제한 판단', n.rgnBss || ''], ['담당자', n.contact || ''], ['처음 받은 때', n.firstAt ? mdt(n.firstAt) : ''], ['마지막 갱신', n.updAt ? mdt(n.updAt) : '']];
+    h += '<div class="dgrid"><div class="card"><h3>건 내용</h3><dl class="kv">' + kv.filter(function (x) { return x[1] != null && x[1] !== ''; }).map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl></div>';
+    var i = interest(n.id);
+    h += '<div class="col"><div class="card"><h3>내 관심</h3>' + (i ? '<p class="desc">지금 상태: ' + esc(i.stage) + '</p>' + intForm(i, false) : '<p class="desc">아직 처리하지 않은 건입니다.</p><div style="display:flex;gap:10px;align-items:center"><button type="button" class="btn plain" data-int="' + esc(n.id) + '" data-st="검토">관심</button><button type="button" class="link" style="color:var(--muted);font-weight:600" data-int="' + esc(n.id) + '" data-st="제외">제외</button></div>') + '</div>';
+    h += '<div class="card"><h3>왜 떴는지</h3><dl class="kv" style="grid-template-columns:80px minmax(0,1fr)"><dt>적합도</dt><dd>' + grade(n.grade) + '</dd><dt>제품군</dt><dd><span class="tag">' + esc(n.group || '—') + '</span></dd><dt>일치 단어</dt><dd>' + esc((n.words || []).join(', ') || '—') + '</dd></dl></div></div></div>';
+    if (!isB && n.kind !== 'lc') {
+      var e = eligOf(n);
+      h += '<div class="card"><h3>참여 가능 여부</h3><p class="desc">공고의 업종 제한은 사업자등록증 업종 · 면허 · 나라장터 등록 물품과, 지역 제한은 본사 소재지와 맞춘 결과입니다(지점 · 공장은 인정 안 함). 실제 건설업 등록과 나라장터 업종 등록은 따로 확인하십시오.</p>' +
+        '<dl class="kv"><dt>업종 제한</dt><dd>' + esc((n.lic || []).join(' · ') || '정보 없음') + '</dd><dt>참가 가능 지역</dt><dd>' + esc((n.rgn || []).join(', ') || '정보 없음') + '</dd>' + (e.named ? '<dt>구매 방식</dt><dd>지명경쟁 — 지명된 업체만 참여</dd>' : '') + '</dl>' +
+        '<div class="elist" style="margin-top:8px">' + e.list.map(function (x) {
+          return '<div class="er"><b>' + esc(x.c.name) + '</b><span>' + (x.ok ? '<span class="pill ' + (e.unknown || e.named ? 'warn' : 'ok') + '">' + (e.unknown || e.named ? '확인' : '가능') + '</span>' : '<span class="pill bad">불가</span>') + '</span><span class="w">' + esc(x.why) +
+            '<span class="s">가능 지역 ' + esc(shortSido(x.c.sido) + ' / ' + shortSido(x.c.sido) + ' ' + (x.c.sigungu || '')) + ' · ' + esc((x.c.lic || []).concat(x.c.items || []).join(', ') || '업종 · 면허 미입력') + '</span></span></div>';
+        }).join('') + '</div></div>';
+    }
+    var same = (D.local || []).filter(function (c) { return c.id !== n.id && ((n.sigungu && c.sigungu === n.sigungu) || (c.org && c.org === n.org)); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 8);
+    var sameB = (D.budget || []).filter(function (b) { return b.id !== n.id && ((n.sigungu && b.sigungu === n.sigungu) || (b.org && b.org === n.org)); }).slice(0, 8);
+    h += '<div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div class="card"><h3>같은 지자체의 최근 계약</h3><div class="li2">' + (same.length ? same.map(function (c) { return '<div class="lr"><div>' + esc(c.title) + '<span class="o">' + esc(md(c.date) + ' · ' + (c.vendor || '업체 미상')) + '</span></div><span class="a">' + esc(won(c.amt)) + '</span></div>'; }).join('') : '<p class="empty">받은 계약이 없습니다.</p>') + '</div></div>' +
+      '<div class="card"><h3>같은 지자체의 예산 사업</h3><div class="li2">' + (sameB.length ? sameB.map(function (b) { return '<div class="lr"><div><button type="button" class="link" style="color:var(--ink);font-weight:600" data-open="' + esc(b.id) + '">' + esc(b.title) + '</button><span class="o">집행률 ' + num(b.rate).toFixed(1) + '%</span></div><span class="a">' + esc(won(b.budget)) + '</span></div>'; }).join('') : '<p class="empty">받은 예산 사업이 없습니다.</p>') + '</div></div></div>';
+    if (n.raw) h += '<details class="card raw"><summary>받은 자료 전체 보기 (' + Object.keys(n.raw).length + '개 항목)</summary><pre>' + esc(Object.keys(n.raw).map(function (k) { return k + ': ' + n.raw[k]; }).join('\n')) + '</pre></details>';
+    else if (n.hasRaw) h += '<p class="foot">받은 자료 전체를 불러오는 중…</p>';
+    h += '<p class="foot">출처: ' + esc(srcNm(n.src) || '지방재정365') + '</p>';
+    return h;
+  }
+
+  /* ── 설정 ── */
+  function viewSet() {
+    var S = D.set || {}, K = S.keys || {};
+    var h = '<div class="vh"><h2>설정</h2><p>인증키 · 회사 정보 · 찾을 단어를 정합니다. 인증키는 서버에만 저장되고 화면에는 다시 보이지 않습니다.</p></div>';
+    h += '<div class="sgrid"><div class="card"><h3>자료 받기 · 인증키</h3><p class="desc">공공데이터포털 키 하나로 나라장터 · 국방전자조달 · LH · 공기업 자료를 받습니다(각 서비스 \'활용신청\'이 되어 있어야 함). 지방재정365 · 열린재정은 각 사이트에서 받은 키를 따로 넣습니다.</p>' +
+      [['data', '공공데이터포털 (data.go.kr)'], ['lofin', '지방재정365'], ['fiscal', '열린재정']].map(function (k) {
+        return '<div class="frow"><label>' + esc(k[1]) + '</label><div style="display:flex;gap:6px;align-items:center"><span class="pill ' + (K[k[0]] ? 'ok' : 'off') + '">' + (K[k[0]] ? '등록됨' : '없음') + '</span><input type="password" data-key="' + k[0] + '" autocomplete="off" placeholder="' + (K[k[0]] ? '바꿀 때만 새 키를 넣으십시오' : '받은 인증키를 붙여 넣으십시오') + '" style="flex:1"><button type="button" class="btn sm" data-savekey="' + k[0] + '">저장</button></div></div>';
+      }).join('') +
+      '<div style="display:flex;gap:8px;align-items:center;margin-top:12px"><button type="button" class="btn" data-act="collect"' + (BUSY ? ' disabled' : '') + '>지금 받기</button><span class="note">평소에는 서버가 평일 낮에 2시간마다 받습니다.</span></div>' +
+      '<table class="srcs"><thead><tr><th>자료</th><th>상태</th><th>마지막</th><th>보관 중 (맞는 건)</th><th>메모</th></tr></thead><tbody>' + (D.status || []).map(function (s) {
+        return '<tr><td>' + esc(s.name) + (s.check ? '<span style="display:block;color:var(--muted);font-size:12px">주소 확인 중인 곳</span>' : '') + '</td><td>' + pill(s.state) + '</td><td class="nw">' + esc(s.at ? ago(s.at) : '—') + '</td><td class="nw">' + comma(s.kept || 0) + '건' + (s.n ? '<span style="display:block;color:var(--muted);font-size:12px">최근 ' + comma(s.n) + '건 중 ' + comma(s.m || 0) + '건</span>' : '') + '</td><td>' + esc(s.msg || '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    h += '<div class="card"><h3>회사 (참여 가능 판정)</h3><p class="desc">공고의 업종 제한 · 지역 제한과 맞춰 봅니다. 업종 · 면허는 사업자등록증과 건설업 등록에 있는 이름 그대로, 등록 물품은 나라장터 세부품명 그대로 쉼표로 적습니다.</p><div id="coList">' +
+      (S.cos || []).map(function (c, k) {
+        return '<div class="coitem" data-co="' + k + '"><div class="frow"><label>회사 이름</label><input data-cf="name" value="' + esc(c.name) + '"></div><div class="frow"><label>본사 시도 · 시군구</label><div style="display:flex;gap:6px"><input data-cf="sido" value="' + esc(c.sido || '') + '" placeholder="예: ○○도"><input data-cf="sigungu" value="' + esc(c.sigungu || '') + '" placeholder="예: ○○시"></div></div>' +
+          '<div class="frow"><label>업종 · 면허</label><input data-cf="lic" value="' + esc((c.lic || []).join(', ')) + '" placeholder="예: 조경시설물설치공사업, 포장공사업"></div><div class="frow"><label>나라장터 등록 물품</label><input data-cf="items" value="' + esc((c.items || []).join(', ')) + '" placeholder="예: 체육시설탄성포장재"></div>' +
+          '<div class="frow"><label>사업자번호</label><input data-cf="biz" value="' + esc(c.biz || '') + '" inputmode="numeric" placeholder="실적(납품요구 · 계약) 찾기에 씀"></div>' + ((S.cos || []).length > 1 ? '<button type="button" class="link" style="color:var(--bad);margin-top:6px" data-codel="' + k + '">이 회사 빼기</button>' : '') + '</div>';
+      }).join('') + '</div><button type="button" class="btn sm plain" data-act="coadd" style="margin-top:10px">+ 회사 더하기</button></div>';
+    h += '<div class="card"><h3>제품군 · 찾을 단어</h3><p class="desc">건명 · 사업명에 A 단어가 있으면 적합도 A, B 단어만 있으면 B, C 단어만 있으면 C입니다. 제외 단어가 있으면 띄우지 않습니다. 쉼표로 구분합니다.</p><div id="gList">' +
+      (S.groups || []).map(function (g, k) {
+        return '<div class="gitem" data-g="' + k + '"><div class="frow"><label>제품군 이름</label><input data-gf="name" value="' + esc(g.name) + '"></div><div class="frow"><label>A (정확히 맞음)</label><textarea data-gf="a">' + esc((g.a || []).join(', ')) + '</textarea></div>' +
+          '<div class="frow"><label>B (관련)</label><textarea data-gf="b">' + esc((g.b || []).join(', ')) + '</textarea></div><div class="frow"><label>C (넓게)</label><textarea data-gf="c">' + esc((g.c || []).join(', ')) + '</textarea></div><button type="button" class="link" style="color:var(--bad);margin-top:6px" data-gdel="' + k + '">이 제품군 빼기</button></div>';
+      }).join('') + '</div><button type="button" class="btn sm plain" data-act="gadd" style="margin-top:10px">+ 제품군 더하기</button>' +
+      '<div class="frow" style="margin-top:14px"><label>제외 단어</label><textarea id="sExcl">' + esc((S.excl || []).join(', ')) + '</textarea></div></div>';
+    h += '<div class="card"><h3>우리 지역 · 경쟁사</h3><div class="frow"><label>우리 지역 (시도)</label><input id="sRegions" value="' + esc((S.regions || []).join(', ')) + '" placeholder="예: ○○도"></div><p class="note" style="margin-top:4px">한 곳만 적으면 \'우리 지역 기회\'를 시 · 군별로, 여러 곳이면 시도별로 셉니다.</p>' +
+      '<div class="frow"><label>경쟁사 이름</label><textarea id="sRivals" placeholder="지자체 계약 화면에 \'경쟁사\'로 표시">' + esc((S.rivals || []).join(', ')) + '</textarea></div>' +
+      '<div style="margin-top:14px;display:flex;gap:8px;align-items:center"><button type="button" class="btn" data-act="saveset">설정 저장</button><span class="note">저장하면 받아 둔 자료의 적합도도 새 단어로 다시 매깁니다.</span></div></div>';
+    var EP = S.ep || {}, DEF = S.epDef || {};
+    h += '<details class="card"><summary style="cursor:pointer;font-weight:800">자료 주소 (고급 · 담당자용)</summary><p class="desc">비워 두면 기본 주소를 씁니다. 지방재정365 · 열린재정 · 국방전자조달 · LH는 각 사이트의 API 주소를 넣어야 받기 시작합니다. 공식 기관 주소(apis.data.go.kr · lofin365.go.kr · openfiscaldata.go.kr)만 받아들입니다. 인증키는 주소에 넣지 마십시오(서버가 따로 붙임).</p>' +
+      (D.status || []).map(function (s) { return '<div class="frow"><label>' + esc(s.name) + '</label><input data-ep="' + esc(s.k) + '" value="' + esc(EP[s.k] || '') + '" placeholder="' + esc(DEF[s.k] ? '기본: ' + DEF[s.k] : '주소 없음 (넣으면 켜짐)') + '" autocomplete="off" spellcheck="false"></div>'; }).join('') +
+      '<div style="margin-top:12px"><button type="button" class="btn plain" data-act="saveset">주소 저장</button></div></details></div>';
+    return h;
+  }
+  function readSet() {
+    var S = JSON.parse(JSON.stringify(D.set || {}));
+    function list(v) { return String(v || '').split(/[,，\n]/).map(function (s) { return s.trim(); }).filter(Boolean); }
+    S.cos = Array.prototype.map.call(document.querySelectorAll('#coList .coitem'), function (el) {
+      function g(k) { var i = el.querySelector('[data-cf="' + k + '"]'); return i ? i.value.trim() : ''; }
+      return { name: g('name'), sido: g('sido'), sigungu: g('sigungu'), lic: list(g('lic')), items: list(g('items')), biz: g('biz').replace(/\D/g, '') };
+    }).filter(function (c) { return c.name; });
+    S.groups = Array.prototype.map.call(document.querySelectorAll('#gList .gitem'), function (el) {
+      function g(k) { var i = el.querySelector('[data-gf="' + k + '"]'); return i ? i.value : ''; }
+      return { name: g('name').trim(), a: list(g('a')), b: list(g('b')), c: list(g('c')) };
+    }).filter(function (g) { return g.name; });
+    S.excl = list($('sExcl').value); S.regions = list($('sRegions').value); S.rivals = list($('sRivals').value);
+    var ep = {};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ep]'), function (el) { var v = el.value.trim(); if (v) ep[el.getAttribute('data-ep')] = v; });
+    S.ep = ep;
+    delete S.keys; delete S.epDef;
+    return S;
+  }
+
+  /* ───────── 동작 ───────── */
+  function load() {
+    status('자료를 받는 중…');
+    return bid('data').then(function (d) {
+      D = d; IDX = {};
+      (D.notices || []).forEach(function (n) { IDX[n.id] = n; });
+      (D.budget || []).forEach(function (b) { b.budgetKind = true; IDX[b.id] = b; });
+      (D.local || []).forEach(function (c) { c.kind = 'lc'; IDX[c.id] = c; });
+      $('loginView').hidden = true; $('app').hidden = false; status(''); render();
+    });
+  }
+  function goTab(t) { TAB = t; status(''); render(); window.scrollTo(0, 0); }
+  function openItem(id) {
+    var n = IDX[id]; if (!n) return;
+    if (TAB !== 'detail') BACK = TAB; DID = id; TAB = 'detail'; render(); window.scrollTo(0, 0);
+    if (n.hasRaw && !n.raw) bid('raw', { id: id }).then(function (r) { n.raw = (r && r.raw) || null; if (!n.raw) n.hasRaw = false; if (TAB === 'detail' && DID === id) render(); }, function () { n.hasRaw = false; if (TAB === 'detail' && DID === id) render(); });
+  }
+  function setInterest(id, patch, msg) {
+    var n = IDX[id] || {};
+    patch.title = n.title || ''; patch.org = n.org || (n.sigungu ? shortSido(n.sido) + ' ' + n.sigungu : ''); patch.amt = num(n.amt || n.budget); patch.closeAt = n.closeAt || '';
+    return bid('setInterest', { id: id, patch: patch }).then(function (r) {
+      D.interest = D.interest || {}; if (r && r.interest) D.interest[id] = r.interest; else delete D.interest[id];
+      if (msg) status(msg);
+      render();
+    }, function (e) { status(errText(e), true); });
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('[data-tab],[data-go],[data-open],[data-int],[data-kind],[data-per],[data-sig],[data-sig2],[data-pper],[data-pco2],[data-stage],[data-act],[data-back],[data-ilog],[data-savekey],[data-codel],[data-gdel]');
+    if (!b || !$('view').contains(b) && !$('tabs').contains(b)) return;
+    var a;
+    if ((a = b.getAttribute('data-tab'))) { goTab(a); return; }
+    if ((a = b.getAttribute('data-go'))) { if (a === 'bid') { F.bid.kind = 'bid'; F.bid.open = 'open'; } goTab(a); return; }
+    if ((a = b.getAttribute('data-open'))) { openItem(a); return; }
+    if (b.hasAttribute('data-back')) { TAB = BACK; render(); return; }
+    if ((a = b.getAttribute('data-int'))) { var st = b.getAttribute('data-st'); setInterest(a, { stage: st }, st === '제외' ? '제외했습니다. 내 관심 → 제외 칸에서 되살릴 수 있습니다.' : '\'' + st + '\'(으)로 옮겼습니다.'); return; }
+    if ((a = b.getAttribute('data-kind'))) { F.bid.kind = a; render(); return; }
+    if ((a = b.getAttribute('data-per'))) { F.local.per = a; render(); return; }
+    if ((a = b.getAttribute('data-sig'))) { F.budget.sig = a; goTab('budget'); return; }
+    if ((a = b.getAttribute('data-sig2'))) { F.budget.sig = a; render(); return; }
+    if ((a = b.getAttribute('data-pper'))) { F.perf.per = a; render(); return; }
+    if ((a = b.getAttribute('data-pco2'))) { F.perf.co = F.perf.co === a ? '' : a; render(); return; }
+    if ((a = b.getAttribute('data-stage'))) { F.mine.stage = a; render(); return; }
+    if ((a = b.getAttribute('data-ilog'))) {
+      var box = b.closest('.ifm'), who = box.querySelector('[data-if="who"]').value, txt = box.querySelector('[data-if="log"]').value.trim();
+      if (!txt) { status('접촉 내용을 한 줄로 적어 주십시오.', true); return; }
+      setInterest(a, { log: { who: who, text: txt } }, '접촉 기록을 남겼습니다.'); return;
+    }
+    if ((a = b.getAttribute('data-savekey'))) {
+      var inp = document.querySelector('[data-key="' + a + '"]'), v = inp ? inp.value.trim() : '';
+      if (!v) { status('인증키를 붙여 넣은 뒤 저장을 누르십시오.', true); return; }
+      status('저장하는 중…');
+      bid('setKey', { src: a, key: v }).then(function (r) { inp.value = ''; D.set.keys = r.keys; status('인증키를 서버에 저장했습니다.'); render(); }, function (e) { status(errText(e), true); });
+      return;
+    }
+    if ((a = b.getAttribute('data-codel'))) { var S1 = readSet(); S1.cos.splice(Number(a), 1); D.set.cos = S1.cos; render(); return; }
+    if ((a = b.getAttribute('data-gdel'))) { var S2 = readSet(); S2.groups.splice(Number(a), 1); D.set.groups = S2.groups; render(); return; }
+    a = b.getAttribute('data-act');
+    if (a === 'print') { window.print(); return; }
+    if (a === 'csv') { csv(filtBid()); return; }
+    if (a === 'coadd') { var S3 = readSet(); S3.cos.push({ name: '새 회사', sido: '', sigungu: '', lic: [], items: [], biz: '' }); D.set.cos = S3.cos; render(); return; }
+    if (a === 'gadd') { var S4 = readSet(); S4.groups.push({ name: '새 제품군', a: [], b: [], c: [] }); D.set.groups = S4.groups; render(); return; }
+    if (a === 'saveset') {
+      var S5 = readSet(); status('저장하는 중…');
+      bid('saveSet', { s: S5 }).then(function () { return load(); }).then(function () { TAB = 'set'; render(); status('설정을 저장하고 받아 둔 자료의 적합도를 다시 매겼습니다.'); }, function (e) { status(errText(e), true); });
+      return;
+    }
+    if (a === 'collect') {
+      BUSY = true; render(); status('자료를 받는 중입니다. 곳마다 1~2분 걸릴 수 있습니다…');
+      bid('collect').then(function (r) { BUSY = false; return load().then(function () { TAB = 'set'; render(); status('받았습니다: ' + (r && r.summary ? r.summary : '')); }); }, function (e) { BUSY = false; render(); status(errText(e), true); });
+    }
+  });
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    var fl = t.closest('form.flt[data-flt]');
+    if (fl && t.hasAttribute('data-f') && t.tagName === 'SELECT') { var k = fl.getAttribute('data-flt'); F[k][t.getAttribute('data-f')] = t.value; render(); return; }
+    if (t.hasAttribute('data-pco')) { F.perf.co = t.value; render(); return; }
+    var box = t.closest('.ifm[data-iid]');
+    if (box && t.hasAttribute('data-if') && t.getAttribute('data-if') !== 'who' && t.getAttribute('data-if') !== 'log') {
+      var id = box.getAttribute('data-iid'), f = t.getAttribute('data-if'), p = {};
+      if (f === 'act' || f === 'date') p.next = { act: box.querySelector('[data-if="act"]').value, date: box.querySelector('[data-if="date"]').value };
+      else p[f] = t.value;
+      setInterest(id, p, '저장했습니다.');
+    }
+  });
+  document.addEventListener('submit', function (ev) {
+    var fl = ev.target.closest('form.flt[data-flt]'); if (!fl) return;
+    ev.preventDefault();
+    var k = fl.getAttribute('data-flt'), q = fl.querySelector('[data-f="q"]');
+    if (q) { F[k].q = q.value; F[k].qv = q.value.trim(); }
+    render();
+  });
+  $('loginForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var v = $('pw').value; $('pw').value = ''; if (!v) return;
+    $('loginErr').textContent = '확인하는 중…';
+    post({ action: 'login', pw: v, dev: devId() }).then(function (r) { setToken(r.token); $('loginErr').textContent = ''; return load(); }, function (e) { $('loginErr').textContent = errText(e); });
+  });
+  $('logoutBtn').addEventListener('click', function () { var t = token; setToken(''); if (t) post({ action: 'logout', token: t }).catch(function () {}); logoutLocal(''); });
+
+  if (DEMO) window.__bid = { get D() { return D; }, get TAB() { return TAB; }, F: F, eligOf: eligOf, go: goTab, open: openItem };
+  if (token) load().catch(function (e) { if ($('app').hidden) { $('loginView').hidden = false; $('loginErr').textContent = errText(e); } else status(errText(e), true); });
+  else $('loginView').hidden = false;
+  /* 뒤로 = 온 길로 한 걸음 (공통 nav.js): 칸 · 상세 */
+  if (window.NMCNav) NMCNav.page({ get: function () { return { tab: TAB === 'today' ? 0 : TAB, id: TAB === 'detail' ? DID : 0 }; }, set: function (v) { v = v || {}; TAB = v.tab || 'today'; if (TAB === 'detail') { DID = v.id; if (!IDX[DID]) TAB = BACK; } render(); } });
+})();
+</script>
+</body>
+</html>
