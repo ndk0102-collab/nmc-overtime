@@ -278,16 +278,29 @@ select.inp{font-size:16px}
       throw e;
     });
   }
+  /* v99a: 날짜를 빨리 넘기면(‹ 두 번) 앞 날짜 응답이 늦게 와 다른 날 자료가 보이거나, 기록이 있는 날도 '없습니다'로 보이던 문제 —
+     요청마다 번호를 붙여 마지막 요청의 응답만 쓰고, 날짜를 바꾼 뒤 받는 동안은 '조회 중'으로 보임 */
+  var LSEQ = 0;
   function load(quiet) {
-    if (S.loading || !S.authed) return;
-    S.loading = true;
-    call('apiWeigh', [S.day || '']).then(function (d) {
-      S.loading = false; S.err = ''; S.d = d;
+    if (!S.authed) return;
+    var want = S.day || '';
+    if (S.loading && S.loadDay === want) return;   // 같은 날을 이미 받는 중
+    var my = ++LSEQ;
+    S.loading = true; S.loadDay = want;
+    call('apiWeigh', [want]).then(function (d) {
+      if (my !== LSEQ) return;                       // 그 사이 다른 날을 요청함 — 이 응답은 쓰지 않음
+      S.loading = false; S.loadDay = null; S.err = ''; S.d = d;
       if (!S.day) S.day = d.today;
       render();
       if (S.sheet && S.sheet.kind === 'w1') renderSheet();
-    }, function (e) { S.loading = false; if (String(e && e.message) !== 'auth' && !quiet) { S.err = errText(e); render(); } });
+    }, function (e) {
+      if (my !== LSEQ) return;
+      S.loading = false; S.loadDay = null;
+      if (S.d && S.d.stale) { S.d.stale = false; if (quiet) render(); }
+      if (String(e && e.message) !== 'auth' && !quiet) { S.err = errText(e); render(); }
+    });
   }
+  function goDay(nd) { S.day = nd; S.d.day = nd; S.d.done = []; S.d.stale = true; load(); render(); }
   function recOf(id) { if (!S.d) return null; return S.d.pend.concat(S.d.done).filter(function (r) { return r.id === id; })[0] || null; }
 
   /* ───────── 지시계 (Web Serial) ─────────
@@ -527,9 +540,9 @@ select.inp{font-size:16px}
     var sum = { n: 0, '매입': 0, '매출': 0 };
     D.forEach(function (r) { if (r.st === '완료') { sum.n++; if (sum[r.kind] != null) sum[r.kind] += Number(r.net) || 0; } });
     var h = '<section class="card"><div class="pnav"><button type="button" class="nav" data-act="dprev" aria-label="이전 날">‹</button>' +
-      '<div class="plabel"><b>' + esc(dLong(day)) + '</b><small>완료 ' + sum.n + '대 · 매입 ' + kg(sum['매입']) + ' kg · 매출 ' + kg(sum['매출']) + ' kg</small></div>' +
+      '<div class="plabel"><b>' + esc(dLong(day)) + '</b><small>' + (S.d.stale ? '조회 중…' : '완료 ' + sum.n + '대 · 매입 ' + kg(sum['매입']) + ' kg · 매출 ' + kg(sum['매출']) + ' kg') + '</small></div>' +
       '<button type="button" class="nav" data-act="dnext" aria-label="다음 날"' + (day >= today ? ' disabled' : '') + '>›</button></div>';
-    if (!D.length) h += '<p class="empty">' + (day === today ? '오늘 2차 계량까지 마친 차량이 없습니다.' : '이 날 계량 기록이 없습니다.') + '</p>';
+    if (!D.length) h += '<p class="empty">' + (S.d.stale ? '조회 중…' : day === today ? '오늘 2차 계량까지 마친 차량이 없습니다.' : '이 날 계량 기록이 없습니다.') + '</p>';
     else {
       h += '<div class="tw"><table class="dl"><thead><tr><th>번호</th><th>차량번호</th><th>구분</th><th>업체</th><th>품명</th><th>1차</th><th>2차</th><th>총중량</th><th>공차중량</th><th>실중량</th><th>표시</th></tr></thead><tbody>';
       D.forEach(function (r) {
@@ -880,7 +893,7 @@ select.inp{font-size:16px}
         if (!S.d) return;
         var nd = addDays(S.d.day, act === 'dprev' ? -1 : 1);
         if (nd > S.d.today) return;
-        S.day = nd; S.d.day = nd; S.d.done = []; render(); load();
+        goDay(nd);
         return;
       }
     }
@@ -943,7 +956,7 @@ select.inp{font-size:16px}
   function navSet(v) {
     v = v || {};
     if (S.sheet && v.sheet !== sheetKey(S.sheet)) closeSheetNow();
-    if (v.day && v.day !== S.day && S.d) { S.day = v.day; S.d.day = v.day; S.d.done = []; load(); }
+    if (v.day && v.day !== S.day && S.d) { goDay(v.day); return; }
     render();
   }
   if (window.NMCNav) NMCNav.page({ get: navGet, set: navSet, url: function (v) { return location.pathname + (v.day && S.d && v.day !== S.d.today ? '?day=' + v.day : ''); } });
