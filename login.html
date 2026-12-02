@@ -193,7 +193,8 @@ input.code{font-size:30px;font-weight:800;letter-spacing:.35em;text-align:center
   /** 돌아갈 곳: 이 앱 안의 화면만 (다른 주소 · 로그인 화면 자신은 안 됨) */
   function nextUrl() {
     var v = String(Q.next || '');
-    return /^(\.\/)?[a-z0-9_-]+\.html(\?[^#\s<>"']*)?$/i.test(v) && !/^(\.\/)?login\.html/i.test(v) ? v : 'index.html';
+    var page = /^(\.\/)?[a-z0-9_-]+\.html(\?[^#\s<>"']*)?$/i.test(v), sketch = /^sketchbook\/(index\.html)?(\?[^#\s<>"']*)?$/i.test(v);   // 도면(sketchbook/)도 돌아갈 곳 (2026-12-02)
+    return (page || sketch) && !/^(\.\/)?login\.html/i.test(v) ? v : 'index.html';
   }
   function t(k, o) { var s = (T[lang] && T[lang][k]) || T.ko[k] || k; Object.keys(o || {}).forEach(function (x) { s = s.replace('{' + x + '}', o[x]); }); return s; }
   function errText(e) {
