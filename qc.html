@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NMC 품질관리</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#5B3E96">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+window.NMC_API = "https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec";
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+<script src="nav.js"></script>
+<script src="auth.js?v=96"></script>
+<!--PREVIEW_SERVER-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* 품질관리 (v99, 2026-12-02 지시) — 작업지시서(배합 · 롯트번호) → 일일 기록(니더 배치 · 25kg 포장 · 미분 · 진비중 · 색상) → 롯트 조회 · 마감(품질 판정)
+   25kg 포장 수량은 서버가 생산 입력(재고 '생산')에 자동으로 넣습니다. 배합 · 기록은 이 파일에 없고, 로그인한 담당자 · 관리자에게만 서버(구글 시트)에서 받습니다.
+   화면 말은 한국어, 칸 이름 옆 작은 글씨는 베트남어(Tiếng Việt)입니다. */
+:root{
+  --bg:#F1EFF6; --card:#FFFFFF; --ink:#141220; --ink2:#2F2B3D; --muted:#5D5870; --line:#DAD6E4; --soft:#EEEBF4;
+  --qc:#5B3E96; --qc-dark:#45307A; --qc-soft:#EFE9FA;
+  --accent:#1E5AA8; --accent-soft:#E6EEF9;
+  --bad:#B42318; --bad-soft:#FDE9E7; --warn:#8A5300; --warn-soft:#FCF0D6; --ok:#1B7A43; --ok-soft:#E4F3EA;
+  --font:'Noto Sans KR','Malgun Gothic','Apple SD Gothic Neo','Noto Sans CJK KR',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body.noscroll{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+b,td,th,.num{font-variant-numeric:tabular-nums}
+[hidden]{display:none!important}
+.vi{display:block;font-size:12px;font-weight:600;color:var(--muted);line-height:1.35;letter-spacing:0}
+.vi.in{display:inline;margin-left:4px}
+
+.bar{position:sticky;top:0;z-index:20;background:var(--qc);color:#fff;padding:10px 12px;box-shadow:0 2px 8px rgba(30,15,60,.2)}
+.bin{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.home{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+.bar h1{margin:0;flex:1;min-width:0;font-size:19px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar h1 small{margin-left:6px;font-size:13px;font-weight:600;opacity:.85}
+.who{font-size:13px;font-weight:700;opacity:.92;white-space:nowrap}
+@media (max-width:480px){.bar h1 small{display:none}}
+.home:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
+
+.wrap{max-width:1100px;margin:0 auto;padding:12px 12px 48px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.tab{min-height:62px;padding:8px 6px;border:2px solid var(--line);border-radius:14px;background:#fff;font-size:16.5px;font-weight:800;line-height:1.25;cursor:pointer;color:var(--ink2)}
+.tab .vi{text-align:center;margin-top:2px}
+.tab[aria-selected="true"]{border-color:var(--qc);background:var(--qc);color:#fff}
+.tab[aria-selected="true"] .vi{color:rgba(255,255,255,.85)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.card h2{margin:0 0 4px;font-size:18px;font-weight:800}
+.card h2 + .vi{margin:-2px 0 8px}
+.hint{margin:6px 0 0;color:var(--muted);font-size:14px}
+.note{margin:0 0 12px;padding:11px 13px;border-radius:12px;background:var(--qc-soft);color:var(--qc-dark);font-size:14.5px;font-weight:700;line-height:1.55}
+.note .vi{color:#6A5A93;margin-top:3px}
+.btn{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;padding:4px 18px;border:0;border-radius:12px;background:var(--qc);color:#fff;font-weight:800;font-size:16px;line-height:1.2;cursor:pointer;text-decoration:none}
+.btn .vi{color:rgba(255,255,255,.85);font-size:11.5px;margin-top:1px}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--line)}
+.btn.ghost .vi{color:var(--muted)}
+.btn.danger{background:#fff;color:var(--bad);border:2px solid #F1B8B2}
+.btn.danger .vi{color:#C2554B}
+.btn.sm{min-height:40px;padding:2px 12px;font-size:14.5px}
+.btn.wide{width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.tab:focus-visible,.chip:focus-visible,.lot:focus-visible,.link:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
+.link{border:0;background:none;padding:6px 0;color:var(--accent);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.end{justify-content:flex-end}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;background:var(--soft);font-size:12.5px;font-weight:800;color:var(--ink2);white-space:nowrap}
+.tag.open{background:var(--accent-soft);color:#174A8C}.tag.done{background:#ECEAF1;color:#4A4560}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.warn{background:var(--warn-soft);color:var(--warn)}.tag.bad{background:var(--bad-soft);color:var(--bad)}
+.empty{padding:14px 4px;color:var(--muted);font-weight:600}
+.wait{padding:36px 10px;text-align:center;color:var(--muted);font-weight:700}
+.err{margin:8px 0 0;color:var(--bad);font-weight:700}
+
+/* 롯트 카드 */
+.lots{display:grid;gap:10px}
+@media (min-width:760px){.lots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1060px){.lots.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.lot{display:block;width:100%;text-align:left;padding:13px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}
+.lot:hover{border-color:#B9AED6}
+.lot .lt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lot .no{font-size:19px;font-weight:800;letter-spacing:.01em;font-family:Consolas,'D2Coding',var(--font)}
+.lot .pc{margin:2px 0 6px;font-size:15.5px;font-weight:700;color:var(--ink2)}
+.lot .go{display:flex}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.kv div{padding:6px 8px;border-radius:10px;background:var(--soft)}
+.kv span{display:block;font-size:12px;font-weight:700;color:var(--muted);line-height:1.3}
+.kv b{display:block;font-size:15.5px;font-weight:800;line-height:1.3}
+.kv b small{font-size:12px;font-weight:700;color:var(--muted)}
+@media (max-width:420px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lot .go{margin-top:10px}
+
+/* 입력 */
+.fld{margin:0 0 14px}
+.fld > .lab{display:block;margin:0 0 6px;font-size:15px;font-weight:800;color:var(--ink2)}
+.fld > .lab .vi{display:inline;margin-left:6px}
+.fld > .lab small.opt{margin-left:4px;font-weight:600;color:var(--muted)}
+.inp{width:100%;min-height:52px;padding:0 12px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:18px}
+.inp:focus{outline:none;border-color:var(--qc)}
+.inp.num{font-weight:800;text-align:right}
+textarea.inp{min-height:84px;padding:10px 12px;font-size:16px;line-height:1.5}
+select.inp{font-size:16.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two .fld{min-width:0}
+.two.bot{align-items:end}
+.four .fld{display:flex;flex-direction:column;justify-content:flex-end}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.four{grid-template-columns:1fr 1fr}}
+.inrow{display:flex;align-items:center;gap:8px}
+.inrow .inp{flex:1;min-width:0}
+.unit{flex-shrink:0;font-weight:800;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:46px;padding:2px 14px;border:2px solid var(--line);border-radius:999px;background:#fff;font-size:15.5px;font-weight:700;cursor:pointer;line-height:1.2}
+.chip[aria-pressed="true"]{border-color:var(--qc);background:var(--qc);color:#fff}
+.chip[aria-pressed="true"] .vi{color:rgba(255,255,255,.88)}
+.chip:disabled{opacity:.45;cursor:default}
+.chip.ok[aria-pressed="true"]{border-color:var(--ok);background:var(--ok)}
+.chip.bad[aria-pressed="true"]{border-color:var(--bad);background:var(--bad)}
+.chip.sm{min-height:38px;padding:0 11px;font-size:14px}
+.calc{margin:6px 0 0;padding:8px 11px;border-radius:10px;background:var(--soft);font-size:14.5px;line-height:1.6}
+.calc b{font-weight:800}
+.calc.in{background:var(--ok-soft);color:#14532D}
+
+/* 배합표 */
+.rc{display:grid;grid-template-columns:minmax(0,1fr) 132px 46px;gap:8px;align-items:center;margin:0 0 8px}
+.rc .inp{min-height:48px;font-size:16.5px}
+.rc .x{width:46px;height:46px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:22px;font-weight:800;line-height:1;cursor:pointer;color:var(--muted)}
+.rch{display:grid;grid-template-columns:minmax(0,1fr) 132px 46px;gap:8px;margin:0 0 4px;font-size:13px;font-weight:800;color:var(--muted)}
+.rct{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--qc-soft);color:var(--qc-dark);font-weight:800}
+.rct b{font-size:20px}
+
+/* 표 */
+.tw{overflow-x:auto;margin:6px -4px 0;-webkit-overflow-scrolling:touch}
+table.t{border-collapse:collapse;font-size:14px;min-width:100%}
+table.t th,table.t td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+table.t th{background:#F4F2F8;font-size:12.5px;font-weight:800;color:#2A2540}
+table.t td.l{text-align:left;white-space:normal;min-width:120px}
+table.t td.r{text-align:right}
+table.t tr.sumr td{font-weight:800;background:#FAF8FD}
+table.t tr.pick{cursor:pointer}
+table.t tr.pick:hover td{background:var(--qc-soft)}
+table.t tr.cur td{background:#F6F1FF}
+
+/* 결과 */
+.big{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.big div{padding:10px 12px;border-radius:12px;background:var(--soft)}
+.big span{display:block;font-size:12.5px;font-weight:800;color:var(--muted);line-height:1.35}
+.big b{display:block;font-size:20px;font-weight:800;line-height:1.3}
+.big b small{font-size:13px;font-weight:700;color:var(--muted)}
+.big div.hl{background:var(--qc-soft)}
+@media (max-width:640px){.big{grid-template-columns:1fr 1fr}}
+.sec{margin:16px 0 6px;font-size:15.5px;font-weight:800;color:var(--qc-dark)}
+.made{padding:16px;border:2px solid #CDBEF0;border-radius:16px;background:#FBF9FF;text-align:center}
+.made .no{display:block;margin:4px 0 10px;font-size:30px;font-weight:800;letter-spacing:.02em;font-family:Consolas,'D2Coding',var(--font);color:var(--qc-dark)}
+.srch{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end}
+.srch .fld{margin:0}
+@media (max-width:760px){.srch{grid-template-columns:1fr 1fr}.srch .q{grid-column:1/-1}.srch .go{grid-column:1/-1}}
+
+/* 창 */
+#sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,10,40,.45)}
+.sheet{display:flex;flex-direction:column;width:100%;max-width:760px;max-height:94vh;max-height:94dvh;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(20,10,40,.25)}
+@media (min-width:800px){#sheet{align-items:center;padding:16px}.sheet{border-radius:20px;max-height:92vh}}
+.shead{display:flex;align-items:center;gap:10px;padding:12px 14px 12px 16px;border-bottom:1px solid var(--line)}
+.shead h2{flex:1;margin:0;font-size:19px;font-weight:800;color:var(--qc-dark);line-height:1.3}
+.shead h2 small{display:block;font-size:13.5px;font-weight:700;color:var(--muted)}
+.xbtn{flex-shrink:0;width:46px;height:46px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:24px;font-weight:800;line-height:1;cursor:pointer}
+.sbody{flex:1;overflow:auto;padding:12px 16px 4px;-webkit-overflow-scrolling:touch}
+.sfoot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sfoot .btn{flex:1 1 140px}
+.smsg{margin:0 0 12px;padding:10px 12px;border-radius:10px;font-size:14.5px;font-weight:700}
+.smsg.err{background:var(--bad-soft);color:var(--bad)}
+.smsg.info{background:var(--accent-soft);color:#174A8C}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:92vw;padding:12px 18px;border-radius:12px;background:#141220;color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(20,10,40,.3)}
+.toast.ok{background:#14532D}
+.gate{max-width:480px;margin:24px auto;text-align:center}
+.gate .btn{margin-top:12px}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bin" data-nmc-slot>
+    <a class="home" href="index.html" aria-label="처음 화면" title="처음 화면"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg>처음</a>
+    <h1>품질관리<small lang="vi">Quản lý chất lượng</small></h1>
+    <span class="who" id="who"></span>
+  </div>
+</header>
+<main class="wrap" id="root"><p class="wait">불러오는 중… <span class="vi in" lang="vi">Đang tải…</span></p></main>
+<div id="sheet" hidden></div>
+<p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+<script>
+(function () {
+  'use strict';
+  var DEMO = window.__SERVER__ || null;   // 시험용 화면에서만
+  var API = DEMO ? '' : String(window.NMC_API || '');
+  var $ = function (id) { return document.getElementById(id); };
+  var root = $('root'), sheetEl = $('sheet'), toastEl = $('toast');
+  var BAG = 25;
+  var S = { d: null, tab: 'day', err: '', busy: false, gate: '', form: null, made: null, found: null, q: { q: '', color: '', prod: '', st: '' }, sheet: null };
+  var TABS = [['day', '일일 기록', 'Ghi chép hằng ngày'], ['lot', '작업지시서', 'Lệnh sản xuất'], ['find', '롯트 조회', 'Tra cứu lô']];
+  var PROC = [['kt', '니더 온도', 'Nhiệt độ máy nhào', '℃'], ['km', '니더 시간', 'Thời gian nhào', '분'], ['pt', '프레스 온도', 'Nhiệt độ ép', '℃'], ['pm', '프레스 시간', 'Thời gian ép', '분']];
+  var JUDGE_VI = { '합격': 'Đạt', '조건부 합격': 'Đạt có điều kiện', '불합격': 'Không đạt' };
+  var ERR = {
+    login: '로그인이 필요합니다.', qc_denied: '품질관리 담당자와 관리자만 열 수 있습니다. 관리자에게 담당 등록을 요청하십시오.', auth: '권한이 없습니다.',
+    net: '인터넷 연결을 확인해 주십시오.', server: '서버 오류입니다. 잠시 뒤 다시 해 주십시오.', bad_action: '화면을 새로 고친 뒤 다시 해 주십시오.',
+    bad_prod: '제품을 골라 주십시오.', bad_color: '색상을 골라 주십시오.', bad_date: '날짜를 확인해 주십시오. (작업 시작일은 오늘부터 7일 뒤까지)',
+    future: '오늘보다 뒤 날짜는 적을 수 없습니다.', future_date: '오늘보다 뒤 날짜는 적을 수 없습니다.',
+    need_recipe: '배합(원료와 배치당 kg)을 한 줄 이상 적어 주십시오.', dup_mat: '같은 원료가 두 줄에 있습니다. 한 줄로 합쳐 주십시오.', bad_recipe: '배합의 원료 이름과 kg을 확인해 주십시오.',
+    bad_proc: '공정 조건 숫자를 확인해 주십시오.', bad_num: '숫자를 확인해 주십시오.', bad_bags: '포대 수는 정수로 적어 주십시오.', bad_qty: '포장 수량을 확인해 주십시오.',
+    empty_day: '적을 내용이 없습니다.', closed: '마감한 롯트입니다. 관리자가 다시 열어야 고칠 수 있습니다.',
+    has_days: '일일 기록이 있어 제품 · 색상을 바꾸거나 작업지시서를 지울 수 없습니다.', no_days: '일일 기록이 없는 롯트는 마감할 수 없습니다.',
+    need_judge: '품질 판정을 골라 주십시오.', not_found: '찾을 수 없습니다. 화면을 새로 고친 뒤 다시 해 주십시오.', bad_item: '재고 품목에 없는 제품 · 색상입니다.',
+    stock_lost: '재고 반영을 확인하지 못했습니다. 재고 화면의 기록을 확인해 주십시오.'
+  };
+
+  /* ───────── 글자 · 숫자 ───────── */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function n2(v, d) { if (v === '' || v == null || isNaN(Number(v))) return ''; return Number(v).toLocaleString('ko-KR', { maximumFractionDigits: d == null ? 2 : d }); }
+  function kg(v) { return v === '' || v == null ? '—' : n2(v) + 'kg'; }
+  function pct(v) { return v == null ? '' : n2(v, 1) + '%'; }
+  function md(ymd) { return ymd ? Number(ymd.slice(5, 7)) + '.' + Number(ymd.slice(8, 10)) : ''; }
+  function vi(t, inl) { return '<span class="vi' + (inl ? ' in' : '') + '" lang="vi">' + esc(t) + '</span>'; }
+  function clean(v) { return String(v == null ? '' : v).replace(/[,\s]/g, ''); }
+  function numv(v) { var s = clean(v); return s === '' || isNaN(Number(s)) ? null : Number(s); }
+  function errText(e) { var c = String((e && e.message) || e || 'server'); return ERR[c] || ('오류: ' + c); }
+  var tt = 0;
+  function toast(msg, good) { toastEl.textContent = msg; toastEl.className = 'toast' + (good ? ' ok' : ''); toastEl.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toastEl.hidden = true; }, good ? 3200 : 4200); }
+  function judgeTag(j) { return j ? '<span class="tag ' + (j === '합격' ? 'ok' : j === '불합격' ? 'bad' : 'warn') + '">' + esc(j) + '</span>' : ''; }
+  function stTag(s) { return s === '마감' ? '<span class="tag done">마감</span>' : '<span class="tag open">진행 중</span>'; }
+
+  /* ───────── 서버 ───────── */
+  function call(fn, arg) {
+    var body = { action: 'qc.call', fn: fn, args: arg === undefined ? [] : [arg], token: window.NMCAuth ? NMCAuth.token() : '' };
+    if (DEMO) return new Promise(function (res, rej) { setTimeout(function () { try { var j = JSON.parse(DEMO.post(JSON.stringify(body))); if (j.ok) res(j.data); else rej(new Error(j.error)); } catch (e) { rej(e); } }, 30); });
+    var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 60000);
+    return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('net'); return r.json(); }, function () { throw new Error('net'); })
+      .then(function (j) { clearTimeout(timer); if (!j || !j.ok) throw new Error((j && j.error) || 'server'); return j.data; },
+        function (e) { clearTimeout(timer); throw e; });
+  }
+  function load() {
+    if (!(window.NMCAuth && NMCAuth.token())) { S.gate = 'login'; render(); return; }
+    call('init').then(function (d) { S.d = d; S.gate = ''; render(); }, function (e) {
+      var c = String(e && e.message);
+      if (c === 'login' || c === 'auth') { if (window.NMCAuth) NMCAuth.clear(); S.gate = 'login'; }
+      else if (c === 'qc_denied') S.gate = 'denied';
+      else { S.gate = 'err'; S.err = errText(e); }
+      render();
+    });
+  }
+  function refresh(then) { return call('init').then(function (d) { S.d = d; render(); if (then) then(); }); }
+
+  /* ───────── 첫 화면 ───────── */
+  function render() {
+    $('who').textContent = S.d && S.d.me ? (S.d.me.link || S.d.me.name || '') + (S.d.me.admin ? ' · 관리자' : '') : '';
+    if (S.gate === 'login') {
+      root.innerHTML = '<div class="card gate"><h2>로그인이 필요합니다</h2>' + vi('Vui lòng đăng nhập') +
+        '<p class="hint">승인된 이메일로 받은 확인 코드로 들어갑니다.</p><a class="btn" href="login.html?next=qc.html">로그인<span class="vi" lang="vi">Đăng nhập</span></a></div>';
+      return;
+    }
+    if (S.gate === 'denied') {
+      root.innerHTML = '<div class="card gate"><h2>품질관리는 담당자만 엽니다</h2>' + vi('Chỉ người phụ trách được vào') +
+        '<p class="hint">' + esc(ERR.qc_denied) + '</p><a class="btn ghost" href="index.html">처음 화면<span class="vi" lang="vi">Trang đầu</span></a></div>';
+      return;
+    }
+    if (S.gate === 'err') { root.innerHTML = '<div class="card gate"><p class="err">' + esc(S.err) + '</p><button type="button" class="btn" data-act="reload">다시 불러오기</button></div>'; return; }
+    if (!S.d) { root.innerHTML = '<p class="wait">불러오는 중… ' + vi('Đang tải…', 1) + '</p>'; return; }
+    var h = '<div class="tabs" role="tablist">' + TABS.map(function (t) {
+      return '<button type="button" class="tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + esc(t[1]) + vi(t[2]) + '</button>';
+    }).join('') + '</div>';
+    if (S.tab === 'day') h += viewDay();
+    else if (S.tab === 'lot') h += viewLot();
+    else h += viewFind();
+    root.innerHTML = h;
+  }
+  function kvs(x, res) {
+    var c = res ? [['작업', x.days, '일'], ['총생산', n2(x.packKg, 0), 'kg'], ['로스', n2(x.lossKg), 'kg'], ['미분', n2(x.fineKg), 'kg']]
+      : [['작업', x.days, '일'], ['배합 투입', n2(x.mixKg), 'kg'], ['25kg 포장', n2(x.bags, 0), '포'], ['미분', n2(x.fineKg), 'kg']];
+    return '<div class="kv">' + c.map(function (k) { return '<div><span>' + k[0] + '</span><b>' + esc(k[1]) + '<small>' + k[2] + '</small></b></div>'; }).join('') + '</div>';
+  }
+  /* 롯트 카드 = 누르는 칸 하나 (role=button · Enter/Space) */
+  function lotCard(x, act, label, lv, res) {
+    var when = res && x.first ? md(x.first) + '~' + md(x.end) : '작업 시작 ' + md(x.start) + (x.end ? ' · 마지막 기록 ' + md(x.end) : '');
+    return '<div class="lot" role="button" tabindex="0" data-act="' + act + '" data-no="' + esc(x.no) + '" aria-label="' + esc(x.no + ' ' + x.prod + ' ' + x.color) + '">' +
+      '<div class="lt"><span class="no">' + esc(x.no) + '</span>' + stTag(x.st) + judgeTag(x.judge) + '</div>' +
+      '<div class="pc">' + esc(x.prod) + ' · ' + esc(x.color) + ' <span style="font-weight:600;color:var(--muted);font-size:13.5px">' + esc(when) + '</span></div>' +
+      kvs(x, res) + (label ? '<div class="btn wide go">' + esc(label) + (lv ? vi(lv) : '') + '</div>' : '') + '</div>';
+  }
+
+  /* ───────── ① 일일 기록 ───────── */
+  function viewDay() {
+    var o = S.d.open || [];
+    var h = '<div class="note">진행 중인 롯트를 눌러 그날 기록을 적으십시오. 25kg 포장 수량은 생산 입력(재고)에 자동으로 들어갑니다 — 생산 입력에 따로 적지 마십시오.' +
+      vi('Bấm vào lô đang sản xuất để ghi chép. Số bao 25kg tự động vào nhập sản lượng (tồn kho) — không nhập lại ở màn hình sản xuất.') + '</div>';
+    if (!o.length) {
+      return h + '<div class="card"><p class="empty">진행 중인 롯트가 없습니다. 작업지시서를 먼저 쓰십시오.' + vi('Chưa có lô nào. Hãy viết lệnh sản xuất trước.') + '</p>' +
+        '<button type="button" class="btn" data-act="newlot">작업지시서 쓰기' + vi('Viết lệnh sản xuất') + '</button></div>';
+    }
+    return h + '<div class="lots">' + o.map(function (x) { return lotCard(x, 'dayopen', '오늘 기록 적기', 'Ghi chép hôm nay'); }).join('') + '</div>';
+  }
+  function openDay(no, date) {
+    S.sheet = { kind: 'day', no: no, date: date || S.d.today, busy: true, msg: '' };
+    renderSheet();
+    call('lot', { no: no }).then(function (r) { S.sheet.L = r; S.sheet.busy = false; fillDay(); renderSheet(); }, function (e) { S.sheet.busy = false; S.sheet.msg = errText(e); renderSheet(); });
+  }
+  function fillDay() {
+    var s = S.sheet, d = (s.L.days || []).filter(function (x) { return x.date === s.date; })[0];
+    s.f = d ? { batches: String(d.batches), mixKg: String(d.mixKg), mixAuto: Math.abs(d.mixKg - d.batches * s.L.lot.batchKg) < 0.005, bags: String(d.bags), fineKg: d.fineKg ? String(d.fineKg) : '',
+      density: d.density === '' ? '' : String(d.density), colorOk: d.colorOk, note: d.note } :
+      { batches: '', mixKg: '', mixAuto: true, bags: '', fineKg: '', density: '', colorOk: '', note: '' };
+    s.edit = !!d;
+  }
+  function daySheet() {
+    var s = S.sheet;
+    if (!s.L) return '<div class="sbody"><p class="wait">불러오는 중…</p>' + (s.msg ? '<p class="smsg err">' + esc(s.msg) + '</p>' : '') + '</div>';
+    var L = s.L.lot, f = s.f, bk = L.batchKg, b = numv(f.batches), auto = f.mixAuto, mix = auto ? (b == null ? null : Math.round(b * bk * 100) / 100) : numv(f.mixKg);
+    var h = '<div class="sbody">' + (s.msg ? '<p class="smsg err">' + esc(s.msg) + '</p>' : '') +
+      (s.edit ? '<p class="smsg info">이 날짜의 기록을 고칩니다. ' + vi('Đang sửa ghi chép của ngày này.', 1) + '</p>' : '') +
+      '<div class="two"><div class="fld"><label class="lab" for="fDate">날짜' + vi('Ngày', 1) + '</label><input class="inp" type="date" id="fDate" value="' + esc(s.date) + '" max="' + esc(S.d.today) + '" data-in="date"></div>' +
+      '<div class="fld"><label class="lab" for="fBat">니더 배치 수' + vi('Số mẻ nhào', 1) + '</label><div class="inrow"><input class="inp num" id="fBat" inputmode="decimal" data-in="batches" value="' + esc(f.batches) + '" placeholder="0"><span class="unit">배치</span></div></div></div>' +
+      '<div class="fld"><label class="lab" for="fMix">배합 투입량' + vi('Lượng phối trộn', 1) + '</label><div class="inrow"><input class="inp num" id="fMix" inputmode="decimal" data-in="mixKg" value="' + esc(auto ? (mix == null ? '' : String(mix)) : f.mixKg) + '"' + (auto ? ' readonly' : '') + '><span class="unit">kg</span>' +
+      '<button type="button" class="btn ghost sm" data-act="mixmode">' + (auto ? '직접 적기' : '자동 계산') + '</button></div>' +
+      '<p class="calc" id="mixCalc">' + mixCalc(f, bk) + '</p></div>' +
+      '<div class="two"><div class="fld"><label class="lab" for="fBag">25kg 포장' + vi('Số bao 25kg', 1) + '</label><div class="inrow"><input class="inp num" id="fBag" inputmode="numeric" data-in="bags" value="' + esc(f.bags) + '" placeholder="0"><span class="unit">포</span></div>' +
+      '<p class="calc in" id="bagCalc">' + bagCalc(f) + '</p></div>' +
+      '<div class="fld"><label class="lab" for="fFine">미분' + vi('Bột mịn', 1) + '</label><div class="inrow"><input class="inp num" id="fFine" inputmode="decimal" data-in="fineKg" value="' + esc(f.fineKg) + '" placeholder="0"><span class="unit">kg</span></div></div></div>' +
+      '<div class="two"><div class="fld"><label class="lab" for="fDen">진비중' + vi('Tỷ trọng', 1) + '<small class="opt">(측정한 날만)</small></label><input class="inp num" id="fDen" inputmode="decimal" data-in="density" value="' + esc(f.density) + '" placeholder="예: 1.52"></div>' +
+      '<div class="fld"><span class="lab">색상 판정' + vi('Đánh giá màu', 1) + '</span><div class="chips">' +
+      [['적합', 'Đạt', 'ok'], ['부적합', 'Không đạt', 'bad']].map(function (c) { return '<button type="button" class="chip ' + c[2] + '" data-act="colorok" data-v="' + c[0] + '" aria-pressed="' + (f.colorOk === c[0]) + '">' + c[0] + vi(c[1]) + '</button>'; }).join('') + '</div></div></div>' +
+      '<div class="fld"><label class="lab" for="fNote">특이점' + vi('Ghi chú bất thường', 1) + '</label><textarea class="inp" id="fNote" data-in="note" maxlength="300" placeholder="예: 색이 조금 진함, 니더 온도 높음, 정전으로 중단">' + esc(f.note) + '</textarea></div>' +
+      daysTable(s.L, s.date, true) + '</div>' +
+      '<div class="sfoot">' + (s.edit ? '<button type="button" class="btn danger" data-act="daydel">이 날 기록 지우기' + vi('Xóa ghi chép ngày này') + '</button>' : '') +
+      '<button type="button" class="btn ghost" data-act="close">닫기' + vi('Đóng') + '</button>' +
+      '<button type="button" class="btn" data-act="daysave"' + (s.busy ? ' disabled' : '') + '>' + (s.busy ? '저장 중…' : '저장') + vi('Lưu') + '</button></div>';
+    return h;
+  }
+  function mixCalc(f, bk) {
+    var b = numv(f.batches), auto = f.mixAuto, mix = b == null ? 0 : Math.round(b * bk * 100) / 100;
+    return auto ? '자동: 배치당 ' + esc(n2(bk)) + 'kg × ' + esc(b == null ? 0 : n2(b, 1)) + '배치 = <b>' + esc(n2(mix)) + 'kg</b> (작업지시서 배합 합계 기준)'
+      : '직접 적은 투입량을 씁니다. 자동 계산값: ' + esc(n2(mix)) + 'kg';
+  }
+  function bagCalc(f) { var bags = numv(f.bags); return '= <b>' + esc(n2(bags == null ? 0 : bags * BAG, 0)) + 'kg</b> → 재고 생산으로 들어감' + vi('vào tồn kho (sản xuất)'); }
+  /** 적는 중에는 창을 다시 그리지 않고 계산 줄만 바꿈 (휴대폰에서 화면이 튀지 않게) */
+  function updDayCalc() {
+    var s = S.sheet, f = s.f, bk = s.L.lot.batchKg;
+    var mc = $('mixCalc'), bc = $('bagCalc'), mi = $('fMix');
+    if (mc) mc.innerHTML = mixCalc(f, bk);
+    if (bc) bc.innerHTML = bagCalc(f);
+    if (mi && f.mixAuto) { var b = numv(f.batches); mi.value = b == null ? '' : String(Math.round(b * bk * 100) / 100); }
+  }
+  function daysTable(R, cur, pick) {
+    var ds = R.days || [], x = R.sum;
+    if (!ds.length) return '<p class="sec">지난 기록 ' + vi('Ghi chép trước', 1) + '</p><p class="empty">아직 기록이 없습니다.</p>';
+    return '<p class="sec">일자별 기록' + vi('Theo ngày', 1) + (pick ? ' <span style="font-size:13px;font-weight:600;color:var(--muted)">(줄을 누르면 그 날짜를 고칩니다)</span>' : '') + '</p><div class="tw"><table class="t"><thead><tr>' +
+      '<th>날짜</th><th>배치</th><th>투입(kg)</th><th>포장(포)</th><th>포장(kg)</th><th>미분(kg)</th><th>진비중</th><th>색상</th><th>특이점</th><th>기록</th></tr></thead><tbody>' +
+      ds.map(function (d) {
+        return '<tr' + (pick ? ' class="pick' + (d.date === cur ? ' cur' : '') + '" data-act="pickday" data-date="' + esc(d.date) + '" tabindex="0"' : '') + '><td>' + esc(md(d.date)) + '</td><td class="r">' + esc(n2(d.batches, 1)) + '</td><td class="r">' + esc(n2(d.mixKg)) + '</td><td class="r">' + esc(n2(d.bags, 0)) +
+          '</td><td class="r">' + esc(n2(d.packKg, 0)) + (d.packKg && !d.stock ? ' <span class="tag warn">재고 확인</span>' : '') + '</td><td class="r">' + esc(n2(d.fineKg)) + '</td><td>' + esc(d.density === '' ? '' : n2(d.density, 3)) + '</td><td>' +
+          (d.colorOk ? '<span class="tag ' + (d.colorOk === '적합' ? 'ok' : 'bad') + '">' + esc(d.colorOk) + '</span>' : '') + '</td><td class="l">' + esc(d.note) + '</td><td>' + esc(d.by) + '</td></tr>';
+      }).join('') +
+      '<tr class="sumr"><td>합계</td><td class="r">' + esc(n2(x.batches, 1)) + '</td><td class="r">' + esc(n2(x.mixKg)) + '</td><td class="r">' + esc(n2(x.bags, 0)) + '</td><td class="r">' + esc(n2(x.packKg, 0)) + '</td><td class="r">' + esc(n2(x.fineKg)) +
+      '</td><td>' + esc(x.density ? n2(x.density.avg, 3) : '') + '</td><td>' + (x.colorNg ? '<span class="tag bad">부적합 ' + x.colorNg + '</span>' : '') + '</td><td class="l"></td><td></td></tr></tbody></table></div>';
+  }
+  function saveDay() {
+    var s = S.sheet, f = s.f, b = numv(f.batches);
+    var arg = { no: s.no, date: s.date, batches: f.batches, mixKg: f.mixAuto ? '' : f.mixKg, bags: f.bags, fineKg: f.fineKg, density: f.density, colorOk: f.colorOk, note: f.note };
+    if (f.mixAuto && b == null) arg.mixKg = '';
+    s.busy = true; s.msg = ''; renderSheet();
+    call('daySave', arg).then(function (r) {
+      var st = r.stock || {}, msg = (r.edit ? '고쳤습니다' : '저장했습니다') + ' · ' + s.no + ' ' + md(s.date);
+      if (st.act === 'add' || st.act === 'update') msg += ' · 재고 생산 ' + n2(st.kg, 0) + 'kg 반영';
+      else if (st.act === 'delete') msg += ' · 재고 생산 줄 지움';
+      S.sheet = null; renderSheet();
+      refresh(function () { toast(msg, true); });
+    }, function (e) { s.busy = false; s.msg = errText(e); renderSheet(); });
+  }
+  function delDay() {
+    var s = S.sheet;
+    if (!window.confirm(md(s.date) + ' 기록을 지웁니다. 재고에 넣은 생산 ' + n2(numv(s.f.bags) * BAG || 0, 0) + 'kg도 함께 지웁니다.')) return;
+    s.busy = true; renderSheet();
+    call('dayDel', { no: s.no, date: s.date }).then(function () {
+      S.sheet = null; renderSheet(); refresh(function () { toast('지웠습니다 · ' + s.no + ' ' + md(s.date), true); });
+    }, function (e) { s.busy = false; s.msg = errText(e); renderSheet(); });
+  }
+
+  /* ───────── ② 작업지시서 ───────── */
+  function newForm(prod) {
+    var p = (S.d.prods || [])[0] || { p: '', colors: [] };
+    S.form = { no: '', prod: prod || p.p, color: '', start: S.d.today, recipe: [{ m: '', kg: '' }, { m: '', kg: '' }, { m: '', kg: '' }], plan: '', proc: {}, note: '', days: 0, busy: false, msg: '', from: '' };
+    S.made = null;
+  }
+  function viewLot() {
+    var h = '';
+    if (S.made) {
+      h += '<div class="card made"><p style="margin:0;font-weight:800;color:var(--qc-dark)">작업지시서를 저장했습니다' + vi('Đã lưu lệnh sản xuất') + '</p><span class="no">' + esc(S.made.no) + '</span>' +
+        '<p class="hint" style="margin:0 0 12px">' + esc(S.made.prod) + ' · ' + esc(S.made.color) + ' · 배치당 ' + esc(n2(S.made.batchKg)) + 'kg</p>' +
+        '<div class="row" style="justify-content:center"><button type="button" class="btn" data-act="dayopen" data-no="' + esc(S.made.no) + '">오늘 기록 적기' + vi('Ghi chép hôm nay') + '</button>' +
+        '<button type="button" class="btn ghost" data-act="newlot">새 작업지시서' + vi('Lệnh mới') + '</button></div></div>';
+    }
+    if (S.form) h += lotForm();
+    else if (!S.made) h += '<div class="card"><h2>작업지시서</h2>' + vi('Lệnh sản xuất') + '<p class="hint">제품 · 색상 · 배합(원료와 배치당 kg)을 적으면 롯트번호가 자동으로 붙습니다.' + vi('Ghi sản phẩm, màu, công thức phối trộn — số lô được đặt tự động.') + '</p>' +
+      '<div class="row" style="margin-top:10px"><button type="button" class="btn" data-act="newlot">새 작업지시서 쓰기' + vi('Viết lệnh sản xuất mới') + '</button></div></div>';
+    var o = S.d.open || [];
+    h += '<div class="card"><h2>진행 중인 작업지시서</h2>' + vi('Lệnh đang sản xuất') + (o.length ? '<div class="lots">' + o.map(function (x) { return lotCard(x, 'lotedit', '보기 · 고치기', 'Xem · Sửa'); }).join('') + '</div>' : '<p class="empty">없습니다.</p>') + '</div>';
+    return h;
+  }
+  function prodOf(p) { return (S.d.prods || []).filter(function (x) { return x.p === p; })[0] || { colors: [] }; }
+  function recipeSum(rc) { var s = 0; rc.forEach(function (r) { var v = numv(r.kg); if (v != null) s += v; }); return Math.round(s * 1000) / 1000; }
+  function lotForm() {
+    var F = S.form, P = prodOf(F.prod), lock = F.days > 0;
+    var h = '<div class="card"><h2>' + (F.no ? '작업지시서 고치기 · ' + esc(F.no) : '새 작업지시서') + '</h2>' + vi(F.no ? 'Sửa lệnh sản xuất' : 'Lệnh sản xuất mới') +
+      (F.msg ? '<p class="smsg err">' + esc(F.msg) + '</p>' : '') +
+      (lock ? '<p class="smsg info">일일 기록이 있어 제품 · 색상은 바꿀 수 없습니다. 배합 · 공정 조건 · 특이사항은 고칠 수 있습니다.</p>' : '') +
+      '<div class="fld"><span class="lab">제품' + vi('Sản phẩm', 1) + '</span><div class="chips">' + (S.d.prods || []).map(function (p) {
+        return '<button type="button" class="chip" data-act="fprod" data-v="' + esc(p.p) + '" aria-pressed="' + (F.prod === p.p) + '"' + (lock ? ' disabled' : '') + '>' + esc(p.p) + '</button>';
+      }).join('') + '</div></div>' +
+      '<div class="fld"><span class="lab">색상' + vi('Màu', 1) + '</span><div class="chips">' + P.colors.map(function (c) {
+        return '<button type="button" class="chip sm" data-act="fcolor" data-v="' + esc(c) + '" aria-pressed="' + (F.color === c) + '"' + (lock ? ' disabled' : '') + '>' + esc(c) + '</button>';
+      }).join('') + '</div></div>' +
+      '<div class="two bot"><div class="fld"><label class="lab" for="lStart">작업 시작일' + vi('Ngày bắt đầu', 1) + '</label><input class="inp" type="date" id="lStart" data-lf="start" value="' + esc(F.start) + '"></div>' +
+      '<div class="fld"><label class="lab" for="lPlan">계획 배치 수' + vi('Số mẻ dự kiến', 1) + '<small class="opt">(선택)</small></label><div class="inrow"><input class="inp num" id="lPlan" inputmode="decimal" data-lf="plan" value="' + esc(F.plan) + '" placeholder="0"><span class="unit">배치</span></div></div></div>' +
+      '<div class="fld"><div class="row" style="justify-content:space-between"><span class="lab" style="margin:0">배합 (배치당)' + vi('Công thức (mỗi mẻ)', 1) + '</span>' +
+      '<button type="button" class="btn ghost sm" data-act="lastrc"' + (F.prod && F.color ? '' : ' disabled') + '>지난 배합 불러오기' + vi('Lấy công thức trước') + '</button></div>' +
+      (F.from ? '<p class="calc">' + esc(F.from) + ' 작업지시서의 배합을 불러왔습니다. 오늘 배합에 맞게 고치십시오.</p>' : '') +
+      '<div class="rch" style="margin-top:8px"><span>원료' + vi('Nguyên liệu', 1) + '</span><span>kg / 배치</span><span></span></div>' +
+      F.recipe.map(function (r, i) {
+        return '<div class="rc"><input class="inp" list="matList" data-rc="m" data-i="' + i + '" value="' + esc(r.m) + '" maxlength="30" placeholder="원료 이름" aria-label="원료 ' + (i + 1) + '">' +
+          '<input class="inp num" inputmode="decimal" data-rc="kg" data-i="' + i + '" value="' + esc(r.kg) + '" placeholder="0" aria-label="원료 ' + (i + 1) + ' kg">' +
+          '<button type="button" class="x" data-act="rcdel" data-i="' + i + '" aria-label="이 줄 지우기">×</button></div>';
+      }).join('') +
+      '<datalist id="matList">' + (S.d.mats || []).map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist>' +
+      '<div class="row"><button type="button" class="btn ghost sm" data-act="rcadd">+ 원료 더하기' + vi('Thêm nguyên liệu') + '</button></div>' +
+      '<div class="rct"><span>배치당 투입량' + vi('Tổng mỗi mẻ', 1) + '</span><b id="rcSum">' + esc(n2(recipeSum(F.recipe), 3)) + ' kg</b></div></div>' +
+      '<p class="sec">공정 조건' + vi('Điều kiện công đoạn', 1) + ' <span style="font-size:13px;font-weight:600;color:var(--muted)">(선택)</span></p><div class="four">' +
+      PROC.map(function (p) {
+        return '<div class="fld"><label class="lab" for="p_' + p[0] + '" style="font-size:14px">' + esc(p[1]) + vi(p[2]) + '</label><div class="inrow"><input class="inp num" id="p_' + p[0] + '" inputmode="decimal" data-pf="' + p[0] + '" value="' + esc(F.proc[p[0]] == null ? '' : F.proc[p[0]]) + '"><span class="unit">' + p[3] + '</span></div></div>';
+      }).join('') + '</div>' +
+      '<div class="fld"><label class="lab" for="lNote">특이사항' + vi('Ghi chú', 1) + '</label><textarea class="inp" id="lNote" data-lf="note" maxlength="500" placeholder="예: 새 원료 첫 사용, 색상 견본과 비교 필요">' + esc(F.note) + '</textarea></div>' +
+      '<div class="row end">' + (F.no && !F.days ? '<button type="button" class="btn danger" data-act="lotdel">작업지시서 지우기' + vi('Xóa lệnh') + '</button>' : '') +
+      '<button type="button" class="btn ghost" data-act="lotcancel">취소' + vi('Hủy') + '</button>' +
+      '<button type="button" class="btn" data-act="lotsave"' + (F.busy ? ' disabled' : '') + '>' + (F.busy ? '저장 중…' : F.no ? '고친 내용 저장' : '저장 · 롯트번호 받기') + vi(F.no ? 'Lưu thay đổi' : 'Lưu · nhận số lô') + '</button></div></div>';
+    return h;
+  }
+  function readForm() {
+    var F = S.form;
+    root.querySelectorAll('[data-rc]').forEach(function (el) { var i = Number(el.getAttribute('data-i')); if (F.recipe[i]) F.recipe[i][el.getAttribute('data-rc')] = el.value; });
+    root.querySelectorAll('[data-lf]').forEach(function (el) { F[el.getAttribute('data-lf')] = el.value; });
+    root.querySelectorAll('[data-pf]').forEach(function (el) { F.proc[el.getAttribute('data-pf')] = el.value; });
+  }
+  function saveLot() {
+    readForm();
+    var F = S.form;
+    if (!F.prod) { F.msg = ERR.bad_prod; render(); return; }
+    if (!F.color) { F.msg = ERR.bad_color; render(); return; }
+    F.busy = true; F.msg = ''; render();
+    call('lotSave', { no: F.no, prod: F.prod, color: F.color, start: F.start, recipe: F.recipe, plan: F.plan, proc: F.proc, note: F.note }).then(function (r) {
+      S.form = null; S.made = r.made ? r.lot : null;
+      refresh(function () { toast((r.made ? '저장했습니다 · 롯트번호 ' : '고쳤습니다 · ') + r.lot.no, true); window.scrollTo(0, 0); });
+    }, function (e) { F.busy = false; F.msg = errText(e); render(); });
+  }
+  function editLot(no) {
+    S.made = null;
+    call('lot', { no: no }).then(function (r) {
+      var L = r.lot;
+      S.form = { no: L.no, prod: L.prod, color: L.color, start: L.start, recipe: L.recipe.map(function (x) { return { m: x.m, kg: String(x.kg) }; }), plan: L.plan === '' ? '' : String(L.plan),
+        proc: JSON.parse(JSON.stringify(L.proc || {})), note: L.note, days: (r.days || []).length, busy: false, msg: '', from: '' };
+      S.tab = 'lot'; render(); window.scrollTo(0, 0);
+    }, function (e) { toast(errText(e)); });
+  }
+
+  /* ───────── ③ 롯트 조회 ───────── */
+  function colorsAll() { var a = []; (S.d.prods || []).forEach(function (p) { p.colors.forEach(function (c) { if (a.indexOf(c) < 0) a.push(c); }); }); return a; }
+  function viewFind() {
+    var q = S.q, list = S.found ? S.found : (S.d.open || []).concat(S.d.recent || []);
+    var h = '<div class="card"><h2>롯트 조회</h2>' + vi('Tra cứu lô') + '<p class="hint" style="margin:0 0 10px">롯트번호나 색상으로 찾으면 배합 · 작업 일수 · 배합량 · 총생산량 · 로스 · 미분 · 품질을 한 번에 봅니다.</p>' +
+      '<form class="srch" data-form="find"><div class="fld q"><label class="lab" for="sQ">롯트번호' + vi('Số lô', 1) + '</label><input class="inp" id="sQ" name="q" value="' + esc(q.q) + '" placeholder="예: NM-2612" autocomplete="off"></div>' +
+      '<div class="fld"><label class="lab" for="sC">색상' + vi('Màu', 1) + '</label><select class="inp" id="sC" name="color"><option value="">전체</option>' + colorsAll().map(function (c) { return '<option' + (q.color === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fld"><label class="lab" for="sP">제품' + vi('Sản phẩm', 1) + '</label><select class="inp" id="sP" name="prod"><option value="">전체</option>' + (S.d.prods || []).map(function (p) { return '<option' + (q.prod === p.p ? ' selected' : '') + '>' + esc(p.p) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fld"><label class="lab" for="sS">상태</label><select class="inp" id="sS" name="st"><option value="">전체</option><option value="진행"' + (q.st === '진행' ? ' selected' : '') + '>진행 중</option><option value="마감"' + (q.st === '마감' ? ' selected' : '') + '>마감</option></select></div>' +
+      '<div class="go"><button type="submit" class="btn">찾기' + vi('Tìm') + '</button></div></form></div>';
+    h += '<div class="card"><h2>' + (S.found ? '찾은 롯트 ' + list.length + '건' : '진행 중 · 최근 마감') + '</h2>' + (list.length ? '<div class="lots three">' + list.map(function (x) { return lotCard(x, 'lotview', '', '', true); }).join('') + '</div>' : '<p class="empty">찾은 롯트가 없습니다.</p>') + '</div>';
+    if (S.d.me.admin) {
+      h += '<div class="card"><h2>품질관리 담당자</h2><p class="hint" style="margin:0 0 8px">사용자 관리의 \'연결 이름\'을 적습니다(쉼표로 구분). 관리자는 항상 들어옵니다.</p>' +
+        '<form class="row" data-form="staff"><input class="inp" style="flex:1;min-width:200px" name="names" value="' + esc((S.d.staff || []).join(', ')) + '"><button type="submit" class="btn">저장</button></form></div>';
+    }
+    return h;
+  }
+  function openLot(no) {
+    S.sheet = { kind: 'lot', no: no, busy: true, msg: '' }; renderSheet();
+    call('lot', { no: no }).then(function (r) { S.sheet.R = r; S.sheet.busy = false; S.sheet.judge = r.lot.judge || ''; S.sheet.opinion = r.lot.opinion || ''; renderSheet(); },
+      function (e) { S.sheet.busy = false; S.sheet.msg = errText(e); renderSheet(); });
+  }
+  function lotSheet() {
+    var s = S.sheet, R = s.R;
+    if (!R) return '<div class="sbody"><p class="wait">불러오는 중…</p>' + (s.msg ? '<p class="smsg err">' + esc(s.msg) + '</p>' : '') + '</div>';
+    var L = R.lot, x = R.sum, tot = L.batchKg || 0;
+    var h = '<div class="sbody">' + (s.msg ? '<p class="smsg err">' + esc(s.msg) + '</p>' : '') +
+      '<div class="big">' +
+      '<div class="hl"><span>작업 기간 ' + vi('Thời gian', 1) + '</span><b>' + (x.days ? esc(md(x.first)) + '~' + esc(md(x.end)) : '—') + ' <small>' + x.days + '일</small></b></div>' +
+      '<div class="hl"><span>배합량 ' + vi('Lượng trộn', 1) + '</span><b>' + esc(n2(x.mixKg)) + '<small>kg · ' + esc(n2(x.batches, 1)) + '배치</small></b></div>' +
+      '<div class="hl"><span>총생산량 ' + vi('Tổng sản lượng', 1) + '</span><b>' + esc(n2(x.packKg, 0)) + '<small>kg · ' + esc(n2(x.bags, 0)) + '포</small></b></div>' +
+      '<div class="hl"><span>수율 ' + vi('Hiệu suất', 1) + '</span><b>' + esc(x.yieldPct == null ? '—' : pct(x.yieldPct)) + '</b></div>' +
+      '<div><span>로스 ' + vi('Hao hụt', 1) + '</span><b>' + esc(n2(x.lossKg)) + '<small>kg ' + esc(x.lossPct == null ? '' : pct(x.lossPct)) + '</small></b></div>' +
+      '<div><span>미분 ' + vi('Bột mịn', 1) + '</span><b>' + esc(n2(x.fineKg)) + '<small>kg ' + esc(x.finePct == null ? '' : pct(x.finePct)) + '</small></b></div>' +
+      '<div><span>진비중 ' + vi('Tỷ trọng', 1) + '</span><b>' + (x.density ? esc(n2(x.density.avg, 3)) + '<small> ' + esc(n2(x.density.min, 3)) + '~' + esc(n2(x.density.max, 3)) + '</small>' : '—') + '</b></div>' +
+      '<div><span>색상 판정 ' + vi('Màu', 1) + '</span><b>' + (x.colorOk || x.colorNg ? x.colorOk + '<small>적합</small> · <span style="color:' + (x.colorNg ? 'var(--bad)' : 'inherit') + '">' + x.colorNg + '</span><small>부적합</small>' : '—') + '</b></div></div>' +
+      (L.st === '진행' ? '<p class="calc">로스 = 배합량 − 총생산량 − 미분. 작업 중인 롯트는 배합 · 포장 날짜가 달라 마감 전까지 값이 바뀝니다.</p>' : '') +
+      '<p class="sec">배합 (배치당)' + vi('Công thức mỗi mẻ', 1) + '</p><div class="tw"><table class="t"><thead><tr><th>원료</th><th>배치당 kg</th><th>비율</th></tr></thead><tbody>' +
+      L.recipe.map(function (r) { return '<tr><td class="l">' + esc(r.m) + '</td><td class="r">' + esc(n2(r.kg, 3)) + '</td><td class="r">' + esc(tot ? n2(r.kg / tot * 100, 1) + '%' : '') + '</td></tr>'; }).join('') +
+      '<tr class="sumr"><td class="l">배치당 투입량</td><td class="r">' + esc(n2(tot, 3)) + '</td><td class="r">100%</td></tr></tbody></table></div>' +
+      (L.plan !== '' && L.plan != null ? '<p class="hint">계획 배치 수 ' + esc(n2(L.plan, 1)) + ' · 실제 ' + esc(n2(x.batches, 1)) + '배치</p>' : '') +
+      (Object.keys(L.proc || {}).length ? '<p class="sec">공정 조건' + vi('Điều kiện công đoạn', 1) + '</p><p style="margin:0">' + PROC.filter(function (p) { return L.proc[p[0]] != null; }).map(function (p) { return esc(p[1]) + ' <b>' + esc(n2(L.proc[p[0]], 1)) + p[3] + '</b>'; }).join(' · ') + '</p>' : '') +
+      (L.note ? '<p class="sec">특이사항' + vi('Ghi chú', 1) + '</p><p style="margin:0;white-space:pre-wrap">' + esc(L.note) + '</p>' : '') +
+      daysTable(R, '', false) +
+      '<p class="sec">품질 판정' + vi('Đánh giá chất lượng', 1) + '</p>';
+    if (L.st === '마감') {
+      h += '<p style="margin:0">' + judgeTag(L.judge) + ' <span class="hint">마감 ' + esc(L.closed) + '</span></p>' + (L.opinion ? '<p style="margin:6px 0 0;white-space:pre-wrap">' + esc(L.opinion) + '</p>' : '');
+    } else {
+      h += '<div class="chips">' + (S.d.judges || []).map(function (j) { return '<button type="button" class="chip" data-act="judge" data-v="' + esc(j) + '" aria-pressed="' + (s.judge === j) + '">' + esc(j) + vi(JUDGE_VI[j] || '') + '</button>'; }).join('') + '</div>' +
+        '<div class="fld" style="margin-top:10px"><label class="lab" for="jOp">품질 의견' + vi('Nhận xét', 1) + '</label><textarea class="inp" id="jOp" data-in="opinion" maxlength="500" placeholder="예: 색상 견본과 일치, 둘째 날 미분 많음">' + esc(s.opinion) + '</textarea></div>';
+    }
+    h += '<p class="hint" style="margin-top:14px">작성 ' + esc(L.by) + ' · ' + esc(L.at.slice(0, 16)) + (L.upd && L.upd !== L.at ? ' · 고침 ' + esc(L.upd.slice(0, 16)) : '') + '</p></div>' +
+      '<div class="sfoot"><button type="button" class="btn ghost" data-act="close">닫기' + vi('Đóng') + '</button>' +
+      (L.st === '진행' ? '<button type="button" class="btn ghost" data-act="dayopen2" data-no="' + esc(L.no) + '">일일 기록' + vi('Ghi chép') + '</button>' +
+        '<button type="button" class="btn" data-act="lotclose"' + (s.busy ? ' disabled' : '') + '>' + (s.busy ? '저장 중…' : '마감 (품질 판정)') + vi('Kết thúc lô') + '</button>' :
+        (S.d.me.admin ? '<button type="button" class="btn ghost" data-act="reopen">다시 열기 (관리자)</button>' : '')) + '</div>';
+    return h;
+  }
+  function closeLot() {
+    var s = S.sheet, op = sheetEl.querySelector('#jOp');
+    if (op) s.opinion = op.value;
+    if (!s.judge) { s.msg = ERR.need_judge; renderSheet(); return; }
+    if (!window.confirm(s.no + ' 롯트를 \'' + s.judge + '\'(으)로 마감합니다. 마감하면 일일 기록을 더 적을 수 없습니다.')) return;
+    s.busy = true; s.msg = ''; renderSheet();
+    call('lotClose', { no: s.no, judge: s.judge, opinion: s.opinion }).then(function (r) {
+      S.sheet.R.lot = r.lot; S.sheet.R.sum = r.sum; S.sheet.busy = false; renderSheet();
+      refresh(function () { toast('마감했습니다 · ' + s.no + ' · ' + s.judge, true); });
+    }, function (e) { s.busy = false; s.msg = errText(e); renderSheet(); });
+  }
+
+  /* ───────── 창 ───────── */
+  function renderSheet() {
+    var s = S.sheet;
+    if (!s) { sheetEl.hidden = true; sheetEl.innerHTML = ''; sheetEl.removeAttribute('data-k'); document.body.classList.remove('noscroll'); return; }
+    var L = (s.L && s.L.lot) || (s.R && s.R.lot) || null;
+    var title = s.kind === 'day' ? '일일 기록 · ' + esc(s.no) + vi('Ghi chép hằng ngày') : esc(s.no) + (L ? ' ' + (L.st === '마감' ? '<span class="tag done">마감</span>' : '<span class="tag open">진행 중</span>') + ' ' + judgeTag(L.judge) : '');
+    var sub = L ? esc(L.prod) + ' · ' + esc(L.color) + ' · 배치당 ' + esc(n2(L.batchKg)) + 'kg' : '';
+    var focus = document.activeElement && document.activeElement.id, ob = sheetEl.querySelector('.sbody'), top = ob ? ob.scrollTop : 0, same = sheetEl.getAttribute('data-k') === s.kind + s.no;
+    sheetEl.setAttribute('data-k', s.kind + s.no);
+    sheetEl.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-label="' + esc(s.no) + '"><div class="shead"><h2>' + title + (sub ? '<small>' + sub + '</small>' : '') + '</h2>' +
+      '<button type="button" class="xbtn" data-act="close" aria-label="닫기">×</button></div>' + (s.kind === 'day' ? daySheet() : lotSheet()) + '</div>';
+    sheetEl.hidden = false; document.body.classList.add('noscroll');
+    var nb = sheetEl.querySelector('.sbody'); if (nb && same && top) nb.scrollTop = top;
+    if (focus && $(focus) && sheetEl.contains($(focus))) { var el = $(focus); el.focus(); if (el.setSelectionRange && el.type !== 'date' && el.type !== 'number') { try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} } }
+  }
+
+  /* ───────── 누르기 · 적기 ───────── */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-act],[data-tab]') : null;
+    if (!b) { if (ev.target === sheetEl && S.sheet && S.sheet.kind === 'lot') { S.sheet = null; renderSheet(); } return; }
+    var t = b.getAttribute('data-tab');
+    if (t) { S.tab = t; S.made = t === 'lot' ? S.made : null; render(); return; }
+    var a = b.getAttribute('data-act'), no = b.getAttribute('data-no');
+    if (b.disabled) return;
+    if (a === 'reload') { S.gate = ''; root.innerHTML = '<p class="wait">불러오는 중…</p>'; load(); return; }
+    if (a === 'close') { S.sheet = null; renderSheet(); return; }
+    if (a === 'newlot') { S.tab = 'lot'; newForm(); render(); window.scrollTo(0, 0); return; }
+    if (a === 'dayopen') { openDay(no); return; }
+    if (a === 'dayopen2') { openDay(no); return; }
+    if (a === 'lotedit') { editLot(no); return; }
+    if (a === 'lotview') { openLot(no); return; }
+    if (a === 'lotcancel') { S.form = null; render(); return; }
+    if (a === 'fprod') { readForm(); S.form.prod = b.getAttribute('data-v'); if (prodOf(S.form.prod).colors.indexOf(S.form.color) < 0) S.form.color = ''; S.form.from = ''; render(); return; }
+    if (a === 'fcolor') { readForm(); S.form.color = b.getAttribute('data-v'); S.form.from = ''; render(); return; }
+    if (a === 'rcadd') { readForm(); if (S.form.recipe.length < 20) S.form.recipe.push({ m: '', kg: '' }); render(); var last = root.querySelectorAll('[data-rc="m"]'); if (last.length) last[last.length - 1].focus(); return; }
+    if (a === 'rcdel') { readForm(); S.form.recipe.splice(Number(b.getAttribute('data-i')), 1); if (!S.form.recipe.length) S.form.recipe.push({ m: '', kg: '' }); render(); return; }
+    if (a === 'lastrc') {
+      readForm();
+      call('lastRecipe', { prod: S.form.prod, color: S.form.color }).then(function (r) {
+        if (!r.last) { toast(S.form.prod + ' ' + S.form.color + '의 지난 작업지시서가 없습니다.'); return; }
+        var Lr = r.last;
+        S.form.recipe = Lr.recipe.map(function (x) { return { m: x.m, kg: String(x.kg) }; });
+        S.form.proc = JSON.parse(JSON.stringify(Lr.proc || {})); if (Lr.plan !== '' && Lr.plan != null && !S.form.plan) S.form.plan = String(Lr.plan);
+        S.form.from = Lr.from; render();
+      }, function (e) { toast(errText(e)); });
+      return;
+    }
+    if (a === 'lotsave') { saveLot(); return; }
+    if (a === 'lotdel') {
+      if (!window.confirm(S.form.no + ' 작업지시서를 지웁니다. (일일 기록이 없을 때만 지울 수 있습니다)')) return;
+      call('lotDel', { no: S.form.no }).then(function () { var n = S.form.no; S.form = null; refresh(function () { toast('지웠습니다 · ' + n, true); }); }, function (e) { S.form.msg = errText(e); render(); });
+      return;
+    }
+    if (a === 'mixmode') { var s = S.sheet; s.f.mixAuto = !s.f.mixAuto; if (!s.f.mixAuto) { var b0 = numv(s.f.batches); s.f.mixKg = b0 == null ? '' : String(Math.round(b0 * s.L.lot.batchKg * 100) / 100); } renderSheet(); return; }
+    if (a === 'colorok') { var v = b.getAttribute('data-v'); S.sheet.f.colorOk = S.sheet.f.colorOk === v ? '' : v; renderSheet(); return; }
+    if (a === 'pickday') { var s2 = S.sheet; s2.date = b.getAttribute('data-date'); fillDay(); s2.msg = ''; renderSheet(); return; }
+    if (a === 'daysave') { saveDay(); return; }
+    if (a === 'daydel') { delDay(); return; }
+    if (a === 'judge') { var op = sheetEl.querySelector('#jOp'); if (op) S.sheet.opinion = op.value; S.sheet.judge = b.getAttribute('data-v'); renderSheet(); return; }
+    if (a === 'lotclose') { closeLot(); return; }
+    if (a === 'reopen') {
+      var s3 = S.sheet;
+      call('lotReopen', { no: s3.no }).then(function () { openLot(s3.no); refresh(); toast('다시 열었습니다 · ' + s3.no, true); }, function (e) { s3.msg = errText(e); renderSheet(); });
+      return;
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && S.sheet) { S.sheet = null; renderSheet(); }
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.getAttribute && (ev.target.getAttribute('data-act') === 'pickday' || ev.target.getAttribute('role') === 'button')) { ev.preventDefault(); ev.target.click(); }
+  });
+  document.addEventListener('input', function (ev) {
+    var el = ev.target;
+    if (S.sheet && S.sheet.kind === 'day' && S.sheet.f && el.getAttribute('data-in')) {
+      var k = el.getAttribute('data-in');
+      if (k === 'date') return;
+      S.sheet.f[k] = el.value;
+      if (k === 'batches' || k === 'bags' || k === 'mixKg') updDayCalc();
+      return;
+    }
+    if (S.sheet && S.sheet.kind === 'lot' && el.id === 'jOp') { S.sheet.opinion = el.value; return; }
+    if (S.form && el.getAttribute('data-rc') === 'kg') { readForm(); var sm = $('rcSum'); if (sm) sm.textContent = n2(recipeSum(S.form.recipe), 3) + ' kg'; }
+  });
+  document.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (S.sheet && S.sheet.kind === 'day' && el.getAttribute('data-in') === 'date') {
+      var v = el.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+      if (v > S.d.today) { S.sheet.msg = ERR.future; renderSheet(); return; }
+      S.sheet.date = v; fillDay(); S.sheet.msg = ''; renderSheet();
+    }
+  });
+  document.addEventListener('submit', function (ev) {
+    var f = ev.target, k = f.getAttribute('data-form');
+    if (!k) return;
+    ev.preventDefault();
+    if (k === 'find') {
+      S.q = { q: f.q.value.trim(), color: f.color.value, prod: f.prod.value, st: f.st.value };
+      call('search', S.q).then(function (r) { S.found = r.lots; render(); }, function (e) { toast(errText(e)); });
+    }
+    if (k === 'staff') {
+      call('staffSave', { names: f.names.value }).then(function (r) { S.d.staff = r.staff; toast('담당자를 저장했습니다 · ' + r.staff.join(', '), true); render(); }, function (e) { toast(errText(e)); });
+    }
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>
