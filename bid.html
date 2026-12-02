@@ -850,6 +850,34 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
     return h;
   }
 
+  /* ── v98g 회사 PC 연동 (2026-12-03 답 "회사 PC 연동 만들기"): 지방재정365는 구글 서버를 막아, 회사 PC의 연동 프로그램이 대신 받아 보냄.
+     연결 키는 만들 때 한 번만 보임 (서버에는 지문만). 지방재정365 인증키는 그 PC에만 둠 ── */
+  var RL = { key: '', arm: '' };
+  function relayCard() {
+    var R = D.relay || { on: false }, p = R.ping || null;
+    var h = '<div class="card" id="relayCard"><h3>회사 PC 연동 (지방재정365)</h3><p class="desc">지방재정365는 구글 서버의 접속을 막아 서버가 직접 받지 못합니다. 늘 켜 두는 회사 PC 한 대에 연동 프로그램을 설치하면 그 PC가 10분마다 대신 받아 보냅니다. 지방재정365 인증키는 그 PC에만 저장됩니다 (위 인증키 칸의 지방재정365 키는 쓰지 않음).</p>';
+    if (RL.key) h += '<p class="note" style="color:var(--bad);font-weight:700;margin:6px 0">이 키는 지금 한 번만 보입니다. 회사 PC에 설치할 때 씁니다. 다른 사람에게 보내지 마십시오.</p>' +
+      '<div id="relayKey" style="font-family:ui-monospace,Consolas,monospace;font-size:14px;word-break:break-all;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--soft)">' + esc(RL.key) + '</div>' +
+      '<div style="display:flex;gap:8px;margin:8px 0 4px"><button type="button" class="btn sm" data-act="rlcopy">복사</button><button type="button" class="btn sm plain" data-act="rlhide">키 닫기</button></div>';
+    if (!R.on) h += '<p style="margin:8px 0"><span class="pill off">꺼짐</span> <span class="note">연결 키를 만들면 켜집니다.</span></p>';
+    else {
+      var s = !p ? ['warn', '연동 프로그램 연락 기다리는 중'] : p.stale ? ['bad', '연락 없음'] : ['ok', '연동 중'];
+      h += '<p style="margin:8px 0"><span class="pill ' + s[0] + '">' + s[1] + '</span>' + (p ? ' <span class="note">' + esc(p.host || '') + ' · 프로그램 ' + esc(p.ver || '') + ' · 마지막 연락 ' + esc(ago(String(p.at || '').slice(0, 16))) + (p.key === false ? ' · 인증키 없음' : '') + (p.msg ? ' · ' + esc(p.msg) : '') + '</span>' : '') + '</p>';
+    }
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' +
+      '<button type="button" class="btn sm" data-act="rlkey">' + (R.on ? (RL.arm === 'key' ? '한 번 더: 새 키 만들기 (지금 키는 막힘)' : '연결 키 새로 만들기') : '연결 키 만들기') + '</button>' +
+      '<a class="btn sm plain" style="text-decoration:none;display:inline-flex;align-items:center" href="pc/NMC_bid_setup.cmd" download="NMC_bid_setup.cmd">설치 파일 받기</a>' +
+      (R.on ? '<button type="button" class="btn sm plain" style="color:var(--bad)" data-act="rloff">' + (RL.arm === 'off' ? '한 번 더: 연동 끊기' : '연동 끊기') + '</button>' : '') + '</div>' +
+      '<details style="margin-top:12px"' + (R.on && p ? '' : ' open') + '><summary style="cursor:pointer;font-weight:700">설치하는 법</summary><ol style="margin:8px 0 0;padding-left:20px;line-height:1.8;font-size:14px">' +
+      '<li>늘 켜 두는 회사 PC(인터넷 되는 PC)에서 이 화면을 엽니다: 입찰 레이더 → 위쪽 <b>설정</b> → 이 칸.</li>' +
+      '<li><b>[연결 키 만들기]</b>를 누르고, 나온 키 아래 <b>[복사]</b>를 누릅니다.</li>' +
+      '<li><b>[설치 파일 받기]</b>를 누릅니다. 내려받은 <b>NMC_bid_setup.cmd</b>를 두 번 누르고, 보안 경고 창이 뜨면 <b>[실행]</b>을 누릅니다 (파란 창이면 <b>추가 정보</b> → <b>실행</b>).</li>' +
+      '<li>검은 창이 열립니다. 연결 키는 복사해 둔 것을 저절로 씁니다 (안 되면 마우스 오른쪽 단추로 붙여 넣고 Enter).</li>' +
+      '<li>이어서 <b>지방재정365 인증키</b>를 붙여 넣고 Enter (화면에는 * 로 보임). 지방재정365 사이트에서 받은 키입니다.</li>' +
+      '<li>"연동 확인이 끝났습니다"가 나오면 아무 키나 눌러 창을 닫습니다. 이 칸에 그 PC 이름과 <b>연동 중</b>이 보이면 됩니다.</li></ol>' +
+      '<p class="note" style="margin-top:6px">그 PC가 꺼져 있는 동안은 받지 못하고, 켜지면 밀린 날부터 이어서 받습니다. 지울 때는 그 PC의 C:\\DB\\NMC_bid 폴더의 uninstall.cmd를 실행합니다 (기록은 status.cmd로 봄).</p></details></div>';
+    return h;
+  }
   /* ── 설정 ── */
   function viewSet() {
     var S = D.set || {}, K = S.keys || {};
@@ -862,6 +890,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
       '<table class="srcs"><thead><tr><th>자료</th><th>상태</th><th>마지막</th><th>보관 중 (맞는 건)</th><th>메모</th></tr></thead><tbody>' + (D.status || []).map(function (s) {
         return '<tr><td>' + esc(s.name) + (s.check ? '<span style="display:block;color:var(--muted);font-size:12px">주소 확인 중인 곳</span>' : '') + '</td><td>' + pill(s.state) + '</td><td class="nw">' + esc(s.at ? ago(s.at) : '—') + '</td><td class="nw">' + comma(s.kept || 0) + '건' + (s.n ? '<span style="display:block;color:var(--muted);font-size:12px">최근 ' + comma(s.n) + '건 중 ' + comma(s.m || 0) + '건</span>' : '') + '</td><td>' + esc(s.msg || '') + (s.base ? '<span style="display:block;color:var(--muted);font-size:12px">기준일 ' + esc(ymdDot(s.base)) + '</span>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
+    h += relayCard();
     h += '<div class="card"><h3>회사 (참여 가능 판정)</h3><p class="desc">공고의 업종 제한 · 지역 제한과 맞춰 봅니다. 업종 · 면허는 사업자등록증과 건설업 등록에 있는 이름 그대로, 등록 물품은 나라장터 세부품명 그대로 쉼표로 적습니다.</p><div id="coList">' +
       (S.cos || []).map(function (c, k) {
         return '<div class="coitem" data-co="' + k + '"><div class="frow"><label>회사 이름</label><input data-cf="name" value="' + esc(c.name) + '"></div><div class="frow"><label>본사 시도 · 시군구</label><div style="display:flex;gap:6px"><input data-cf="sido" value="' + esc(c.sido || '') + '" placeholder="예: ○○도"><input data-cf="sigungu" value="' + esc(c.sigungu || '') + '" placeholder="예: ○○시"></div></div>' +
@@ -967,6 +996,25 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
     if (a === 'saveset') {
       var S5 = readSet(); status('저장하는 중…');
       bid('saveSet', { s: S5 }).then(function () { return load(); }).then(function () { TAB = 'set'; render(); status('설정을 저장하고 받아 둔 자료의 적합도를 다시 매겼습니다.'); }, function (e) { status(errText(e), true); });
+      return;
+    }
+    if (a === 'rlkey') {
+      if (D.relay && D.relay.on && RL.arm !== 'key') { RL.arm = 'key'; render(); return; }
+      RL.arm = ''; status('연결 키를 만드는 중…');
+      bid('relayKey').then(function (r) { RL.key = r.relayKey || ''; D.relay = r.relay; status('연결 키를 만들었습니다. [복사]를 눌러 회사 PC 설치에 쓰십시오.'); render(); }, function (e) { status(errText(e), true); });
+      return;
+    }
+    if (a === 'rlcopy') {
+      var kv = RL.key;
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(kv).then(function () { status('연결 키를 복사했습니다.'); }, function () { status('복사하지 못했습니다. 키를 길게 눌러 직접 복사해 주십시오.', true); });
+      else status('복사하지 못했습니다. 키를 직접 선택해 복사해 주십시오.', true);
+      return;
+    }
+    if (a === 'rlhide') { RL.key = ''; render(); return; }
+    if (a === 'rloff') {
+      if (RL.arm !== 'off') { RL.arm = 'off'; render(); return; }
+      RL.arm = ''; status('연동을 끊는 중…');
+      bid('relayOff').then(function (r) { D.relay = r.relay; RL.key = ''; status('회사 PC 연동을 끊었습니다. 받은 자료는 그대로 남습니다.'); render(); }, function (e) { status(errText(e), true); });
       return;
     }
     if (a === 'collect') {
