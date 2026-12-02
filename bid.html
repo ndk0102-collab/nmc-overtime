@@ -309,7 +309,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
   var D = null, TAB = 'today', DID = '', BACK = 'today', BUSY = false, FOCUS = '', QT = 0;
   var IDX = {};   // id → 공고
   var F = {
-    bids: { sido: '', grade: '', src: '', q: '', qv: '' },
+    bids: { sido: '', grade: '', src: '', rg: '', q: '', qv: '' },
     plans: { sub: 'plan', sido: '', grade: '', q: '', qv: '' },
     awards: { sido: '', grade: '', q: '', qv: '' },
     local: { sido: '', who: '', q: '', qv: '' },
@@ -498,6 +498,13 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
     return bad.length ? '<div class="stbar"><span class="t">받지 못한 곳: ' + bad.map(function (s) { return esc(s.name) + ' ' + pill(s.state) + ' <span class="t">' + esc(s.msg || '') + '</span>'; }).join(' · ') + ' — <button type="button" class="link" data-tab="set">설정</button>에서 확인</span></div>' : '';
   }
   function openBids() { return (D.notices || []).filter(function (n) { return n.kind === 'bid' && isOpen(n) && !n.cancel && stageOf(n.id) !== '제외'; }); }
+  /* v98c (2026-12-02 지시 "경북지역또는 전국지역에서 우리에게 해당하는것으로"): 참가 가능 지역이 정해진 공고 중 회사 소재지가 들어가지 않은 것.
+     제한 정보를 받은 공고만 판단 (아직 안 받은 공고는 보여 주고 '제한 정보 받는 중'으로 표시) */
+  function rgnBad(n) {
+    if (n.kind !== 'bid' || !n.rq || !(n.rgn && n.rgn.length)) return false;
+    var cos = (D.set && D.set.cos) || [];
+    return cos.length > 0 && !cos.some(function (c) { return n.rgn.some(function (r) { return rgnOk(c, r); }); });
+  }
   function addDays(s, n) { var d = dOf(s); if (!d) return ''; d = new Date(d.getTime() + n * 86400000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
   function todos() {
     var t = today(), out = [];
@@ -586,7 +593,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
   }
   function kpi(label, v, go, d) { return '<div class="kpi click" data-go="' + go + '" role="button" tabindex="0"><div class="k">' + esc(label) + '</div><div class="v">' + comma(v) + '</div>' + (d ? '<div class="d">' + esc(d) + '</div>' : '') + '</div>'; }
   function viewToday() {
-    var ab = openBids().filter(function (n) { return n.grade === 'A' || n.grade === 'B'; });
+    var ab = openBids().filter(function (n) { return (n.grade === 'A' || n.grade === 'B') && !rgnBad(n); });
     var zero = (D.budget || []).filter(function (b) { return b.unspent && stageOf(b.id) !== '제외'; });
     var l30 = local30(), m30 = mine30();
     var h = stBar();
@@ -609,6 +616,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
       if (f.sido && shortSido(n.sido) !== f.sido) return false;
       if (!gradeOk(n, f.grade)) return false;
       if (f.src && n.src !== f.src) return false;
+      if (f.rg !== 'all' && rgnBad(n)) return false;
       if (f.qv && !hit(f.qv, [n.title, n.org || '', n.ntceOrg || ''])) return false;
       return true;
     }).sort(byClose);
@@ -619,9 +627,10 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
   }
   function viewBids() {
     var f = F.bids, all = openBids(), rows = filtBids(), srcs = uniq(all.map(function (n) { return n.src; }));
-    var h = fltBar('bids', '공고명, 기관 찾기', [sidoSel(all, f.sido), gradeSel(f.grade), srcs.length > 1 ? '<select data-f="src" aria-label="출처">' + opts(srcs.map(function (s) { return [s, srcNm(s)]; }), f.src, '모든 출처') + '</select>' : '']);
+    var nOut = all.filter(rgnBad).length;
+    var h = fltBar('bids', '공고명, 기관 찾기', [sidoSel(all, f.sido), gradeSel(f.grade), '<select data-f="rg" aria-label="참가 지역">' + opts([['all', '다른 지역 제한 공고까지 (' + comma(nOut) + '건 더)']], f.rg, '우리 지역 · 전국 공고만') + '</select>', srcs.length > 1 ? '<select data-f="src" aria-label="출처">' + opts(srcs.map(function (s) { return [s, srcNm(s)]; }), f.src, '모든 출처') + '</select>' : '']);
     h += '<div class="card"><div class="ch3"><h3>마감 전 입찰공고</h3><span class="noprint"><button type="button" class="link" data-act="csv">엑셀(CSV)</button></span></div><p class="cntl">전체 ' + comma(all.length) + '건 중 ' + comma(rows.length) + '건</p>' + list(rows, bidLi) + '</div>';
-    h += '<p class="note">참여 가능 여부는 공고의 업종 제한을 회사의 업종 · 면허 · 등록 물품과, 지역 제한을 본사 소재지와 맞춰 본 결과입니다(나라장터 공고만). 국방 · LH 공고는 원문에서 확인하십시오.</p>';
+    h += '<p class="note">참여 가능 여부는 공고의 업종 제한을 회사의 업종 · 면허 · 등록 물품과, 지역 제한을 본사 소재지와 맞춰 본 결과입니다(나라장터 공고만). 국방 · LH 공고는 원문에서 확인하십시오. 기본으로는 우리 회사 지역이 들어간 지역 제한 공고와 지역 제한이 없는 전국 공고만 보이고, 다른 지역만 참가할 수 있는 공고' + (nOut ? ' ' + comma(nOut) + '건' : '') + '은 위 \'참가 지역\'에서 고르면 보입니다.</p>';
     return h + sitesCard();
   }
 
