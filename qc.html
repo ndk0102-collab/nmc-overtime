@@ -143,6 +143,8 @@ select.inp{font-size:16.5px}
 .pl{padding-left:14px;font-size:14px;font-weight:700;color:var(--muted)}
 .rc .inp{min-height:46px;font-size:16.5px}
 .rcn{grid-column:1 / -1;margin:-2px 0 2px;font-size:13px;color:var(--muted);line-height:1.4}
+.pigadd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:0 0 8px}
+.pigadd .inp{min-height:46px;font-size:16px}
 .rct{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--qc-soft);color:var(--qc-dark);font-weight:800}
 .rct b{font-size:20px}
 
@@ -222,7 +224,7 @@ table.t tr.cur td{background:#F6F1FF}
     net: '인터넷 연결을 확인해 주십시오.', server: '서버 오류입니다. 잠시 뒤 다시 해 주십시오.', bad_action: '화면을 새로 고친 뒤 다시 해 주십시오.',
     bad_prod: '제품을 골라 주십시오.', bad_color: '색상을 골라 주십시오.', bad_date: '날짜를 확인해 주십시오. (작업 시작일은 오늘부터 7일 뒤까지)',
     future: '오늘보다 뒤 날짜는 적을 수 없습니다.', future_date: '오늘보다 뒤 날짜는 적을 수 없습니다.',
-    need_recipe: '쓴 원료의 칸에 배치당 kg을 하나 이상 넣어 주십시오.', bad_mat: '배합 원료는 목록에 있는 것만 넣을 수 있습니다.', bad_step: '배합량은 0.05kg 단위로 넣어 주십시오 (예: 12.35).', one_mat: '고무는 한 가지 칸에만 넣으십시오.', dup_mat: '같은 원료가 두 줄에 있습니다. 한 줄로 합쳐 주십시오.', bad_recipe: '배합의 원료 이름과 kg을 확인해 주십시오.',
+    need_recipe: '쓴 원료의 칸에 배치당 kg을 하나 이상 넣어 주십시오.', bad_mat: '배합 원료는 목록에 있는 것만 넣을 수 있습니다.', bad_step: '배합량은 0.05kg 단위로 넣어 주십시오 (예: 12.35).', bad_pig: '안료 이름을 확인해 주십시오. (30자 이내, 원료 목록에 있는 이름은 안 됨)', dup_mat: '같은 원료가 두 줄에 있습니다. 한 줄로 합쳐 주십시오.', bad_recipe: '배합의 원료 이름과 kg을 확인해 주십시오.',
     bad_proc: '공정 조건 숫자를 확인해 주십시오.', bad_num: '숫자를 확인해 주십시오.', bad_bags: '포대 수는 정수로 적어 주십시오.', bad_qty: '포장 수량을 확인해 주십시오.',
     empty_day: '적을 내용이 없습니다.', closed: '마감한 롯트입니다. 관리자가 다시 열어야 고칠 수 있습니다.',
     has_days: '일일 기록이 있어 제품 · 색상을 바꾸거나 작업지시서를 지울 수 없습니다.', no_days: '일일 기록이 없는 롯트는 마감할 수 없습니다.',
@@ -426,16 +428,30 @@ table.t tr.cur td{background:#F6F1FF}
   function rcGroups(recipe) {
     var by = {}, known = {};
     recipe.forEach(function (r) { by[r.m] = r; });
+    var show = (S.form && S.form.pigShow) || [];
     var gs = (S.d.rc || []).map(function (g) {
-      return { c: g.c, vi: g.vi, one: !!g.one, items: g.items.map(function (it) { known[it.m] = 1; return { m: it.m, note: it.note || '', nvi: it.nvi || '', pair: it.pair || null, pvi: it.pvi || null, r: by[it.m] || null }; }) };
+      var all = g.items.map(function (it) { known[it.m] = 1; return { m: it.m, note: it.note || '', nvi: it.nvi || '', pair: it.pair || null, pvi: it.pvi || null, r: by[it.m] || null }; });
+      if (!g.pig) return { c: g.c, vi: g.vi, items: all };
+      /* v99d 안료: 넣은 것 · 고른 것만 줄로, 나머지는 '안료 고르기'에서 */
+      var vis = all.filter(function (it) { return it.r || show.indexOf(it.m) >= 0; });
+      return { c: g.c, vi: g.vi, pig: true, items: vis, rest: all.filter(function (it) { return vis.indexOf(it) < 0; }).map(function (it) { return it.m; }) };
     });
     var etc = recipe.filter(function (r) { return r.m && !known[r.m]; });
-    if (etc.length) gs.push({ c: '목록에 없는 원료', vi: '', one: false, items: etc.map(function (r) { return { m: r.m, note: '목록에 없어 저장할 수 없습니다. 눌러서 빼 주십시오.', r: r }; }) });
+    if (etc.length) gs.push({ c: '목록에 없는 원료', vi: '', items: etc.map(function (r) { return { m: r.m, note: '목록에 없어 저장할 수 없습니다. 눌러서 빼 주십시오.', r: r }; }) });
     return gs;
   }
   function rcGroupOf(m) { var gi = -1; (S.d.rc || []).forEach(function (g, i) { g.items.forEach(function (it) { if (it.m === m) gi = i; }); }); return gi; }
   function rcKg(v) { var t = 0, any = false; String(v == null ? '' : v).split('/').forEach(function (x) { var n = numv(x); if (n != null) { t += n; any = true; } }); return any ? t : null; }   // v99c: '13/5' = 18
   function recipeSum(rc) { var s = 0; rc.forEach(function (r) { var v = rcKg(r.kg); if (v != null) s += v; }); return Math.round(s * 1000) / 1000; }
+  /* v99d 안료 고르기 (목록에서만) · 관리자는 목록에 새 이름 등록 */
+  function pigPick(g) {
+    var h = '<div class="pigadd"><select class="inp" id="pigSel" aria-label="안료 고르기"><option value="">안료 고르기 · Chọn bột màu</option>' +
+      (g.rest || []).map(function (m) { return '<option value="' + esc(m) + '">' + esc(m) + '</option>'; }).join('') + '</select>' +
+      '<button type="button" class="btn ghost sm" data-act="pigshow"' + ((g.rest || []).length ? '' : ' disabled') + '>추가' + vi('Thêm') + '</button></div>';
+    if (S.d.me && S.d.me.admin) h += '<div class="pigadd"><input class="inp" id="pigNew" maxlength="30" placeholder="목록에 없는 안료 이름 (관리자 등록)" aria-label="새 안료 이름">' +
+      '<button type="button" class="btn ghost sm" data-act="pignew">목록에 등록</button></div>';
+    return h;
+  }
   function lotForm() {
     var F = S.form, P = prodOf(F.prod), lock = F.days > 0;
     var h = '<div class="card"><h2>' + (F.no ? '작업지시서 고치기 · ' + esc(F.no) : '새 작업지시서') + '</h2>' + vi(F.no ? 'Sửa lệnh sản xuất' : 'Lệnh sản xuất mới') +
@@ -453,7 +469,7 @@ table.t tr.cur td{background:#F6F1FF}
       '<button type="button" class="btn ghost sm" data-act="lastrc"' + (F.prod && F.color ? '' : ' disabled') + '>지난 배합 불러오기' + vi('Lấy công thức trước') + '</button></div>' +
       (F.from ? '<p class="calc">' + esc(F.from) + ' 작업지시서의 배합을 불러왔습니다. 오늘 배합에 맞게 고치십시오.</p>' : '') +
       rcGroups(F.recipe).map(function (g) {
-        return '<div class="rg"><div class="rgl">' + esc(g.c) + vi(g.vi || '', 1) + (g.one ? '<small class="opt">하나</small>' : '') + '</div>' +
+        return '<div class="rg"><div class="rgl">' + esc(g.c) + vi(g.vi || '', 1) + '</div>' +
           g.items.map(function (it) {
             var v = it.r ? String(it.r.kg == null ? '' : it.r.kg) : '';
             var box = function (part, val, lab) {
@@ -470,9 +486,9 @@ table.t tr.cur td{background:#F6F1FF}
             else inp = box(null, v);
             return '<div class="rc' + (rcKg(v) ? ' on' : '') + '"><span class="rn">' + esc(it.m) + '</span>' + inp +
               (it.note ? '<p class="rcn">' + esc(it.note) + vi(it.nvi || '') + '</p>' : '') + '</div>';
-          }).join('') + '</div>';
+          }).join('') + (g.pig ? pigPick(g) : '') + '</div>';
       }).join('') +
-      '<p class="hint" style="margin:2px 0 8px">쓴 원료의 칸에만 배치당 kg을 0.05kg 단위로 넣으십시오. 비운 칸은 쓰지 않은 원료입니다. 고무는 하나만 넣습니다.' + vi('Chỉ nhập kg mỗi mẻ (bước 0,05 kg) cho nguyên liệu đã dùng. Cao su chỉ chọn một.') + '</p>' +
+      '<p class="hint" style="margin:2px 0 8px">쓴 원료의 칸에만 배치당 kg을 0.05kg 단위로 넣으십시오. 비운 칸은 쓰지 않은 원료입니다. 안료는 \'안료 고르기\'에서 골라 줄을 더합니다.' + vi('Chỉ nhập kg mỗi mẻ (bước 0,05 kg) cho nguyên liệu đã dùng. Bột màu: chọn ở ô chọn rồi bấm Thêm.') + '</p>' +
       '<div class="rct"><span>배치당 투입량' + vi('Tổng mỗi mẻ', 1) + '</span><b id="rcSum">' + esc(n2(recipeSum(F.recipe), 3)) + ' kg</b></div></div>' +
       '<p class="sec">공정 조건' + vi('Điều kiện công đoạn', 1) + ' <span style="font-size:13px;font-weight:600;color:var(--muted)">(선택)</span></p><div class="four">' +
       PROC.map(function (p) {
@@ -631,6 +647,21 @@ table.t tr.cur td{background:#F6F1FF}
         S.form.recipe = Lr.recipe.map(function (x) { return { m: x.m, kg: x.parts ? x.parts.join('/') : String(x.kg) }; });
         S.form.proc = JSON.parse(JSON.stringify(Lr.proc || {})); if (Lr.plan !== '' && Lr.plan != null && !S.form.plan) S.form.plan = String(Lr.plan);
         S.form.from = Lr.from; render();
+      }, function (e) { toast(errText(e)); });
+      return;
+    }
+    if (a === 'pigshow') {
+      readForm(); var ps = $('pigSel'), pm = ps ? ps.value : '';
+      if (!pm) { toast('안료를 골라 주십시오.'); return; }
+      S.form.pigShow = (S.form.pigShow || []).concat([pm]); render();
+      var pi = root.querySelector('[data-rc="kg"][data-m="' + pm.replace(/"/g, '') + '"]'); if (pi) pi.focus();
+      return;
+    }
+    if (a === 'pignew') {
+      readForm(); var pn = $('pigNew'), nm = pn ? String(pn.value || '').trim() : '';
+      if (!nm) { toast('등록할 안료 이름을 적어 주십시오.'); return; }
+      call('pigAdd', { name: nm }).then(function (r) {
+        S.d.rc = r.rc; S.form.pigShow = (S.form.pigShow || []).concat([r.name]); render(); toast('안료 목록에 등록했습니다 · ' + r.name, true);
       }, function (e) { toast(errText(e)); });
       return;
     }
