@@ -543,6 +543,17 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     my: { loginBanner: 'ဝင်ထားပါက သင့်အမည် တည်မြဲပြီး အခြားသူ သင့်အစား ထည့်၍ မရပါ။ မကြာမီ ဝင်ရန် မဖြစ်မနေ လိုပါမည်။', loginBtn: 'ဝင်ရန်', logout: 'ထွက်ရန်', noLink: 'ဤအကောင့်နှင့် အမည် မချိတ်ရသေးပါ။ ရုံးသို့ အကြောင်းကြားပါ။', loginNeed: 'ကျေးဇူးပြု၍ ဝင်ပါ။' },
     mn: { loginBanner: 'Нэвтэрвэл таны нэр тогтож, өөр хүн таны өмнөөс оруулж чадахгүй. Удахгүй нэвтрэх шаардлагатай болно.', loginBtn: 'Нэвтрэх', logout: 'Гарах', noLink: 'Энэ бүртгэлд нэр холбогдоогүй байна. Оффист мэдэгдэнэ үү.', loginNeed: 'Нэвтэрнэ үү.' }
   };
+  /* v96d 관리자 계정 (2026-12-02 19:28 지시 "nmg2119 이거는 관리자다. 본인 이름 선택하라고 하는데 관리자로"): 본인 이름을 묻지 않고, 잔업을 넣을 직원을 고르는 화면 */
+  AUTH_TXT.ko.adminPick = '관리자 계정입니다 — 잔업을 넣거나 고칠 직원을 선택하십시오';
+  AUTH_TXT.ko.adminHint = '관리자는 모든 직원의 잔업을 대신 넣고 고칠 수 있습니다. 전체 잔업 기록과 급여는 「인사·급여」 화면에서 봅니다.';
+  AUTH_TXT.ko.adminGo = '인사·급여 화면으로';
+  AUTH_TXT.ko.adminWho = '관리자 · {name} 입력 중';
+  AUTH_TXT.ko.adminChange = '직원 변경';
+  AUTH_TXT.en.adminPick = 'Administrator account — choose the employee whose overtime you will enter or edit';
+  AUTH_TXT.en.adminHint = 'Administrators can enter and edit overtime for every employee. Full overtime records and payroll are in the HR & Payroll screen.';
+  AUTH_TXT.en.adminGo = 'Open HR & Payroll';
+  AUTH_TXT.en.adminWho = 'Admin · entering for {name}';
+  AUTH_TXT.en.adminChange = 'Change employee';
   Object.keys(AUTH_TXT).forEach(function (l) { if (I18N[l]) Object.keys(AUTH_TXT[l]).forEach(function (k) { I18N[l][k] = AUTH_TXT[l][k]; }); });
   var LANG_TITLE = [['ko', '언어'], ['en', 'Language'], ['th', 'ภาษา'], ['vi', 'Ngôn ngữ'], ['my', 'ဘာသာစကား'], ['mn', 'Хэл']];
 
@@ -751,6 +762,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     }, function (err) {
       S.attLoading[ym] = false;
       var m = String((err && err.message) || err || '');
+      if (m === 'no_link' && S.adminAcct) { S.attOff = true; render(); return; }   // v96d 관리자는 근태 칸 없음
       if ((m === 'login' || m === 'no_link') && authErr(m)) return;   // v96
       if (m === 'auth' || m === 'bad_action') S.attOff = true;   // 서버가 아직 이 기능이 없는 판
       else S.attErr[ym] = m || 'net';
@@ -895,7 +907,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     }
     h += '</div>';
     if (S.lang && S.ready && S.me) {
-      h += '<div class="who"><b>' + esc(tr('hello', { name: S.me })) + '</b>' + (S.locked
+      h += '<div class="who"><b>' + esc(tr(S.adminAcct ? 'adminWho' : 'hello', { name: S.me })) + '</b>' + (S.adminAcct
+        ? '<button type="button" class="wholink" data-act="changeme">' + esc(tr('adminChange')) + '</button>'   // v96d 관리자
+        : S.locked
         ? '<button type="button" class="wholink" data-act="logout">' + esc(tr('logout')) + '</button>'   // v96 계정 이름 = 고정
         : '<button type="button" class="wholink" data-act="changeme">' + esc(tr('change')) + '</button>') + '</div>';
     }
@@ -928,7 +942,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   }
 
   function viewNames() {
-    var h = '<section class="card"><h2 class="h2">' + esc(tr('chooseName')) + '</h2>';
+    var h = '<section class="card"><h2 class="h2">' + esc(tr(S.adminAcct ? 'adminPick' : 'chooseName')) + '</h2>';   // v96d
     if (S.employees.length) {
       h += '<div class="names">';
       S.employees.forEach(function (n, i) {
@@ -936,6 +950,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       });
       h += '</div>';
     }
+    if (S.adminAcct) return h + '<p class="hint">' + esc(tr('adminHint')) + '</p><a class="primary" href="admin.html" style="text-decoration:none">' + esc(tr('adminGo')) + '</a></section>';   // v96d
     return h + '<p class="hint">' + esc(tr('nameMissing')) + '</p></section>';
   }
 
@@ -1499,6 +1514,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     if (au) {
       if (au.link) { S.me = au.link; S.locked = true; }
       else if (au.role !== '관리자') S.noLink = true;            // 직원 계정인데 잔업 이름이 연결되지 않음
+      else { S.adminAcct = true; S.attOff = true; S.me = p.n || null; }   // v96d 관리자 계정: 본인 이름이 아니라 입력할 직원을 고름 (근태는 인사·급여 화면에서)
     } else if (LIVE && !GAS && window.NMCAuth) {
       NMCAuth.fetchState().then(function (st) {
         if (st.otLogin) goLogin();                                // 로그인 필수 → 로그인 화면
