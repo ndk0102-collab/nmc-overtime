@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NMC 로그인</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1E5AA8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+window.NMC_API = "https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec";
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+<script src="auth.js?v=96"></script>
+<!--PREVIEW_SERVER-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&family=Noto+Sans+Thai:wght@500;700&family=Noto+Sans+Myanmar:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* 로그인 (v96, 2026-12-02): 승인된 이메일 → 6자리 확인 코드 → 들어가기. 비밀번호 없음. 처음이면 사용 신청 → 회사 승인 */
+:root{--bg:#EEF2F7;--card:#fff;--ink:#0F172A;--ink2:#334155;--muted:#5B6474;--line:#DCE3EC;--accent:#1E5AA8;--accent-soft:#E6EFFB;--bad:#B42318;--bad-soft:#FDECEA;--good:#1B7A43;--good-soft:#E4F3EA}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:'Noto Sans','Noto Sans KR','Noto Sans Thai','Noto Sans Myanmar','Malgun Gothic','Apple SD Gothic Neo',sans-serif;font-size:16px;line-height:1.55;-webkit-text-size-adjust:100%}
+.appbar{background:var(--accent);color:#fff;padding:16px 16px 20px;border-radius:0 0 24px 24px;box-shadow:0 2px 10px rgba(23,74,140,.25)}
+.ab-in{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;margin:0;font-size:21px;font-weight:800;letter-spacing:-.01em}
+.brand a{color:#fff;text-decoration:none;display:flex;align-items:center;gap:10px}
+.logo{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:11px;background:#fff;color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.04em}
+.lang{min-height:40px;padding:0 10px;border:1px solid rgba(255,255,255,.6);border-radius:999px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-size:14px;font-weight:700}
+.lang option{color:#0F172A}
+.wrap{max-width:520px;margin:0 auto;padding:18px 14px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 18px;box-shadow:0 4px 14px rgba(15,23,42,.06)}
+h2{margin:0 0 6px;font-size:22px;font-weight:800;letter-spacing:-.01em}
+.lead{margin:0 0 16px;color:var(--muted);font-size:15px}
+label{display:block;margin:12px 0 6px;font-size:15px;font-weight:700;color:var(--ink2)}
+input{width:100%;min-height:54px;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font:inherit;font-size:18px}
+input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(30,90,168,.15)}
+input.code{font-size:30px;font-weight:800;letter-spacing:.35em;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;margin-top:16px;border:0;border-radius:16px;background:var(--accent);color:#fff;font:inherit;font-size:18px;font-weight:800;cursor:pointer;text-decoration:none}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn.sec{background:#fff;color:var(--accent);border:2px solid #BFD3F0}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:14px}
+.link{border:0;background:none;padding:6px 0;color:var(--accent);font:inherit;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.link[disabled]{color:var(--muted);text-decoration:none;cursor:default}
+.msg{margin:12px 0 0;padding:10px 12px;border-radius:12px;font-size:15px;font-weight:600}
+.msg:empty{display:none}
+.msg.bad{background:var(--bad-soft);color:var(--bad)}
+.msg.ok{background:var(--good-soft);color:var(--good)}
+.msg.info{background:var(--accent-soft);color:#174A8C}
+.note{margin:14px 0 0;font-size:13.5px;color:var(--muted)}
+.apply{margin-top:16px;padding:14px 16px;border-radius:16px;background:#fff;border:1px dashed #BFD3F0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.apply span{font-size:15px;color:var(--ink2);font-weight:600}
+.who{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:14px;background:var(--accent-soft);color:#174A8C}
+.who b{font-size:18px}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
+</style>
+</head>
+<body>
+<header class="appbar">
+  <div class="ab-in">
+    <h1 class="brand"><a href="index.html"><span class="logo" aria-hidden="true">NMC</span><span id="tTitle">로그인</span></a></h1>
+    <select class="lang" id="lang" aria-label="Language"></select>
+  </div>
+</header>
+<main class="wrap">
+  <!-- 이미 로그인 -->
+  <section class="card" id="vWho" hidden>
+    <div class="who"><span id="tLogged"></span></div>
+    <a class="btn" id="goBtn" href="index.html"></a>
+    <div class="row"><button type="button" class="link" id="otherBtn"></button><button type="button" class="link" id="outBtn2"></button></div>
+  </section>
+
+  <!-- ① 이메일 -->
+  <section class="card" id="vEmail" hidden>
+    <h2 id="tH"></h2>
+    <p class="lead" id="tLead"></p>
+    <form id="emailForm" novalidate>
+      <label for="email" id="tEmail"></label>
+      <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" required>
+      <button class="btn" type="submit" id="sendBtn"></button>
+    </form>
+    <p class="msg" id="emailMsg" role="alert"></p>
+    <div class="apply"><span id="tFirst"></span><button type="button" class="link" id="toApply"></button></div>
+  </section>
+
+  <!-- ② 코드 -->
+  <section class="card" id="vCode" hidden>
+    <h2 id="tH2"></h2>
+    <p class="msg info" id="sentMsg"></p>
+    <form id="codeForm" novalidate>
+      <label for="code" id="tCode"></label>
+      <input class="code" id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required>
+      <button class="btn" type="submit" id="goCode"></button>
+    </form>
+    <p class="msg" id="codeMsg" role="alert"></p>
+    <div class="row"><button type="button" class="link" id="resend"></button><button type="button" class="link" id="change"></button></div>
+    <p class="note" id="tNoMail"></p>
+  </section>
+
+  <!-- 사용 신청 -->
+  <section class="card" id="vApply" hidden>
+    <h2 id="tAH"></h2>
+    <p class="lead" id="tALead"></p>
+    <form id="applyForm" novalidate>
+      <label for="aName" id="tName"></label>
+      <input id="aName" autocomplete="name" maxlength="30" required>
+      <label for="aEmail" id="tEmail2"></label>
+      <input id="aEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254" required>
+      <button class="btn" type="submit" id="applyBtn"></button>
+    </form>
+    <p class="msg" id="applyMsg" role="alert"></p>
+    <button type="button" class="btn sec" id="backBtn"></button>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var DEMO = window.__SERVER__ || null;   // 시험용 화면에서만
+  var API = DEMO ? '' : String(window.NMC_API || '');
+  var A = window.NMCAuth;
+  var LANGS = [['ko', '한국어'], ['en', 'English'], ['th', 'ภาษาไทย'], ['vi', 'Tiếng Việt'], ['my', 'မြန်မာ'], ['mn', 'Монгол']];
+  var T = {
+    ko: { title: '로그인', h: 'NMC 로그인', lead: '승인된 이메일로 들어갑니다. 비밀번호는 없습니다.', email: '이메일', send: '확인 코드 받기', sending: '보내는 중…',
+      h2: '확인 코드 넣기', sent: '등록된 이메일이면 {e}(으)로 6자리 코드가 갑니다. 메일함을 확인하십시오.', code: '확인 코드 6자리', go: '들어가기', going: '확인하는 중…',
+      resend: '코드 다시 받기', resendIn: '{s}초 뒤 다시 받기', change: '이메일 바꾸기', noMail: '메일이 안 오면 스팸함을 보고, 사용 신청을 했는지 · 승인되었는지 확인하십시오. 코드는 10분 동안만 쓸 수 있습니다.',
+      first: '처음 쓰십니까?', toApply: '사용 신청', ah: '사용 신청', alead: '이름과 이메일을 보내면 회사가 확인하고 승인합니다. 승인되면 이 이메일로 알려 드립니다.',
+      name: '이름', applyBtn: '신청하기', applyDone: '신청했습니다. 회사가 승인하면 메일로 알려 드립니다.', back: '로그인으로 돌아가기',
+      logged: '{n} ({r}) 계정으로 로그인되어 있습니다.', cont: '계속', other: '다른 계정으로 로그인', logout: '로그아웃', staff: '직원', admin: '관리자', out: '로그아웃했습니다.',
+      e: { bad_email: '이메일 모양이 맞지 않습니다.', bad_name: '이름을 입력하십시오.', bad_code: '코드가 맞지 않습니다. 다시 확인하십시오.', code_expired: '코드가 없거나 시간이 지났습니다. 코드를 다시 받으십시오.',
+        locked: '여러 번 틀려서 30분 동안 잠겼습니다.', slow_down: '요청이 너무 많습니다. 잠시 후 다시 하십시오.', mail_quota: '오늘 보낼 수 있는 메일을 다 썼습니다. 사무실에 알려 주십시오.',
+        mail_fail: '메일을 보내지 못했습니다. 잠시 후 다시 하십시오.', busy: '오늘 신청이 너무 많습니다. 사무실에 알려 주십시오.', net: '인터넷 연결을 확인하십시오.', timeout: '응답이 늦습니다. 잠시 후 다시 하십시오.', other: '처리하지 못했습니다' } },
+    en: { title: 'Login', h: 'NMC Login', lead: 'Log in with your approved email. There is no password.', email: 'Email', send: 'Send code', sending: 'Sending…',
+      h2: 'Enter the code', sent: 'If this email is registered, a 6-digit code was sent to {e}. Check your inbox.', code: '6-digit code', go: 'Log in', going: 'Checking…',
+      resend: 'Send code again', resendIn: 'Send again in {s}s', change: 'Change email', noMail: 'No email? Check your spam folder, and make sure you applied and were approved. A code works for 10 minutes.',
+      first: 'First time?', toApply: 'Apply for access', ah: 'Apply for access', alead: 'Send your name and email. The company will check and approve. You will get an email when approved.',
+      name: 'Name', applyBtn: 'Apply', applyDone: 'Sent. You will get an email when the company approves.', back: 'Back to login',
+      logged: 'Logged in as {n} ({r}).', cont: 'Continue', other: 'Use another account', logout: 'Log out', staff: 'Staff', admin: 'Admin', out: 'Logged out.',
+      e: { bad_email: 'Check the email address.', bad_name: 'Enter your name.', bad_code: 'Wrong code. Check and try again.', code_expired: 'No code, or the code expired. Get a new code.',
+        locked: 'Too many wrong tries. Locked for 30 minutes.', slow_down: 'Too many requests. Try again later.', mail_quota: 'No more emails can be sent today. Tell the office.',
+        mail_fail: 'Could not send the email. Try again later.', busy: 'Too many applications today. Tell the office.', net: 'Check your internet connection.', timeout: 'No response. Try again later.', other: 'Could not process' } },
+    th: { title: 'เข้าสู่ระบบ', h: 'เข้าสู่ระบบ NMC', lead: 'เข้าสู่ระบบด้วยอีเมลที่ได้รับอนุมัติ ไม่มีรหัสผ่าน', email: 'อีเมล', send: 'รับรหัส', sending: 'กำลังส่ง…',
+      h2: 'กรอกรหัส', sent: 'ถ้าอีเมลนี้ลงทะเบียนไว้ รหัส 6 หลักถูกส่งไปที่ {e} แล้ว ตรวจดูกล่องจดหมาย', code: 'รหัส 6 หลัก', go: 'เข้าสู่ระบบ', going: 'กำลังตรวจสอบ…',
+      resend: 'รับรหัสอีกครั้ง', resendIn: 'รับอีกครั้งใน {s} วินาที', change: 'เปลี่ยนอีเมล', noMail: 'ไม่ได้รับอีเมล? ดูในโฟลเดอร์สแปม และตรวจว่าได้ขอใช้งานและได้รับอนุมัติแล้ว รหัสใช้ได้ 10 นาที',
+      first: 'ใช้ครั้งแรก?', toApply: 'ขอใช้งาน', ah: 'ขอใช้งาน', alead: 'ส่งชื่อและอีเมลของคุณ บริษัทจะตรวจสอบและอนุมัติ คุณจะได้รับอีเมลเมื่ออนุมัติแล้ว',
+      name: 'ชื่อ', applyBtn: 'ส่งคำขอ', applyDone: 'ส่งแล้ว คุณจะได้รับอีเมลเมื่อบริษัทอนุมัติ', back: 'กลับไปหน้าเข้าสู่ระบบ',
+      logged: 'เข้าสู่ระบบเป็น {n} ({r})', cont: 'ต่อไป', other: 'ใช้บัญชีอื่น', logout: 'ออกจากระบบ', staff: 'พนักงาน', admin: 'ผู้ดูแล', out: 'ออกจากระบบแล้ว',
+      e: { bad_email: 'ตรวจสอบอีเมลอีกครั้ง', bad_name: 'กรอกชื่อ', bad_code: 'รหัสไม่ถูกต้อง ลองอีกครั้ง', code_expired: 'ไม่มีรหัสหรือรหัสหมดเวลา ขอรหัสใหม่',
+        locked: 'กรอกผิดหลายครั้ง ถูกล็อก 30 นาที', slow_down: 'ขอบ่อยเกินไป ลองใหม่ภายหลัง', mail_quota: 'วันนี้ส่งอีเมลไม่ได้แล้ว แจ้งสำนักงาน',
+        mail_fail: 'ส่งอีเมลไม่ได้ ลองใหม่ภายหลัง', busy: 'วันนี้มีคำขอมากเกินไป แจ้งสำนักงาน', net: 'ตรวจสอบการเชื่อมต่ออินเทอร์เน็ต', timeout: 'ไม่มีการตอบกลับ ลองใหม่ภายหลัง', other: 'ดำเนินการไม่ได้' } },
+    vi: { title: 'Đăng nhập', h: 'Đăng nhập NMC', lead: 'Đăng nhập bằng email đã được duyệt. Không có mật khẩu.', email: 'Email', send: 'Nhận mã', sending: 'Đang gửi…',
+      h2: 'Nhập mã', sent: 'Nếu email này đã đăng ký, mã 6 số đã được gửi đến {e}. Hãy kiểm tra hộp thư.', code: 'Mã 6 số', go: 'Đăng nhập', going: 'Đang kiểm tra…',
+      resend: 'Gửi lại mã', resendIn: 'Gửi lại sau {s} giây', change: 'Đổi email', noMail: 'Không nhận được email? Xem thư mục spam, và kiểm tra bạn đã đăng ký và được duyệt chưa. Mã dùng được trong 10 phút.',
+      first: 'Lần đầu sử dụng?', toApply: 'Đăng ký sử dụng', ah: 'Đăng ký sử dụng', alead: 'Gửi họ tên và email của bạn. Công ty sẽ kiểm tra và duyệt. Bạn sẽ nhận email khi được duyệt.',
+      name: 'Họ tên', applyBtn: 'Gửi đăng ký', applyDone: 'Đã gửi. Bạn sẽ nhận email khi công ty duyệt.', back: 'Quay lại đăng nhập',
+      logged: 'Đang đăng nhập: {n} ({r}).', cont: 'Tiếp tục', other: 'Dùng tài khoản khác', logout: 'Đăng xuất', staff: 'Nhân viên', admin: 'Quản lý', out: 'Đã đăng xuất.',
+      e: { bad_email: 'Kiểm tra lại email.', bad_name: 'Nhập họ tên.', bad_code: 'Mã sai. Kiểm tra và thử lại.', code_expired: 'Không có mã hoặc mã đã hết hạn. Hãy nhận mã mới.',
+        locked: 'Sai quá nhiều lần. Bị khóa 30 phút.', slow_down: 'Yêu cầu quá nhiều. Hãy thử lại sau.', mail_quota: 'Hôm nay không gửi được email nữa. Hãy báo văn phòng.',
+        mail_fail: 'Không gửi được email. Hãy thử lại sau.', busy: 'Hôm nay có quá nhiều đăng ký. Hãy báo văn phòng.', net: 'Kiểm tra kết nối internet.', timeout: 'Không có phản hồi. Hãy thử lại sau.', other: 'Không xử lý được' } },
+    my: { title: 'ဝင်ရန်', h: 'NMC ဝင်ရန်', lead: 'ခွင့်ပြုထားသော အီးမေးလ်ဖြင့် ဝင်ပါ။ စကားဝှက် မလိုပါ။', email: 'အီးမေးလ်', send: 'ကုဒ် ရယူရန်', sending: 'ပို့နေသည်…',
+      h2: 'ကုဒ် ထည့်ရန်', sent: 'ဤအီးမေးလ် စာရင်းသွင်းထားပါက {e} သို့ ဂဏန်း ၆ လုံး ကုဒ် ပို့ပြီးပါပြီ။ စာပုံးကို စစ်ပါ။', code: 'ဂဏန်း ၆ လုံး ကုဒ်', go: 'ဝင်ရန်', going: 'စစ်ဆေးနေသည်…',
+      resend: 'ကုဒ် ထပ်ရယူရန်', resendIn: '{s} စက္ကန့်အကြာတွင် ထပ်ရယူနိုင်', change: 'အီးမေးလ် ပြောင်းရန်', noMail: 'အီးမေးလ် မရပါက spam ဖိုင်တွဲကို ကြည့်ပြီး လျှောက်ထားပြီး ခွင့်ပြုချက် ရပြီးကြောင်း စစ်ပါ။ ကုဒ်ကို ၁၀ မိနစ်သာ သုံးနိုင်သည်။',
+      first: 'ပထမဆုံး အသုံးပြုခြင်းလား?', toApply: 'အသုံးပြုခွင့် လျှောက်ရန်', ah: 'အသုံးပြုခွင့် လျှောက်ရန်', alead: 'သင့်အမည်နှင့် အီးမေးလ်ကို ပို့ပါ။ ကုမ္ပဏီက စစ်ဆေးပြီး ခွင့်ပြုပါမည်။ ခွင့်ပြုပါက အီးမေးလ်ဖြင့် အကြောင်းကြားပါမည်။',
+      name: 'အမည်', applyBtn: 'လျှောက်ရန်', applyDone: 'ပို့ပြီးပါပြီ။ ကုမ္ပဏီက ခွင့်ပြုပါက အီးမေးလ် ရပါမည်။', back: 'ဝင်ရန် စာမျက်နှာသို့',
+      logged: '{n} ({r}) အဖြစ် ဝင်ထားသည်။', cont: 'ဆက်သွားရန်', other: 'အခြားအကောင့်ဖြင့် ဝင်ရန်', logout: 'ထွက်ရန်', staff: 'ဝန်ထမ်း', admin: 'စီမံသူ', out: 'ထွက်ပြီးပါပြီ။',
+      e: { bad_email: 'အီးမေးလ်ကို ပြန်စစ်ပါ။', bad_name: 'အမည် ထည့်ပါ။', bad_code: 'ကုဒ် မှားနေသည်။ ပြန်စစ်ပြီး ထပ်ကြိုးစားပါ။', code_expired: 'ကုဒ် မရှိပါ (သို့) သက်တမ်းကုန်သွားပါပြီ။ ကုဒ်အသစ် ရယူပါ။',
+        locked: 'အကြိမ်များစွာ မှားသဖြင့် မိနစ် ၃၀ ပိတ်ထားသည်။', slow_down: 'တောင်းဆိုမှု များလွန်းသည်။ နောက်မှ ထပ်ကြိုးစားပါ။', mail_quota: 'ယနေ့ အီးမေးလ် ထပ်ပို့၍ မရတော့ပါ။ ရုံးသို့ အကြောင်းကြားပါ။',
+        mail_fail: 'အီးမေးလ် ပို့၍ မရပါ။ နောက်မှ ထပ်ကြိုးစားပါ။', busy: 'ယနေ့ လျှောက်ထားမှု များလွန်းသည်။ ရုံးသို့ အကြောင်းကြားပါ။', net: 'အင်တာနက် ချိတ်ဆက်မှုကို စစ်ပါ။', timeout: 'တုံ့ပြန်မှု မရှိပါ။ နောက်မှ ထပ်ကြိုးစားပါ။', other: 'လုပ်ဆောင်၍ မရပါ' } },
+    mn: { title: 'Нэвтрэх', h: 'NMC нэвтрэх', lead: 'Зөвшөөрөгдсөн имэйлээр нэвтэрнэ. Нууц үг байхгүй.', email: 'Имэйл', send: 'Код авах', sending: 'Илгээж байна…',
+      h2: 'Код оруулах', sent: 'Энэ имэйл бүртгэлтэй бол 6 оронтой код {e} хаяг руу илгээгдсэн. Имэйлээ шалгана уу.', code: '6 оронтой код', go: 'Нэвтрэх', going: 'Шалгаж байна…',
+      resend: 'Кодыг дахин авах', resendIn: '{s} секундын дараа дахин авах', change: 'Имэйл солих', noMail: 'Имэйл ирэхгүй бол спам хавтсаа шалгаж, хүсэлт гаргаж зөвшөөрөл авсан эсэхээ шалгана уу. Код 10 минут хүчинтэй.',
+      first: 'Анх удаа ашиглаж байна уу?', toApply: 'Ашиглах хүсэлт', ah: 'Ашиглах хүсэлт', alead: 'Нэр, имэйлээ илгээнэ үү. Компани шалгаад зөвшөөрнө. Зөвшөөрөгдвөл имэйлээр мэдэгдэнэ.',
+      name: 'Нэр', applyBtn: 'Хүсэлт илгээх', applyDone: 'Илгээлээ. Компани зөвшөөрвөл имэйл ирнэ.', back: 'Нэвтрэх хэсэг рүү буцах',
+      logged: '{n} ({r}) нэрээр нэвтэрсэн байна.', cont: 'Үргэлжлүүлэх', other: 'Өөр бүртгэлээр нэвтрэх', logout: 'Гарах', staff: 'Ажилтан', admin: 'Админ', out: 'Гарлаа.',
+      e: { bad_email: 'Имэйлээ шалгана уу.', bad_name: 'Нэрээ оруулна уу.', bad_code: 'Код буруу байна. Шалгаад дахин оролдоно уу.', code_expired: 'Код байхгүй эсвэл хугацаа нь дууссан. Шинэ код авна уу.',
+        locked: 'Олон удаа буруу оруулсан тул 30 минут түгжигдлээ.', slow_down: 'Хэт олон хүсэлт. Дараа дахин оролдоно уу.', mail_quota: 'Өнөөдөр имэйл илгээх боломжгүй болсон. Оффист мэдэгдэнэ үү.',
+        mail_fail: 'Имэйл илгээж чадсангүй. Дараа дахин оролдоно уу.', busy: 'Өнөөдөр хүсэлт хэт олон байна. Оффист мэдэгдэнэ үү.', net: 'Интернэт холболтоо шалгана уу.', timeout: 'Хариу ирсэнгүй. Дараа дахин оролдоно уу.', other: 'Боловсруулж чадсангүй' } }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var lang = 'ko', email = '', waitUntil = 0, timer = 0, busy = false;
+  try { var l0 = localStorage.getItem('nmc_ot_lang'); if (T[l0]) lang = l0; } catch (e) {}
+  var Q = {};
+  try { new URLSearchParams(location.search).forEach(function (v, k) { Q[k] = v; }); } catch (e) {}
+  if (T[Q.l]) lang = Q.l;
+  /** 돌아갈 곳: 이 앱 안의 화면만 (다른 주소 · 로그인 화면 자신은 안 됨) */
+  function nextUrl() {
+    var v = String(Q.next || '');
+    return /^(\.\/)?[a-z0-9_-]+\.html(\?[^#\s<>"']*)?$/i.test(v) && !/^(\.\/)?login\.html/i.test(v) ? v : 'index.html';
+  }
+  function t(k, o) { var s = (T[lang] && T[lang][k]) || T.ko[k] || k; Object.keys(o || {}).forEach(function (x) { s = s.replace('{' + x + '}', o[x]); }); return s; }
+  function errText(e) {
+    var c = String((e && e.message) || e || ''), E = (T[lang] || T.ko).e;
+    return E[c] || (E.other + (c ? ': ' + c : ''));
+  }
+  function msg(id, text, kind) { var m = $(id); m.textContent = text || ''; m.className = 'msg' + (text ? ' ' + (kind || 'bad') : ''); }
+  function devId() {
+    var k = 'nmc_dev', v = '';
+    try { v = localStorage.getItem(k) || ''; } catch (e) {}
+    if (!/^[0-9a-f]{32}$/.test(v)) {
+      var a = new Uint8Array(16); crypto.getRandomValues(a);
+      v = Array.prototype.map.call(a, function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+      try { localStorage.setItem(k, v); } catch (e) {}
+    }
+    return v;
+  }
+  function uaText() {
+    var u = navigator.userAgent || '';
+    var os = /Android/i.test(u) ? 'Android' : /iPhone|iPad|iPod/i.test(u) ? 'iPhone' : /Windows/i.test(u) ? 'Windows' : /Mac OS/i.test(u) ? 'Mac' : /Linux/i.test(u) ? 'Linux' : '기기';
+    var br = /SamsungBrowser/i.test(u) ? '삼성 인터넷' : /Edg\//i.test(u) ? 'Edge' : /Whale/i.test(u) ? '웨일' : /KAKAOTALK/i.test(u) ? '카카오톡' : /NAVER/i.test(u) ? '네이버' : /Chrome|CriOS/i.test(u) ? 'Chrome' : /Safari/i.test(u) ? 'Safari' : /Firefox/i.test(u) ? 'Firefox' : '브라우저';
+    return os + ' · ' + br;
+  }
+  function call(fn, extra) {
+    var body = { action: 'auth.call', fn: fn };
+    Object.keys(extra || {}).forEach(function (k) { body[k] = extra[k]; });
+    if (DEMO) {
+      return new Promise(function (res, rej) {
+        setTimeout(function () { try { var j = JSON.parse(DEMO.post(JSON.stringify(body))); if (j.ok) res(j.data); else rej(new Error(j.error)); } catch (e) { rej(e); } }, 30);
+      });
+    }
+    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 45000);
+    return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('net'); return r.json(); }, function (e) { throw new Error(e && e.name === 'AbortError' ? 'timeout' : 'net'); })
+      .then(function (j) { clearTimeout(tm); if (!j || !j.ok) throw new Error((j && j.error) || 'server'); return j.data; }, function (e) { clearTimeout(tm); throw e; });
+  }
+  function show(v) { ['vWho', 'vEmail', 'vCode', 'vApply'].forEach(function (id) { $(id).hidden = id !== v; }); }
+  function texts() {
+    document.documentElement.lang = lang;
+    document.title = 'NMC ' + t('title');
+    $('tTitle').textContent = t('title');
+    $('tH').textContent = t('h'); $('tLead').textContent = t('lead'); $('tEmail').textContent = t('email'); $('tEmail2').textContent = t('email');
+    $('email').placeholder = 'name@gmail.com'; $('aEmail').placeholder = 'name@gmail.com';
+    $('sendBtn').textContent = busy && !$('vEmail').hidden ? t('sending') : t('send');
+    $('tH2').textContent = t('h2'); $('tCode').textContent = t('code'); $('goCode').textContent = t('go'); $('change').textContent = t('change'); $('tNoMail').textContent = t('noMail');
+    $('tFirst').textContent = t('first'); $('toApply').textContent = t('toApply');
+    $('tAH').textContent = t('ah'); $('tALead').textContent = t('alead'); $('tName').textContent = t('name'); $('applyBtn').textContent = t('applyBtn'); $('backBtn').textContent = t('back');
+    $('goBtn').textContent = t('cont'); $('otherBtn').textContent = t('other'); $('outBtn2').textContent = t('logout');
+    if (email) $('sentMsg').textContent = t('sent', { e: email });
+    var a = A && A.get();
+    if (a) $('tLogged').textContent = t('logged', { n: a.name, r: a.role === '관리자' ? t('admin') : t('staff') });
+    tickResend();
+  }
+  function tickResend() {
+    var left = Math.ceil((waitUntil - Date.now()) / 1000), b = $('resend');
+    if (left > 0) { b.disabled = true; b.textContent = t('resendIn', { s: left }); clearTimeout(timer); timer = setTimeout(tickResend, 1000); }
+    else { b.disabled = false; b.textContent = t('resend'); }
+  }
+  function sendCode() {
+    if (busy) return;
+    var v = $('email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { msg('emailMsg', errText('bad_email')); $('email').focus(); return; }
+    busy = true; msg('emailMsg', ''); msg('codeMsg', ''); $('sendBtn').disabled = true; $('resend').disabled = true; $('sendBtn').textContent = t('sending');
+    call('code', { email: v, dev: devId(), lang: lang }).then(function (d) {
+      email = v.toLowerCase();
+      try { localStorage.setItem('nmc_auth_email', email); } catch (e) {}
+      waitUntil = Date.now() + (Number(d && d.wait) || 60) * 1000;
+      show('vCode'); texts();
+      $('code').value = ''; $('code').focus();
+    }, function (e) {
+      if (!$('vCode').hidden) msg('codeMsg', errText(e)); else msg('emailMsg', errText(e));
+    }).then(function () { busy = false; $('sendBtn').disabled = false; $('sendBtn').textContent = t('send'); tickResend(); });
+  }
+  function verify() {
+    if (busy) return;
+    var c = $('code').value.replace(/\D/g, '');
+    if (c.length !== 6) { msg('codeMsg', errText('bad_code')); $('code').focus(); return; }
+    busy = true; msg('codeMsg', ''); $('goCode').disabled = true; $('goCode').textContent = t('going');
+    call('verify', { email: email, code: c, dev: devId(), ua: uaText() }).then(function (d) {
+      A.save(d);
+      try { localStorage.setItem('nmc_ot_lang', lang); } catch (e) {}
+      location.replace(nextUrl());
+    }, function (e) {
+      busy = false; $('goCode').disabled = false; $('goCode').textContent = t('go');
+      msg('codeMsg', errText(e)); $('code').select();
+    });
+  }
+  function apply() {
+    if (busy) return;
+    var n = $('aName').value.trim(), v = $('aEmail').value.trim();
+    if (!n) { msg('applyMsg', errText('bad_name')); $('aName').focus(); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { msg('applyMsg', errText('bad_email')); $('aEmail').focus(); return; }
+    busy = true; $('applyBtn').disabled = true; msg('applyMsg', '');
+    call('apply', { name: n, email: v, dev: devId(), lang: lang }).then(function () {
+      msg('applyMsg', t('applyDone'), 'ok'); $('applyForm').hidden = true;
+      $('email').value = v;
+    }, function (e) { msg('applyMsg', errText(e)); }).then(function () { busy = false; $('applyBtn').disabled = false; });
+  }
+
+  LANGS.forEach(function (x) { var o = document.createElement('option'); o.value = x[0]; o.textContent = x[1]; $('lang').appendChild(o); });
+  $('lang').value = lang;
+  $('lang').addEventListener('change', function () { lang = $('lang').value; try { localStorage.setItem('nmc_ot_lang', lang); } catch (e) {} texts(); });
+  $('emailForm').addEventListener('submit', function (ev) { ev.preventDefault(); sendCode(); });
+  $('codeForm').addEventListener('submit', function (ev) { ev.preventDefault(); verify(); });
+  $('applyForm').addEventListener('submit', function (ev) { ev.preventDefault(); apply(); });
+  $('code').addEventListener('input', function () { if ($('code').value.replace(/\D/g, '').length === 6) verify(); });
+  $('resend').addEventListener('click', function () { if (Date.now() >= waitUntil) { $('email').value = email; sendCode(); } });
+  $('change').addEventListener('click', function () { show('vEmail'); msg('emailMsg', ''); $('email').focus(); });
+  $('toApply').addEventListener('click', function () { show('vApply'); $('applyForm').hidden = false; msg('applyMsg', ''); $('aEmail').value = $('email').value.trim(); $('aName').focus(); });
+  $('backBtn').addEventListener('click', function () { show('vEmail'); $('email').focus(); });
+  $('otherBtn').addEventListener('click', function () { A.logout(); show('vEmail'); texts(); $('email').focus(); });
+  $('outBtn2').addEventListener('click', function () { A.logout(); show('vEmail'); texts(); msg('emailMsg', t('out'), 'ok'); });
+  $('goBtn').setAttribute('href', nextUrl());
+  try { $('email').value = localStorage.getItem('nmc_auth_email') || ''; } catch (e) {}
+
+  var cur = A && A.get();
+  if (cur && Q['switch'] !== '1') {
+    show('vWho'); texts();
+    if (Q.next) {   // 화면에서 보내 왔으면: 열쇠가 서버에서 살아 있는지만 보고 바로 돌려보냄
+      A.check().then(function () { location.replace(nextUrl()); }, function () { if (!A.get()) { show('vEmail'); texts(); } });
+    }
+  } else {
+    if (cur && Q['switch'] === '1') A.logout();
+    show('vEmail'); texts();
+    if (!$('email').value) $('email').focus();
+  }
+  if (DEMO) window.__login = { get lang() { return lang; }, nextUrl: nextUrl };
+})();
+</script>
+</body>
+</html>

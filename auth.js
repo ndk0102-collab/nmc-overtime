@@ -1,0 +1,132 @@
+/* NMC 로그인 열쇠 (v96, 2026-12-02) — 모든 화면이 같이 씁니다.
+   - 로그인 화면(login.html)이 이메일 확인 코드로 받은 열쇠를 이 기기에 둡니다 (localStorage 'nmc_auth', 끝나는 시각까지).
+   - 관리자 열쇠는 예전 화면들이 쓰던 자리(sessionStorage 'nmc_pay_token')에도 넣어, 고치지 않은 관리자 화면도 그대로 열립니다.
+   - 화면에 예전 비밀번호 칸(#loginForm)이 나타나면 그 위에 '이메일로 로그인' 단추를 붙입니다.
+     공용 관리자 비밀번호가 꺼진 뒤(서버 설정)에는 비밀번호 칸을 숨깁니다.
+   - 로그아웃 단추(#logoutBtn · #outBtn · [data-nmc-logout])를 누르면 이 기기의 열쇠도 지우고 서버 세션도 끝냅니다. */
+(function () {
+  'use strict';
+  var KEY = 'nmc_auth', OLD = 'nmc_pay_token', SRC = 'nmc_pay_src', ST = 'nmc_auth_state';
+
+  function ls(k, v) {
+    try {
+      if (arguments.length < 2) return localStorage.getItem(k);
+      if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+    } catch (e) { /* 저장 못 함 */ }
+    return null;
+  }
+  function ss(k, v) {
+    try {
+      if (arguments.length < 2) return sessionStorage.getItem(k);
+      if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v);
+    } catch (e) { /* 저장 못 함 */ }
+    return null;
+  }
+  function read() {
+    var a = null;
+    try { a = JSON.parse(ls(KEY) || 'null'); } catch (e) { a = null; }
+    if (a && typeof a.t === 'string' && /^[0-9a-f]{64}$/.test(a.t) && a.exp > Date.now()) return a;
+    if (a) ls(KEY, null);
+    return null;
+  }
+  /* 예전 관리자 화면과 같이 쓰기: 관리자 열쇠를 예전 자리에 (이 열쇠가 넣었다는 표시와 함께) */
+  function syncOld(a) {
+    var old = ss(OLD) || '', mine = !!old && ss(SRC) === old;   // 예전 자리의 열쇠가 이 파일이 넣은 것인지 (공용 비밀번호로 받은 열쇠는 건드리지 않음)
+    if (a && a.role === '관리자') { if (!old || mine) { ss(OLD, a.t); ss(SRC, a.t); } }
+    else if (mine) { ss(OLD, null); ss(SRC, null); }
+  }
+  var A = read();
+  syncOld(A);
+
+  function post(body, keep) {
+    var D = window.__SERVER__ || null;   // 시험용 화면에서만
+    if (D) return new Promise(function (res, rej) { setTimeout(function () { try { var j = JSON.parse(D.post(JSON.stringify(body))); if (j.ok) res(j.data); else rej(new Error(j.error)); } catch (e) { rej(e); } }, 20); });
+    var API = String(window.NMC_API || '');   // 화면마다 주소를 적는 자리가 달라 부를 때 읽음
+    if (!API) return Promise.reject(new Error('net'));
+    return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', cache: 'no-store', credentials: 'omit', keepalive: !!keep })
+      .then(function (r) { if (!r.ok) throw new Error('net'); return r.json(); }, function () { throw new Error('net'); })
+      .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || 'server'); return j.data; });
+  }
+  function state() { try { return JSON.parse(ls(ST) || 'null'); } catch (e) { return null; } }
+  function fetchState() {
+    return post({ action: 'auth.call', fn: 'state' }).then(function (d) {
+      var s = { legacy: d.legacy !== false, otLogin: d.otLogin === true, at: Date.now() };
+      ls(ST, JSON.stringify(s));
+      applyState(s);
+      return s;
+    });
+  }
+  /** 공용 비밀번호가 꺼졌으면 예전 비밀번호 칸 · 안내를 숨김, 켜져 있으면 보임 */
+  function applyState(s) {
+    var f = document.getElementById('loginForm');
+    if (!f || !f.getAttribute('data-nmc-auth')) return;
+    var off = !!(s && s.legacy === false), cap = document.querySelector('.nmc-auth-legacy');
+    f.hidden = off; f.style.display = off ? 'none' : '';
+    if (cap) cap.hidden = off;
+  }
+  function here() { var p = location.pathname.split('/').pop() || 'index.html'; return p + location.search; }
+  function loginUrl(next, sw) { return 'login.html?next=' + encodeURIComponent(next || here()) + (sw ? '&switch=1' : ''); }
+  function clear() { ls(KEY, null); A = null; syncOld(null); }
+
+  var NMCAuth = {
+    get: function () { return A; },
+    token: function () { return A ? A.t : ''; },
+    isAdmin: function () { return !!(A && A.role === '관리자'); },
+    save: function (a) {
+      ls(KEY, JSON.stringify({ t: a.token, role: a.role, name: a.name, link: a.link || '', email: a.email, exp: Number(a.exp) || 0 }));
+      A = read(); syncOld(A); return A;
+    },
+    clear: clear,
+    login: function (next, sw) { location.href = loginUrl(next, sw); },
+    loginUrl: loginUrl,
+    logout: function () {
+      var t = A ? A.t : '';
+      clear();
+      if (t) post({ action: 'auth.call', fn: 'logout', token: t }, true).catch(function () {});
+    },
+    /** 서버에 이 열쇠가 아직 살아 있는지 (끝났거나 막혔으면 지움) */
+    check: function () {
+      if (!A) return Promise.resolve(null);
+      return post({ action: 'auth.call', fn: 'me', token: A.t }).then(function (d) {
+        A.role = d.role; A.name = d.name; A.link = d.link || ''; ls(KEY, JSON.stringify(A)); syncOld(A); return A;
+      }, function (e) { if (String(e && e.message) === 'auth') clear(); throw e; });
+    },
+    state: state,
+    fetchState: fetchState,
+    post: post
+  };
+  window.NMCAuth = NMCAuth;
+
+  /* ───────── 예전 비밀번호 칸 위에 '이메일로 로그인' ───────── */
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function decorate() {
+    var f = document.getElementById('loginForm');
+    if (!f || f.getAttribute('data-nmc-auth')) return;
+    f.setAttribute('data-nmc-auth', '1');
+    var st = state();
+    var box = document.createElement('div');
+    box.className = 'nmc-auth-box';
+    box.setAttribute('style', 'display:flex;flex-direction:column;gap:8px;margin:6px 0 14px');
+    var who = A ? '<p style="margin:0;font-size:13.5px;color:#9A3412">지금 ' + esc(A.name) + ' (' + esc(A.role) + ') 계정입니다. 관리자 권한이 필요한 화면입니다.</p>' : '';
+    box.innerHTML = who +
+      '<a href="' + esc(loginUrl(here(), !!A)) + '" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 20px;border-radius:10px;background:#1E5AA8;color:#fff;font-weight:800;font-size:16px;text-decoration:none">' +
+      (A ? '다른 계정으로 로그인' : '이메일로 로그인') + '</a>' +
+      '<p style="margin:0;font-size:13px;color:#5E6B66;line-height:1.5">승인된 이메일로 확인 코드를 받아 들어갑니다. 처음이면 로그인 화면에서 \'사용 신청\'을 누르십시오.</p>' +
+      '<p class="nmc-auth-legacy" style="margin:6px 0 0;font-size:12.5px;color:#5E6B66">(전환 기간) 아래 칸은 예전 공용 관리자 비밀번호입니다.</p>';
+    f.parentNode.insertBefore(box, f);
+    applyState(st);
+  }
+  function boot() {
+    decorate();
+    try { new MutationObserver(decorate).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* 옛 브라우저 */ }
+    var st = state();
+    if (!st || Date.now() - (st.at || 0) > 600000) fetchState().catch(function () {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+
+  /* 로그아웃 단추: 이 기기 열쇠도 지움 (화면 자신의 로그아웃 처리는 그대로) */
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('#logoutBtn, #outBtn, [data-nmc-logout]') : null;
+    if (b) NMCAuth.logout();
+  }, true);
+})();

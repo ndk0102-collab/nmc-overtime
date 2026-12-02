@@ -18,6 +18,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <script src="nav.js"></script>
+<script src="auth.js?v=96"></script>
 <script src="menu.js"></script>
 <script src="preview.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
@@ -1765,17 +1766,24 @@ div.shbhd{cursor:default}
   function call(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
     return new Promise(function (resolve, reject) {
-      var token = '';
+      var token = '', as;
       if (ADMIN_VIEW) { try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {} }
+      else if (window.NMCAuth && NMCAuth.token()) { token = NMCAuth.token(); as = 'staff'; }   // v96 생산 입력: 로그인한 사람의 열쇠 (관리자여도 직원 길)
       if (LIVE) {
         var ctl = window.AbortController ? new AbortController() : null;
         var timer = setTimeout(function () { if (ctl) ctl.abort(); }, fn === 'apiPoUpload' ? 180000 : /^apiPo(Read|Apply|Undo|New)$/.test(fn) ? 120000 : 60000);
-        fetch(API, { method: 'POST', body: JSON.stringify({ action: 'stock.call', fn: fn, args: args, token: token }), redirect: 'follow',
+        fetch(API, { method: 'POST', body: JSON.stringify({ action: 'stock.call', fn: fn, args: args, token: token, as: as }), redirect: 'follow',
           cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
           .then(function (res) { if (!res.ok) throw new Error('net'); return res.json(); })
           .then(function (j) {
             clearTimeout(timer);
-            if (j && j.ok) resolve(j.data); else reject(new Error((j && j.error) || 'server'));
+            if (j && j.ok) { resolve(j.data); return; }
+            var ec = (j && j.error) || 'server';
+            if (ec === 'login' && !ADMIN_VIEW) {   // v96 로그인 필수인데 로그인 안 함 → 로그인 화면으로 (돌아올 곳 = 생산 입력)
+              if (window.NMCAuth) NMCAuth.clear();
+              location.href = 'login.html?next=' + encodeURIComponent('stock.html' + location.search);
+            }
+            reject(new Error(ec));
           }, function (e) { clearTimeout(timer); reject(new Error(e && e.name === 'AbortError' ? 'timeout' : 'net')); });
       } else if (DEMO) {
         setTimeout(function () {

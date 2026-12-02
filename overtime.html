@@ -20,6 +20,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <script src="nav.js"></script>
+<script src="auth.js?v=96"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
@@ -533,6 +534,16 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     my: ['ဇန်နဝါရီ', 'ဖေဖော်ဝါရီ', 'မတ်', 'ဧပြီ', 'မေ', 'ဇွန်', 'ဇူလိုင်', 'ဩဂုတ်', 'စက်တင်ဘာ', 'အောက်တိုဘာ', 'နိုဝင်ဘာ', 'ဒီဇင်ဘာ']
   };
   var LANGS = [['ko', '한국어'], ['en', 'English'], ['th', 'ภาษาไทย'], ['vi', 'Tiếng Việt'], ['my', 'မြန်မာ'], ['mn', 'Монгол']];
+  /* v96 로그인 (2026-12-02): 로그인 안내 · 로그아웃 · 이름 연결 안 됨 */
+  var AUTH_TXT = {
+    ko: { loginBanner: '로그인하면 본인 이름이 고정되어 다른 사람이 대신 넣을 수 없습니다. 곧 로그인이 필수가 됩니다.', loginBtn: '로그인', logout: '로그아웃', noLink: '이 계정에 잔업 이름이 연결되지 않았습니다. 사무실에 알려 주십시오.', loginNeed: '로그인이 필요합니다.' },
+    en: { loginBanner: 'Log in so your name is locked and no one else can enter for you. Login will soon be required.', loginBtn: 'Log in', logout: 'Log out', noLink: 'No overtime name is linked to this account. Tell the office.', loginNeed: 'Please log in.' },
+    th: { loginBanner: 'เข้าสู่ระบบเพื่อให้ชื่อของคุณถูกล็อก คนอื่นจะกรอกแทนไม่ได้ อีกไม่นานจะต้องเข้าสู่ระบบทุกครั้ง', loginBtn: 'เข้าสู่ระบบ', logout: 'ออกจากระบบ', noLink: 'บัญชีนี้ยังไม่ได้เชื่อมกับชื่อ แจ้งสำนักงาน', loginNeed: 'กรุณาเข้าสู่ระบบ' },
+    vi: { loginBanner: 'Hãy đăng nhập để tên của bạn được cố định, người khác không thể nhập thay. Sắp tới sẽ bắt buộc đăng nhập.', loginBtn: 'Đăng nhập', logout: 'Đăng xuất', noLink: 'Tài khoản này chưa được gắn với tên. Hãy báo văn phòng.', loginNeed: 'Vui lòng đăng nhập.' },
+    my: { loginBanner: 'ဝင်ထားပါက သင့်အမည် တည်မြဲပြီး အခြားသူ သင့်အစား ထည့်၍ မရပါ။ မကြာမီ ဝင်ရန် မဖြစ်မနေ လိုပါမည်။', loginBtn: 'ဝင်ရန်', logout: 'ထွက်ရန်', noLink: 'ဤအကောင့်နှင့် အမည် မချိတ်ရသေးပါ။ ရုံးသို့ အကြောင်းကြားပါ။', loginNeed: 'ကျေးဇူးပြု၍ ဝင်ပါ။' },
+    mn: { loginBanner: 'Нэвтэрвэл таны нэр тогтож, өөр хүн таны өмнөөс оруулж чадахгүй. Удахгүй нэвтрэх шаардлагатай болно.', loginBtn: 'Нэвтрэх', logout: 'Гарах', noLink: 'Энэ бүртгэлд нэр холбогдоогүй байна. Оффист мэдэгдэнэ үү.', loginNeed: 'Нэвтэрнэ үү.' }
+  };
+  Object.keys(AUTH_TXT).forEach(function (l) { if (I18N[l]) Object.keys(AUTH_TXT[l]).forEach(function (k) { I18N[l][k] = AUTH_TXT[l][k]; }); });
   var LANG_TITLE = [['ko', '언어'], ['en', 'Language'], ['th', 'ภาษา'], ['vi', 'Ngôn ngữ'], ['my', 'ဘာသာစကား'], ['mn', 'Хэл']];
 
   /* ───────── 아이콘 ───────── */
@@ -569,7 +580,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     tab: 'rec', date: '', minutes: 0, viewYm: '',
     busy: false, sheet: null, toast: null, toastTimer: null,
     boardYm: null, boardScroll: null,
-    att: {}, attLoading: {}, attErr: {}, attOff: false, miss: null, busyMiss: false   // 정규시간에 빠진 시간 (이 사람 · 달마다)
+    att: {}, attLoading: {}, attErr: {}, attOff: false, miss: null, busyMiss: false,   // 정규시간에 빠진 시간 (이 사람 · 달마다)
+    locked: false, noLink: false, askLogin: false   // v96 로그인: 이름 고정(계정) · 이름 연결 안 됨 · 로그인 안내 띠(전환 기간)
   };
 
   function T() { return I18N[S.lang] || I18N.ko; }
@@ -649,12 +661,36 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
         throw err;
       });
   }
+  /* v96 로그인 (2026-12-02 지시: 잔업 입력도 로그인해서) */
+  function authTok() { return window.NMCAuth ? NMCAuth.token() : ''; }
+  var OT_FN = { apiInit: 'init', apiMonth: 'month', apiSave: 'save', apiDelete: 'delete' };
+  function goLogin() { location.href = 'login.html?next=overtime.html' + (S.lang ? '&l=' + S.lang : ''); }
+  function authErr(code) {
+    if (code === 'login' || code === 'auth') { if (window.NMCAuth) NMCAuth.clear(); goLogin(); return true; }
+    if (code === 'no_link') { S.noLink = true; render(); return true; }
+    return false;
+  }
+  function otPost(fn, args) {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 30000) : null;
+    return fetch(API, { method: 'POST', body: JSON.stringify({ action: 'ot.call', fn: OT_FN[fn], args: args, token: authTok() }), cache: 'no-store', redirect: 'follow', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) { if (!res.ok) throw new Error('http_' + res.status); return res.json(); })
+      .then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (r && r.ok) return r.data;
+        var c = (r && r.error) || 'bad_response';
+        authErr(c);
+        throw new Error(c);
+      }, function (err) { if (timer) clearTimeout(timer); throw err; });
+  }
   function call(fn) {
     var args = Array.prototype.slice.call(arguments, 1);
     return new Promise(function (resolve, reject) {
       if (GAS) {
         var runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
         runner[fn].apply(runner, args);
+      } else if (API && authTok()) {
+        otPost(fn, args).then(resolve, reject);   // v96 로그인한 기기: 서버가 계정에 연결된 이름으로만 저장
       } else if (API) {
         apiFetch(fn, args).then(resolve, reject);
       } else {
@@ -673,7 +709,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   function apiPost(fn, args) {
     var ctrl = window.AbortController ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 30000) : null;
-    return fetch(API, { method: 'POST', body: JSON.stringify({ action: 'stock.call', fn: fn, args: args }), cache: 'no-store', redirect: 'follow', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined })
+    return fetch(API, { method: 'POST', body: JSON.stringify({ action: 'stock.call', fn: fn, args: args, token: authTok() || undefined }), cache: 'no-store', redirect: 'follow', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined })
       .then(function (res) { if (!res.ok) throw new Error('http_' + res.status); return res.json(); })
       .then(function (r) {
         if (timer) clearTimeout(timer);
@@ -715,6 +751,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     }, function (err) {
       S.attLoading[ym] = false;
       var m = String((err && err.message) || err || '');
+      if ((m === 'login' || m === 'no_link') && authErr(m)) return;   // v96
       if (m === 'auth' || m === 'bad_action') S.attOff = true;   // 서버가 아직 이 기능이 없는 판
       else S.attErr[ym] = m || 'net';
       render();
@@ -806,12 +843,14 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   function render() {
     var sc = document.getElementById('bscroll');
     if (sc) S.boardScroll = sc.scrollLeft;
-    var main = S.lang && S.ready && S.me;
+    var main = S.lang && S.ready && S.me && !S.noLink;
     var h = '';
     if (!LIVE) h += '<p class="demo">미리보기 · 11월 표 숫자를 예시로 입력했습니다 · 입력 내용은 저장되지 않습니다</p>';
     h += appbar();
     h += '<main class="wrap' + (main ? ' withnav' : '') + (main && S.tab === 'all' ? ' wide' : '') + '">';
+    if (S.lang && S.askLogin && !S.locked) h += '<section class="card" style="border:2px solid #BFD3F0;background:#F5F9FF"><p style="margin:0 0 10px;font-weight:700;line-height:1.5">' + esc(tr('loginBanner')) + '</p><button type="button" class="primary" data-act="login">' + esc(tr('loginBtn')) + '</button></section>';   // v96
     if (!S.lang) h += viewLang();
+    else if (S.noLink) h += '<div class="center"><p>' + esc(tr('noLink')) + '</p><button type="button" class="primary" data-act="logout">' + esc(tr('logout')) + '</button></div>';   // v96
     else if (!S.ready) h += S.fatal ? viewFatal() : viewLoading();
     else if (!S.me) h += viewNames();
     else h += S.tab === 'rec' ? viewRec() : S.tab === 'mine' ? viewMine() : viewAll();
@@ -856,7 +895,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     }
     h += '</div>';
     if (S.lang && S.ready && S.me) {
-      h += '<div class="who"><b>' + esc(tr('hello', { name: S.me })) + '</b><button type="button" class="wholink" data-act="changeme">' + esc(tr('change')) + '</button></div>';
+      h += '<div class="who"><b>' + esc(tr('hello', { name: S.me })) + '</b>' + (S.locked
+        ? '<button type="button" class="wholink" data-act="logout">' + esc(tr('logout')) + '</button>'   // v96 계정 이름 = 고정
+        : '<button type="button" class="wholink" data-act="changeme">' + esc(tr('change')) + '</button>') + '</div>';
     }
     return h + '</header>';
   }
@@ -1226,7 +1267,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     S.maxHolMin = r.maxHolidayMin || 720;
     S.backDays = r.backDays || 7;
     if (r.month) { S.months[r.month.ym] = r.month.entries; S.monthErr[r.month.ym] = false; }
-    if (S.me && S.employees.indexOf(S.me) < 0) { S.me = null; store('nmc_ot_me', null); }
+    if (S.me && S.employees.indexOf(S.me) < 0) { if (S.locked) S.noLink = true; S.me = null; store('nmc_ot_me', null); }
     if (!S.date || !editable(S.date)) { S.date = S.today; S.minutes = 0; }
     if (!S.viewYm) S.viewYm = ymOf(S.today);
   }
@@ -1339,7 +1380,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       case 'close': S.sheet = null; render(); return;
       case 'retry': loadInit(); return;
       case 'me': setMe(v); return;
-      case 'changeme': S.me = null; S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null; store('nmc_ot_me', null); syncUrl(); render(); window.scrollTo(0, 0); return;
+      case 'login': goLogin(); return;   // v96
+      case 'logout': if (window.NMCAuth) NMCAuth.logout(); store('nmc_ot_me', null); goLogin(); return;   // v96
+      case 'changeme': if (S.locked) return; S.me = null; S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null; store('nmc_ot_me', null); syncUrl(); render(); window.scrollTo(0, 0); return;
       case 'tab': S.tab = v; if (v !== 'rec') ensureMonth(S.viewYm); if (v === 'mine') ensureAtt(S.viewYm); render(); window.scrollTo(0, 0); return;
       case 'day': setDate(v); return;
       case 'min': S.minutes = Number(v); render(); return;
@@ -1452,6 +1495,16 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     var l = p.l || stored('nmc_ot_lang');
     if (l && I18N[l]) S.lang = l;
     S.me = p.n || stored('nmc_ot_me') || null;
+    var au = window.NMCAuth && NMCAuth.get();   // v96 로그인
+    if (au) {
+      if (au.link) { S.me = au.link; S.locked = true; }
+      else if (au.role !== '관리자') S.noLink = true;            // 직원 계정인데 잔업 이름이 연결되지 않음
+    } else if (LIVE && !GAS && window.NMCAuth) {
+      NMCAuth.fetchState().then(function (st) {
+        if (st.otLogin) goLogin();                                // 로그인 필수 → 로그인 화면
+        else { S.askLogin = true; render(); }                     // 전환 기간: 예전처럼 + 로그인 안내 띠
+      }, function () { /* 상태를 못 받으면 예전처럼 */ });
+    }
     if (S.me) store('nmc_ot_me', S.me);
     if (S.lang) store('nmc_ot_lang', S.lang);
     applyLang();
