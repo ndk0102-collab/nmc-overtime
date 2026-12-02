@@ -9,7 +9,7 @@
   var KINDS = ['고무분말', '철심', '섬유'];
   var ITEMS = ['고무분말', '미분', '타이어코드', '타이어비드'];
   var ITEM_KIND = { '고무분말': '고무분말', '미분': '고무분말', '타이어코드': '철심', '타이어비드': '철심' };
-  var SRC = { gate: '계근대', fix: '계근대 수기', off: '계근대 제외', est: '자동 산정', bulk: '엑셀 이관', man: '수기 수정', tax: '세금계산서' };   // v85: 계근대 줄 · 서식에서 손으로 고친 계근대 줄 · 서식에서 뺀 계근대 줄 (서버 출처 값) · v91: 서버가 산정한 생산
+  var SRC = { gate: '계근대', fix: '계근대 수기', off: '계근대 제외', est: '자동 산정', bulk: '엑셀 이관', man: '수기 수정', tax: '세금계산서', past: '계산서 보충' };   // v85: 계근대 줄 · 서식에서 손으로 고친 계근대 줄 · 서식에서 뺀 계근대 줄 (서버 출처 값) · v91: 서버가 산정한 생산
   var LIMIT = { prodDay: 60000, inLoad: 40000, weighGap: 10 };
   var LAY = { f1: 40, p: 44, q: 40 };   // v93 서식 줄 수 (적어도): 서식-1 한 쪽 줄 · 서식-2 첫 쪽 · 둘째 쪽 줄 — 그해 가장 많은 달에 맞춰 늘림   // 점검 기준: 하루 고무분말 · 1대 입고가 이보다 크면 확인 알림, 계량 실중량과 판매 수량 차이가 이보다 크면 안내 (저울 10kg 단위)
 
@@ -136,7 +136,7 @@
       lines.push({ key: 'o:' + o.id, src: 'out', id: o.id, sid: s ? s.id : '', date: date, invDate: (s && s.invDate) || '', sdate: (s && s.invDate) || date,
         cust: cust, item: item, kind: ITEM_KIND[item], spec: (s && s.spec) || '', qty: qty, price: price, supply: supply, tax: tax, oprice: oprice,
         prod: o.prod, color: o.color || '', w: weighOf(s), ex: !!(s && s.ex), own: !!coShort && normCo(cust) === coShort, memo: s ? (s.memo || '') : '', omemo: o.memo || '',
-        asis: past((s && s.invDate) || date),   // v93: 기준일까지의 재고 화면 출고 → 서식에는 옮긴 서식 판매를 씀 (계량증명서에는 그대로)
+        asis: past((s && s.invDate) || date) && !(s && s.src === SRC.past),   // v93: 기준일까지의 재고 화면 출고 → 서식에는 옮긴 서식 판매를 씀 (계량증명서에는 그대로) · v99d: 서식에 빠져 계산서로 보충한 출고는 서식에 넣음
         o: { date: o.date, cust: o.cust || '', item: oitem, qty: oqty }, wsrc: s ? s.src || '' : '' });
     });
     (d.sales || []).forEach(function (s) {

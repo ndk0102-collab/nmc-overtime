@@ -133,10 +133,16 @@ select.inp{font-size:16.5px}
 .calc.in{background:var(--ok-soft);color:#14532D}
 
 /* 배합표 */
-.rc{display:grid;grid-template-columns:minmax(0,1fr) 132px 46px;gap:8px;align-items:center;margin:0 0 8px}
-.rc .inp{min-height:48px;font-size:16.5px}
-.rc .x{width:46px;height:46px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:22px;font-weight:800;line-height:1;cursor:pointer;color:var(--muted)}
-.rch{display:grid;grid-template-columns:minmax(0,1fr) 132px 46px;gap:8px;margin:0 0 4px;font-size:13px;font-weight:800;color:var(--muted)}
+.rg{border:1px solid var(--line);border-radius:12px;padding:8px 10px 2px;margin:8px 0}
+.rgl{font-size:14px;font-weight:800;color:var(--qc-dark);margin:0 0 6px}
+.rgl .opt{margin-left:6px}
+.rc{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;align-items:center;margin:0 0 8px}
+.rc .rn{font-size:15.5px;font-weight:800;color:var(--ink)}
+.rc.on .rn{color:var(--qc-dark)}
+.rc.on .inp{border-color:var(--qc)}
+.pl{padding-left:14px;font-size:14px;font-weight:700;color:var(--muted)}
+.rc .inp{min-height:46px;font-size:16.5px}
+.rcn{grid-column:1 / -1;margin:-2px 0 2px;font-size:13px;color:var(--muted);line-height:1.4}
 .rct{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--qc-soft);color:var(--qc-dark);font-weight:800}
 .rct b{font-size:20px}
 
@@ -209,14 +215,14 @@ table.t tr.cur td{background:#F6F1FF}
   var BAG = 25;
   var S = { d: null, tab: 'day', err: '', busy: false, gate: '', form: null, made: null, found: null, q: { q: '', color: '', prod: '', st: '' }, sheet: null };
   var TABS = [['day', '일일 기록', 'Ghi chép hằng ngày'], ['lot', '작업지시서', 'Lệnh sản xuất'], ['find', '롯트 조회', 'Tra cứu lô']];
-  var PROC = [['kt', '니더 온도', 'Nhiệt độ máy nhào', '℃'], ['km', '니더 시간', 'Thời gian nhào', '분'], ['pt', '프레스 온도', 'Nhiệt độ ép', '℃'], ['pm', '프레스 시간', 'Thời gian ép', '분']];
+  var PROC = [['kt', '니더 온도', 'Nhiệt độ máy nhào', '℃'], ['km', '니더 시간', 'Thời gian nhào', '분'], ['pt', '프레스 온도', 'Nhiệt độ ép', '℃'], ['ps', '프레스 시간', 'Thời gian ép', '초']]   // v99b: 프레스 시간은 초 (2026-12-03 지시);
   var JUDGE_VI = { '합격': 'Đạt', '조건부 합격': 'Đạt có điều kiện', '불합격': 'Không đạt' };
   var ERR = {
     login: '로그인이 필요합니다.', qc_denied: '품질관리 담당자와 관리자만 열 수 있습니다. 관리자에게 담당 등록을 요청하십시오.', auth: '권한이 없습니다.',
     net: '인터넷 연결을 확인해 주십시오.', server: '서버 오류입니다. 잠시 뒤 다시 해 주십시오.', bad_action: '화면을 새로 고친 뒤 다시 해 주십시오.',
     bad_prod: '제품을 골라 주십시오.', bad_color: '색상을 골라 주십시오.', bad_date: '날짜를 확인해 주십시오. (작업 시작일은 오늘부터 7일 뒤까지)',
     future: '오늘보다 뒤 날짜는 적을 수 없습니다.', future_date: '오늘보다 뒤 날짜는 적을 수 없습니다.',
-    need_recipe: '배합(원료와 배치당 kg)을 한 줄 이상 적어 주십시오.', dup_mat: '같은 원료가 두 줄에 있습니다. 한 줄로 합쳐 주십시오.', bad_recipe: '배합의 원료 이름과 kg을 확인해 주십시오.',
+    need_recipe: '쓴 원료의 칸에 배치당 kg을 하나 이상 넣어 주십시오.', bad_mat: '배합 원료는 목록에 있는 것만 넣을 수 있습니다.', bad_step: '배합량은 0.05kg 단위로 넣어 주십시오 (예: 12.35).', one_mat: '고무는 한 가지 칸에만 넣으십시오.', dup_mat: '같은 원료가 두 줄에 있습니다. 한 줄로 합쳐 주십시오.', bad_recipe: '배합의 원료 이름과 kg을 확인해 주십시오.',
     bad_proc: '공정 조건 숫자를 확인해 주십시오.', bad_num: '숫자를 확인해 주십시오.', bad_bags: '포대 수는 정수로 적어 주십시오.', bad_qty: '포장 수량을 확인해 주십시오.',
     empty_day: '적을 내용이 없습니다.', closed: '마감한 롯트입니다. 관리자가 다시 열어야 고칠 수 있습니다.',
     has_days: '일일 기록이 있어 제품 · 색상을 바꾸거나 작업지시서를 지울 수 없습니다.', no_days: '일일 기록이 없는 롯트는 마감할 수 없습니다.',
@@ -397,7 +403,7 @@ table.t tr.cur td{background:#F6F1FF}
   /* ───────── ② 작업지시서 ───────── */
   function newForm(prod) {
     var p = (S.d.prods || [])[0] || { p: '', colors: [] };
-    S.form = { no: '', prod: prod || p.p, color: '', start: S.d.today, recipe: [{ m: '', kg: '' }, { m: '', kg: '' }, { m: '', kg: '' }], plan: '', proc: {}, note: '', days: 0, busy: false, msg: '', from: '' };
+    S.form = { no: '', prod: prod || p.p, color: '', start: S.d.today, recipe: [], plan: '', proc: {}, note: '', days: 0, busy: false, msg: '', from: '' };
     S.made = null;
   }
   function viewLot() {
@@ -416,7 +422,20 @@ table.t tr.cur td{background:#F6F1FF}
     return h;
   }
   function prodOf(p) { return (S.d.prods || []).filter(function (x) { return x.p === p; })[0] || { colors: [] }; }
-  function recipeSum(rc) { var s = 0; rc.forEach(function (r) { var v = numv(r.kg); if (v != null) s += v; }); return Math.round(s * 1000) / 1000; }
+  /* v99b: 서버의 원료 목록(구분마다) + 지금 배합(F.recipe)을 합쳐 화면용 구분 목록 */
+  function rcGroups(recipe) {
+    var by = {}, known = {};
+    recipe.forEach(function (r) { by[r.m] = r; });
+    var gs = (S.d.rc || []).map(function (g) {
+      return { c: g.c, vi: g.vi, one: !!g.one, items: g.items.map(function (it) { known[it.m] = 1; return { m: it.m, note: it.note || '', nvi: it.nvi || '', pair: it.pair || null, pvi: it.pvi || null, r: by[it.m] || null }; }) };
+    });
+    var etc = recipe.filter(function (r) { return r.m && !known[r.m]; });
+    if (etc.length) gs.push({ c: '목록에 없는 원료', vi: '', one: false, items: etc.map(function (r) { return { m: r.m, note: '목록에 없어 저장할 수 없습니다. 눌러서 빼 주십시오.', r: r }; }) });
+    return gs;
+  }
+  function rcGroupOf(m) { var gi = -1; (S.d.rc || []).forEach(function (g, i) { g.items.forEach(function (it) { if (it.m === m) gi = i; }); }); return gi; }
+  function rcKg(v) { var t = 0, any = false; String(v == null ? '' : v).split('/').forEach(function (x) { var n = numv(x); if (n != null) { t += n; any = true; } }); return any ? t : null; }   // v99c: '13/5' = 18
+  function recipeSum(rc) { var s = 0; rc.forEach(function (r) { var v = rcKg(r.kg); if (v != null) s += v; }); return Math.round(s * 1000) / 1000; }
   function lotForm() {
     var F = S.form, P = prodOf(F.prod), lock = F.days > 0;
     var h = '<div class="card"><h2>' + (F.no ? '작업지시서 고치기 · ' + esc(F.no) : '새 작업지시서') + '</h2>' + vi(F.no ? 'Sửa lệnh sản xuất' : 'Lệnh sản xuất mới') +
@@ -433,14 +452,27 @@ table.t tr.cur td{background:#F6F1FF}
       '<div class="fld"><div class="row" style="justify-content:space-between"><span class="lab" style="margin:0">배합 (배치당)' + vi('Công thức (mỗi mẻ)', 1) + '</span>' +
       '<button type="button" class="btn ghost sm" data-act="lastrc"' + (F.prod && F.color ? '' : ' disabled') + '>지난 배합 불러오기' + vi('Lấy công thức trước') + '</button></div>' +
       (F.from ? '<p class="calc">' + esc(F.from) + ' 작업지시서의 배합을 불러왔습니다. 오늘 배합에 맞게 고치십시오.</p>' : '') +
-      '<div class="rch" style="margin-top:8px"><span>원료' + vi('Nguyên liệu', 1) + '</span><span>kg / 배치</span><span></span></div>' +
-      F.recipe.map(function (r, i) {
-        return '<div class="rc"><input class="inp" list="matList" data-rc="m" data-i="' + i + '" value="' + esc(r.m) + '" maxlength="30" placeholder="원료 이름" aria-label="원료 ' + (i + 1) + '">' +
-          '<input class="inp num" inputmode="decimal" data-rc="kg" data-i="' + i + '" value="' + esc(r.kg) + '" placeholder="0" aria-label="원료 ' + (i + 1) + ' kg">' +
-          '<button type="button" class="x" data-act="rcdel" data-i="' + i + '" aria-label="이 줄 지우기">×</button></div>';
+      rcGroups(F.recipe).map(function (g) {
+        return '<div class="rg"><div class="rgl">' + esc(g.c) + vi(g.vi || '', 1) + (g.one ? '<small class="opt">하나</small>' : '') + '</div>' +
+          g.items.map(function (it) {
+            var v = it.r ? String(it.r.kg == null ? '' : it.r.kg) : '';
+            var box = function (part, val, lab) {
+              return '<div class="inrow"><input class="inp num" inputmode="decimal" data-rc="kg" data-m="' + esc(it.m) + '"' + (part != null ? ' data-part="' + part + '"' : '') +
+                ' value="' + esc(val) + '" placeholder="0" aria-label="' + esc(it.m + (lab ? ' ' + lab : '')) + ' 배치당 kg"><span class="unit">kg</span></div>';
+            };
+            var inp;
+            if (it.pair) {
+              var pv = v.split('/');
+              inp = '<span></span>' + [0, 1].map(function (j) {
+                return '<span class="pl">' + esc(it.pair[j]) + vi((it.pvi && it.pvi[j]) || '', 1) + '</span>' + box(j, pv[j] || '', it.pair[j]);
+              }).join('');
+            }
+            else inp = box(null, v);
+            return '<div class="rc' + (rcKg(v) ? ' on' : '') + '"><span class="rn">' + esc(it.m) + '</span>' + inp +
+              (it.note ? '<p class="rcn">' + esc(it.note) + vi(it.nvi || '') + '</p>' : '') + '</div>';
+          }).join('') + '</div>';
       }).join('') +
-      '<datalist id="matList">' + (S.d.mats || []).map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist>' +
-      '<div class="row"><button type="button" class="btn ghost sm" data-act="rcadd">+ 원료 더하기' + vi('Thêm nguyên liệu') + '</button></div>' +
+      '<p class="hint" style="margin:2px 0 8px">쓴 원료의 칸에만 배치당 kg을 0.05kg 단위로 넣으십시오. 비운 칸은 쓰지 않은 원료입니다. 고무는 하나만 넣습니다.' + vi('Chỉ nhập kg mỗi mẻ (bước 0,05 kg) cho nguyên liệu đã dùng. Cao su chỉ chọn một.') + '</p>' +
       '<div class="rct"><span>배치당 투입량' + vi('Tổng mỗi mẻ', 1) + '</span><b id="rcSum">' + esc(n2(recipeSum(F.recipe), 3)) + ' kg</b></div></div>' +
       '<p class="sec">공정 조건' + vi('Điều kiện công đoạn', 1) + ' <span style="font-size:13px;font-weight:600;color:var(--muted)">(선택)</span></p><div class="four">' +
       PROC.map(function (p) {
@@ -454,7 +486,15 @@ table.t tr.cur td{background:#F6F1FF}
   }
   function readForm() {
     var F = S.form;
-    root.querySelectorAll('[data-rc]').forEach(function (el) { var i = Number(el.getAttribute('data-i')); if (F.recipe[i]) F.recipe[i][el.getAttribute('data-rc')] = el.value; });
+    if (root.querySelector('[data-rc="kg"]')) {
+      var vals = {}, order = [];
+      root.querySelectorAll('[data-rc="kg"]').forEach(function (el) {
+        var m = el.getAttribute('data-m'), part = el.getAttribute('data-part'), v = String(el.value || '').trim();
+        if (!(m in vals)) { vals[m] = part != null ? ['', ''] : ''; order.push(m); }
+        if (part != null) vals[m][Number(part)] = v; else vals[m] = v;
+      });
+      F.recipe = order.map(function (m) { var v = vals[m]; return { m: m, kg: Array.isArray(v) ? (v[0] || v[1] ? v[0] + '/' + v[1] : '') : v }; }).filter(function (r) { return r.kg !== ''; });
+    }
     root.querySelectorAll('[data-lf]').forEach(function (el) { F[el.getAttribute('data-lf')] = el.value; });
     root.querySelectorAll('[data-pf]').forEach(function (el) { F.proc[el.getAttribute('data-pf')] = el.value; });
   }
@@ -473,7 +513,7 @@ table.t tr.cur td{background:#F6F1FF}
     S.made = null;
     call('lot', { no: no }).then(function (r) {
       var L = r.lot;
-      S.form = { no: L.no, prod: L.prod, color: L.color, start: L.start, recipe: L.recipe.map(function (x) { return { m: x.m, kg: String(x.kg) }; }), plan: L.plan === '' ? '' : String(L.plan),
+      S.form = { no: L.no, prod: L.prod, color: L.color, start: L.start, recipe: L.recipe.map(function (x) { return { m: x.m, kg: x.parts ? x.parts.join('/') : String(x.kg) }; }), plan: L.plan === '' ? '' : String(L.plan),
         proc: JSON.parse(JSON.stringify(L.proc || {})), note: L.note, days: (r.days || []).length, busy: false, msg: '', from: '' };
       S.tab = 'lot'; render(); window.scrollTo(0, 0);
     }, function (e) { toast(errText(e)); });
@@ -517,7 +557,7 @@ table.t tr.cur td{background:#F6F1FF}
       '<div><span>색상 판정 ' + vi('Màu', 1) + '</span><b>' + (x.colorOk || x.colorNg ? x.colorOk + '<small>적합</small> · <span style="color:' + (x.colorNg ? 'var(--bad)' : 'inherit') + '">' + x.colorNg + '</span><small>부적합</small>' : '—') + '</b></div></div>' +
       (L.st === '진행' ? '<p class="calc">로스 = 배합량 − 총생산량 − 미분. 작업 중인 롯트는 배합 · 포장 날짜가 달라 마감 전까지 값이 바뀝니다.</p>' : '') +
       '<p class="sec">배합 (배치당)' + vi('Công thức mỗi mẻ', 1) + '</p><div class="tw"><table class="t"><thead><tr><th>원료</th><th>배치당 kg</th><th>비율</th></tr></thead><tbody>' +
-      L.recipe.map(function (r) { return '<tr><td class="l">' + esc(r.m) + '</td><td class="r">' + esc(n2(r.kg, 3)) + '</td><td class="r">' + esc(tot ? n2(r.kg / tot * 100, 1) + '%' : '') + '</td></tr>'; }).join('') +
+      L.recipe.map(function (r) { return '<tr><td class="l">' + esc(r.m) + '</td><td class="r">' + (r.parts ? '<small>' + esc(n2(r.parts[0], 3)) + ' / ' + esc(n2(r.parts[1], 3)) + '</small> ' : '') + esc(n2(r.kg, 3)) + '</td><td class="r">' + esc(tot ? n2(r.kg / tot * 100, 1) + '%' : '') + '</td></tr>'; }).join('') +
       '<tr class="sumr"><td class="l">배치당 투입량</td><td class="r">' + esc(n2(tot, 3)) + '</td><td class="r">100%</td></tr></tbody></table></div>' +
       (L.plan !== '' && L.plan != null ? '<p class="hint">계획 배치 수 ' + esc(n2(L.plan, 1)) + ' · 실제 ' + esc(n2(x.batches, 1)) + '배치</p>' : '') +
       (Object.keys(L.proc || {}).length ? '<p class="sec">공정 조건' + vi('Điều kiện công đoạn', 1) + '</p><p style="margin:0">' + PROC.filter(function (p) { return L.proc[p[0]] != null; }).map(function (p) { return esc(p[1]) + ' <b>' + esc(n2(L.proc[p[0]], 1)) + p[3] + '</b>'; }).join(' · ') + '</p>' : '') +
@@ -583,14 +623,12 @@ table.t tr.cur td{background:#F6F1FF}
     if (a === 'lotcancel') { S.form = null; render(); return; }
     if (a === 'fprod') { readForm(); S.form.prod = b.getAttribute('data-v'); if (prodOf(S.form.prod).colors.indexOf(S.form.color) < 0) S.form.color = ''; S.form.from = ''; render(); return; }
     if (a === 'fcolor') { readForm(); S.form.color = b.getAttribute('data-v'); S.form.from = ''; render(); return; }
-    if (a === 'rcadd') { readForm(); if (S.form.recipe.length < 20) S.form.recipe.push({ m: '', kg: '' }); render(); var last = root.querySelectorAll('[data-rc="m"]'); if (last.length) last[last.length - 1].focus(); return; }
-    if (a === 'rcdel') { readForm(); S.form.recipe.splice(Number(b.getAttribute('data-i')), 1); if (!S.form.recipe.length) S.form.recipe.push({ m: '', kg: '' }); render(); return; }
     if (a === 'lastrc') {
       readForm();
       call('lastRecipe', { prod: S.form.prod, color: S.form.color }).then(function (r) {
         if (!r.last) { toast(S.form.prod + ' ' + S.form.color + '의 지난 작업지시서가 없습니다.'); return; }
         var Lr = r.last;
-        S.form.recipe = Lr.recipe.map(function (x) { return { m: x.m, kg: String(x.kg) }; });
+        S.form.recipe = Lr.recipe.map(function (x) { return { m: x.m, kg: x.parts ? x.parts.join('/') : String(x.kg) }; });
         S.form.proc = JSON.parse(JSON.stringify(Lr.proc || {})); if (Lr.plan !== '' && Lr.plan != null && !S.form.plan) S.form.plan = String(Lr.plan);
         S.form.from = Lr.from; render();
       }, function (e) { toast(errText(e)); });
@@ -629,7 +667,10 @@ table.t tr.cur td{background:#F6F1FF}
       return;
     }
     if (S.sheet && S.sheet.kind === 'lot' && el.id === 'jOp') { S.sheet.opinion = el.value; return; }
-    if (S.form && el.getAttribute('data-rc') === 'kg') { readForm(); var sm = $('rcSum'); if (sm) sm.textContent = n2(recipeSum(S.form.recipe), 3) + ' kg'; }
+    if (S.form && el.getAttribute('data-rc') === 'kg') {
+      readForm(); var sm = $('rcSum'); if (sm) sm.textContent = n2(recipeSum(S.form.recipe), 3) + ' kg';
+      var row = el.closest('.rc'); if (row) { var anyv = false; row.querySelectorAll('[data-rc="kg"]').forEach(function (x) { if (numv(x.value)) anyv = true; }); row.classList.toggle('on', anyv); }
+    }
   });
   document.addEventListener('change', function (ev) {
     var el = ev.target;

@@ -556,7 +556,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     Tm.wOut.forEach(function (l) { h += row('매출', l.cust, l.item, l.date, l.w, l.qty, act('sale-edit', 'key', l.key)); if (l.w && l.w.gross != null && l.w.tare != null) { g += l.w.gross; t += l.w.tare; } });
     h += '<tr class="sum ylw"><td class="c b">' + Tm.m + '월매출</td><td></td><td class="c">' + Tm.m + '월분</td><td colspan="6"></td>' + td(g || null) + td(t || null) + td(Tm.wOutNet, 'b') + '</tr></tbody></table></div></section><div class="formx noprint">' +
       offHtml(M) + dlTools('weigh') +
-      '<p class="hint noprint">매입 = 폐타이어 입고 1대 (서식-1 회수량과 같은 숫자). 매출 = 재고 화면의 SBR 고무분말 · 분철 출고(출고일 기준) — 줄을 누르면 차량번호 · 계량 시각 · 총중량 · 공차중량을 고칩니다(계근대 값도, 서식에만 반영 · 계량 기록은 그대로). 계량하지 않은 출고는 실중량 칸에 판매 수량이 들어갑니다.</p></div>';
+      '<p class="hint noprint">매입 = 폐타이어 입고 1대 (서식-1 회수량과 같은 숫자). 매출 = 재고 화면의 SBR 고무분말 · 분철 출고(출고일 기준) — 줄을 누르면 차량번호 · 계량 시각 · 총중량 · 공차중량을 고칩니다(계근대 값도, 서식에만 반영 · 계량 기록은 그대로). 계량하지 않은 출고는 실중량 칸에 판매 수량이 들어갑니다. 세금계산서로 들어온 판매는 같은 거래처 · 같은 제품의 계근대 매출 계량(계산서일 10일 전 ~ 3일 뒤, 수량 차이 3% 또는 200kg 안)이 있으면 매일 21시에 계량 칸이 자동으로 채워집니다.</p></div>';
     return h;
   }
 
@@ -1267,7 +1267,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var ds = (L.days || []).filter(function (x) { return x.rubber > 0 || x.steel > 0; });
     return esc(String(L.at || '').slice(5, 16).replace('-', '/')) + ' — ' +
       (ds.length ? ds.map(function (x) { return md2(x.date) + ' 고무분말 ' + kg(x.rubber) + ' · 철심 ' + kg(x.steel) + 'kg'; }).join(', ') : (L.days || []).map(function (x) { return md2(x.date) + ' ' + (TA_SKIP[x.skip] || '0kg'); }).join(', ') || '넣은 생산 없음') +
-      (L.tax ? ' · 판매 추가 ' + (L.tax.added || 0) + ' · 출고 연결 ' + (L.tax.linked || 0) : '') + (L.err || L.taxErr ? ' · 오류: ' + esc(L.err || L.taxErr) : '');
+      (L.tax ? ' · 판매 추가 ' + (L.tax.added || 0) + ' · 출고 연결 ' + (L.tax.linked || 0) : '') + (L.wlink ? ' · 계량 연결 ' + (L.wlink.linked || 0) : '') +   // v100: 계근대 매출 계량 → 계산서 판매
+      (L.err || L.taxErr || L.wlinkErr ? ' · 오류: ' + esc(L.err || L.taxErr || L.wlinkErr) : '');
   }
   function taTd(v, c) { return '<td class="r' + (c ? ' ' + c : '') + '">' + (v == null ? '' : kg(v)) + '</td>'; }
   function taPvHtml(P, sh) {
@@ -1300,7 +1301,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       '<button type="button" class="btn ghost sm" data-act="ta-day"' + dis + '>' + (sh.busy === 'day' ? '계산 중…' : '오늘 산정 미리보기') + '</button>' +
       '<button type="button" class="btn ghost sm" data-act="ta-tax"' + dis + '>' + (sh.busy === 'tax' ? '가져오는 중…' : '세금계산서 판매 지금 가져오기') + '</button></div>';
     if (sh.day) h += '<p class="ro">' + taDayTxt(sh.day) + '</p>';
-    if (sh.tax) h += '<p class="ro">' + taTaxTxt(sh.tax) + '</p>';
+    if (sh.tax) h += '<p class="ro">' + taTaxTxt(sh.tax) + (sh.wlink ? ' · 계근대 계량 연결 <b>' + (sh.wlink.linked || 0) + '건</b>' : '') + '</p>';
     h += '<h3 class="tah">지난 생산 다시 계산</h3>' +
       '<p class="hint">수거(계근대) · 판매(출고 · 세금계산서)와 기준일 현재 재고(실사)에 맞춰 생산량을 다시 계산합니다. 폐타이어 보관이 ' + (I.cap ? kg(I.cap) + 'kg' : '상한') + '을 넘지 않게 잡습니다. 생산일은 수기 대장의 생산일을 쓰고, 대장이 끝난 뒤는 월~금(공휴일 제외)입니다.</p>' +
       '<div class="two">' + fld('from', '기간 시작', f.from, { type: 'date', max: S.today }) + fld('to', '기준일', f.to, { type: 'date', max: S.today }) + '</div>' +
@@ -1856,7 +1857,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       }
       case 'ta-on': case 'ta-off': taCall(act === 'ta-on' ? 'on' : 'off', null, true, function (r) { S.sheet.info = r; toast(r.on ? '매일 자동 산정을 켰습니다' : '매일 자동 산정을 껐습니다'); }); return;
       case 'ta-day': taCall('day', null, 'day', function (r) { S.sheet.day = r.day; S.sheet.info = r.info; }); return;
-      case 'ta-tax': taCall('tax', null, 'tax', function (r) { S.sheet.tax = r.tax; S.sheet.info = r.info; reload(true, function () { render(); }); }); return;
+      case 'ta-tax': taCall('tax', null, 'tax', function (r) { S.sheet.tax = r.tax; S.sheet.wlink = r.wlink || null; S.sheet.info = r.info; reload(true, function () { render(); }); }); return;
       case 'ta-pv': if (S.sheet) { S.sheet.pv = null; S.sheet.arm = false; } taCall('preview', taArgs(), 'pv', function (r) { S.sheet.pv = r; }); return;
       case 'ta-apply': {
         var sa = S.sheet; if (!sa || !sa.pv) return;
