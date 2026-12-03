@@ -1754,7 +1754,6 @@ div.shbhd{cursor:default}
     po_moved: '그 사이에 기록이 변경되었습니다(확정·삭제 등). 발주서를 다시 판독했으니 한 번 더 확인해 주십시오.',
     po_overlap: '이미 등록된 행과 겹칩니다. 발주서를 다시 판독했으니 겹친 행을 확인한 후 다시 등록해 주십시오.',
     po_not_done: '등록된 발주서가 아니어서 취소할 내역이 없습니다.',
-    mixed_prod: '같은 날 같은 현장 · 같은 구분(놀이터 1 등) 안에서 같은 색은 일반 EPDM · NM-CHIP 중 한 제품으로만 출고됩니다(구분이 다르면 따로 고를 수 있음 · 락칩은 따로 출고). 그 구분의 제품을 통일해 주십시오.'
   };
 
   function svg(d, size) {
@@ -1887,7 +1886,6 @@ div.shbhd{cursor:default}
 
   function errText(e) {
     var m = String((e && e.message) || e || '');
-    if (m.indexOf('mixed_prod') >= 0) { var md = (m.split('mixed_prod:')[1] || '').trim(); return ERR.mixed_prod + (md ? ' (' + md + ')' : ''); }
     for (var k in ERR) if (m.indexOf(k) >= 0) return ERR[k];
     return '연결이 원활하지 않습니다. 잠시 후 다시 시도해 주십시오.';
   }
@@ -2127,7 +2125,6 @@ div.shbhd{cursor:default}
   }
 
   function apply(r) {
-    S.mixWarnNext = (r && r.mixWarn) || '';
     if (S.find) S.find.stale = true;
     S.gen++;
     S.today = r.today;
@@ -3139,8 +3136,7 @@ div.shbhd{cursor:default}
       그리고 물표 누르면 물표에서도 다 수정돼서 자동으로 나오도록 해라"
      · 상자의 '고치기' → 상자가 그 자리에서 고치는 칸으로 바뀜: 거래처 · 현장 · 날짜(상자 전체), 줄마다 제품 · 색 · kg · 구분(놀이터1 등) · 포장(SBR),
        줄 빼기 · 되살리기, 줄 더하기. 맨 아래 '저장' 한 번에 서버(apiBoxSave)가 잠금 안에서 모두 씁니다.
-     · 같은 날 · 같은 현장의 같은 색은 한 제품으로만: 칩 제품을 바꾸면 같은 색 줄도 함께 바꾸고, 그래도 섞이면 저장하지 않습니다.
-       v94: 이 규칙은 일반 EPDM · NM-CHIP 사이에만 — 락칩은 같은 색이라도 따로 (2026-12-01 지시).
+     · 2026-12-03 17:49 지시 "nmchip 을 보내든 일반을 보내든 섞어서 보낼수도있는거지": 같은 색이라도 줄마다 제품을 따로 고름(함께 바꾸기 · 섞임 검사 없음).
      · 물표는 기록에서 만들므로 저장하면 그대로 나옵니다. 저장해 둔 물표도 바뀐 양 · 색 · 구분만 맞추고(파렛트 모양은 그대로),
        현장 · 날짜를 바꾸면 물표에서 덮어쓴 현장명 · 날짜를 지워 새 현장 · 날짜가 나옵니다(서버). */
   function bxKeyOf(day, r) { return day + '|' + r.type + '|' + (r.cust || '') + '|' + (r.po || ''); }
@@ -3237,8 +3233,6 @@ div.shbhd{cursor:default}
       if (!/^\d+$/.test(q) || Number(q) <= 0) out.push((B.lines.indexOf(l) + 1) + '번째 행 kg을 숫자로 입력해 주십시오.');
       if (!S.byKey[l.prod + '|' + l.color] && !(l.id && l.prod === l.o.prod && l.color === l.o.color)) out.push((B.lines.indexOf(l) + 1) + '번째 행 제품 · 색을 선택해 주십시오.');
     });
-    var mix = mixColors(live.map(function (l) { return { prod: l.prod, color: l.color, memo: bxZoneTag(l.zone) }; }));   // v100: 구분(섹션)마다 — 저장될 구분 표시 기준
-    if (mix.length) out.push('한 구분 안의 같은 색은 일반 EPDM · NM-CHIP 중 한 제품으로만 출고됩니다(구분이 다르면 따로): ' + mix.join(', ') + ' — 제품을 하나로 통일해 주십시오.');
     return out;
   }
   function bxSelProd(i, l) {
@@ -3318,12 +3312,7 @@ div.shbhd{cursor:default}
     if (!keepColor) { var cs = itemsOf(prod); l.color = cs.length ? cs[0].color : ''; }
     if (isSbr(prod) && !l.pack) l.pack = 'ton';
     B.note = keepColor ? '' : prod + '에는 그 색이 없어 ' + (l.color || '첫 색') + '(으)로 변경했습니다. 색을 확인해 주십시오.';
-    // 같은 색은 한 제품으로만 — 같은 상자의 같은 색 칩 줄도 함께 (2026-11-17 지시) · v94: 일반 EPDM · NM-CHIP 줄만, 락칩 줄은 그대로
-    if (keepColor && PROD_MIX.indexOf(prod) >= 0 && PROD3.indexOf(was) >= 0) {
-      var n = 0;
-      B.lines.forEach(function (o, j) { if (j !== i && !o.del && o.color === l.color && bxZk(o.zone) === bxZk(l.zone) && PROD_MIX.indexOf(o.prod) >= 0 && o.prod !== prod) { o.prod = prod; n++; } });   // v100: 같은 구분만
-      if (n) B.note = '같은 구분의 같은 색 ' + l.color + ' ' + n + '건도 ' + (PROD3_NAME[prod] || prod) + '(으)로 함께 변경했습니다 — 한 구분 안의 같은 색 일반 EPDM · NM-CHIP은 한 제품으로만 출고됩니다(구분이 다르면 따로).';
-    }
+    // 2026-12-03 17:49 지시 "nmchip 을 보내든 일반을 보내든 섞어서 보낼수도있는거지": 고친 줄만 바꿈 (같은 색 다른 줄은 그대로)
   }
   function bxAdd() {
     var B = S.boxEd, live = B.lines.filter(function (l) { return !l.del; }), last = live[live.length - 1] || B.lines[B.lines.length - 1];
@@ -3441,7 +3430,7 @@ div.shbhd{cursor:default}
             '<div class="two"><button type="button" class="danger" data-act="grpdel" data-v="' + ids + '"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '삭제 중…' : '삭제 확인') + '</button><button type="button" class="ghost" data-act="grpdelx">아니요</button></div></div>';
         }
       }
-      h += (same ? '<p class="dgm">' + esc(same) + '</p>' : '') + mixWarnHtml(x) + '<ul class="dlist">' + x.rows.map(function (r) { return dayRow(r, !!same); }).join('') + '</ul>';
+      h += (same ? '<p class="dgm">' + esc(same) + '</p>' : '') + '<ul class="dlist">' + x.rows.map(function (r) { return dayRow(r, !!same); }).join('') + '</ul>';
       if (x.rows.length >= 5) h += '<p class="dgf"><span>' + num + '. ' + esc(name) + ' 합계</span><span>' + sum + '</span></p>';
       return h + '</div>';
     }).join('');
@@ -6139,7 +6128,7 @@ div.shbhd{cursor:default}
     formSim();
     render();
   }
-  function poReady(p) { var ls = p ? poLeft(p) : []; return !!p && isYmd(p.date) && !!String(p.cust || '').trim() && ls.length > 0 && ls.every(function (l) { return l.prod && l.color && l.kg > 0; }) && !poMixList(p).known.length; }
+  function poReady(p) { var ls = p ? poLeft(p) : []; return !!p && isYmd(p.date) && !!String(p.cust || '').trim() && ls.length > 0 && ls.every(function (l) { return l.prod && l.color && l.kg > 0; }); }
   /** v61 일부 등록(rest): 서버가 알려 준 '이미 들어간 줄'(구분|색|kg, 하나씩) → 계획 줄 번호 */
   function poGoneIdx(p) {
     var left = (p.gone || []).slice(), out = {};
@@ -6779,7 +6768,7 @@ div.shbhd{cursor:default}
   }
   /* ── 품목 한 줄 읽기: 'SBR 5-7mm 3200' · 'NM 녹색 40포' · '아이보리 1톤' · '고무분말 2~3 톤백 2개' · '분철 코드 500' ──
      쉼표 · 줄바꿈으로 여러 개. 수량: 숫자만 = kg, 포 = 25 kg, 톤 · t = 1,000 kg, 톤백 = 800 kg.
-     제품을 안 쓴 칼라칩 색은 서버 발주서 판독과 같은 규칙: 일반 EPDM(먼저 소진), 일반 EPDM이 모자라고 NM-CHIP이 덜 모자라면 NM-CHIP. 같은 색은 한 제품으로만(v94: 일반 EPDM · NM-CHIP 줄만 따름). */
+     제품을 안 쓴 칼라칩 색은 서버 발주서 판독과 같은 규칙: 일반 EPDM(먼저 소진), 일반 EPDM이 모자라고 NM-CHIP이 덜 모자라면 NM-CHIP. 같은 색이라도 줄마다 따로(2026-12-03). */
   var PI_COLOR = { '연보라': '연보라', '라벤더': '연보라', '진청': '진청', '남색': '진청', '곤색': '진청', '네이비': '진청',
     '청록': '청록', '청녹': '청록', '하늘': '하늘색', '스카이': '하늘색', '청색': '청색', '파랑': '청색', '파란': '청색', '블루': '청색',
     '진녹': '진녹', '진초록': '진녹', '연두': '연두', '연녹': '연두', '라임': '연두', '녹색': '녹색', '초록': '녹색', '그린': '녹색',
@@ -6823,8 +6812,7 @@ div.shbhd{cursor:default}
   }
   /* 제품을 안 쓴 칼라칩 색 → 일반 EPDM · NM-CHIP (서버 poPickProd_와 같은 규칙) */
   function piChip(color, kg, date, lines) {
-    var same = (lines || []).filter(function (l) { return l.color === color && PROD_MIX.indexOf(l.prod) >= 0; })[0];   // v94: 락칩 줄은 따르지 않음
-    if (same) return { prod: same.prod, how: 'stated' };   // 같은 색은 한 제품으로만
+    // 2026-12-03 17:49 지시: 같은 색이라도 섞어 보낼 수 있음 — 다른 줄의 제품을 따르지 않고 재고 규칙으로 고름
     var gen = ['일반 EPDM', 'NM-CHIP'].filter(function (p) { return !!S.byKey[p + '|' + color]; });
     if (!gen.length) { var any = PROD3.concat(['KS']).filter(function (p) { return !!S.byKey[p + '|' + color]; }); return { prod: any[0] || '', how: any.length === 1 ? 'only' : '' }; }
     if (gen.length === 1) return { prod: gen[0], how: 'only' };
@@ -7064,7 +7052,6 @@ div.shbhd{cursor:default}
     if (V.kind === 'ship') { if (!isYmd(p.date) || p.date > S.today) return '출고일을 고르십시오(오늘까지).'; return ''; }
     if (!V.noDate && !isYmd(p.date)) return '출고일을 고르십시오. 아직 모르면 ‘날짜 미정’을 고르십시오.';
     if (!V.noDate && V.kind !== 'new' && p.date < S.today) return '출고일은 오늘 이후로 고르십시오.';
-    if (!V.noDate && poMixList(p).known.length) return '같은 구분 안에서 같은 색이 다른 제품으로 섞여 있습니다. 제품 단추로 하나를 고르십시오.';
     return '';
   }
 
@@ -7193,9 +7180,6 @@ div.shbhd{cursor:default}
         '<button type="button" class="link" data-act="fmbadx">읽지 못한 줄 지우기</button></div>';
       h += '<h3 class="fmcart">담은 품목' + (left.length ? ' <b>' + left.length + '건</b> · ' + grpKgH(left, function (l) { return Number(l.kg) || 0; }) : '') + '</h3>';   // v76
       if (p.lines.length) {
-        var pmx = ship ? { known: [], unknown: [] } : poMixList(p);
-        if (pmx.known.length) h += '<p class="mixw bad">같은 구분 안에서 같은 색이 다른 제품으로 섞여 있습니다: ' + esc(pmx.known.join(', ')) + ' — 한 구분(놀이터 1 등) 안의 같은 색은 일반 EPDM · NM-CHIP 중 한 제품으로만 출고됩니다(구분이 다르면 따로 고를 수 있음). 제품 단추로 하나를 고르십시오.</p>';
-        if (pmx.unknown.length) h += '<p class="mixw warn">같은 날 이 거래처에 같은 색이 다른 제품으로 있습니다: ' + esc(pmx.unknown.join(', ')) + ' — 같은 현장이면 제품을 맞추고, 다른 현장이면 위 현장 칸에 현장명을 쓰십시오.</p>';
         var zs = poZones(p.lines);
         zs.forEach(function (g) {
           if (g.zone || zs.length > 1) h += '<h3 class="pozone">' + esc(poZoneName(g.zone)) + ' <small>' + g.lines.length + '건</small></h3>';
@@ -7490,10 +7474,7 @@ div.shbhd{cursor:default}
         (left.length < p.lines.length ? ' · 이미 들어간 ' + (p.lines.length - left.length) + '건 제외' : '') + '</small></h2>';
       if (!p.lines.length) h += '<p class="bad">판독된 품목이 없습니다. ' + ((V.item.fids || []).length ? '위 발주서 그림을 보고 아래 ‘+ 품목 추가’로 넣어 주십시오.' : '아래 ‘+ 품목 추가’로 넣어 주십시오.') + '</p>';
       else if (p.lines.some(function (l) { return !(l.kg > 0); })) h += '<p class="bad">수량(kg)이 비어 있는 행이 있습니다. 발주서 그림을 보고 수량을 넣거나 × 로 빼 주십시오.</p>';
-      if (p.lines.some(function (l) { return prodCands(l.prod, l.color).length > 1; })) h += '<p class="hint">제품 단추로 일반 EPDM · NM-CHIP · 락칩을 변경합니다(같은 구분의 같은 색 일반 EPDM · NM-CHIP 행은 함께 변경 · 구분이 다르면 따로, 락칩 행은 따로). 해당일 = 출고일에 사용 가능한 양 · kg.</p>';
-      var pmx = poMixList(p);
-      if (pmx.known.length) h += '<p class="mixw bad">같은 구분 안에서 같은 색이 다른 제품으로 섞여 있습니다: ' + esc(pmx.known.join(', ')) + ' — 한 구분 안의 같은 색은 일반 EPDM · NM-CHIP 중 한 제품으로만 출고됩니다(같은 색이라도 색상 차이가 있음 · 구분이 다르면 따로 고를 수 있음). 제품 단추로 하나를 선택하십시오.</p>';
-      if (pmx.unknown.length) h += '<p class="mixw warn">같은 날 이 거래처에 같은 색이 다른 제품으로 있습니다: ' + esc(pmx.unknown.join(', ')) + ' — 현장명이 없어 동일 현장인지 확인할 수 없습니다. 같은 현장이면 혼합 출고되므로 통일하고, 다른 현장이면 위 현장명 칸에 기재해 주십시오.</p>';
+      if (p.lines.some(function (l) { return prodCands(l.prod, l.color).length > 1; })) h += '<p class="hint">제품 단추로 행마다 일반 EPDM · NM-CHIP · 락칩을 변경합니다(같은 색이라도 행마다 다른 제품 가능). 해당일 = 출고일에 사용 가능한 양 · kg.</p>';
       poZones(p.lines).forEach(function (g) {
         var gl = g.lines.filter(function (x) { return !gone[x.i]; }), gn = g.lines.length - gl.length;   // v61 일부 등록: 이 구분에서 넣을 줄만 셈
         if (g.zone || poZones(p.lines).length > 1) h += '<h3 class="pozone">' + esc(poZoneName(g.zone)) + ' <small>' + gl.length + '건 · ' + grpKgH(gl.map(function (x) { return x.l; }), function (l) { return Number(l.kg) || 0; }) + (gn ? ' · 이미 들어간 ' + gn + '건 제외' : '') + '</small></h3>';
@@ -7522,12 +7503,11 @@ div.shbhd{cursor:default}
   var PO_HOW = { old: '기존 예정과 같은 제품', ep1: '제품 안 적힘 → 일반 EPDM(먼저 소진)', ep2nm: '일반 EPDM 재고 부족 → NM-CHIP', epboth: '둘 다 부족 → 일반 EPDM(생산 필요)',
     nm: '제품 안 적힘 → NM-CHIP', epdm: 'NM-CHIP 재고 부족 → 일반 EPDM', nmshort: '둘 다 부족 → NM-CHIP(생산 필요)',
     only: '이 색은 이 제품만 있음', pick: '직접 고름', same: '이 거래처가 받던 제품', mixed: '이 거래처가 둘 다 받음 · 최근 것', cust: '이 거래처가 주로 받는 제품',
-    stated: '같은 색 다른 행에 기재된 제품(혼합 방지)', grp: '같은 날 같은 현장의 같은 색 제품(섞이지 않게)' };
+    stated: '같은 색 다른 행에 기재된 제품', grp: '같은 날 같은 현장의 같은 색 제품' };
   /* 제품 바꾸기 + 재고 보기 (2026-11-17 지시: "nm chip 으로 바꾸던지 일반으로 바꿀건지 락칩으로 바꿀건지 그리고 현재고가 얼마나 있는지도 다 알수있도록 보여줘라")
      칩 줄마다 일반 EPDM · NM-CHIP · 락칩 단추. 단추마다 현재고(지금 있는 양)와 그날(그 출고 날짜에 쓸 수 있는 양 = 먼저 잡힌 출고예정을 뺀 것).
      발주서 확인 화면과 출고예정 고치기 화면에서 같이 씁니다. */
   var PROD3 = ['일반 EPDM', 'NM-CHIP', 'LOK-CHIP'];
-  var PROD_MIX = ['일반 EPDM', 'NM-CHIP'];   // 같은 색 한 제품 규칙은 이 둘 사이에만 — 락칩은 같은 색이라도 따로 등록 (v94, 2026-12-01 지시)
   var PROD3_NAME = { '일반 EPDM': '일반 EPDM', 'NM-CHIP': 'NM-CHIP', 'LOK-CHIP': '락칩(LOK)' };
   function prodCands(prod, color) {
     if (prod && PROD3.indexOf(prod) < 0) return [];
@@ -7543,52 +7523,9 @@ div.shbhd{cursor:default}
     });
     return { cur: cur, day: date ? day : null };
   }
-  /* 같은 색은 한 제품으로만 (2026-11-17 17:18 지시: "그리고 절대 섞여나가지않는다. 같은색이더라도 일반epdm 과 nm chip 락칩은 전부 색상이 조금씩 다다르다.")
-     묶음 = 같은 날 · 같은 거래처 · 같은 현장(발주번호·현장 칸). 현장이 적힌 묶음은 섞이면 못 넣고, 안 적힌 묶음은 같은 현장인지 몰라 알림만.
-     v94 (2026-12-01 지시: 발주서에 락칩 노랑 · NM-CHIP 노랑이 함께 오면 둘 다 등록): 일반 EPDM · NM-CHIP 사이에만 셈, 락칩 줄은 따로. */
+  /* 같은 색이라도 일반 EPDM · NM-CHIP · 락칩을 줄마다 따로 고름 — 섞임 검사 · 알림 없음 (2026-12-03 17:49 지시) */
   function uniqOf(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
   function iga(w) { var c = String(w || '').charCodeAt(String(w || '').length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; }   // 받침 있으면 '이'
-  function mixColors(rows) {   // v100: 구분(섹션)이 다르면 다른 묶음
-    var by = {}, order = [];
-    rows.forEach(function (r) {
-      if (PROD_MIX.indexOf(r.prod) < 0 || !r.color) return;   // v94: 락칩 빼고
-      var k = zkRow(r) + '\u0001' + r.color;
-      if (!by[k]) { by[k] = { zone: znRow(r), color: r.color, prods: [] }; order.push(k); }
-      if (by[k].prods.indexOf(r.prod) < 0) by[k].prods.push(r.prod);
-    });
-    return order.filter(function (k) { return by[k].prods.length > 1; }).map(function (k) { var g = by[k]; return (g.zone ? zoneShow(g.zone) + ' ' : '') + g.color + '(' + g.prods.map(function (p) { return PROD3_NAME[p] || p; }).join('·') + ')'; });
-  }
-  /* 발주서 확인 화면: 이 발주서 줄 + 같은 날 · 같은 거래처 · 같은 현장에 이미 잡힌 출고예정 → { known: 현장 적힘, unknown: 현장 없음 } */
-  function poMixList(p) {
-    var out = { known: [], unknown: [] };
-    if (!p || !isYmd(p.date)) return out;
-    var site = String(p.site || p.poNo || '').trim(), cust = String(p.cust || '').trim(), drop = {};
-    if (p.mode === 'replace') (p.remove || []).forEach(function (id) { drop[id] = true; });
-    var mine = p.lines.filter(function (l) { return l.prod && l.color; }), cols = {};
-    mine.forEach(function (l) { cols[l.color] = true; });
-    var ex = ((S.plan && S.plan.lines) || []).filter(function (r) {
-      return !drop[r.id] && r.type === '출고예정' && r.date === p.date && cols[r.color] && String(r.cust || '').trim() === cust && String(r.po || '').trim() === site;
-    });
-    out[site ? 'known' : 'unknown'] = mixColors(mine.concat(ex));
-    return out;
-  }
-  /* 출고예정 고치기 화면: 같은 날 · 같은 거래처 · 같은 현장의 같은 색 다른 제품 줄 */
-  function editSibs(orig, d) {
-    var po = String(d.po || '').trim(), cust = String(d.cust || '').trim(), zk = zoneParse(d.memo != null ? d.memo : orig.memo).key;
-    var ls = ((S.plan && S.plan.lines) || []).filter(function (l) {
-      return l.id !== orig.id && l.type === '출고예정' && l.date === d.date && l.color === d.color && String(l.cust || '').trim() === cust &&
-        String(l.po || '').trim() === po && zoneParse(l.memo).key === zk && PROD_MIX.indexOf(d.prod) >= 0 && PROD_MIX.indexOf(l.prod) >= 0 && l.prod !== d.prod;   // v94: 락칩은 따로 · v100: 같은 구분만
-    });
-    return { po: po, rows: ls, prods: uniqOf(ls.map(function (l) { return PROD3_NAME[l.prod] || l.prod; })) };
-  }
-  /* 출고 날 묶음(같은 날 · 거래처 · 현장)에 같은 색이 다른 제품이면 알림 */
-  function mixWarnHtml(x) {
-    if (x.type !== '출고예정' && x.type !== '출고') return '';
-    var mx = mixColors(x.rows);
-    if (!mx.length) return '';
-    return x.po ? '<p class="mixw bad">같은 구분 안에서 같은 색이 다른 제품으로 섞여 있습니다: ' + esc(mx.join(', ')) + ' — 한 구분(놀이터 1 등) 안의 같은 색은 일반 EPDM · NM-CHIP 중 한 제품으로만 출고됩니다. 행을 눌러 제품을 통일하십시오(같은 구분의 같은 색 행이 함께 변경됩니다 · 구분이 다르면 따로 고를 수 있음).</p>'
-      : '<p class="mixw warn">같은 색이 다른 제품으로 있습니다: ' + esc(mx.join(', ')) + ' — 현장 칸이 비어 동일 현장인지 확인할 수 없습니다. 같은 현장이면 혼합 출고되므로 통일하고, 다른 현장이면 행을 눌러 ‘발주번호·현장’에 현장명을 기재해 주십시오.</p>';
-  }
   /* SBR 포장 고르기: [톤백 · 물표 없음] [소포장 · 물표] — o = { cur: 'ton'|'small', kg, act, i } (2026-11-18) */
   function packPick(o) {
     var b = function (v, name, sub) {
@@ -8255,13 +8192,9 @@ div.shbhd{cursor:default}
       return c;
     });
   }
-  /* 이 줄을 제품 p로 바꿀 때 함께 바뀌는 줄: 일반 EPDM · NM-CHIP으로 = 같은 구분의 같은 색 일반 EPDM · NM-CHIP 줄 함께, 락칩으로 = 그 줄만 */
-  function shMoveSet(rows, r, p) {
-    if (p === r.prod || PROD_MIX.indexOf(p) < 0) return [r];
-    var zk = zoneParse(r.memo).key;
-    return [r].concat(rows.filter(function (x) { return x !== r && x.color === r.color && zoneParse(x.memo).key === zk && PROD_MIX.indexOf(x.prod) >= 0 && x.prod !== p; }));
-  }
-  /* 제품마다: 현재고 · 그날 가용(앞선 출고예정 차감, 함께 바뀌는 줄은 뺌) · 이 줄(들) kg · 부족 */
+  /* 제품 단추: 누른 줄만 바뀜 (같은 색 다른 줄은 그대로) */
+  function shMoveSet(rows, r, p) { return [r]; }   // 2026-12-03 17:49 지시 "nmchip 을 보내든 일반을 보내든 섞어서 보낼수도있는거지": 그 줄만
+  /* 제품마다: 현재고 · 그날 가용(앞선 출고예정 차감) · 이 줄 kg · 부족 */
   function shOpts(rows, r) {
     var cs = prodCands(r.prod, r.color);
     if (cs.length < 2 || !S.plan) return null;
@@ -8304,7 +8237,7 @@ div.shbhd{cursor:default}
         '<span class="sppn">' + esc(PROD3_NAME[o.p] || o.p) + (o.on ? '<em>지금</em>' : '') + '</span>' +
         '<span class="sppv">재고 <b>' + fmt(o.cur) + '</b> · 그날 <b>' + fmt(day) + '</b></span>' +
         '<span class="spps ' + (o.short > 0 ? 'bad' : 'ok') + '">' + (o.short > 0 ? '부족 ' + fmt(o.short) + ' kg' : '가능 · 남음 ' + fmt(Math.max(o.after, 0))) + '</span>' +
-        (!o.on && o.n > 1 ? '<span class="sppf">같은 구분 ' + o.n + '줄 함께 · ' + fmt(o.kg) + ' kg</span>' : '') + '</button>';
+        '</button>';
     }).join('') + '</div>';
     else if (r.short > 0) h += '<p class="shrs">부족 ' + fmt(r.short) + ' kg · 그날 가용 ' + fmt(Math.max(r.before, 0)) + ' kg</p>';
     return h + '</li>';
@@ -8384,7 +8317,7 @@ div.shbhd{cursor:default}
       if (op.date) { if (S.shDate) delete S.shDate[op.rid]; if (S.calDay === op.from) { S.calDay = op.date; S.calYm = op.date.slice(0, 7); } }   // 날짜를 옮긴 상자 → 그 날로
       apply(r);
       render();
-      if (!S.shQ.length) toastOk(op.say + ' · 저장됨 · 물표도 그대로 따라갑니다' + (r && r.mixWarn ? ' · 확인 필요: ' + r.mixWarn : '') + stfTxt((r && r.stFollow) || []));
+      if (!S.shQ.length) toastOk(op.say + ' · 저장됨 · 물표도 그대로 따라갑니다' + stfTxt((r && r.stFollow) || []));
       shKick();
     }, function (e) {
       S.shRun = false;
@@ -8441,21 +8374,7 @@ div.shbhd{cursor:default}
     if (!o) { toast(ERR.not_found || '해당 행을 찾지 못했습니다'); return; }
     var mv = shMoveSet(o.rows, o.r, p), ch = {}, z = zoneParse(o.r.memo).name, kg = 0;
     mv.forEach(function (x) { ch[x.id] = shCarry(x.id, { prod: p }); kg += Number(x.qty) || 0; });
-    shSave(o.rows, ch, (z ? zoneShow(z) + ' ' : '') + o.r.color + ' ' + fmt(kg) + ' kg을 ' + (PROD3_NAME[p] || p) + '(으)로 바꿨습니다' + (mv.length > 1 ? '(같은 구분 ' + mv.length + '줄 함께)' : ''));
-  }
-  /* 옮길 구분에 같은 색이 다른 제품(일반 EPDM · NM-CHIP)으로 있으면 막음 */
-  function shClash(rows, moving, tag) {
-    var nk = zoneParse(tag).key, out = null;
-    moving.some(function (x) {
-      if (PROD_MIX.indexOf(x.prod) < 0) return false;
-      out = rows.filter(function (y) { return moving.indexOf(y) < 0 && zoneParse(y.memo).key === nk && y.color === x.color && PROD_MIX.indexOf(y.prod) >= 0 && y.prod !== x.prod; })[0] || null;
-      if (out) out = { x: x, y: out };
-      return !!out;
-    });
-    return out;
-  }
-  function shClashSay(c, z) {
-    return (z ? zoneShow(z) : '구분 없음') + '에는 ' + c.y.color + '이(가) ' + (PROD3_NAME[c.y.prod] || c.y.prod) + '(으)로 잡혀 있습니다. 한 구분 안의 같은 색은 한 제품으로만 나갑니다 — 옮기기 전에 제품을 맞춰 주십시오.';
+    shSave(o.rows, ch, (z ? zoneShow(z) + ' ' : '') + o.r.color + ' ' + fmt(kg) + ' kg을 ' + (PROD3_NAME[p] || p) + '(으)로 바꿨습니다');
   }
   function shZoneTo(rid, z) {
     var o = shRowsOfD(rid);
@@ -8463,8 +8382,6 @@ div.shbhd{cursor:default}
     z = String(z || '').replace(/[\[\]【】]/g, '').trim();
     var cur = zoneParse(o.r.memo).name;
     if (z.replace(/\s+/g, '') === String(cur || '').replace(/\s+/g, '')) { S.shNewZ = ''; render(); return; }
-    var c = shClash(o.rows, [o.r], shTagOf(z, o.rows));
-    if (c) { S.shNewZ = ''; render(); toast(shClashSay(c, z)); return; }
     var ch = {};
     ch[o.r.id] = shCarry(o.r.id, { memo: shMemoZ(o.r, z, o.rows) });
     shSave(o.rows, ch, o.r.color + ' ' + fmt(o.r.qty) + ' kg을 ' + (z ? zoneShow(z) : '구분 없음') + '(으)로 옮겼습니다');
@@ -8477,8 +8394,6 @@ div.shbhd{cursor:default}
     var zk = zoneParse(o.r.memo).key, from = zoneParse(o.r.memo).name;
     if (z.replace(/\s+/g, '') === String(from || '').replace(/\s+/g, '')) { S.shRen = ''; render(); return; }
     var mine = o.rows.filter(function (x) { return zoneParse(x.memo).key === zk; });
-    var c = shClash(o.rows, mine, shTagOf(z, o.rows.filter(function (x) { return mine.indexOf(x) < 0; })));
-    if (c) { toast(shClashSay(c, z)); return; }
     var ch = {};
     mine.forEach(function (x) { ch[x.id] = shCarry(x.id, { memo: shMemoZ(x, z, o.rows) }); });
     shSave(o.rows, ch, zoneShow(from) + ' → ' + zoneShow(z) + ' 구분 이름을 바꿨습니다(' + mine.length + '건)');
@@ -9063,13 +8978,6 @@ div.shbhd{cursor:default}
         toastOk('대기 목록에 등록했습니다 · ' + qc + ' ' + n + '건 ' + grpKgT(grpLines(ls)) + ' · 일자가 확정되면 ‘일자 지정 후 등록’');
       }, function (e) { S.busy = false; renderSheet(); failed(e); });
       return;
-    }
-    if (type === '출고예정' && S.inPo.trim()) {   // 같은 날 같은 현장에서 같은 색은 한 제품으로만 (2026-11-17)
-      var mxi = mixColors(ls.map(function (l) { return { prod: l.it.prod, color: l.it.color, memo: memoOut(type) }; }).concat(((S.plan && S.plan.lines) || []).filter(function (r) {
-        return r.type === '출고예정' && r.date === d0 && String(r.cust || '').trim() === S.inCust.trim() && String(r.po || '').trim() === S.inPo.trim() &&
-          ls.some(function (l) { return l.it.color === r.color; });
-      })));
-      if (mxi.length) { toast(ERR.mixed_prod + ' (' + poMd(d0) + ' ' + S.inCust.trim() + ' · ' + S.inPo.trim() + ' ' + mxi.join(', ') + ')'); return; }
     }
     var poInfo = S.po && type === '출고예정' ? { date: d0, cust: S.inCust.trim(), po: S.inPo.trim(), zone: zoneName(), n: n, kg: tot, gk: grpKgT(grpLines(ls)) } : null;
     S.busy = true;
@@ -10299,14 +10207,6 @@ div.shbhd{cursor:default}
         kg: Number(String(d.qty).replace(/[,\s]/g, '')) || 0, act: 'edprod', skip: sk, own: own }) +
         '<p class="hint">현재고 = 현재 보유량 · 해당일 = 이 일자에 사용 가능한 양(선행 출고예정 차감) · 단위 kg. 선택 후 하단 ‘저장’을 누르십시오.</p>';
     }
-    // 같은 날 · 같은 거래처 · 같은 현장의 같은 색은 한 제품으로만 (2026-11-17 지시: "절대 섞여나가지 않는다")
-    if (orig.type === '출고예정' && d.type === '출고예정' && PROD_MIX.indexOf(d.prod) >= 0) {   // v94: 락칩으로 고치면 같은 색 줄은 그대로
-      var sib = editSibs(orig, d);
-      if (sib.rows.length && sib.po && d.prod !== orig.prod) h += '<p class="mixw note">같은 날 같은 현장 · 같은 구분의 ' + esc(d.color) + ' ' + sib.rows.length + '건(' + esc(sib.prods.join('·')) + ')도 함께 ' +
-        esc(PROD3_NAME[d.prod] || d.prod) + '(으)로 변경됩니다 — 한 구분 안의 같은 색 일반 EPDM · NM-CHIP은 한 제품으로만 출고됩니다(다른 구분 · 락칩 행은 그대로).</p>';
-      else if (sib.rows.length && sib.po) h += '<p class="mixw bad">같은 날 같은 현장 · 같은 구분에 ' + esc(d.color) + iga(d.color) + ' ' + esc(sib.prods.join('·')) + '(으)로도 있어 혼합 출고됩니다. 위 제품 단추로 하나를 선택하면 같은 색 행이 함께 통일됩니다.</p>';
-      else if (sib.rows.length) h += '<p class="mixw warn">같은 날 이 거래처에 ' + esc(d.color) + ' ' + esc(sib.prods.join('·')) + ' ' + sib.rows.length + '건이 있습니다(현장 칸이 비어 동일 현장인지 확인 불가). 같은 현장이면 해당 행도 같은 제품으로 변경하십시오. 다른 현장이면 하단 ‘발주번호·현장’ 칸에 현장명을 기재하면 구분됩니다.</p>';
-    }
     h += '<label class="label" for="ed-color">' + vlabel(d.prod) + '</label><select id="ed-color" class="text" data-ed="color">' +
       colors.map(function (c) { return '<option value="' + esc(c) + '"' + (c === d.color ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select>';
     h += '<label class="label" for="ed-qty">수량 (kg)' + (orig.type === '조정' ? ' · 줄인 경우 앞에 -' : '') + '</label>' +
@@ -10423,13 +10323,6 @@ div.shbhd{cursor:default}
   }
   function toast(text) { showToast('<span>' + esc(text) + '</span>', String(text || '').length > 60 ? 7000 : 0); }
   function toastOk(text) {
-    var w = S.mixWarnNext;   // 현장 칸이 비어 막지 않고 넘긴 '같은 색 다른 제품' (2026-11-17)
-    S.mixWarnNext = '';
-    if (w) {
-      showToast(ICON.check + '<span>' + esc(text) + '<b class="tw">확인: 같은 날 같은 거래처에 같은 색이 다른 제품으로 있습니다 — ' + esc(w) +
-        '. 같은 현장이면 혼합 출고됩니다(다른 현장이면 ‘발주번호·현장’ 칸에 현장명을 기재해 구분하십시오).</b></span>', 9000);
-      return;
-    }
     showToast(ICON.check + '<span>' + esc(text) + '</span>');
   }
 
@@ -10587,16 +10480,14 @@ div.shbhd{cursor:default}
       case 'pofile': var pfi = document.getElementById('po-file'); if (pfi && !S.poBusy) pfi.click(); return;
       case 'poread': poReadNow(v); return;
       case 'porevx': formClose(); return;
-      case 'poprodset': if (S.poRev) {   // 같은 색은 한 제품으로만 나가므로 같은 색 줄을 모두 함께 (2026-11-17) · v94: 일반 EPDM · NM-CHIP 줄만, 락칩 줄은 그 줄만
-        var ppl = S.poRev.plan.lines[Number(el.getAttribute('data-i'))], nchg = 0, pmix = PROD_MIX.indexOf(v) >= 0;
-        if (ppl && v) S.poRev.plan.lines.forEach(function (x) { if ((x === ppl || (pmix && x.color === ppl.color && zkZone(x.zone) === zkZone(ppl.zone) && (!x.prod || PROD_MIX.indexOf(x.prod) >= 0))) && x.prod !== v && prodCands(x.prod, x.color).indexOf(v) >= 0) { x.prod = v; x.how = 'pick'; nchg++; } });   // v100: 같은 구분만
-        if (nchg) poResim();
+      case 'poprodset': if (S.poRev) {   // 2026-12-03 17:49 지시 "nmchip 을 보내든 일반을 보내든 섞어서 보낼수도있는거지": 누른 줄만 바꿈
+        var ppl = S.poRev.plan.lines[Number(el.getAttribute('data-i'))];
+        if (ppl && v && ppl.prod !== v && prodCands(ppl.prod, ppl.color).indexOf(v) >= 0) { ppl.prod = v; ppl.how = 'pick'; poResim(); }
       } return;
-      case 'poregen': if (S.poRev) {   // 검정: 칩 제품이면 같은 색(검정) 칩 줄을 함께, EPDM BK이면 그 줄만
+      case 'poregen': if (S.poRev) {   // 검정: 칩 제품 · EPDM BK 중 고른 것으로 그 줄만
         var rgl = S.poRev.plan.lines[Number(el.getAttribute('data-i'))], rv = String(v || '').split('|');
         if (rgl && rv.length === 2 && (rv[0] !== rgl.prod || rv[1] !== rgl.color)) {
-          if (PROD3.indexOf(rv[0]) >= 0) S.poRev.plan.lines.forEach(function (x) { if (x === rgl || (PROD_MIX.indexOf(rv[0]) >= 0 && x.color === '검정' && PROD_MIX.indexOf(x.prod) >= 0)) { x.prod = rv[0]; x.color = '검정'; x.how = 'pick'; } });   // v94: 락칩은 그 줄만
-          else { rgl.prod = rv[0]; rgl.color = rv[1]; rgl.how = 'pick'; }
+          rgl.prod = rv[0]; rgl.color = rv[1]; rgl.how = 'pick';   // 2026-12-03 17:49 지시 "nmchip 을 보내든 일반을 보내든 섞어서 보낼수도있는거지": 그 줄만
           poResim();
         }
       } return;
