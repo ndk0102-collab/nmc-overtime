@@ -1661,6 +1661,8 @@ div.shbhd{cursor:default}
 .spps.bad{color:var(--bad)}
 .sppf{font-size:12px;color:var(--muted)}
 .shrs{margin:4px 0 0;font-size:13px;font-weight:800;color:var(--bad)}
+.shr.pend .spp.on{border-style:dashed}
+.shpend{font-size:12.5px;font-weight:800;color:var(--accent)}
 </style>
 </head>
 <body>
@@ -8225,6 +8227,20 @@ div.shbhd{cursor:default}
       return z;
     });
   }
+  /* v101b (2026-12-03 11:17 "누르면 바로 움직이도록"): 누른 변경을 화면에 먼저 — S.shPend[번호] = { prod, memo, op }, 저장은 S.shQ 차례로 */
+  function shDisp(rows) {
+    var P = S.shPend || {};
+    return rows.map(function (r) {
+      var o = P[r.id];
+      if (!o) return r;
+      var c = {};
+      for (var k in r) c[k] = r[k];
+      if (o.prod) c.prod = o.prod;
+      if (o.memo != null) c.memo = o.memo;
+      c._pend = true;
+      return c;
+    });
+  }
   /* 이 줄을 제품 p로 바꿀 때 함께 바뀌는 줄: 일반 EPDM · NM-CHIP으로 = 같은 구분의 같은 색 일반 EPDM · NM-CHIP 줄 함께, 락칩으로 = 그 줄만 */
   function shMoveSet(rows, r, p) {
     if (p === r.prod || PROD_MIX.indexOf(p) < 0) return [r];
@@ -8237,7 +8253,7 @@ div.shbhd{cursor:default}
     if (cs.length < 2 || !S.plan) return null;
     if (!S.shCache || S.shCache.plan !== S.plan) S.shCache = { plan: S.plan, m: {} };
     return cs.map(function (p) {
-      var mv = shMoveSet(rows, r, p), ck = mv.map(function (x) { return x.id + ':' + x.qty; }).join(',') + '>' + p, hit = S.shCache.m[ck];
+      var mv = shMoveSet(rows, r, p), ck = r.id + '/' + r.prod + '/' + zoneParse(r.memo).key + '/' + mv.map(function (x) { return x.id + ':' + x.qty; }).join(',') + '>' + p, hit = S.shCache.m[ck];
       if (hit) return hit;
       var skip = {}, ex = [];
       mv.forEach(function (x) {
@@ -8258,18 +8274,18 @@ div.shbhd{cursor:default}
     var cur = zoneParse(r.memo).name;
     if (S.shNewZ === r.id) return '<span class="shzn"><input class="text sm" id="shzn-in" type="text" maxlength="12" autocomplete="off" placeholder="새 구분 (예: 놀이터3)" aria-label="새 구분 이름">' +
       '<button type="button" class="primary sm" data-act="shznok" data-v="' + esc(r.id) + '">적용</button><button type="button" class="ghost sm" data-act="shzx">취소</button></span>';
-    return '<select class="shzs" data-ch="shzone" data-v="' + esc(r.id) + '" aria-label="' + esc(r.color + ' ' + fmt(r.qty) + 'kg 구분') + '"' + (S.shBusy ? ' disabled' : '') + '>' +
+    return '<select class="shzs" data-ch="shzone" data-v="' + esc(r.id) + '" aria-label="' + esc(r.color + ' ' + fmt(r.qty) + 'kg 구분') + '">' +
       '<option value=""' + (cur ? '' : ' selected') + '>구분 없음</option>' +
       zs.filter(function (z) { return z.name; }).map(function (z) { return '<option value="' + esc(z.name) + '"' + (z.name === cur ? ' selected' : '') + '>' + esc(zoneShow(z.name)) + '</option>'; }).join('') +
       '<option value="__new">＋ 새 구분 입력</option></select>';
   }
   function shRowEd(rows, r, zs) {
     var pk = isSale(r.type) ? packOf(r) : '', os = shOpts(rows, r);
-    var h = '<li class="shr' + (r.short > 0 ? ' bad' : '') + '"><div class="shrm">' + sw(r.color, r.prod) + '<span class="shbn">' + ptxt(r.prod) + ' ' + esc(r.color) + '</span>' +
-      (pk ? '<small class="shpk">' + (pk === 'ton' ? '톤백' : '소포장') + '</small>' : '') + '<b class="shq">' + fmt(r.qty) + ' kg</b>' + shZoneSel(r, zs) + '</div>';
+    var h = '<li class="shr' + (r.short > 0 && !r._pend ? ' bad' : '') + (r._pend ? ' pend' : '') + '"><div class="shrm">' + sw(r.color, r.prod) + '<span class="shbn">' + ptxt(r.prod) + ' ' + esc(r.color) + '</span>' +
+      (pk ? '<small class="shpk">' + (pk === 'ton' ? '톤백' : '소포장') + '</small>' : '') + (r._pend ? '<small class="shpend">저장 중…</small>' : '') + '<b class="shq">' + fmt(r.qty) + ' kg</b>' + shZoneSel(r, zs) + '</div>';
     if (os) h += '<div class="shpp">' + os.map(function (o) {
       var day = Math.max(o.day, 0);
-      return '<button type="button" class="spp' + (o.on ? ' on' : '') + (o.short > 0 ? ' short' : '') + '" data-act="shprod" data-v="' + esc(r.id + '|' + o.p) + '" aria-pressed="' + o.on + '"' + (o.on || S.shBusy ? ' disabled' : '') + '>' +
+      return '<button type="button" class="spp' + (o.on ? ' on' : '') + (o.short > 0 ? ' short' : '') + '" data-act="shprod" data-v="' + esc(r.id + '|' + o.p) + '" aria-pressed="' + o.on + '"' + (o.on ? ' disabled' : '') + '>' +
         '<span class="sppn">' + esc(PROD3_NAME[o.p] || o.p) + (o.on ? '<em>지금</em>' : '') + '</span>' +
         '<span class="sppv">재고 <b>' + fmt(o.cur) + '</b> · 그날 <b>' + fmt(day) + '</b></span>' +
         '<span class="spps ' + (o.short > 0 ? 'bad' : 'ok') + '">' + (o.short > 0 ? '부족 ' + fmt(o.short) + ' kg' : '가능 · 남음 ' + fmt(Math.max(o.after, 0))) + '</span>' +
@@ -8283,7 +8299,7 @@ div.shbhd{cursor:default}
     if (ed && z.name) {
       if (S.shRen === z.rows[0].id) h += '<span class="shzn"><input class="text sm" id="shzr-in" type="text" maxlength="12" autocomplete="off" value="' + esc(z.name) + '" aria-label="구분 이름">' +
         '<button type="button" class="primary sm" data-act="shzrok" data-v="' + esc(z.rows[0].id) + '">적용</button><button type="button" class="ghost sm" data-act="shzx">취소</button></span>';
-      else h += '<button type="button" class="link sm shzrb" data-act="shzren" data-v="' + esc(z.rows[0].id) + '"' + (S.shBusy ? ' disabled' : '') + '>구분 이름 변경</button>';
+      else h += '<button type="button" class="link sm shzrb" data-act="shzren" data-v="' + esc(z.rows[0].id) + '">구분 이름 변경</button>';
     }
     return h + '</div>';
   }
@@ -8309,37 +8325,74 @@ div.shbhd{cursor:default}
     var k = zoneParse('[' + t + ']').key;
     return k && !/^#/.test(k) ? '[' + t + ']' : '[구분 ' + z + ']';
   }
+  /* 화면 기준(먼저 바뀐 것 반영) 그 줄이 든 상자 */
+  function shRowsOfD(rid) {
+    var o = shRowsOf(rid);
+    if (!o) return null;
+    o.rows = shDisp(o.rows);
+    o.r = o.rows.filter(function (x) { return x.id === rid; })[0];
+    return o.r ? o : null;
+  }
+  /* 구분을 z로 바꾼 메모 (포장 표시 그대로) */
+  function shMemoZ(r, z, rows) {
+    var sp = bxSplit(r.memo), pk = isSbr(r.prod) ? (packOf(r) === 'small' ? 'small' : 'ton') : '';
+    return packTag((shTagOf(z, rows) + ' ' + sp.rest).replace(/\s+/g, ' ').trim(), pk).slice(0, 200);
+  }
+  /* 누른 변경: 화면에 먼저 반영하고 저장 대기열에 (ch = { 번호: { prod, memo } }) */
   function shSave(rows, ch, say) {
-    if (S.shBusy) return;
-    var nz = function (v) { return String(v || '').replace(/\s+/g, ''); };
-    var lines = rows.map(function (r) {
-      var l = bxLineOf(r), c = ch[r.id] || {}, zc = c.zone != null && nz(c.zone) !== nz(l.zone);
-      if (c.prod) l.prod = c.prod;
-      var memo = l.memo0;
-      if (zc) memo = packTag((shTagOf(c.zone, rows) + ' ' + l.rest).replace(/\s+/g, ' ').trim(), isSbr(l.prod) ? (l.pack === 'small' ? 'small' : 'ton') : '').slice(0, 200);
-      return { id: r.id, prod: l.prod, color: l.color, qty: cleanNum(l.qty), memo: memo };
+    S.shPend = S.shPend || {}; S.shQ = S.shQ || [];
+    var op = { rid: Object.keys(ch)[0], ch: ch, say: say };
+    Object.keys(ch).forEach(function (id) { S.shPend[id] = { prod: ch[id].prod || '', memo: ch[id].memo, op: op }; });
+    S.shQ.push(op);
+    S.shNewZ = ''; S.shRen = '';
+    render();
+    shKick();
+  }
+  function shUnpend(op) {
+    Object.keys(op.ch).forEach(function (id) { if (S.shPend[id] && S.shPend[id].op === op) delete S.shPend[id]; });
+  }
+  /* 대기열을 차례로 저장 (상자 저장 apiBoxSave — 같은 상자는 한 번에 하나씩, 앞 저장이 끝난 기록으로 다음 것) */
+  function shKick() {
+    if (S.shRun || !S.shQ || !S.shQ.length) return;
+    var op = S.shQ[0], o = shRowsOf(op.rid);
+    if (!o) { S.shQ.shift(); shUnpend(op); render(); toast('해당 행을 찾지 못했습니다. 새로고침해 주십시오.'); shKick(); return; }
+    var rows = o.rows, lines = rows.map(function (r) {
+      var c = op.ch[r.id] || {};
+      return { id: r.id, prod: c.prod || r.prod, color: r.color, qty: String(Number(r.qty)), memo: c.memo != null ? c.memo : String(r.memo || '').trim() };
     });
     var r0 = rows[0], body = { ids: rows.map(function (r) { return r.id; }), sig: bxSigOf(rows), date: r0.date, cust: String(r0.cust || '').trim(), po: String(r0.po || '').trim(), lines: lines };
-    S.shBusy = true; S.shNewZ = ''; S.shRen = '';
-    render();
+    S.shRun = true;
     call('apiBoxSave', body).then(function (r) {
-      S.shBusy = false;
+      S.shRun = false;
+      S.shQ.shift();
+      shUnpend(op);
       apply(r);
       render();
-      toastOk(say + ' · 물표도 그대로 따라갑니다' + (r && r.mixWarn ? ' · 확인 필요: ' + r.mixWarn : '') + stfTxt((r && r.stFollow) || []));
+      if (!S.shQ.length) toastOk(op.say + ' · 저장됨 · 물표도 그대로 따라갑니다' + (r && r.mixWarn ? ' · 확인 필요: ' + r.mixWarn : '') + stfTxt((r && r.stFollow) || []));
+      shKick();
     }, function (e) {
-      S.shBusy = false;
+      S.shRun = false;
+      S.shQ.shift();
+      shUnpend(op);
+      var code = String((e && e.message) || '');
+      if (code === 'box_changed') {
+        S.shQ.forEach(shUnpend); S.shQ = [];
+        render();
+        toast('다른 곳에서 이 출고가 변경되었습니다. 새로 불러왔으니 다시 눌러 주십시오.');
+        refresh(false);
+        return;
+      }
       render();
-      if (String((e && e.message) || '') === 'box_changed') { toast('다른 곳에서 이 출고가 변경되었습니다. 새로 불러왔으니 다시 눌러 주십시오.'); refresh(false); return; }
-      if (isAuth(e)) { failed(e); return; }
-      toast(errText(e));
+      if (isAuth(e)) { S.shQ.forEach(shUnpend); S.shQ = []; failed(e); return; }
+      toast('저장하지 못해 되돌렸습니다: ' + errText(e));
+      shKick();
     });
   }
   function shProd(v) {
-    var i = String(v).lastIndexOf('|'), o = shRowsOf(String(v).slice(0, i)), p = String(v).slice(i + 1);
+    var i = String(v).lastIndexOf('|'), o = shRowsOfD(String(v).slice(0, i)), p = String(v).slice(i + 1);
     if (!o) { toast(ERR.not_found || '해당 행을 찾지 못했습니다'); return; }
     var mv = shMoveSet(o.rows, o.r, p), ch = {}, z = zoneParse(o.r.memo).name, kg = 0;
-    mv.forEach(function (x) { ch[x.id] = { prod: p }; kg += Number(x.qty) || 0; });
+    mv.forEach(function (x) { ch[x.id] = { prod: p }; if (S.shPend && S.shPend[x.id] && S.shPend[x.id].memo != null) ch[x.id].memo = S.shPend[x.id].memo; kg += Number(x.qty) || 0; });
     shSave(o.rows, ch, (z ? zoneShow(z) + ' ' : '') + o.r.color + ' ' + fmt(kg) + ' kg을 ' + (PROD3_NAME[p] || p) + '(으)로 바꿨습니다' + (mv.length > 1 ? '(같은 구분 ' + mv.length + '줄 함께)' : ''));
   }
   /* 옮길 구분에 같은 색이 다른 제품(일반 EPDM · NM-CHIP)으로 있으면 막음 */
@@ -8357,7 +8410,7 @@ div.shbhd{cursor:default}
     return (z ? zoneShow(z) : '구분 없음') + '에는 ' + c.y.color + '이(가) ' + (PROD3_NAME[c.y.prod] || c.y.prod) + '(으)로 잡혀 있습니다. 한 구분 안의 같은 색은 한 제품으로만 나갑니다 — 옮기기 전에 제품을 맞춰 주십시오.';
   }
   function shZoneTo(rid, z) {
-    var o = shRowsOf(rid);
+    var o = shRowsOfD(rid);
     if (!o) { toast(ERR.not_found || '해당 행을 찾지 못했습니다'); return; }
     z = String(z || '').replace(/[\[\]【】]/g, '').trim();
     var cur = zoneParse(o.r.memo).name;
@@ -8365,11 +8418,12 @@ div.shbhd{cursor:default}
     var c = shClash(o.rows, [o.r], shTagOf(z, o.rows));
     if (c) { S.shNewZ = ''; render(); toast(shClashSay(c, z)); return; }
     var ch = {};
-    ch[o.r.id] = { zone: z };
+    ch[o.r.id] = { memo: shMemoZ(o.r, z, o.rows) };
+    if (o.r._pend && S.shPend[o.r.id].prod) ch[o.r.id].prod = S.shPend[o.r.id].prod;
     shSave(o.rows, ch, o.r.color + ' ' + fmt(o.r.qty) + ' kg을 ' + (z ? zoneShow(z) : '구분 없음') + '(으)로 옮겼습니다');
   }
   function shZoneRen(rid, z) {
-    var o = shRowsOf(rid);
+    var o = shRowsOfD(rid);
     if (!o) { toast(ERR.not_found || '해당 행을 찾지 못했습니다'); return; }
     z = String(z || '').replace(/[\[\]【】]/g, '').trim();
     if (!z) { toast('구분 이름을 입력해 주십시오'); return; }
@@ -8379,20 +8433,20 @@ div.shbhd{cursor:default}
     var c = shClash(o.rows, mine, shTagOf(z, o.rows.filter(function (x) { return mine.indexOf(x) < 0; })));
     if (c) { toast(shClashSay(c, z)); return; }
     var ch = {};
-    mine.forEach(function (x) { ch[x.id] = { zone: z }; });
+    mine.forEach(function (x) { ch[x.id] = { memo: shMemoZ(x, z, o.rows) }; if (x._pend && S.shPend[x.id].prod) ch[x.id].prod = S.shPend[x.id].prod; });
     shSave(o.rows, ch, zoneShow(from) + ' → ' + zoneShow(z) + ' 구분 이름을 바꿨습니다(' + mine.length + '건)');
   }
   function shBox(g) {
     var plan = g.type === '출고예정', ids = esc(g.rows.map(function (r) { return r.id; }).join(','));
     var head = '<b>' + esc(g.cust || '거래처 없음') + '</b>' + (g.po ? '<em>' + esc(g.po) + '</em>' : '') + '<span class="shbt' + (plan ? ' plan' : '') + '">' + (plan ? '예정' : '완료') + '</span>';
     var h = '<div class="shb' + (plan ? ' plan' : '') + '">' + (S.admin ? '<button type="button" class="shbhd" data-act="pmfromship" data-v="' + ids + '">' + head + '<span class="shgo" aria-hidden="true">›</span></button>' : '<div class="shbhd">' + head + '</div>');
-    var ed = plan && S.admin, zs = shZoneGroups(g.rows), many = zs.length > 1 || !!zs[0].name;
+    var ed = plan && S.admin, rowsD = ed ? shDisp(g.rows) : g.rows, zs = shZoneGroups(rowsD), many = zs.length > 1 || !!zs[0].name;
     var row0 = function (r) {
       return '<li>' + sw(r.color, r.prod) + '<span class="shbn">' + ptxt(r.prod) + ' ' + esc(r.color) + '</span>' + (plan && r.short > 0 ? '<small class="bad">' + fmt(r.short) + ' 부족</small>' : '') + '<b>' + fmt(r.qty) + ' kg</b></li>';
     };
     if (ed) h += '<p class="shedh">제품 단추를 누르면 바로 바뀝니다 · 재고 = 지금 창고 · 그날 = 출고일에 쓸 수 있는 양 · 구분은 오른쪽 칸에서 고름</p>';
     h += zs.map(function (z) {
-      return '<div class="shz">' + (many ? shZoneHead(z, ed) : '') + '<ul class="shbl' + (ed ? ' shed' : '') + '">' + z.rows.map(function (r) { return ed ? shRowEd(g.rows, r, zs) : row0(r); }).join('') + '</ul></div>';
+      return '<div class="shz">' + (many ? shZoneHead(z, ed) : '') + '<ul class="shbl' + (ed ? ' shed' : '') + '">' + z.rows.map(function (r) { return ed ? shRowEd(rowsD, r, zs) : row0(r); }).join('') + '</ul></div>';
     }).join('');
     if (plan && S.admin) h += '<button type="button" class="primary sm shcf" data-act="confirmgrp" data-v="' + ids + '">' + (g.rows.length > 1 ? '확정 · ' + g.rows.length + '건' : '확정') + '</button>';
     return h + '</div>';
