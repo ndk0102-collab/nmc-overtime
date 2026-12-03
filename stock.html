@@ -512,18 +512,6 @@ body.labmode .wrap{max-width:1480px}
 .lskw{margin:6px 0 0;padding:6px 9px;border-radius:8px;font-size:13px;font-weight:600;line-height:1.45}
 .lskw.bad{background:var(--bad-soft);color:var(--bad)}
 .lskw.warn{background:#fff4d6;color:#6b4a00}
-.ladjt{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}
-.ladjt th{font-size:12px;color:var(--ink2);font-weight:600;text-align:right;padding:3px 4px;border-bottom:1px solid var(--line);white-space:nowrap}
-.ladjt td:first-child{white-space:nowrap}
-.labadj .lostat{white-space:nowrap}
-.ladjt th:first-child,.ladjt td:first-child{text-align:left}
-.ladjt td{text-align:right;padding:4px;border-bottom:1px dashed var(--line);font-variant-numeric:tabular-nums}
-.ladjt tr.on td{font-weight:700;color:var(--ink)}
-.ladjt b.neg,.lskq b.neg{color:var(--bad)}
-.ladjz{list-style:none;margin:6px 0 0;padding:0}
-.ladjz li{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13.5px;border-top:0}
-.ladjz li span:first-child{min-width:7em;color:var(--ink2)}
-.ladjz li button{margin-left:auto}
 .lsko{margin:4px 0 0;font-size:12.5px;color:var(--ink2)}
 .poov{border:2px solid var(--warn);background:var(--warn-soft)}
 .poov p{margin:6px 0 0;font-size:15px;line-height:1.55}
@@ -1644,6 +1632,35 @@ div.shbhd{cursor:default}
 .shbl b{flex:none;font-variant-numeric:tabular-nums}
 .shbl small.bad{flex:none;color:var(--bad);font-weight:800;font-size:13px}
 .shcf{margin:0 12px 10px}
+.shedh{margin:0;padding:6px 12px;font-size:13px;color:var(--muted);background:#FAFBFC;border-bottom:1px solid var(--soft)}
+.shz+.shz{border-top:2px solid var(--line)}
+.shzh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px 2px}
+.shzh b{font-size:16px;font-weight:800;color:var(--accent)}
+.shzh small{color:var(--muted);font-size:13px;font-weight:700}
+.shzh .shzrb{margin-left:auto;font-size:13.5px}
+.shbl.shed li.shr{display:block;padding:8px 0;min-height:0}
+.shrm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:36px}
+.shrm .shbn{flex:0 1 auto}
+.shrm .shq{margin-left:auto;font-size:15.5px;font-variant-numeric:tabular-nums}
+.shpk{font-size:12px;font-weight:700;color:var(--muted)}
+.shzs{font:inherit;font-size:14px;min-height:36px;padding:2px 6px;border:1px solid var(--line);border-radius:8px;background:#fff;max-width:12em}
+.shzn{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.shzn input{width:10em;min-height:36px}
+.shpp{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:6px;margin-top:6px}
+.spp{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
+.spp:not(.on):not(:disabled):hover{border-color:#7FA3D6;background:#F7FAFE}
+.spp.on{border-color:var(--accent);background:#EEF3FB;cursor:default}
+.spp:disabled{opacity:1}
+.spp.short:not(.on){border-style:dashed}
+.sppn{font-weight:800;font-size:14.5px}
+.sppn em{font-style:normal;font-size:11.5px;font-weight:800;padding:0 7px;margin-left:6px;border-radius:999px;background:var(--accent);color:#fff;vertical-align:1px}
+.sppv{font-size:13px;color:var(--ink2)}
+.sppv b{font-variant-numeric:tabular-nums}
+.spps{font-size:13px;font-weight:800}
+.spps.ok{color:var(--ok)}
+.spps.bad{color:var(--bad)}
+.sppf{font-size:12px;color:var(--muted)}
+.shrs{margin:4px 0 0;font-size:13px;font-weight:800;color:var(--bad)}
 </style>
 </head>
 <body>
@@ -3907,7 +3924,7 @@ div.shbhd{cursor:default}
     return '<button type="button" class="labsk ' + (now.length ? 'bad' : later.length ? 'warn' : 'ok') + '" data-act="labtostock">' + esc(t) + ' <small>재고 자세히</small></button>';
   }
   function labStockCard() {
-    var L = S.lab, xs = labStock().filter(function (x) { return PROD3.indexOf(x.prod) < 0; });   // v100: 칼라칩은 '제품별 재고 · 조정' 칸에
+    var L = S.lab, xs = labStock();
     if (!xs.length) return '';
     var nNow = xs.filter(function (x) { return x.short > 0; }).length;
     var h = '<section class="card labstock" id="labstock"><div class="podh"><h2 class="label">재고 <small>' + esc(fmtDate(L.date)) + ' ' + esc(L.type) + ' 기준 · kg</small></h2>' +
@@ -3925,75 +3942,6 @@ div.shbhd{cursor:default}
     return h + '</ul><p class="note">현재고 = 현재 창고 재고 · 해당일 = 이 출고일에 사용 가능한 양 · 출고 후 = 해당일 − 이번 출고. 제품 변경은 출고 달력에서 해당 행을 누르십시오.</p></section>';
   }
   function labQty(kg) { var b = labBag(); return kg % b === 0 ? fmt(kg / b) : fmt(kg) + 'kg'; }
-  /* v100 (2026-12-03 10:21 지시 "물표를 보고 부족한 게 무엇인지 · 무엇을 생산해야 되는지 · NM-CHIP 말고 일반칩 재고는 얼마가 있어서 일반칩이 나갈 수 있는지
-     NM-CHIP이 나가야 되는지 조정을 하고 싶어도 알 수 있게"): 칼라칩 색마다
-     ① 구분(섹션)별로 지금 나가는 제품 · kg + [제품 변경] (그 구분 줄만 바뀜 — 구분이 다르면 다른 제품 가능)
-     ② 제품마다 현재고 · 그날 쓸 수 있는 양(이 묶음 빼고, 앞선 출고예정 차감) · 이 묶음에서 나가는 양 · 출고 후 또는 부족 */
-  function labColors() {
-    var L = S.lab;
-    if (!L || !S.plan) return [];
-    var rs = (L.ids || []).map(recOf).filter(function (r) { return r && PROD3.indexOf(r.prod) >= 0; });
-    var byC = {}, order = [], ord = {};
-    (S.items || []).forEach(function (it, i) { if (!(it.color in ord)) ord[it.color] = i; });
-    rs.forEach(function (r) { if (!byC[r.color]) { byC[r.color] = []; order.push(r.color); } byC[r.color].push(r); });
-    order.sort(function (a, b) { return (ord[a] == null ? 999 : ord[a]) - (ord[b] == null ? 999 : ord[b]); });
-    var date = L.type === '출고예정' && isYmd(L.date) ? L.date : '';
-    return order.map(function (c) {
-      var g = byC[c], skip = {}, kgBy = {}, zones = [], zmap = {}, tot = 0, row0 = null;
-      g.forEach(function (r) {
-        var q = Number(r.qty) || 0, z = zoneParse(r.memo), zk = z.key + '\u0001' + r.prod;
-        skip[r.id] = true; tot += q;
-        var pl = ((S.plan && S.plan.lines) || []).filter(function (x) { return x.id === r.id; })[0];
-        if (pl && pl.row != null && (row0 == null || pl.row < row0)) row0 = pl.row;
-        kgBy[r.prod] = (kgBy[r.prod] || 0) + q;
-        if (!zmap[zk]) { zmap[zk] = { zone: z.name ? zoneShow(z.name) : '', zkey: z.key, prod: r.prod, kg: 0, ids: [] }; zones.push(zmap[zk]); }
-        zmap[zk].kg += q; zmap[zk].ids.push(r.id);
-      });
-      zones.sort(function (a, b) { return (a.zkey ? 0 : 1) - (b.zkey ? 0 : 1) || String(a.zkey).localeCompare(String(b.zkey), 'ko', { numeric: true }); });
-      var prods = PROD3.filter(function (p) { return !!S.byKey[p + '|' + c] && (p !== 'LOK-CHIP' || kgBy[p]); }).map(function (p) {
-        var use = kgBy[p] || 0, day = null, short = 0;
-        if (date) {
-          var pr = { id: '#lab', type: '출고예정', prod: p, color: c, qty: use, date: date, cust: L.cust, po: L.po || '', memo: '' };
-          if (row0 != null) pr.row = row0;   // 이 묶음 줄의 시트 순서 그대로 (제품만 바뀐다고 보고)
-          var me = project([pr], skip).lines.filter(function (x) { return x.x; })[0];
-          if (me) { day = me.before; short = me.short; }
-        }
-        var sm = (S.plan.sum && S.plan.sum[p + '|' + c]) || null;
-        return { p: p, cur: stockOf(p + '|' + c), day: day, use: use, short: short, need: sm ? sm.need || 0 : 0, shortEff: sm ? sm.shortEff || '' : '' };
-      });
-      return { color: c, kg: tot, zones: zones, prods: prods, short: prods.reduce(function (s2, x) { return s2 + x.short; }, 0), lead: rs.filter(function (r) { return r.color === c; })[0].prod };
-    });
-  }
-  function labAdjCard() {
-    var L = S.lab, cs = labColors();
-    if (!cs.length) return '';
-    var plan = L.type === '출고예정', need = [], later = [];
-    cs.forEach(function (x) { x.prods.forEach(function (q) {
-      if (q.short > 0) need.push(PROD3_NAME[q.p] + ' ' + x.color + ' ' + fmt(q.short) + ' kg');
-      else if (q.use > 0 && q.need > 0) later.push(PROD3_NAME[q.p] + ' ' + x.color + ' ' + fmt(q.need) + ' kg');
-    }); });
-    var h = '<section class="card labadj" id="labadj"><div class="podh"><h2 class="label">제품별 재고 · 조정 <small>' + esc(fmtDate(L.date)) + ' ' + esc(L.type) + ' 기준 · kg</small></h2>' +
-      '<span class="lostat ' + (need.length ? 'bad' : 'ok') + '">' + (need.length ? '생산 필요 ' + need.length + '가지' : plan ? '✓ 모두 재고로 출고' : '출고 완료') + '</span></div>';
-    if (need.length) h += '<p class="lskw bad">생산 필요 (이번 출고분): ' + esc(need.join(' · ')) + '</p>';
-    if (later.length) h += '<p class="lskw warn">이번 출고는 재고로 나가지만 뒤 출고예정까지 보면 모자람: ' + esc(later.join(' · ')) + '</p>';
-    h += '<ul class="lsk ladj">';
-    cs.forEach(function (x) {
-      h += '<li><div class="lskh"><span class="sw" style="background:' + labTint(x.lead, x.color) + '"></span><b>' + esc(x.color) + '</b><span class="lskq">이번 ' + labQty(x.kg) + (x.kg % labBag() ? '' : '포 · ' + fmt(x.kg) + ' kg') +
-        (x.short > 0 ? ' · <b class="neg">부족 ' + fmt(x.short) + '</b>' : '') + '</span></div>';
-      h += '<table class="ladjt"><thead><tr><th>제품</th><th>현재고</th><th>' + (plan ? '그날 가용' : '') + '</th><th>이번</th><th>' + (plan ? '출고 후 / 부족' : '') + '</th></tr></thead><tbody>' + x.prods.map(function (q) {
-        var all = q.day == null ? 0 : x.kg - Math.max(q.day, 0);
-        var res = !plan || q.day == null ? '' : q.use > 0 ? (q.short > 0 ? '<b class="neg">부족 ' + fmt(q.short) + '</b>' : fmt(Math.max(q.day, 0) - q.use)) :
-          '<span class="muted">전부 바꾸면 ' + (all > 0 ? '<b class="neg">부족 ' + fmt(all) + '</b>' : '남음 ' + fmt(-all)) + '</span>';
-        return '<tr' + (q.use > 0 ? ' class="on"' : '') + '><td>' + esc(PROD3_NAME[q.p] || q.p) + '</td><td>' + fmt(q.cur) + '</td><td>' + (plan && q.day != null ? fmt(Math.max(q.day, 0)) : '') + '</td><td>' + (q.use ? fmt(q.use) : '—') + '</td><td>' + res + '</td></tr>';
-      }).join('') + '</tbody></table>';
-      h += '<ul class="ladjz">' + x.zones.map(function (z) {
-        return '<li><span>' + esc(z.zone || '구분 없음') + '</span><span>' + fmt(z.kg) + ' kg · <b>' + esc(PROD3_NAME[z.prod] || z.prod) + '</b></span>' +
-          (plan ? '<button type="button" class="ghost sm" data-act="labadjed" data-v="' + esc(z.ids[0]) + '">제품 변경</button>' : '') + '</li>';
-      }).join('') + '</ul></li>';
-    });
-    return h + '</ul><p class="note">현재고 = 지금 창고 재고 · 그날 가용 = 출고일에 쓸 수 있는 양(앞선 출고예정 차감, 이 물표 묶음은 뺌) · 출고 후 = 그날 가용 − 이번 · 전부 바꾸면 = 이 색 전량을 그 제품으로 낼 때. ' +
-      '‘제품 변경’을 누르면 그 구분 줄만 일반 EPDM · NM-CHIP · 락칩으로 바꿉니다(구분이 다르면 다른 제품으로 나갈 수 있음 · 같은 구분의 같은 색은 함께 바뀜).</p></section>';
-  }
 
   /* ── 엑셀 양식 그대로 그린 A4 한 장 (단위 pt, 595.28 × 841.89) ──
      칸 너비(엑셀 열 너비 비율)·줄 높이(pt)·글자 크기(pt)·테두리·로고 위치·바닥글은 양식 파일 값 그대로, 인쇄 배율 99%. */
@@ -4152,7 +4100,7 @@ div.shbhd{cursor:default}
       '<span class="muted labsave" id="labsave2" aria-live="polite">' + (typeof labSaveText === 'function' ? labSaveText() : '') + '</span></div>' +
       '<button type="button" class="primary wide mt12" data-act="labprint"' + (plan.length ? '' : ' disabled') + '>물표 ' + plan.length + '장 인쇄하기</button></section>' +
       labStrip() +
-      '<div class="labgrid"><div class="labside">' + labOrderCard() + labAdjCard() + labStockCard() + labCmdCard() + '</div><div class="labmain">' + labMainCards(plan) + '</div></div></div>';
+      '<div class="labgrid"><div class="labside">' + labOrderCard() + labStockCard() + labCmdCard() + '</div><div class="labmain">' + labMainCards(plan) + '</div></div></div>';
     // 인쇄용(화면에서는 안 보임, 글자 맞추기는 그대로) — 화면에서는 파렛트마다 옆에 같은 물표가 나옵니다
     h += '<div class="labwrap">' + plan.map(function (p, i) { return labelPage(p, i + 1, plan.length); }).join('') + '</div>';
     return h;
@@ -4282,9 +4230,43 @@ div.shbhd{cursor:default}
     return notes;
   }
   /* 저장한 물표를 지금 주문에 맞춤: 없어진 줄은 빼고, 늘어난 양은 labPlace, 줄어든 양은 작은 줄부터 뺌 */
+  /* v101 (2026-12-03 "확정해놓으면 나머지 물표수정다 똑같이 따라가게"): 출고 관리에서 바꾼 것을 저장한 물표에 그대로 —
+     ① 구분 이름만 바뀐 장(그 장 줄이 모두 다른 한 구분으로 옮겨 감)은 장째로 새 구분 ② 같은 구분 · 같은 색에서 제품만 바뀐 줄은 그 자리에서 제품만 */
+  function labRekey(lay, cur) {
+    var have = {}, notes = [];
+    lay.pals.forEach(function (p) { p.rows.forEach(function (r) { if (r && r.kg > 0) have[r.zk + '#' + r.k] = (have[r.zk + '#' + r.k] || 0) + r.kg; }); });
+    var left = function (id) { return (cur.map[id] ? cur.map[id].kg : 0) - (have[id] || 0); };
+    var mv = function (r, zk, k) { var a = r.zk + '#' + r.k; have[a] -= r.kg; r.zk = zk; r.k = k; have[zk + '#' + k] = (have[zk + '#' + k] || 0) + r.kg; };
+    lay.pals.forEach(function (p) {
+      if (!p.rows.length || p.rows.some(function (r) { return cur.map[r.zk + '#' + r.k]; })) return;
+      var to = null;
+      var ok = p.rows.every(function (r) {
+        var id = Object.keys(cur.map).filter(function (x) { var m = cur.map[x]; return m.k === r.k && m.zk !== r.zk && left(x) > 0; })[0];
+        if (!id || (to && to.zk !== cur.map[id].zk)) return false;
+        to = cur.map[id];
+        return true;
+      });
+      if (!ok || !to) return;
+      notes.push(zoneShow(p.ztx != null ? p.ztx : p.z) + ' → ' + zoneShow(to.z) + ' 구분 변경');
+      p.rows.forEach(function (r) { mv(r, to.zk, r.k); });
+      p.zk = to.zk; p.z = to.z; p.ztx = null;
+    });
+    lay.pals.forEach(function (p) {
+      p.rows.forEach(function (r) {
+        if (!r || !(r.kg > 0) || cur.map[r.zk + '#' + r.k]) return;
+        var q = String(r.k).split('|'), color = q.slice(1).join('|');
+        var id = Object.keys(cur.map).filter(function (x) { var m = cur.map[x]; return m.zk === r.zk && m.color === color && m.k !== r.k && left(x) > 0; })[0];
+        if (!id) return;
+        notes.push(labNm(r.k) + ' → ' + (PROD3_NAME[cur.map[id].prod] || cur.map[id].prod) + '(같은 자리)');
+        mv(r, r.zk, cur.map[id].k);
+      });
+    });
+    return notes;
+  }
   function labAdapt(lay) {
     var cur = labCur(), notes = [], have = {};
     lay.pals = (lay.pals || []).filter(function (p) { return p && Array.isArray(p.rows); });
+    notes = notes.concat(labRekey(lay, cur));   // v101
     lay.pals.forEach(function (p) {
       p.rows = p.rows.filter(function (r) {
         if (!r || !(r.kg > 0)) return false;
@@ -8220,13 +8202,198 @@ div.shbhd{cursor:default}
     if (!rows.length) return '';
     return '<section class="card shbox"><h2 class="shbh2">' + esc(md) + ' 출고</h2>' + shGroups(rows).map(shBox).join('') + '</section>';
   }
+  /* v101 (2026-12-03 10:57 지시 "출고관리밑에 상세 출고 … 저기에서 다 표현하라고. 적색 150kg 가 나가고 이게 현장에서 놀이터 1인지 … 놀이터 1이면 1끼리 묶어놓고
+     여기서 nmchip 적색 · 일반 적색 · 락칩 적색으로 수정 … 수량이 되는지 안되는지 다 보이도록 … 여기서 수정을 바로 … 섹션 놀이터 1 놀이터 2 이것도 수정가능하게"):
+     거래처 상자 = 구분(섹션)별로 묶은 줄. 출고예정이면 줄마다 제품 단추(현재고 · 그날 가용 · 가능/부족)와 구분 고르기, 구분 머리에 '구분 이름 변경'.
+     누르면 바로 저장(상자 저장 한 번 — 같은 구분의 같은 색 일반 EPDM · NM-CHIP 줄은 함께 바뀜). 저장한 물표도 열 때 그대로 따라감(labRekey). */
+  function shZoneGroups(rows) {
+    var by = {}, order = [], io = {}, po = {};
+    S.items.forEach(function (it, i) { if (!(it.color in io)) io[it.color] = i; });
+    PROD3.forEach(function (x, i) { po[x] = i; });
+    rows.forEach(function (r) {
+      var z = zoneParse(r.memo), k = z.key || '';
+      if (!by[k]) { by[k] = { zk: k, name: z.name, rows: [], kg: 0 }; order.push(k); }
+      by[k].rows.push(r); by[k].kg += Number(r.qty) || 0;
+    });
+    order.sort(function (a, b) { return (a ? 0 : 1) - (b ? 0 : 1) || String(a).localeCompare(String(b), 'ko', { numeric: true }); });
+    return order.map(function (k) {
+      var z = by[k];
+      z.rows.sort(function (a, b) {
+        var ca = PROD3.indexOf(a.prod) >= 0 ? 0 : 1, cb = PROD3.indexOf(b.prod) >= 0 ? 0 : 1;
+        return ca - cb || (io[a.color] == null ? 999 : io[a.color]) - (io[b.color] == null ? 999 : io[b.color]) || (po[a.prod] || 0) - (po[b.prod] || 0);
+      });
+      return z;
+    });
+  }
+  /* 이 줄을 제품 p로 바꿀 때 함께 바뀌는 줄: 일반 EPDM · NM-CHIP으로 = 같은 구분의 같은 색 일반 EPDM · NM-CHIP 줄 함께, 락칩으로 = 그 줄만 */
+  function shMoveSet(rows, r, p) {
+    if (p === r.prod || PROD_MIX.indexOf(p) < 0) return [r];
+    var zk = zoneParse(r.memo).key;
+    return [r].concat(rows.filter(function (x) { return x !== r && x.color === r.color && zoneParse(x.memo).key === zk && PROD_MIX.indexOf(x.prod) >= 0 && x.prod !== p; }));
+  }
+  /* 제품마다: 현재고 · 그날 가용(앞선 출고예정 차감, 함께 바뀌는 줄은 뺌) · 이 줄(들) kg · 부족 */
+  function shOpts(rows, r) {
+    var cs = prodCands(r.prod, r.color);
+    if (cs.length < 2 || !S.plan) return null;
+    if (!S.shCache || S.shCache.plan !== S.plan) S.shCache = { plan: S.plan, m: {} };
+    return cs.map(function (p) {
+      var mv = shMoveSet(rows, r, p), ck = mv.map(function (x) { return x.id + ':' + x.qty; }).join(',') + '>' + p, hit = S.shCache.m[ck];
+      if (hit) return hit;
+      var skip = {}, ex = [];
+      mv.forEach(function (x) {
+        skip[x.id] = true;
+        var l = { id: '#' + x.id, type: '출고예정', prod: p, color: x.color, qty: Number(x.qty) || 0, date: x.date, cust: x.cust, po: x.po || '', memo: x.memo || '' };
+        if (x.row != null) l.row = x.row;   // 시트 순서 그대로 (제품만 바뀐다고 보고)
+        ex.push(l);
+      });
+      var me = project(ex, skip).lines.filter(function (l) { return l.x; });
+      var kg0 = ex.reduce(function (t, l) { return t + l.qty; }, 0), d0 = me.length ? me[0].before : stockOf(p + '|' + r.color);
+      var o = { p: p, cur: stockOf(p + '|' + r.color), day: d0, kg: kg0, after: me.length ? me[me.length - 1].after : d0 - kg0,   // 남음 = 마지막 줄 뒤 잔량(사이 출고 반영)
+        short: me.reduce(function (t, l) { return t + l.short; }, 0), n: mv.length, on: p === r.prod };
+      S.shCache.m[ck] = o;
+      return o;
+    });
+  }
+  function shZoneSel(r, zs) {
+    var cur = zoneParse(r.memo).name;
+    if (S.shNewZ === r.id) return '<span class="shzn"><input class="text sm" id="shzn-in" type="text" maxlength="12" autocomplete="off" placeholder="새 구분 (예: 놀이터3)" aria-label="새 구분 이름">' +
+      '<button type="button" class="primary sm" data-act="shznok" data-v="' + esc(r.id) + '">적용</button><button type="button" class="ghost sm" data-act="shzx">취소</button></span>';
+    return '<select class="shzs" data-ch="shzone" data-v="' + esc(r.id) + '" aria-label="' + esc(r.color + ' ' + fmt(r.qty) + 'kg 구분') + '"' + (S.shBusy ? ' disabled' : '') + '>' +
+      '<option value=""' + (cur ? '' : ' selected') + '>구분 없음</option>' +
+      zs.filter(function (z) { return z.name; }).map(function (z) { return '<option value="' + esc(z.name) + '"' + (z.name === cur ? ' selected' : '') + '>' + esc(zoneShow(z.name)) + '</option>'; }).join('') +
+      '<option value="__new">＋ 새 구분 입력</option></select>';
+  }
+  function shRowEd(rows, r, zs) {
+    var pk = isSale(r.type) ? packOf(r) : '', os = shOpts(rows, r);
+    var h = '<li class="shr' + (r.short > 0 ? ' bad' : '') + '"><div class="shrm">' + sw(r.color, r.prod) + '<span class="shbn">' + ptxt(r.prod) + ' ' + esc(r.color) + '</span>' +
+      (pk ? '<small class="shpk">' + (pk === 'ton' ? '톤백' : '소포장') + '</small>' : '') + '<b class="shq">' + fmt(r.qty) + ' kg</b>' + shZoneSel(r, zs) + '</div>';
+    if (os) h += '<div class="shpp">' + os.map(function (o) {
+      var day = Math.max(o.day, 0);
+      return '<button type="button" class="spp' + (o.on ? ' on' : '') + (o.short > 0 ? ' short' : '') + '" data-act="shprod" data-v="' + esc(r.id + '|' + o.p) + '" aria-pressed="' + o.on + '"' + (o.on || S.shBusy ? ' disabled' : '') + '>' +
+        '<span class="sppn">' + esc(PROD3_NAME[o.p] || o.p) + (o.on ? '<em>지금</em>' : '') + '</span>' +
+        '<span class="sppv">재고 <b>' + fmt(o.cur) + '</b> · 그날 <b>' + fmt(day) + '</b></span>' +
+        '<span class="spps ' + (o.short > 0 ? 'bad' : 'ok') + '">' + (o.short > 0 ? '부족 ' + fmt(o.short) + ' kg' : '가능 · 남음 ' + fmt(Math.max(o.after, 0))) + '</span>' +
+        (!o.on && o.n > 1 ? '<span class="sppf">같은 구분 ' + o.n + '줄 함께 · ' + fmt(o.kg) + ' kg</span>' : '') + '</button>';
+    }).join('') + '</div>';
+    else if (r.short > 0) h += '<p class="shrs">부족 ' + fmt(r.short) + ' kg · 그날 가용 ' + fmt(Math.max(r.before, 0)) + ' kg</p>';
+    return h + '</li>';
+  }
+  function shZoneHead(z, ed) {
+    var h = '<div class="shzh"><b>' + esc(z.name ? zoneShow(z.name) : '구분 없음') + '</b><small>' + z.rows.length + '건 · ' + fmt(z.kg) + ' kg</small>';
+    if (ed && z.name) {
+      if (S.shRen === z.rows[0].id) h += '<span class="shzn"><input class="text sm" id="shzr-in" type="text" maxlength="12" autocomplete="off" value="' + esc(z.name) + '" aria-label="구분 이름">' +
+        '<button type="button" class="primary sm" data-act="shzrok" data-v="' + esc(z.rows[0].id) + '">적용</button><button type="button" class="ghost sm" data-act="shzx">취소</button></span>';
+      else h += '<button type="button" class="link sm shzrb" data-act="shzren" data-v="' + esc(z.rows[0].id) + '"' + (S.shBusy ? ' disabled' : '') + '>구분 이름 변경</button>';
+    }
+    return h + '</div>';
+  }
+  /* 그 줄이 든 거래처 상자의 줄들 (출고 관리와 같은 묶음 · 같은 날) */
+  function shRowsOf(rid) {
+    var rec = ((S.plan && S.plan.lines) || []).filter(function (l) { return l.id === rid; })[0] || recOf(rid);
+    if (!rec || !isYmd(rec.date)) return null;
+    var x = calDays(rec.date.slice(0, 7))[rec.date];
+    if (!x) return null;
+    var key = shKey(rec), rows = x.out.concat(x.plan).filter(function (r) { return shKey(r) === key; });
+    var me = rows.filter(function (r) { return r.id === rid; })[0];
+    return me ? { rows: rows, r: me } : null;
+  }
+  /* 새 구분 이름 → 메모 표시: 같은 상자에 같은 이름이 있으면 그 표시 그대로, 숫자만 = 놀이터N, 놀이터 · 구역 같은 말이 없으면 [구분 ○○] */
+  function shTagOf(z, rows) {
+    z = String(z || '').replace(/[\[\]【】]/g, '').replace(/\s+/g, ' ').trim();
+    if (!z) return '';
+    var nz = z.replace(/\s+/g, ''), have = '';
+    (rows || []).some(function (r) { var q = zoneParse(r.memo); if (q.name && q.name.replace(/\s+/g, '') === nz) have = zoneTag(r.memo); return !!have; });
+    if (have) return have;
+    var t = nz, zn = t.match(/^(\d{1,2})번?$/);
+    if (zn) t = '놀이터' + Number(zn[1]);
+    var k = zoneParse('[' + t + ']').key;
+    return k && !/^#/.test(k) ? '[' + t + ']' : '[구분 ' + z + ']';
+  }
+  function shSave(rows, ch, say) {
+    if (S.shBusy) return;
+    var nz = function (v) { return String(v || '').replace(/\s+/g, ''); };
+    var lines = rows.map(function (r) {
+      var l = bxLineOf(r), c = ch[r.id] || {}, zc = c.zone != null && nz(c.zone) !== nz(l.zone);
+      if (c.prod) l.prod = c.prod;
+      var memo = l.memo0;
+      if (zc) memo = packTag((shTagOf(c.zone, rows) + ' ' + l.rest).replace(/\s+/g, ' ').trim(), isSbr(l.prod) ? (l.pack === 'small' ? 'small' : 'ton') : '').slice(0, 200);
+      return { id: r.id, prod: l.prod, color: l.color, qty: cleanNum(l.qty), memo: memo };
+    });
+    var r0 = rows[0], body = { ids: rows.map(function (r) { return r.id; }), sig: bxSigOf(rows), date: r0.date, cust: String(r0.cust || '').trim(), po: String(r0.po || '').trim(), lines: lines };
+    S.shBusy = true; S.shNewZ = ''; S.shRen = '';
+    render();
+    call('apiBoxSave', body).then(function (r) {
+      S.shBusy = false;
+      apply(r);
+      render();
+      toastOk(say + ' · 물표도 그대로 따라갑니다' + (r && r.mixWarn ? ' · 확인 필요: ' + r.mixWarn : '') + stfTxt((r && r.stFollow) || []));
+    }, function (e) {
+      S.shBusy = false;
+      render();
+      if (String((e && e.message) || '') === 'box_changed') { toast('다른 곳에서 이 출고가 변경되었습니다. 새로 불러왔으니 다시 눌러 주십시오.'); refresh(false); return; }
+      if (isAuth(e)) { failed(e); return; }
+      toast(errText(e));
+    });
+  }
+  function shProd(v) {
+    var i = String(v).lastIndexOf('|'), o = shRowsOf(String(v).slice(0, i)), p = String(v).slice(i + 1);
+    if (!o) { toast(ERR.not_found || '해당 행을 찾지 못했습니다'); return; }
+    var mv = shMoveSet(o.rows, o.r, p), ch = {}, z = zoneParse(o.r.memo).name, kg = 0;
+    mv.forEach(function (x) { ch[x.id] = { prod: p }; kg += Number(x.qty) || 0; });
+    shSave(o.rows, ch, (z ? zoneShow(z) + ' ' : '') + o.r.color + ' ' + fmt(kg) + ' kg을 ' + (PROD3_NAME[p] || p) + '(으)로 바꿨습니다' + (mv.length > 1 ? '(같은 구분 ' + mv.length + '줄 함께)' : ''));
+  }
+  /* 옮길 구분에 같은 색이 다른 제품(일반 EPDM · NM-CHIP)으로 있으면 막음 */
+  function shClash(rows, moving, tag) {
+    var nk = zoneParse(tag).key, out = null;
+    moving.some(function (x) {
+      if (PROD_MIX.indexOf(x.prod) < 0) return false;
+      out = rows.filter(function (y) { return moving.indexOf(y) < 0 && zoneParse(y.memo).key === nk && y.color === x.color && PROD_MIX.indexOf(y.prod) >= 0 && y.prod !== x.prod; })[0] || null;
+      if (out) out = { x: x, y: out };
+      return !!out;
+    });
+    return out;
+  }
+  function shClashSay(c, z) {
+    return (z ? zoneShow(z) : '구분 없음') + '에는 ' + c.y.color + '이(가) ' + (PROD3_NAME[c.y.prod] || c.y.prod) + '(으)로 잡혀 있습니다. 한 구분 안의 같은 색은 한 제품으로만 나갑니다 — 옮기기 전에 제품을 맞춰 주십시오.';
+  }
+  function shZoneTo(rid, z) {
+    var o = shRowsOf(rid);
+    if (!o) { toast(ERR.not_found || '해당 행을 찾지 못했습니다'); return; }
+    z = String(z || '').replace(/[\[\]【】]/g, '').trim();
+    var cur = zoneParse(o.r.memo).name;
+    if (z.replace(/\s+/g, '') === String(cur || '').replace(/\s+/g, '')) { S.shNewZ = ''; render(); return; }
+    var c = shClash(o.rows, [o.r], shTagOf(z, o.rows));
+    if (c) { S.shNewZ = ''; render(); toast(shClashSay(c, z)); return; }
+    var ch = {};
+    ch[o.r.id] = { zone: z };
+    shSave(o.rows, ch, o.r.color + ' ' + fmt(o.r.qty) + ' kg을 ' + (z ? zoneShow(z) : '구분 없음') + '(으)로 옮겼습니다');
+  }
+  function shZoneRen(rid, z) {
+    var o = shRowsOf(rid);
+    if (!o) { toast(ERR.not_found || '해당 행을 찾지 못했습니다'); return; }
+    z = String(z || '').replace(/[\[\]【】]/g, '').trim();
+    if (!z) { toast('구분 이름을 입력해 주십시오'); return; }
+    var zk = zoneParse(o.r.memo).key, from = zoneParse(o.r.memo).name;
+    if (z.replace(/\s+/g, '') === String(from || '').replace(/\s+/g, '')) { S.shRen = ''; render(); return; }
+    var mine = o.rows.filter(function (x) { return zoneParse(x.memo).key === zk; });
+    var c = shClash(o.rows, mine, shTagOf(z, o.rows.filter(function (x) { return mine.indexOf(x) < 0; })));
+    if (c) { toast(shClashSay(c, z)); return; }
+    var ch = {};
+    mine.forEach(function (x) { ch[x.id] = { zone: z }; });
+    shSave(o.rows, ch, zoneShow(from) + ' → ' + zoneShow(z) + ' 구분 이름을 바꿨습니다(' + mine.length + '건)');
+  }
   function shBox(g) {
     var plan = g.type === '출고예정', ids = esc(g.rows.map(function (r) { return r.id; }).join(','));
     var head = '<b>' + esc(g.cust || '거래처 없음') + '</b>' + (g.po ? '<em>' + esc(g.po) + '</em>' : '') + '<span class="shbt' + (plan ? ' plan' : '') + '">' + (plan ? '예정' : '완료') + '</span>';
     var h = '<div class="shb' + (plan ? ' plan' : '') + '">' + (S.admin ? '<button type="button" class="shbhd" data-act="pmfromship" data-v="' + ids + '">' + head + '<span class="shgo" aria-hidden="true">›</span></button>' : '<div class="shbhd">' + head + '</div>');
-    h += '<ul class="shbl">' + g.rows.map(function (r) {
+    var ed = plan && S.admin, zs = shZoneGroups(g.rows), many = zs.length > 1 || !!zs[0].name;
+    var row0 = function (r) {
       return '<li>' + sw(r.color, r.prod) + '<span class="shbn">' + ptxt(r.prod) + ' ' + esc(r.color) + '</span>' + (plan && r.short > 0 ? '<small class="bad">' + fmt(r.short) + ' 부족</small>' : '') + '<b>' + fmt(r.qty) + ' kg</b></li>';
-    }).join('') + '</ul>';
+    };
+    if (ed) h += '<p class="shedh">제품 단추를 누르면 바로 바뀝니다 · 재고 = 지금 창고 · 그날 = 출고일에 쓸 수 있는 양 · 구분은 오른쪽 칸에서 고름</p>';
+    h += zs.map(function (z) {
+      return '<div class="shz">' + (many ? shZoneHead(z, ed) : '') + '<ul class="shbl' + (ed ? ' shed' : '') + '">' + z.rows.map(function (r) { return ed ? shRowEd(g.rows, r, zs) : row0(r); }).join('') + '</ul></div>';
+    }).join('');
     if (plan && S.admin) h += '<button type="button" class="primary sm shcf" data-act="confirmgrp" data-v="' + ids + '">' + (g.rows.length > 1 ? '확정 · ' + g.rows.length + '건' : '확정') + '</button>';
     return h + '</div>';
   }
@@ -10261,6 +10428,11 @@ div.shbhd{cursor:default}
       case 'pmdelx': S.pmDelAsk = ''; render(); return;
       case 'pmdel': pmDel(v); return;
       case 'pmfromship': pmFromShip(v); return;   // 출고 관리 거래처 상자 → 발주서
+      case 'shprod': shProd(v); return;   // v101 출고 관리 상자에서 제품 바꾸기
+      case 'shzren': S.shRen = v; S.shNewZ = ''; render(); setTimeout(function () { var zi = document.getElementById('shzr-in'); if (zi) { zi.focus(); zi.select(); } }, 30); return;
+      case 'shzrok': shZoneRen(v, (document.getElementById('shzr-in') || {}).value); return;
+      case 'shznok': var zn0 = String((document.getElementById('shzn-in') || {}).value || '').trim(); if (!zn0) { toast('구분 이름을 입력해 주십시오'); return; } shZoneTo(v, zn0); return;
+      case 'shzx': S.shRen = ''; S.shNewZ = ''; render(); return;
       case 'shtog': shTog(v); return;   // v77 출고 관리: 줄 펼치기
       case 'shcal': S.shipCal = !!v; if (!v) S.fromFind = false; render(); window.scrollTo(0, 0); return;
       case 'shallnext': S.shAllNext = true; render(); return;
@@ -10435,8 +10607,7 @@ div.shbhd{cursor:default}
       case 'labresave': if (S.lab && S.lab.lay) { S.lab.saving = true; S.lab.saveErr = false; labPaintSave(); labSaveNow(S.lab); } return;
       case 'labfit': labFitOrder(); return;
       case 'labadd': labAddRow(v); return;
-      case 'labadjed': if (v) openEdit(v); return;   // v100: 물표에서 그 구분 줄의 제품 변경
-      case 'labtostock': var lsk = document.getElementById('labadj') || document.getElementById('labstock'); if (lsk && lsk.scrollIntoView) { try { lsk.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { lsk.scrollIntoView(); } } return;
+      case 'labtostock': var lsk = document.getElementById('labstock'); if (lsk && lsk.scrollIntoView) { try { lsk.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { lsk.scrollIntoView(); } } return;
       case 'labtoorder': var lo = document.getElementById('labord'); if (lo && lo.scrollIntoView) { try { lo.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { lo.scrollIntoView(); } } return;
       case 'confirmday': openConfirm(S.plan.lines.filter(function (l) { return !l.fut && !l.overdue && l.date === v; }).map(function (l) { return l.id; })); return;
       case 'confirmall': openConfirm(S.plan.lines.filter(function (l) { return l.overdue; }).map(function (l) { return l.id; })); return;
@@ -10495,6 +10666,13 @@ div.shbhd{cursor:default}
     }
   });
 
+  document.addEventListener('keydown', function (ev) {   // v101 구분 입력칸에서 Enter = 적용
+    var t = ev.target;
+    if (ev.key !== 'Enter' || !t || (t.id !== 'shzn-in' && t.id !== 'shzr-in')) return;
+    ev.preventDefault();
+    var b = t.parentNode && t.parentNode.querySelector('[data-act="shznok"],[data-act="shzrok"]');
+    if (b) b.click();
+  });
   document.addEventListener('input', function (ev) {
     var el = ev.target;
     if (!el || !el.getAttribute) return;
@@ -10572,6 +10750,12 @@ div.shbhd{cursor:default}
       if (isYmd(el.value) && el.value <= S.today) { S.sheet.dmode = 'date'; S.sheet.date = el.value; }
       else toast(ERR.future_date);
       renderSheet();
+      return;
+    }
+    if (a === 'shzone') {   // v101 출고 관리 상자: 줄의 구분 바꾸기
+      var zrid = el.getAttribute('data-v');
+      if (el.value === '__new') { S.shNewZ = zrid; S.shRen = ''; render(); setTimeout(function () { var zi = document.getElementById('shzn-in'); if (zi) zi.focus(); }, 30); return; }
+      shZoneTo(zrid, el.value);
       return;
     }
     if (el.getAttribute('data-in') === 'cfrest' && S.sheet) { S.sheet.keepRest = el.checked; return; }
