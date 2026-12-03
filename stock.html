@@ -1663,6 +1663,12 @@ div.shbhd{cursor:default}
 .shrs{margin:4px 0 0;font-size:13px;font-weight:800;color:var(--bad)}
 .shr.pend .spp.on{border-style:dashed}
 .shpend{font-size:12.5px;font-weight:800;color:var(--accent)}
+.shdt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:1px solid var(--soft);font-size:14.5px;font-weight:700}
+.shdt input{min-height:38px;font:inherit;font-size:15px}
+.shdt small{color:var(--muted);font-weight:600;font-size:12.5px}
+.shkgl{display:inline-flex;align-items:center;gap:3px;margin-left:auto;font-weight:700}
+.shkg{width:6.2em;min-height:36px;padding:2px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15.5px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.shkg:focus{outline:2px solid var(--accent);outline-offset:0}
 </style>
 </head>
 <body>
@@ -8237,6 +8243,7 @@ div.shbhd{cursor:default}
       for (var k in r) c[k] = r[k];
       if (o.prod) c.prod = o.prod;
       if (o.memo != null) c.memo = o.memo;
+      if (o.qty != null) c.qty = o.qty;
       c._pend = true;
       return c;
     });
@@ -8282,7 +8289,8 @@ div.shbhd{cursor:default}
   function shRowEd(rows, r, zs) {
     var pk = isSale(r.type) ? packOf(r) : '', os = shOpts(rows, r);
     var h = '<li class="shr' + (r.short > 0 && !r._pend ? ' bad' : '') + (r._pend ? ' pend' : '') + '"><div class="shrm">' + sw(r.color, r.prod) + '<span class="shbn">' + ptxt(r.prod) + ' ' + esc(r.color) + '</span>' +
-      (pk ? '<small class="shpk">' + (pk === 'ton' ? '톤백' : '소포장') + '</small>' : '') + (r._pend ? '<small class="shpend">저장 중…</small>' : '') + '<b class="shq">' + fmt(r.qty) + ' kg</b>' + shZoneSel(r, zs) + '</div>';
+      (pk ? '<small class="shpk">' + (pk === 'ton' ? '톤백' : '소포장') + '</small>' : '') + (r._pend ? '<small class="shpend">저장 중…</small>' : '') +
+      '<label class="shkgl"><input class="shkg" type="text" inputmode="numeric" autocomplete="off" data-ch="shqty" data-v="' + esc(r.id) + '" value="' + fmt(r.qty) + '" aria-label="' + esc(r.color + ' 무게(kg)') + '"><span>kg</span></label>' + shZoneSel(r, zs) + '</div>';
     if (os) h += '<div class="shpp">' + os.map(function (o) {
       var day = Math.max(o.day, 0);
       return '<button type="button" class="spp' + (o.on ? ' on' : '') + (o.short > 0 ? ' short' : '') + '" data-act="shprod" data-v="' + esc(r.id + '|' + o.p) + '" aria-pressed="' + o.on + '"' + (o.on ? ' disabled' : '') + '>' +
@@ -8342,7 +8350,7 @@ div.shbhd{cursor:default}
   function shSave(rows, ch, say) {
     S.shPend = S.shPend || {}; S.shQ = S.shQ || [];
     var op = { rid: Object.keys(ch)[0], ch: ch, say: say };
-    Object.keys(ch).forEach(function (id) { S.shPend[id] = { prod: ch[id].prod || '', memo: ch[id].memo, op: op }; });
+    Object.keys(ch).forEach(function (id) { S.shPend[id] = { prod: ch[id].prod || '', memo: ch[id].memo, qty: ch[id].qty, op: op }; });
     S.shQ.push(op);
     S.shNewZ = ''; S.shRen = '';
     render();
@@ -8358,14 +8366,15 @@ div.shbhd{cursor:default}
     if (!o) { S.shQ.shift(); shUnpend(op); render(); toast('해당 행을 찾지 못했습니다. 새로고침해 주십시오.'); shKick(); return; }
     var rows = o.rows, lines = rows.map(function (r) {
       var c = op.ch[r.id] || {};
-      return { id: r.id, prod: c.prod || r.prod, color: r.color, qty: String(Number(r.qty)), memo: c.memo != null ? c.memo : String(r.memo || '').trim() };
+      return { id: r.id, prod: c.prod || r.prod, color: r.color, qty: String(c.qty != null ? c.qty : Number(r.qty)), memo: c.memo != null ? c.memo : String(r.memo || '').trim() };
     });
-    var r0 = rows[0], body = { ids: rows.map(function (r) { return r.id; }), sig: bxSigOf(rows), date: r0.date, cust: String(r0.cust || '').trim(), po: String(r0.po || '').trim(), lines: lines };
+    var r0 = rows[0], body = { ids: rows.map(function (r) { return r.id; }), sig: bxSigOf(rows), date: op.date || r0.date, cust: String(r0.cust || '').trim(), po: String(r0.po || '').trim(), lines: lines };
     S.shRun = true;
     call('apiBoxSave', body).then(function (r) {
       S.shRun = false;
       S.shQ.shift();
       shUnpend(op);
+      if (op.date) { if (S.shDate) delete S.shDate[op.rid]; if (S.calDay === op.from) { S.calDay = op.date; S.calYm = op.date.slice(0, 7); } }   // 날짜를 옮긴 상자 → 그 날로
       apply(r);
       render();
       if (!S.shQ.length) toastOk(op.say + ' · 저장됨 · 물표도 그대로 따라갑니다' + (r && r.mixWarn ? ' · 확인 필요: ' + r.mixWarn : '') + stfTxt((r && r.stFollow) || []));
@@ -8374,6 +8383,7 @@ div.shbhd{cursor:default}
       S.shRun = false;
       S.shQ.shift();
       shUnpend(op);
+      if (op.date && S.shDate) delete S.shDate[op.rid];
       var code = String((e && e.message) || '');
       if (code === 'box_changed') {
         S.shQ.forEach(shUnpend); S.shQ = [];
@@ -8388,11 +8398,42 @@ div.shbhd{cursor:default}
       shKick();
     });
   }
+  /* 저장 중인 다른 변경(제품 · 구분 · kg)을 이 변경에 이어 붙임 */
+  function shCarry(id, c) {
+    var P = S.shPend && S.shPend[id];
+    if (!P) return c;
+    if (!c.prod && P.prod) c.prod = P.prod;
+    if (c.memo == null && P.memo != null) c.memo = P.memo;
+    if (c.qty == null && P.qty != null) c.qty = P.qty;
+    return c;
+  }
+  function shQtyTo(rid, v) {
+    var o = shRowsOfD(rid);
+    if (!o) { toast(ERR.not_found || '해당 행을 찾지 못했습니다'); return; }
+    var q = Number(cleanNum(v));
+    if (!(q > 0) || q > 999999 || Math.round(q) !== q) { toast('무게는 kg 정수로 적어 주십시오.'); render(); return; }
+    if (q === Number(o.r.qty)) return;
+    var ch = {}, z = zoneParse(o.r.memo).name;
+    ch[rid] = shCarry(rid, { qty: q });
+    shSave(o.rows, ch, (z ? zoneShow(z) + ' ' : '') + o.r.color + ' ' + fmt(Number(o.r.qty)) + ' → ' + fmt(q) + ' kg으로 고쳤습니다');
+  }
+  function shDateTo(rid, d) {
+    var o = shRowsOf(rid);
+    if (!o) { toast(ERR.not_found || '해당 행을 찾지 못했습니다'); return; }
+    if (!isYmd(d) || d === o.r.date) { render(); return; }
+    if (d < S.today) { toast('지난 날짜로는 옮기지 않습니다. 이미 나갔으면 상자 아래 [확정]을 누르십시오.'); render(); return; }
+    if (d > planMax()) { toast('날짜를 확인해 주십시오.'); render(); return; }
+    S.shQ = S.shQ || []; S.shPend = S.shPend || {}; S.shDate = S.shDate || {};
+    S.shDate[rid] = d;
+    S.shQ.push({ rid: rid, ch: {}, date: d, from: o.r.date, say: (o.r.cust || '') + ' 출고를 ' + pmMd(d) + '(으)로 옮겼습니다' });
+    render();
+    shKick();
+  }
   function shProd(v) {
     var i = String(v).lastIndexOf('|'), o = shRowsOfD(String(v).slice(0, i)), p = String(v).slice(i + 1);
     if (!o) { toast(ERR.not_found || '해당 행을 찾지 못했습니다'); return; }
     var mv = shMoveSet(o.rows, o.r, p), ch = {}, z = zoneParse(o.r.memo).name, kg = 0;
-    mv.forEach(function (x) { ch[x.id] = { prod: p }; if (S.shPend && S.shPend[x.id] && S.shPend[x.id].memo != null) ch[x.id].memo = S.shPend[x.id].memo; kg += Number(x.qty) || 0; });
+    mv.forEach(function (x) { ch[x.id] = shCarry(x.id, { prod: p }); kg += Number(x.qty) || 0; });
     shSave(o.rows, ch, (z ? zoneShow(z) + ' ' : '') + o.r.color + ' ' + fmt(kg) + ' kg을 ' + (PROD3_NAME[p] || p) + '(으)로 바꿨습니다' + (mv.length > 1 ? '(같은 구분 ' + mv.length + '줄 함께)' : ''));
   }
   /* 옮길 구분에 같은 색이 다른 제품(일반 EPDM · NM-CHIP)으로 있으면 막음 */
@@ -8418,8 +8459,7 @@ div.shbhd{cursor:default}
     var c = shClash(o.rows, [o.r], shTagOf(z, o.rows));
     if (c) { S.shNewZ = ''; render(); toast(shClashSay(c, z)); return; }
     var ch = {};
-    ch[o.r.id] = { memo: shMemoZ(o.r, z, o.rows) };
-    if (o.r._pend && S.shPend[o.r.id].prod) ch[o.r.id].prod = S.shPend[o.r.id].prod;
+    ch[o.r.id] = shCarry(o.r.id, { memo: shMemoZ(o.r, z, o.rows) });
     shSave(o.rows, ch, o.r.color + ' ' + fmt(o.r.qty) + ' kg을 ' + (z ? zoneShow(z) : '구분 없음') + '(으)로 옮겼습니다');
   }
   function shZoneRen(rid, z) {
@@ -8433,7 +8473,7 @@ div.shbhd{cursor:default}
     var c = shClash(o.rows, mine, shTagOf(z, o.rows.filter(function (x) { return mine.indexOf(x) < 0; })));
     if (c) { toast(shClashSay(c, z)); return; }
     var ch = {};
-    mine.forEach(function (x) { ch[x.id] = { memo: shMemoZ(x, z, o.rows) }; if (x._pend && S.shPend[x.id].prod) ch[x.id].prod = S.shPend[x.id].prod; });
+    mine.forEach(function (x) { ch[x.id] = shCarry(x.id, { memo: shMemoZ(x, z, o.rows) }); });
     shSave(o.rows, ch, zoneShow(from) + ' → ' + zoneShow(z) + ' 구분 이름을 바꿨습니다(' + mine.length + '건)');
   }
   function shBox(g) {
@@ -8444,7 +8484,12 @@ div.shbhd{cursor:default}
     var row0 = function (r) {
       return '<li>' + sw(r.color, r.prod) + '<span class="shbn">' + ptxt(r.prod) + ' ' + esc(r.color) + '</span>' + (plan && r.short > 0 ? '<small class="bad">' + fmt(r.short) + ' 부족</small>' : '') + '<b>' + fmt(r.qty) + ' kg</b></li>';
     };
-    if (ed) h += '<p class="shedh">제품 단추를 누르면 바로 바뀝니다 · 재고 = 지금 창고 · 그날 = 출고일에 쓸 수 있는 양 · 구분은 오른쪽 칸에서 고름</p>';
+    if (ed) {
+      var dPend = S.shDate && S.shDate[g.rows[0].id];
+      h += '<div class="shdt"><label>출고일 <input class="text sm" type="date" data-ch="shdate" data-v="' + esc(g.rows[0].id) + '" value="' + esc(dPend || g.date) + '" min="' + esc(S.today) + '" max="' + esc(planMax()) + '"></label>' +
+        (dPend ? '<small class="shpend">' + esc(pmMd(dPend)) + '(으)로 옮기는 중…</small>' : '<small>날짜를 고르면 이 상자 전체가 그 날로 옮겨집니다</small>') + '</div>';
+      h += '<p class="shedh">제품 단추 · kg 칸 · 구분 칸을 고치면 바로 저장됩니다 · 재고 = 지금 창고 · 그날 = 출고일에 쓸 수 있는 양 · 발주서함 · 물표 · 거래명세서도 함께 바뀜</p>';
+    }
     h += zs.map(function (z) {
       return '<div class="shz">' + (many ? shZoneHead(z, ed) : '') + '<ul class="shbl' + (ed ? ' shed' : '') + '">' + z.rows.map(function (r) { return ed ? shRowEd(rowsD, r, zs) : row0(r); }).join('') + '</ul></div>';
     }).join('');
@@ -10722,6 +10767,7 @@ div.shbhd{cursor:default}
 
   document.addEventListener('keydown', function (ev) {   // v101 구분 입력칸에서 Enter = 적용
     var t = ev.target;
+    if (ev.key === 'Enter' && t && t.classList && t.classList.contains('shkg')) { ev.preventDefault(); t.blur(); return; }   // kg 칸: Enter = 적용
     if (ev.key !== 'Enter' || !t || (t.id !== 'shzn-in' && t.id !== 'shzr-in')) return;
     ev.preventDefault();
     var b = t.parentNode && t.parentNode.querySelector('[data-act="shznok"],[data-act="shzrok"]');
@@ -10806,6 +10852,8 @@ div.shbhd{cursor:default}
       renderSheet();
       return;
     }
+    if (a === 'shqty') { shQtyTo(el.getAttribute('data-v'), el.value); return; }   // v101c 출고 관리 상자: kg
+    if (a === 'shdate') { shDateTo(el.getAttribute('data-v'), el.value); return; }   // v101c 출고 관리 상자: 출고일
     if (a === 'shzone') {   // v101 출고 관리 상자: 줄의 구분 바꾸기
       var zrid = el.getAttribute('data-v');
       if (el.value === '__new') { S.shNewZ = zrid; S.shRen = ''; render(); setTimeout(function () { var zi = document.getElementById('shzn-in'); if (zi) zi.focus(); }, 30); return; }

@@ -19,6 +19,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <script src="nav.js"></script>
 <script src="auth.js?v=96"></script>
+<script src="push.js?v=2"></script>
 <!--PREVIEW_SERVER-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
@@ -70,6 +71,13 @@ b,td,th,.num{font-variant-numeric:tabular-nums}
 .btn.danger{background:#fff;color:var(--bad);border:2px solid #F1B8B2}
 .btn.danger .vi{color:#C2554B}
 .btn.sm{min-height:40px;padding:2px 12px;font-size:14.5px}
+.nbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;background:#fff;font-size:14.5px}
+.nbar.on{border-color:#9BD3B0;background:#F1FAF4}
+.nbar.warn{border-color:#F1C27D;background:#FFF8EC}
+.nbar b{font-weight:800}
+.nbar .vi{display:block;font-size:12.5px}
+.nbar .nbt{flex:1 1 220px;min-width:0}
+.nbar .btn{flex:none}
 .btn.wide{width:100%}
 .btn:disabled{opacity:.45;cursor:default}
 .btn:focus-visible,.tab:focus-visible,.chip:focus-visible,.lot:focus-visible,.link:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
@@ -215,7 +223,7 @@ table.t tr.cur td{background:#F6F1FF}
   var $ = function (id) { return document.getElementById(id); };
   var root = $('root'), sheetEl = $('sheet'), toastEl = $('toast');
   var BAG = 25;
-  var S = { d: null, tab: 'day', err: '', busy: false, gate: '', form: null, made: null, found: null, q: { q: '', color: '', prod: '', st: '' }, sheet: null };
+  var S = { d: null, tab: 'day', err: '', busy: false, gate: '', form: null, made: null, found: null, q: { q: '', color: '', prod: '', st: '' }, sheet: null, noti: null };
   var TABS = [['day', '일일 기록', 'Ghi chép hằng ngày'], ['lot', '작업지시서', 'Lệnh sản xuất'], ['find', '롯트 조회', 'Tra cứu lô']];
   var PROC = [['kt', '니더 온도', 'Nhiệt độ máy nhào', '℃'], ['km', '니더 시간', 'Thời gian nhào', '분'], ['pt', '프레스 온도', 'Nhiệt độ ép', '℃'], ['ps', '프레스 시간', 'Thời gian ép', '초']]   // v99b: 프레스 시간은 초 (2026-12-03 지시);
   var JUDGE_VI = { '합격': 'Đạt', '조건부 합격': 'Đạt có điều kiện', '불합격': 'Không đạt' };
@@ -259,7 +267,7 @@ table.t tr.cur td{background:#F6F1FF}
   }
   function load() {
     if (!(window.NMCAuth && NMCAuth.token())) { S.gate = 'login'; render(); return; }
-    call('init').then(function (d) { S.d = d; S.gate = ''; render(); }, function (e) {
+    call('init').then(function (d) { S.d = d; S.gate = ''; render(); notiState(); openFromUrl(); }, function (e) {
       var c = String(e && e.message);
       if (c === 'login' || c === 'auth') { if (window.NMCAuth) NMCAuth.clear(); S.gate = 'login'; }
       else if (c === 'qc_denied') S.gate = 'denied';
@@ -268,6 +276,60 @@ table.t tr.cur td{background:#F6F1FF}
     });
   }
   function refresh(then) { return call('init').then(function (d) { S.d = d; render(); if (then) then(); }); }
+
+  /* ───────── 새 작업지시서 휴대폰 알림 (2026-12-03 지시 "작업지시서 새로 올리면 … 휴대폰에 새로 알람가게") ─────────
+     이 휴대폰을 등록하면 누가 새 작업지시서를 올릴 때 알림이 옴(올린 사람의 기기는 뺌). 업무 현황(아침) 알림으로 등록된 기기는 그대로 둠. */
+  function notiCall(fn, args) {
+    if (fn === 'apiNoti') return call('notiKey');
+    if (fn === 'apiNotiAdd') return call('notiAdd', { sub: args[0], name: args[1] && args[1].name, ua: args[1] && args[1].ua });
+    if (fn === 'apiNotiDel') return call('notiDel', args[0]);
+    return Promise.reject(new Error('bad_action'));
+  }
+  function notiState() {
+    if (DEMO || !window.NMCPush) { S.noti = { st: 'unsupported' }; return; }
+    NMCPush.state().then(function (x) {
+      var c = x.cfg || null;
+      S.noti = { st: x.state === 'on' ? (c && c.tag === 'qc' ? 'on' : 'other') : x.state, id: c && c.id };
+      render();
+    }, function () { S.noti = { st: 'unsupported' }; });
+  }
+  function notiBar() {
+    var n = S.noti;
+    if (!n || n.st === 'unsupported' || n.st === 'other') return '';
+    if (n.st === 'busy') return '<div class="nbar"><span class="nbt">알림 등록 중…<span class="vi" lang="vi">Đang đăng ký…</span></span></div>';
+    if (n.st === 'on') return '<div class="nbar on"><span class="nbt"><b>✓ 이 휴대폰으로 새 작업지시서 알림을 받습니다</b><span class="vi" lang="vi">Điện thoại này nhận thông báo lệnh sản xuất mới</span></span>' +
+      '<button type="button" class="btn ghost sm" data-act="notitest">시험 알림<span class="vi" lang="vi">Thử</span></button>' +
+      '<button type="button" class="btn ghost sm" data-act="notioff">끄기<span class="vi" lang="vi">Tắt</span></button></div>';
+    if (n.st === 'denied') return '<div class="nbar warn"><span class="nbt"><b>이 휴대폰은 알림이 막혀 있습니다</b> — 휴대폰 설정 → 애플리케이션 → 크롬(또는 쓰는 인터넷) → 알림 → 허용으로 바꾼 뒤 이 화면을 다시 여십시오.' +
+      '<span class="vi" lang="vi">Thông báo bị chặn — bật trong Cài đặt điện thoại</span></span></div>';
+    if (n.st === 'ios-install') return '<div class="nbar warn"><span class="nbt"><b>아이폰은 홈 화면에 추가한 앱에서만 알림을 받습니다</b> — 아래 공유 단추(□↑) → ‘홈 화면에 추가’ → 그 아이콘으로 품질관리를 열고 다시 누르십시오.</span></div>';
+    return '<div class="nbar"><span class="nbt"><b>새 작업지시서 알림</b> — 새 작업지시서가 올라오면 이 휴대폰으로 알림을 받습니다<span class="vi" lang="vi">Nhận thông báo khi có lệnh sản xuất mới</span></span>' +
+      '<button type="button" class="btn sm" data-act="notion">이 휴대폰으로 받기<span class="vi" lang="vi">Nhận thông báo</span></button></div>';
+  }
+  var NOTI_ERR = { denied: '알림을 허용하지 않아 등록하지 못했습니다. 휴대폰 설정에서 이 인터넷 앱의 알림을 허용한 뒤 다시 누르십시오.', dismissed: '알림 허용 창을 닫아 등록하지 않았습니다. 다시 누르고 ‘허용’을 고르십시오.',
+    'ios-install': '아이폰은 홈 화면에 추가한 앱에서만 알림을 받습니다.', unsupported: '이 인터넷 앱은 알림을 지원하지 않습니다. 크롬으로 열어 주십시오.',
+    noti_other: '이 기기는 업무 현황 알림으로 등록되어 있어 작업지시서 알림으로 바꾸지 않았습니다.', noti_many: '등록된 알림 기기가 너무 많습니다. 관리자에게 정리를 요청하십시오.', no_key: '알림 열쇠를 받지 못했습니다. 다시 누르십시오.' };
+  function notiOn() {
+    S.noti = { st: 'busy' }; render();
+    NMCPush.enable(notiCall, API, true, 'qc').then(function () {
+      toast('이 휴대폰으로 새 작업지시서 알림을 받습니다.', true); notiState();
+    }, function (e) { var c = String((e && e.message) || ''); toast(NOTI_ERR[c] || errText(e)); notiState(); });
+  }
+  function notiOff() {
+    NMCPush.disable(notiCall).then(function () { toast('이 휴대폰의 작업지시서 알림을 껐습니다.', true); notiState(); }, function () { notiState(); });
+  }
+  function notiTest() {
+    var id = S.noti && S.noti.id;
+    if (!id) { notiState(); return; }
+    call('notiTest', id).then(function (r) { toast(r && r.ok ? '시험 알림을 보냈습니다. 잠시 뒤 휴대폰에 뜹니다.' : '시험 알림을 보내지 못했습니다. 끄고 다시 등록해 주십시오.', !!(r && r.ok)); }, function (e) { toast(errText(e)); });
+  }
+  /* 알림을 눌러 열었으면(qc.html?no=번호) 그 작업지시서 */
+  function openFromUrl() {
+    var m = /[?&]no=([A-Za-z0-9-]{3,30})/.exec(location.search || '');
+    if (!m) return;
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    S.tab = 'lot'; render(); openLot(m[1]);
+  }
 
   /* ───────── 첫 화면 ───────── */
   function render() {
@@ -284,7 +346,7 @@ table.t tr.cur td{background:#F6F1FF}
     }
     if (S.gate === 'err') { root.innerHTML = '<div class="card gate"><p class="err">' + esc(S.err) + '</p><button type="button" class="btn" data-act="reload">다시 불러오기</button></div>'; return; }
     if (!S.d) { root.innerHTML = '<p class="wait">불러오는 중… ' + vi('Đang tải…', 1) + '</p>'; return; }
-    var h = '<div class="tabs" role="tablist">' + TABS.map(function (t) {
+    var h = notiBar() + '<div class="tabs" role="tablist">' + TABS.map(function (t) {
       return '<button type="button" class="tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + esc(t[1]) + vi(t[2]) + '</button>';
     }).join('') + '</div>';
     if (S.tab === 'day') h += viewDay();
@@ -630,6 +692,9 @@ table.t tr.cur td{background:#F6F1FF}
     var a = b.getAttribute('data-act'), no = b.getAttribute('data-no');
     if (b.disabled) return;
     if (a === 'reload') { S.gate = ''; root.innerHTML = '<p class="wait">불러오는 중…</p>'; load(); return; }
+    if (a === 'notion') { notiOn(); return; }
+    if (a === 'notioff') { notiOff(); return; }
+    if (a === 'notitest') { notiTest(); return; }
     if (a === 'close') { S.sheet = null; renderSheet(); return; }
     if (a === 'newlot') { S.tab = 'lot'; newForm(); render(); window.scrollTo(0, 0); return; }
     if (a === 'dayopen') { openDay(no); return; }

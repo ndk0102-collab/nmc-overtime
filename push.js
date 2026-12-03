@@ -54,8 +54,8 @@
     });
   }
   /** 알림 받기. call(fn, args) = 관리자 열쇠로 서버를 부르는 그 화면의 함수, api = 서버 주소.
-   *  ask = false면 권한을 묻지 않음(이미 허용된 브라우저에서 저절로 다시 등록할 때) */
-  function enable(call, api, ask) {
+   *  ask = false면 권한을 묻지 않음(이미 허용된 브라우저에서 저절로 다시 등록할 때). tag = 이 기기 알림 종류('qc' = 작업지시서 알림, 2026-12-03) */
+  function enable(call, api, ask, tag) {
     if (!supported()) return Promise.reject(new Error(ios() && !standalone() ? 'ios-install' : 'unsupported'));
     var pub = '';
     return call('apiNoti', []).then(function (d) {
@@ -76,7 +76,7 @@
     }).then(function (sub) {
       return call('apiNotiAdd', [sub.toJSON(), { name: devName(), ua: String(navigator.userAgent).slice(0, 120) }]);
     }).then(function (d) {
-      return setCfg({ api: api, key: d.key, id: d.id, pub: d.pub, at: new Date().toISOString() }).then(function () { return d; });
+      return setCfg({ api: api, key: d.key, id: d.id, pub: d.pub, at: new Date().toISOString(), tag: tag || '' }).then(function () { return d; });
     });
   }
   /** 이 기기 알림 끄기 (서버 기기 목록에서도 지움) */
