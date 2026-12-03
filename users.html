@@ -67,6 +67,9 @@ input,button,select,textarea{font:inherit;color:inherit}
 .pill.on{background:var(--good-soft);color:var(--good)} .pill.off{background:var(--soft);color:var(--muted)} .pill.warn{background:var(--warn-soft);color:#7A5200}
 .pill.req{background:var(--warn-soft);color:#7A5200} .pill.ok{background:var(--good-soft);color:var(--good)} .pill.no{background:var(--soft);color:var(--muted)} .pill.block{background:var(--bad-soft);color:var(--bad)}
 .pill.admin{background:#1B3A6B;color:#fff} .pill.staff{background:var(--accent-soft);color:#174A8C}
+.pill.qc{background:#0F6E5A;color:#fff}   /* 품질담당 = 생산 · 품질관리 출입 (2026-12-03) */
+.u .qcl{font-weight:700;color:#0F6E5A}
+.u .qcl.no{color:var(--muted);font-weight:600}
 .list{display:flex;flex-direction:column}
 .u{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.5fr);gap:8px 14px;align-items:center;padding:12px 4px;border-top:1px solid var(--soft)}
 .u:first-child{border-top:0}
@@ -133,7 +136,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
 
   <section class="panel" id="pUsers">
     <h2>사용자 <small id="userN"></small></h2>
-    <p class="hint">권한 · 잔업 이름은 고르면 바로 저장됩니다. 차단하면 그 사람의 모든 기기가 바로 로그아웃됩니다. '기기 로그아웃'은 계정은 두고 지금 들어가 있는 기기만 끝냅니다.</p>
+    <p class="hint">권한 · 잔업 이름은 고르면 바로 저장됩니다. 홈의 <b>생산</b> · <b>품질관리</b>에는 '품질담당 지정'을 누른 직원만 들어갈 수 있습니다(관리자는 항상 · 잔업 이름 기준). 차단하면 그 사람의 모든 기기가 바로 로그아웃됩니다. '기기 로그아웃'은 계정은 두고 지금 들어가 있는 기기만 끝냅니다.</p>
     <div class="list" id="userList"></div>
   </section>
 
@@ -170,6 +173,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
   var token = '';
   try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
   var D = null, ARM = {}, busy = false;
+  var QS;   // 품질담당 목록(잔업 이름) — undefined: 아직 · null: 불러오는 중 · false: 못 불러옴 · 배열
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function status(t, bad) { var s = $('status'); s.textContent = t || ''; s.className = 'status' + (bad ? ' bad' : ''); }
@@ -238,7 +242,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
     $('userList').innerHTML = rest.length ? rest.map(function (u) {
       var acts = '';
       if (u.st === '승인') {
-        acts += roleSel(u.id, u.role, 'role') + linkSel(u.id, u.link, 'link');
+        acts += roleSel(u.id, u.role, 'role') + linkSel(u.id, u.link, 'link') + qcBtn(u);
         acts += '<button type="button" class="btn sm ghost" data-act="kick" data-id="' + esc(u.id) + '"' + (u.devices ? '' : ' disabled') + '>기기 로그아웃' + (u.devices ? ' (' + u.devices + ')' : '') + '</button>';
         acts += armBtn('block', u.id, '차단', '한 번 더 누르면 차단');
       } else if (u.st === '차단') {
@@ -247,8 +251,8 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
         acts += '<button type="button" class="btn sm ghost" data-act="approve" data-id="' + esc(u.id) + '">다시 승인</button>';
       }
       acts += armBtn('remove', u.id, '지우기', '한 번 더 누르면 지움');
-      return '<div class="u"><div><div class="nm">' + esc(u.name) + ' ' + stPill(u.st) + ' ' + rolePill(u.role) + '</div><div class="em">' + esc(u.email) + '</div></div>' +
-        '<div class="meta">잔업 이름: ' + esc(u.link || '없음') + '<br>마지막 로그인 ' + esc(tm(u.last)) + (u.used ? ' · 사용 ' + esc(tm(u.used)) : '') + '<br>처리: ' + esc(u.by || '—') + '</div>' +
+      return '<div class="u"><div><div class="nm">' + esc(u.name) + ' ' + stPill(u.st) + ' ' + rolePill(u.role) + (u.st === '승인' && qcOn(u) ? ' <span class="pill qc">품질담당</span>' : '') + '</div><div class="em">' + esc(u.email) + '</div></div>' +
+        '<div class="meta">잔업 이름: ' + esc(u.link || '없음') + (u.st === '승인' ? qcLine(u) : '') + '<br>마지막 로그인 ' + esc(tm(u.last)) + (u.used ? ' · 사용 ' + esc(tm(u.used)) : '') + '<br>처리: ' + esc(u.by || '—') + '</div>' +
         '<div class="act">' + acts + '</div></div>';
     }).join('') : '<p class="empty">아직 승인된 사용자가 없습니다.</p>';
     var names = D.names || [];
@@ -266,8 +270,37 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
       '<div class="sw"><div><b>로그인 유지 기간</b><p>한 번 로그인한 기기가 다시 코드를 받지 않고 쓰는 기간입니다. 바꾸면 그 뒤 로그인부터 적용됩니다.</p></div>' +
         '<div class="setrow">직원 <input class="n" id="sStaff" inputmode="numeric" value="' + esc(S.staffDays) + '" aria-label="직원 일수">일 · 관리자 <input class="n" id="sAdmin" inputmode="numeric" value="' + esc(S.adminDays) + '" aria-label="관리자 일수">일 <button type="button" class="btn sm" data-act="days">저장</button></div></div>';
   }
+  /* ───────── 품질담당 (2026-12-03): 생산 · 품질관리에 들어갈 수 있는 직원 = 품질관리 서버의 담당자 목록(잔업 이름). 관리자는 항상 ───────── */
+  function qcOn(u) { return u.role !== '관리자' && !!u.link && Array.isArray(QS) && QS.indexOf(u.link) >= 0; }
+  function qcLine(u) {
+    if (u.role === '관리자') return '<br><span class="qcl">생산 · 품질관리: 관리자라 항상 들어감</span>';
+    if (!u.link) return '<br><span class="qcl no">품질담당: 잔업 이름을 먼저 연결해야 지정할 수 있습니다</span>';
+    if (!Array.isArray(QS)) return QS === false ? '<br><span class="qcl no">품질담당 목록을 불러오지 못했습니다</span>' : '<br><span class="qcl no">품질담당 확인 중…</span>';
+    return qcOn(u) ? '<br><span class="qcl">생산 · 품질관리: 들어갈 수 있음 (품질담당)</span>' : '<br><span class="qcl no">생산 · 품질관리: 못 들어감 (품질담당 아님)</span>';
+  }
+  function qcBtn(u) {
+    if (u.role === '관리자' || !u.link) return '';
+    if (QS === false) return '<button type="button" class="btn sm ghost" data-act="qcload">품질담당 다시 불러오기</button>';
+    if (!Array.isArray(QS)) return '';
+    var on = QS.indexOf(u.link) >= 0;
+    return '<button type="button" class="btn sm' + (on ? ' ghost' : '') + '" data-act="qc" data-id="' + esc(u.id) + '" data-on="' + (on ? '0' : '1') + '">' + (on ? '품질담당 해제' : '품질담당 지정') + '</button>';
+  }
+  function qcLoad() {
+    QS = null;
+    return post({ action: 'qc.call', fn: 'staffGet', args: [] }).then(function (r) { QS = (r && r.staff) || []; render(); }, function () { QS = false; render(); });
+  }
+  function qcToggle(id, on) {
+    var u = ((D && D.users) || []).filter(function (x) { return x.id === id; })[0];
+    if (!u || !u.link || !Array.isArray(QS) || busy) return;
+    var next = on ? QS.concat(QS.indexOf(u.link) < 0 ? [u.link] : []) : QS.filter(function (x) { return x !== u.link; });
+    busy = true; status('저장하는 중…');
+    post({ action: 'qc.call', fn: 'staffSave', args: [{ names: next.join(',') }] }).then(function (r) {
+      QS = (r && r.staff) || next; render();
+      status(on ? (u.name || u.link) + ' 님을 품질담당으로 지정했습니다 — 생산 · 품질관리에 들어갈 수 있습니다(이미 열린 화면은 다시 열면 적용).' : (u.name || u.link) + ' 님의 품질담당을 해제했습니다 — 생산 · 품질관리에 들어가지 못합니다.');
+    }, function (e) { status(errText(e), true); render(); }).then(function () { busy = false; });
+  }
   function load() {
-    return au('users').then(function (d) { D = d; $('loginView').hidden = true; $('app').hidden = false; render(); });
+    return au('users').then(function (d) { D = d; $('loginView').hidden = true; $('app').hidden = false; render(); if (QS === undefined || QS === false) qcLoad(); });
   }
   function loadLog() {
     return au('log', { n: 100 }).then(function (d) {
@@ -301,6 +334,8 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
     else if (a === 'remove') { if (arm('remove:' + id)) act('remove', { id: id }, '지웠습니다.'); }
     else if (a === 'unblock') act('unblock', { id: id }, '차단을 풀었습니다. 다시 로그인해야 들어올 수 있습니다.');
     else if (a === 'kick') act('kick', { id: id }, '그 사람의 기기를 모두 로그아웃시켰습니다.');
+    else if (a === 'qc') qcToggle(id, b.getAttribute('data-on') === '1');
+    else if (a === 'qcload') qcLoad();
     else if (a === 'ot') act('saveSet', { s: { otLogin: b.getAttribute('data-v') === '1' } }, b.getAttribute('data-v') === '1' ? '잔업 · 생산 입력에 로그인이 필요하게 바꿨습니다.' : '로그인 없이도 잔업을 넣을 수 있게 되돌렸습니다.');
     else if (a === 'legacy') { var on = b.getAttribute('data-v') === '1'; if (on || arm('legacy:x')) act('saveSet', { s: { legacy: on } }, on ? '공용 관리자 비밀번호 로그인을 다시 허용했습니다.' : '공용 관리자 비밀번호 로그인을 껐습니다.'); }
     else if (a === 'notify') act('saveSet', { s: { notify: $('sNotify').value.trim() } }, '알림 메일을 저장했습니다.');
