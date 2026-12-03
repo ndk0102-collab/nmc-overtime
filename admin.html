@@ -903,14 +903,36 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       }).join('') + '</div><div class="slipview">' + slipHtml(cur) + '</div></div>' : '<p>직원이 없습니다.</p>');
   }
 
+  /* 품질담당자 (2026-12-03 지시: 직원 설정에서 품질담당자로 지정 · 생산과 품질관리는 품질담당자와 관리자만) — 품질관리 서버의 담당자 목록 */
+  function qcLoad() {
+    S.qcStaff = null;
+    call('qc.call', { fn: 'staffGet', args: [] }).then(function (r) { S.qcStaff = (r && r.staff) || []; if (S.tab === 'staff') render(); },
+      function () { S.qcStaff = false; if (S.tab === 'staff') render(); });
+  }
+  function qcCell(name) {
+    if (S.qcStaff === null || S.qcStaff === undefined) return '<span class="muted">…</span>';
+    if (S.qcStaff === false) return '<button class="btn small" data-qcload="1">다시 불러오기</button>';
+    var on = S.qcStaff.indexOf(name) >= 0;
+    return (on ? '<span class="pill ok">품질담당</span> ' : '') + '<button class="btn small" data-qc="' + esc(name) + '" data-on="' + (on ? '0' : '1') + '">' + (on ? '해제' : '지정') + '</button>';
+  }
+  function qcToggle(name, on) {
+    var cur = (S.qcStaff || []).slice(), next = on ? cur.concat(cur.indexOf(name) < 0 ? [name] : []) : cur.filter(function (x) { return x !== name; });
+    guard(call('qc.call', { fn: 'staffSave', args: [{ names: next.join(',') }] })).then(function (r) {
+      S.qcStaff = (r && r.staff) || next;
+      render();
+      toast(name + (on ? '을(를) 품질담당자로 지정했습니다 — 생산 · 품질관리에 들어갈 수 있습니다' : '의 품질담당자 지정을 해제했습니다'));
+    }, function () {});
+  }
   /* 직원 설정 */
   function viewStaff() {
     var cfg = S.month.config;
     var list = staffList();
-    var head = ['이름', '구분', '입사일', '재직', '국적', '기본급', '통상시급', '성과급', '고정 수당', '기숙사비', '국민연금', '건강', '장기요양', '고용', '가족', '은행', '계좌번호', ''];
+    var head = ['이름', '구분', '품질담당', '입사일', '재직', '국적', '기본급', '통상시급', '성과급', '고정 수당', '기숙사비', '국민연금', '건강', '장기요양', '고용', '가족', '은행', '계좌번호', ''];
+    if (S.qcStaff === undefined) qcLoad();   // 2026-12-03 품질담당자 (생산 · 품질관리 출입)
     return '<div class="toolbar"><h2>직원 급여 설정</h2><span class="muted">수정 내용은 구글 시트 「급여설정」에 저장되며, 모든 월 계산에 적용됩니다.</span></div>' +
       bulkHtml() + payBulkHtml() +
-      '<div class="scroll"><table class="grid sticky1" id="staffTable"><thead><tr>' + head.map(function (h, i) { return '<th' + (i >= 5 && i <= 14 ? ' class="n"' : '') + '>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      '<p class="muted" style="margin:6px 0">품질담당 = 홈의 <b>생산</b> · <b>품질관리</b>에 들어갈 수 있는 직원입니다(관리자는 항상). 지정하지 않은 직원은 두 화면에 들어가지 못합니다. 이름은 사용자 관리의 잔업 이름과 같아야 합니다.</p>' +
+      '<div class="scroll"><table class="grid sticky1" id="staffTable"><thead><tr>' + head.map(function (h, i) { return '<th' + (i >= 6 && i <= 15 ? ' class="n"' : '') + '>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
       list.map(function (e) {
         var sal = isSalaried(e.name), x = extOf(e.name);
         function ins(k, on) {   // 가입 안 함 · 공단 고지 금액 · (고지 금액 없음) 급여로 계산
@@ -920,6 +942,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
         }
         return '<tr><td class="name">' + esc(e.name) + '</td>' +
           '<td>' + (sal ? '<span class="pill off">월급제</span>' : '잔업 앱') + '</td>' +
+          '<td style="white-space:nowrap">' + qcCell(e.name) + '</td>' +
           '<td style="white-space:nowrap">' + (e.joined ? esc(dotDate(e.joined) || e.joined) : '<span class="pill bad">없음</span>') +
             (P.carryOf(e) ? ' <span class="pill ok" title="입사한 달 근무분은 다음 달 급여에 합산">다음 달 합산</span>' : '') + '</td>' +
           '<td>' + (e.active ? '재직' : '<span class="pill off">퇴사</span>') + '</td>' +
@@ -1512,6 +1535,10 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       var cfirst = cform.elements.minutes || cform.querySelector('button');
       if (cfirst) cfirst.focus();
     }
+    app.querySelectorAll('[data-qc]').forEach(function (b) {   // 2026-12-03 품질담당 지정 · 해제
+      b.addEventListener('click', function () { qcToggle(b.getAttribute('data-qc'), b.getAttribute('data-on') === '1'); });
+    });
+    app.querySelectorAll('[data-qcload]').forEach(function (b) { b.addEventListener('click', function () { qcLoad(); render(); }); });
     app.querySelectorAll('[data-editemp]').forEach(function (b) {
       b.addEventListener('click', function () {
         var n = b.getAttribute('data-editemp');
