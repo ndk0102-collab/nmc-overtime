@@ -914,7 +914,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
   function gSetCard() {
     var S = (G && G.set) || {};
     return '<details class="card gset noprint"><summary style="cursor:pointer;font-weight:800">판정 단어 (서버에만 저장 · 관리자만 보임)</summary>' +
-      '<p class="desc" style="margin-top:8px">제목 · 요약 · 해시태그 · 대상(행사는 유형)에 점수 단어가 있으면 그 점수를 더하고, 제목 · 대상에 감점 단어가 있으면 3점씩 뺍니다. 5점 이상 \'맞음\', 2~4점 \'검토\', 그 아래 \'낮음\'입니다. 다른 시도만 대상인 글, 우리 도의 다른 시 · 군 기관 글, 제목 · 대상에 제외 단어가 있는 글은 \'제외\'로 갑니다. 공고와 행사에 같이 씁니다. 쉼표로 구분합니다.</p>' +
+      '<p class="desc" style="margin-top:8px">제목 · 요약 · 해시태그 · 대상(행사는 유형)에 점수 단어가 있으면 그 점수를 더하고, 제목 · 대상에 감점 단어가 있으면 3점씩 뺍니다. 우리 도 대상이면 2점, 우리 시 대상이면 3점을 더합니다. 5점 이상이면서 제목에 회사 관련 말(제품 · 소재 · 제조 지원)이 있으면 \'맞음\', 3~4점이거나 회사 관련 말이 해시태그에만 있으면 \'검토\', 회사 관련 말이 없으면 \'낮음\'입니다. 다른 시도 · 우리 도의 다른 시 · 군 사업, 다른 업종(식품 · 수산 · 농업 · 바이오 · 의료 · 반도체 · 자동차 · 콘텐츠 · 창업 · 소상공인 등) 사업, 업종이 안 맞는 전시회, 제외 단어가 있는 글은 \'제외\'로 갑니다. 공고와 행사에 같이 씁니다. 쉼표로 구분합니다.</p>' +
       '<label for="gPlus">점수 단어 (단어:점수)</label><textarea id="gPlus">' + esc(gWordsTxt(S.plus)) + '</textarea>' +
       '<label for="gMinus">감점 단어 (−3점)</label><textarea id="gMinus">' + esc(gWordsTxt(S.minus)) + '</textarea>' +
       '<label for="gHide">제외 단어</label><textarea id="gHide">' + esc(gWordsTxt(S.hide)) + '</textarea>' +
@@ -940,7 +940,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
       '<select data-f="st" aria-label="진행 상태">' + opts([['mine', '챙기는 공고 (관심~선정)']].concat(gStates('g').map(function (st) { return [st, st]; })), f.st, '모든 상태 (제외 뺌)') + '</select>',
       cats.length ? '<select data-f="cat" aria-label="분야">' + opts(cats, f.cat, '모든 분야') + '</select>' : '',
       '<select data-f="when" aria-label="마감">' + opts([['past', '마감 지난 공고까지']], f.when, '마감 전 · 상시 공고') + '</select>']);
-    h += '<div class="card"><h3>지원사업 공고</h3><p class="cntl">받아 둔 ' + comma(all.length) + '건 중 ' + comma(rows.length) + '건 · 판정 순, 마감이 가까운 순</p>' +
+    h += '<div class="card"><h3>지원사업 공고</h3><p class="cntl">받아 둔 ' + comma(all.length) + '건 가운데 회사에 맞는 ' + comma(rows.length) + '건 · 판정 순, 마감이 가까운 순 (나머지 ' + comma(all.length - rows.length) + '건은 다른 지역 · 다른 업종 · 관계없는 글이라 거름)</p>' +
       list(rows, grantLi, all.length ? '조건에 맞는 공고가 없습니다.' : '아직 받은 공고가 없습니다. 위의 [지금 받기]를 누르십시오.') + '</div>';
     return h;
   }
@@ -956,12 +956,12 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
       '<select data-f="st" aria-label="진행 상태">' + opts([['mine', '챙기는 행사 (관심~참가)']].concat(gStates('e').map(function (st) { return [st, st]; })), f.st, '모든 상태 (제외 뺌)') + '</select>',
       typs.length ? '<select data-f="cat" aria-label="행사 유형">' + opts(typs, f.cat, '모든 유형') + '</select>' : '',
       '<select data-f="when" aria-label="기간">' + opts([['past', '끝난 행사까지']], f.when, '끝나지 않은 행사') + '</select>']);
-    h += '<div class="card"><h3>교육 · 세미나 · 전시회</h3><p class="cntl">받아 둔 ' + comma(all.length) + '건 중 ' + comma(rows.length) + '건 · 판정 순, 열리는 날이 가까운 순</p>' +
+    h += '<div class="card"><h3>교육 · 세미나 · 전시회</h3><p class="cntl">받아 둔 ' + comma(all.length) + '건 가운데 회사에 맞는 ' + comma(rows.length) + '건 · 판정 순, 열리는 날이 가까운 순 (나머지 ' + comma(all.length - rows.length) + '건은 다른 지역 · 다른 업종 · 관계없는 글이라 거름)</p>' +
       list(rows, eventLi, all.length ? '조건에 맞는 행사가 없습니다.' : '아직 받은 행사가 없습니다. 위의 [지금 받기]를 누르십시오.') + '</div>';
     return h;
   }
   function viewGrant() {
-    var h = '<div class="vh"><h2>지원사업</h2><p>기업마당에 올라오는 정부 · 지자체 지원사업 공고와 교육 · 세미나 · 전시회 같은 행사를 서버가 받아, 회사 조건 단어로 점수를 매겨 맞는 것부터 보여 줍니다. 제목을 누르면 기업마당 원문이 새 창으로 열립니다.</p></div>';
+    var h = '<div class="vh"><h2>지원사업</h2><p>기업마당에 올라오는 정부 · 지자체 지원사업 공고와 교육 · 세미나 · 전시회 같은 행사를 서버가 받아, 회사에 맞는 것만 골라 보여 줍니다(다른 지역 · 다른 업종 · 회사와 관계없는 글은 거름). 제목을 누르면 기업마당 원문이 새 창으로 열립니다.</p></div>';
     if (!G) { loadG(); return h + '<div class="card"><p class="empty">지원사업 자료를 받는 중…</p></div>'; }
     if (G.err) return h + '<div class="card"><p class="desc gbad">' + esc(gErr(G.err)) + '</p></div>';
     h += gKeyCard();
