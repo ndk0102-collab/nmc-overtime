@@ -108,6 +108,38 @@ b,td,th,.num{font-variant-numeric:tabular-nums}
 .kv b small{font-size:12px;font-weight:700;color:var(--muted)}
 @media (max-width:420px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .lot .go{margin-top:10px}
+/* v99h 작업 순서: 지금 작업(초록) · 다음 작업(파랑) · N번째 · 끝난 작업(회색 점선 · ✓) */
+.qlist{display:grid;gap:10px}
+.qi{display:grid;grid-template-columns:78px minmax(0,1fr);gap:4px 12px;align-items:start;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#fff}
+.qi.now{border-color:var(--ok);background:#F1FAF4;box-shadow:0 0 0 3px rgba(27,122,67,.14)}
+.qi.next{border-color:var(--accent);background:#F4F8FE}
+.qi.fin{border-style:dashed;background:#F6F5F9}
+.qi.fin .qb{opacity:.85}
+.qn{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.qn b{display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;background:var(--soft);color:var(--ink2);font-size:23px;font-weight:800;line-height:1}
+.qi.now .qn b{background:var(--ok);color:#fff}
+.qi.next .qn b{background:var(--accent);color:#fff}
+.qi.fin .qn b{background:#E4E1EC;color:#4A4560;font-size:21px}
+.qn > span{font-size:13px;font-weight:800;line-height:1.25;color:var(--ink2)}
+.qi.now .qn > span{color:var(--ok)}.qi.next .qn > span{color:var(--accent)}.qi.fin .qn > span{color:var(--muted)}
+.qn .vi{font-size:11px;text-align:center}
+.qb{min-width:0}
+.qb .lt{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.qb .no{font-size:18.5px;font-weight:800;letter-spacing:.01em;font-family:Consolas,'D2Coding',var(--font)}
+.qb .pc{margin:1px 0 3px;font-size:15.5px;font-weight:700;color:var(--ink2)}
+.qb .pc small{margin-left:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.qb .pr{margin:0;font-size:13.5px;font-weight:600;color:var(--muted)}
+.qb .pr b{color:var(--ink2);font-weight:800}
+.qfull{margin:6px 0 0;padding:6px 9px;border-radius:9px;background:var(--warn-soft);color:var(--warn);font-size:13.5px;font-weight:700}
+.qfull .vi{color:#8A6A2A}
+.qa{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.qa .btn{flex:1 1 120px}
+.qa .btn.arr{flex:0 0 54px;padding:2px 0;font-size:18px}
+.tag.fin{background:var(--ok-soft);color:var(--ok)}
+.qhint{margin:0 0 10px}
+.qsub{margin:16px 0 8px;font-size:16px;font-weight:800;color:var(--ink2)}
+.qsub small{margin-left:6px;font-size:13px;font-weight:600;color:var(--muted)}
+@media (max-width:420px){.qi{grid-template-columns:64px minmax(0,1fr);padding:11px}.qn b{width:40px;height:40px;font-size:20px}}
 
 /* 입력 */
 .fld{margin:0 0 14px}
@@ -237,7 +269,9 @@ table.t tr.cur td{background:#F6F1FF}
     empty_day: '적을 내용이 없습니다.', closed: '마감한 롯트입니다. 관리자가 다시 열어야 고칠 수 있습니다.',
     has_days: '일일 기록이 있어 제품 · 색상을 바꾸거나 작업지시서를 지울 수 없습니다.', no_days: '일일 기록이 없는 롯트는 마감할 수 없습니다.',
     need_judge: '품질 판정을 골라 주십시오.', not_found: '찾을 수 없습니다. 화면을 새로 고친 뒤 다시 해 주십시오.', bad_item: '재고 품목에 없는 제품 · 색상입니다.',
-    stock_lost: '재고 반영을 확인하지 못했습니다. 재고 화면의 기록을 확인해 주십시오.'
+    stock_lost: '재고 반영을 확인하지 못했습니다. 재고 화면의 기록을 확인해 주십시오.',
+    no_days_done: '일일 기록이 없는 작업지시서는 완료로 표시할 수 없습니다. 기록을 먼저 적거나, 하지 않을 작업이면 작업지시서를 지우십시오.',
+    moved: '그 사이 작업지시서가 바뀌었습니다(새 작업지시서 · 기록 · 완료). 다시 불러왔으니 순서를 다시 정하십시오.', bad_order: '순서를 확인해 주십시오. 화면을 새로 고친 뒤 다시 해 주십시오.'
   };
 
   /* ───────── 글자 · 숫자 ───────── */
@@ -363,21 +397,111 @@ table.t tr.cur td{background:#F6F1FF}
   function lotCard(x, act, label, lv, res) {
     var when = res && x.first ? md(x.first) + '~' + md(x.end) : '작업 시작 ' + md(x.start) + (x.end ? ' · 마지막 기록 ' + md(x.end) : '');
     return '<div class="lot" role="button" tabindex="0" data-act="' + act + '" data-no="' + esc(x.no) + '" aria-label="' + esc(x.no + ' ' + x.prod + ' ' + x.color) + '">' +
-      '<div class="lt"><span class="no">' + esc(x.no) + '</span>' + stTag(x.st) + judgeTag(x.judge) + '</div>' +
+      '<div class="lt"><span class="no">' + esc(x.no) + '</span>' + stTag(x.st) + (x.done && x.st !== '마감' ? '<span class="tag fin">✓ 작업 완료</span>' : '') + judgeTag(x.judge) + '</div>' +
       '<div class="pc">' + esc(x.prod) + ' · ' + esc(x.color) + ' <span style="font-weight:600;color:var(--muted);font-size:13.5px">' + esc(when) + '</span></div>' +
       kvs(x, res) + (label ? '<div class="btn wide go">' + esc(label) + (lv ? vi(lv) : '') + '</div>' : '') + '</div>';
   }
 
+  /* ───────── v99h 작업 순서 (2026-12-03 18:02 지시 "끝난작업은 표기해서 구분할수있도록 … 다음 작업에 대해서 순서를 좀 표기해서 딱봤을때 지금 뭘하는구나 다음 뭘해야되는구나") ─────────
+     진행 중 작업지시서(서버 순서 = 손으로 정한 순서 → 작업 시작일 → 롯트번호)를 나눔:
+     지금 작업 = 일일 기록이 있고 완료 표시 안 한 것(없으면 맨 앞 작업) · 다음 작업 · N번째 = 기록 없는 기다리는 작업 · 끝난 작업 = '작업 완료' 표시 · 마감 */
+  function queue() {
+    var run = [], wait = [], fin = [];
+    (S.d.open || []).forEach(function (x) { if (x.done) fin.push(x); else if (x.days > 0) run.push(x); else wait.push(x); });
+    fin.sort(function (a, b) { return a.done + a.no < b.done + b.no ? 1 : -1; });
+    return { run: run, wait: wait, todo: run.concat(wait), fin: fin, closed: (S.d.recent || []).slice(0, 5) };
+  }
+  function qPos(i, nRun) {
+    var now = Math.max(nRun, 1);
+    if (i < now) return { c: 'now', n: String(i + 1), t: '지금 작업', v: 'Đang làm' };
+    if (i === now) return { c: 'next', n: String(i + 1), t: '다음 작업', v: 'Việc tiếp theo' };
+    return { c: 'later', n: String(i + 1), t: (i + 1) + '번째', v: 'Thứ ' + (i + 1) };   // ('wait'는 불러오는 중 글의 모양 이름이라 피함)
+  }
+  var Q_FIN = { c: 'fin', n: '✓', t: '끝남', v: 'Đã xong' };
+  function qProg(x) {
+    var a = [x.days ? '기록 <b>' + x.days + '일</b> · 마지막 ' + esc(md(x.end)) : '아직 기록 없음'];
+    if (x.plan !== '' && x.plan != null) a.push('배치 <b>' + esc(n2(x.batches, 1)) + ' / ' + esc(n2(x.plan, 1)) + '</b>');
+    else if (x.batches) a.push('배치 <b>' + esc(n2(x.batches, 1)) + '</b>');
+    if (x.bags) a.push('포장 <b>' + esc(n2(x.bags, 0)) + '포</b>');
+    return a.join(' · ');
+  }
+  /* 한 작업 — p = 자리(지금 · 다음 · N번째 · 끝남), wi · wn = 기다리는 작업 안의 자리 · 수(▲ ▼, 작업지시서 칸만) */
+  function qItem(x, p, mode, wi, wn) {
+    var fin = p.c === 'fin', closed = x.st === '마감';
+    var full = !fin && x.plan !== '' && x.plan != null && Number(x.plan) > 0 && x.batches >= Number(x.plan);
+    var tags = fin ? '<span class="tag fin">✓ 작업 완료 ' + esc(md(x.done || x.closed)) + '</span>' + (closed ? stTag(x.st) + judgeTag(x.judge) : '<span class="tag warn">마감 전</span>') : '';
+    var bt = function (act, cls, t, v, extra) {
+      return '<button type="button" class="btn ' + cls + '" data-act="' + act + '" data-no="' + esc(x.no) + '"' + (extra || '') + '>' + t + (v ? vi(v) : '') + '</button>';
+    };
+    var b = [];
+    if (mode === 'day') b.push(fin ? bt('dayopen', 'ghost sm', '기록 보기 · 고치기', 'Xem · sửa ghi chép') : bt('dayopen', p.c === 'now' ? '' : 'ghost', '오늘 기록 적기', 'Ghi chép hôm nay'));
+    else if (closed) b.push(bt('lotview', 'ghost sm', '보기', 'Xem'));
+    else {
+      b.push(bt('lotedit', 'ghost sm', '보기 · 고치기', 'Xem · Sửa'));
+      if (fin) b.push(bt('lotundone', 'ghost sm', '완료 취소', 'Hủy xong'));
+      else if (x.days > 0) b.push(bt('lotdone', 'sm', '✓ 작업 완료', 'Xong việc'));
+      if (wi != null) {
+        b.push(bt('lotup', 'ghost sm arr', '▲', '', ' aria-label="' + esc(x.no) + ' 순서 앞으로"' + (wi === 0 ? ' disabled' : '')));
+        b.push(bt('lotdown', 'ghost sm arr', '▼', '', ' aria-label="' + esc(x.no) + ' 순서 뒤로"' + (wi >= wn - 1 ? ' disabled' : '')));
+      }
+    }
+    return '<div class="qi ' + p.c + '"><div class="qn"><b>' + esc(p.n) + '</b><span>' + esc(p.t) + vi(p.v) + '</span></div>' +
+      '<div class="qb"><div class="lt"><span class="no">' + esc(x.no) + '</span>' + tags + '</div>' +
+      '<div class="pc">' + esc(x.prod) + ' · ' + esc(x.color) + ' <small>작업 시작 ' + esc(md(x.start)) + '</small></div>' +
+      '<p class="pr">' + qProg(x) + '</p>' +
+      (full ? '<p class="qfull">계획 배치를 다 채웠습니다 — 다 끝났으면 작업지시서 칸에서 \'작업 완료\'를 누르십시오.' + vi('Đã đủ số mẻ dự kiến — nếu xong, bấm "Xong việc".') + '</p>' : '') +
+      '</div><div class="qa">' + b.join('') + '</div></div>';
+  }
+  /* 작업 완료 표시 · 취소 — 화면 먼저 바꾸고 서버에 적음(틀리면 다시 불러옴) */
+  function qDone(no, on) {
+    var x = (S.d.open || []).filter(function (y) { return y.no === no; })[0];
+    if (!x) return;
+    var was = x.done;
+    x.done = on ? S.d.today : '';
+    render();
+    var nx = queue().todo[0];
+    call('lotDone', { no: no, done: on }).then(function () {
+      refresh(function () { toast(on ? '작업 완료로 표시했습니다 · ' + no + (nx ? ' — 지금 작업: ' + nx.no + ' ' + nx.prod + ' ' + nx.color : '') : '완료를 취소했습니다 · ' + no, true); });
+    }, function (e) { x.done = was; render(); refresh(function () { toast(errText(e)); }); });
+  }
+  /* 기다리는 작업 순서 ▲ ▼ — 화면 먼저, 서버에는 차례로 마지막 순서를 적음 */
+  var qSend = { busy: false, next: null };
+  function qMove(no, dir) {
+    var q = queue(), w = q.wait.map(function (x) { return x.no; }), i = w.indexOf(no), j = i + dir;
+    if (i < 0 || j < 0 || j >= w.length) return;
+    w.splice(j, 0, w.splice(i, 1)[0]);
+    var by = {};
+    (S.d.open || []).forEach(function (x) { by[x.no] = x; });
+    S.d.open = (S.d.open || []).filter(function (x) { return x.done || x.days > 0; }).concat(w.map(function (n) { return by[n]; }));
+    render();
+    var f = root.querySelector('[data-act="' + (dir < 0 ? 'lotup' : 'lotdown') + '"][data-no="' + no + '"]');
+    if (f && !f.disabled) f.focus();
+    qOrder(w);
+  }
+  function qOrder(nos) {
+    if (qSend.busy) { qSend.next = nos; return; }
+    qSend.busy = true;
+    call('lotOrder', { nos: nos }).then(function () {
+      qSend.busy = false;
+      if (qSend.next) { var n = qSend.next; qSend.next = null; qOrder(n); } else refresh();
+    }, function (e) { qSend.busy = false; qSend.next = null; refresh(function () { toast(errText(e)); }); });
+  }
+
   /* ───────── ① 일일 기록 ───────── */
   function viewDay() {
-    var o = S.d.open || [];
-    var h = '<div class="note">진행 중인 롯트를 눌러 그날 기록을 적으십시오. 25kg 포장 수량은 생산 입력(재고)에 자동으로 들어갑니다 — 생산 입력에 따로 적지 마십시오.' +
-      vi('Bấm vào lô đang sản xuất để ghi chép. Số bao 25kg tự động vào nhập sản lượng (tồn kho) — không nhập lại ở màn hình sản xuất.') + '</div>';
-    if (!o.length) {
+    var q = queue();
+    var h = '<div class="note">위에서부터 차례로 작업합니다 — 1번이 지금 작업입니다. 롯트의 \'오늘 기록 적기\'를 눌러 그날 기록을 적으십시오. 25kg 포장 수량은 생산 입력(재고)에 자동으로 들어갑니다 — 생산 입력에 따로 적지 마십시오.' +
+      vi('Làm lần lượt từ trên xuống — số 1 là việc đang làm. Bấm "Ghi chép hôm nay" để ghi chép. Số bao 25kg tự động vào nhập sản lượng (tồn kho) — không nhập lại ở màn hình sản xuất.') + '</div>';
+    if (!q.todo.length && !q.fin.length) {
       return h + '<div class="card"><p class="empty">진행 중인 롯트가 없습니다. 작업지시서를 먼저 쓰십시오.' + vi('Chưa có lô nào. Hãy viết lệnh sản xuất trước.') + '</p>' +
         '<button type="button" class="btn" data-act="newlot">작업지시서 쓰기' + vi('Viết lệnh sản xuất') + '</button></div>';
     }
-    return h + '<div class="lots">' + o.map(function (x) { return lotCard(x, 'dayopen', '오늘 기록 적기', 'Ghi chép hôm nay'); }).join('') + '</div>';
+    if (q.todo.length) h += '<div class="qlist">' + q.todo.map(function (x, i) { return qItem(x, qPos(i, q.run.length), 'day'); }).join('') + '</div>';
+    else h += '<div class="card"><p class="empty">기다리는 작업이 없습니다. 새 작업지시서를 쓰십시오.' + vi('Không còn việc chờ. Hãy viết lệnh sản xuất mới.') + '</p>' +
+      '<button type="button" class="btn" data-act="newlot">작업지시서 쓰기' + vi('Viết lệnh sản xuất') + '</button></div>';
+    if (q.fin.length) h += '<p class="qsub">끝난 작업 · 마감 전<small>기록을 고칠 때만 여십시오</small>' + vi('Việc đã xong — chỉ mở khi cần sửa ghi chép') + '</p>' +
+      '<div class="qlist">' + q.fin.map(function (x) { return qItem(x, Q_FIN, 'day'); }).join('') + '</div>';
+    return h;
   }
   function openDay(no, date) {
     S.sheet = { kind: 'day', no: no, date: date || S.d.today, busy: true, msg: '' };
@@ -481,8 +605,16 @@ table.t tr.cur td{background:#F6F1FF}
     if (S.form) h += lotForm();
     else if (!S.made) h += '<div class="card"><h2>작업지시서</h2>' + vi('Lệnh sản xuất') + '<p class="hint">제품 · 색상 · 배합(원료와 배치당 kg)을 적으면 롯트번호가 자동으로 붙습니다.' + vi('Ghi sản phẩm, màu, công thức phối trộn — số lô được đặt tự động.') + '</p>' +
       '<div class="row" style="margin-top:10px"><button type="button" class="btn" data-act="newlot">새 작업지시서 쓰기' + vi('Viết lệnh sản xuất mới') + '</button></div></div>';
-    var o = S.d.open || [];
-    h += '<div class="card"><h2>진행 중인 작업지시서</h2>' + vi('Lệnh đang sản xuất') + (o.length ? '<div class="lots">' + o.map(function (x) { return lotCard(x, 'lotedit', '보기 · 고치기', 'Xem · Sửa'); }).join('') + '</div>' : '<p class="empty">없습니다.</p>') + '</div>';
+    var q = queue();
+    h += '<div class="card"><h2>작업 순서</h2>' + vi('Thứ tự công việc') +
+      '<p class="hint qhint">위에서부터 차례로 작업합니다. 1번이 지금 작업, 그 아래가 다음 작업입니다. 기다리는 작업(기록 없음)의 순서는 ▲ ▼로 바꿉니다. 작업이 다 끝나면 \'✓ 작업 완료\'를 누르십시오 — 아래 \'끝난 작업\'으로 내려갑니다.' +
+      vi('Làm lần lượt từ trên xuống. Số 1 là việc đang làm, bên dưới là việc tiếp theo. Đổi thứ tự bằng ▲ ▼. Làm xong thì bấm "Xong việc".') + '</p>' +
+      (q.todo.length ? '<div class="qlist">' + q.todo.map(function (x, i) { var wi = i - q.run.length; return qItem(x, qPos(i, q.run.length), 'lot', wi >= 0 ? wi : null, q.wait.length); }).join('') + '</div>' :
+        '<p class="empty">기다리는 작업이 없습니다.' + vi('Không còn việc chờ.') + '</p>') + '</div>';
+    if (q.fin.length || q.closed.length) {
+      h += '<div class="card"><h2>끝난 작업</h2>' + vi('Việc đã xong') + '<div class="qlist">' + q.fin.concat(q.closed).map(function (x) { return qItem(x, Q_FIN, 'lot'); }).join('') + '</div>' +
+        (q.closed.length ? '<p class="hint">마감한 롯트는 최근 5건만 보입니다. 나머지는 \'롯트 조회\'에서 찾습니다.</p>' : '') + '</div>';
+    }
     return h;
   }
   function prodOf(p) { return (S.d.prods || []).filter(function (x) { return x.p === p; })[0] || { colors: [] }; }
@@ -702,6 +834,8 @@ table.t tr.cur td{background:#F6F1FF}
     if (a === 'lotedit') { editLot(no); return; }
     if (a === 'lotview') { openLot(no); return; }
     if (a === 'lotcancel') { S.form = null; render(); return; }
+    if (a === 'lotdone' || a === 'lotundone') { qDone(no, a === 'lotdone'); return; }   // v99h
+    if (a === 'lotup' || a === 'lotdown') { qMove(no, a === 'lotup' ? -1 : 1); return; }
     if (a === 'fprod') { readForm(); S.form.prod = b.getAttribute('data-v'); if (prodOf(S.form.prod).colors.indexOf(S.form.color) < 0) S.form.color = ''; S.form.from = ''; render(); return; }
     if (a === 'fcolor') { readForm(); S.form.color = b.getAttribute('data-v'); S.form.from = ''; render(); return; }
     if (a === 'lastrc') {
