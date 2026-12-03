@@ -109,6 +109,16 @@ input,button,select,textarea{font:inherit;color:inherit}
 .ch3{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .g2e{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:980px){.g2e{grid-template-columns:minmax(0,1fr)}}
+a.rt2{text-decoration:none}
+.gra{display:flex;flex-direction:column;gap:6px;align-items:stretch;width:150px}
+.gra select,.gra input{min-height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 8px;font-size:13.5px;width:100%;box-sizing:border-box}
+.gra .gx{color:var(--muted);font-weight:600;font-size:13px}
+.gkey{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gkey input{flex:1;min-width:200px;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:14px}
+.gset textarea{width:100%;box-sizing:border-box;min-height:70px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13.5px;line-height:1.5}
+.gset label{display:block;font-weight:700;font-size:13.5px;margin:10px 0 4px}
+.gbad{color:var(--bad);font-weight:600}
+@media (max-width:640px){.gra{width:118px}}
 .bigv{font-size:32px;font-weight:800;margin:6px 0 2px;letter-spacing:-.01em}
 .card h4{margin:14px 0 4px;font-size:15px;font-weight:800}
 .ml .mr{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:14px;border-top:1px solid var(--soft)}
@@ -288,6 +298,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
     <button type="button" data-tab="budget">지자체 예산</button>
     <button type="button" data-tab="local">지자체 계약</button>
     <button type="button" data-tab="national">국가 예산</button>
+    <button type="button" data-tab="grant">지원사업</button>
     <button type="button" data-tab="perf" id="perfTab">실적</button>
     <button type="button" data-tab="mine">내 관심</button>
     <button type="button" data-tab="set">설정</button>
@@ -316,7 +327,8 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
     budget: { sig: 'zero', sido: '', q: '', qv: '' },
     national: { min: '', q: '', qv: '' },
     perf: { per: '30', co: '' },
-    mine: { stage: '검토' }
+    mine: { stage: '검토' },
+    grant: { v: '', st: '', cat: '', when: '', q: '', qv: '' }
   };
   var KINDS = [['bid', '입찰'], ['pre', '사전규격'], ['plan', '발주계획'], ['award', '낙찰'], ['dsgn', '설계용역 낙찰'], ['cntr', '계약'], ['deliv', '납품요구']];
   var KIND_NM = { bid: '입찰', pre: '사전규격', plan: '발주계획', award: '낙찰', dsgn: '설계용역 낙찰', cntr: '계약', deliv: '납품요구' };
@@ -370,7 +382,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
   function errText(e) {
     var c = String((e && e.message) || e || '');
     return { auth: '로그인 유효 시간이 지났습니다. 다시 로그인해 주십시오.', forbidden: '관리자 권한이 필요합니다.', bad_pw: '비밀번호가 일치하지 않습니다.', legacy_off: '공용 관리자 비밀번호는 꺼져 있습니다. 이메일로 로그인하십시오.',
-      net: '인터넷 연결을 확인해 주십시오.', timeout: '응답이 늦습니다. 잠시 후 다시 해 주십시오.', no_key: '인증키가 등록되지 않았습니다. 설정에서 넣어 주십시오.', bad_key: '인증키 모양이 맞지 않습니다.', busy: '자료를 받는 중입니다. 잠시 후 다시 해 주십시오.', set_too_big: '찾을 단어가 너무 많습니다. 줄여서 다시 저장해 주십시오.', bad_set: '제품군이 하나 이상 있어야 합니다.', bad_id: '건 번호가 맞지 않습니다.' }[c] || ('처리하지 못했습니다: ' + c);
+      net: '인터넷 연결을 확인해 주십시오.', grant_nokey: '기업마당 인증키가 없습니다. 지원사업 칸에서 넣어 주십시오.', timeout: '응답이 늦습니다. 잠시 후 다시 해 주십시오.', no_key: '인증키가 등록되지 않았습니다. 설정에서 넣어 주십시오.', bad_key: '인증키 모양이 맞지 않습니다.', busy: '자료를 받는 중입니다. 잠시 후 다시 해 주십시오.', set_too_big: '찾을 단어가 너무 많습니다. 줄여서 다시 저장해 주십시오.', bad_set: '제품군이 하나 이상 있어야 합니다.', bad_id: '건 번호가 맞지 않습니다.' }[c] || ('처리하지 못했습니다: ' + c);
   }
 
   /* ───────── 서버 ───────── */
@@ -468,6 +480,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
     else if (TAB === 'local') h = viewLocal();
     else if (TAB === 'budget') h = viewBudget();
     else if (TAB === 'national') h = viewNational();
+    else if (TAB === 'grant') h = viewGrant();
     else if (TAB === 'mine') h = viewMine();
     else if (TAB === 'set') h = viewSet();
     else if (TAB === 'detail') h = viewDetail();
@@ -605,6 +618,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
     h += '<div class="card"><h3>금액이 큰 지출 0원 사업</h3><p class="desc">제품이 직접 언급된 A 등급입니다. 전화로 먼저 확인할 명단입니다.</p>' + list(zt, budLi, '지출 0원인 A 등급 사업이 없습니다.') + more('budget0', '지자체 예산 모두 보기') + '</div></div>';
     var td = todos();
     if (td.length) h += '<div class="card"><h3>오늘 할 일 <small>내 관심 건 가운데 다음 행동 날짜가 오늘이거나 지난 건</small></h3><div class="li2">' + td.slice(0, 8).map(function (i) { return '<div class="lr"><div><button type="button" class="link" data-open="' + esc(i.id) + '">' + esc(i.title || i.id) + '</button><span class="o">' + esc((i.org || '') + ' · ' + i.stage) + '</span></div><span class="a"><span class="pill hl">' + esc(i.next.act) + '</span> ' + esc(i.next.date === today() ? '오늘' : md(i.next.date)) + '</span></div>'; }).join('') + '</div></div>';
+    h += gTodayCard();
     h += '<p class="foot">출처: ' + esc(srcLine()) + '</p>';
     return h;
   }
@@ -779,6 +793,148 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
   }
 
   /* ── 내 관심 ── */
+  /* ── 지원사업 (2026-12-03): 기업마당 공고를 서버가 받아 회사 조건 단어로 점수 · 판정(맞음 · 검토 · 낮음 · 제외) ──
+     판정 단어와 회사 조건은 서버에만 있고 관리자 로그인으로만 받습니다. */
+  var G = null, GLOAD = null, GKEYSHOW = false, GBUSY = false;
+  var GV = { '맞음': 0, '검토': 1, '낮음': 2, '제외': 3 };
+  function loadG() {
+    if (GLOAD) return GLOAD;
+    GLOAD = bid('grant.data').then(function (g) { G = g; GLOAD = null; if (TAB === 'grant' || TAB === 'today') render(); }, function (e) { G = { err: String((e && e.message) || e), items: [] }; GLOAD = null; if (TAB === 'grant') render(); });
+    return GLOAD;
+  }
+  function gToday() { return (G && G.today) || today(); }
+  function gErr(c) {
+    c = String(c || '');
+    if (c === 'grant_nokey') return '기업마당 인증키가 없습니다.';
+    if (c === 'grant_net') return '기업마당에 연결하지 못했습니다. 다음 받기 때 다시 받습니다.';
+    if (/^grant_http:/.test(c)) return '기업마당이 응답하지 않았습니다(' + c.slice(11) + ').' + (/^grant_http:(401|403)$/.test(c) ? ' 기업마당이 서버(구글)의 접속을 막는 경우일 수 있습니다.' : '');
+    if (/^grant_api:/.test(c)) return '기업마당의 답: ' + c.slice(10);
+    if (c === 'bad_fn') return '서버가 아직 지원사업 기능을 모릅니다(새 판 배포 전).';
+    if (c === 'bad_key') return '인증키 모양이 맞지 않습니다. 띄어쓰기 없이 받은 그대로 붙여 넣으십시오.';
+    return c ? '처리하지 못했습니다: ' + c : '';
+  }
+  function gDays(x) { return x.end ? daysBetween(gToday(), x.end) : null; }
+  function gOpen(x) { var d = gDays(x); return d == null || d >= 0; }
+  function gFresh(x) { var d = x.reg ? daysBetween(x.reg, gToday()) : null; return d != null && d >= 0 && d <= 3; }
+  function gSort(a, b) {
+    var va = GV[a.v] == null ? 9 : GV[a.v], vb = GV[b.v] == null ? 9 : GV[b.v];
+    if (va !== vb) return va - vb;
+    var ea = a.end || '9999', eb = b.end || '9999';
+    if (ea !== eb) return ea < eb ? -1 : 1;
+    return (b.p || 0) - (a.p || 0);
+  }
+  function gFilt() {
+    var f = F.grant, MINE = { '관심': 1, '신청 준비': 1, '신청 완료': 1, '선정': 1 };
+    return ((G && G.items) || []).filter(function (x) {
+      if (f.v === 'match') { if (x.v !== '맞음') return false; }
+      else if (f.v === 'all') { if (x.v === '제외') return false; }
+      else if (f.v === 'ex') { if (x.v !== '제외') return false; }
+      else if (x.v !== '맞음' && x.v !== '검토') return false;
+      if (f.st === 'mine') { if (!MINE[x.st]) return false; }
+      else if (f.st) { if (x.st !== f.st) return false; }
+      else if (x.st === '제외') return false;
+      if (f.cat && x.cat !== f.cat) return false;
+      if (f.when !== 'past' && !gOpen(x)) return false;
+      if (f.qv && !hit(f.qv, [x.nm, x.jur, x.exc, x.sum, x.tags, x.trg])) return false;
+      return true;
+    }).sort(gSort);
+  }
+  function gVch(v) { return ch(v, v === '맞음' ? 'gA' : v === '검토' ? 'gB' : v === '제외' ? 'red' : 'gC'); }
+  function gDch(x) {
+    var d = gDays(x);
+    if (d == null) return ch('상시 · 예산 소진 시');
+    if (d < 0) return ch('마감 지남');
+    return ch(d === 0 ? '오늘 마감' : 'D-' + d, d <= 7 ? 'red' : '');
+  }
+  function gPeriod(p) { return String(p || '').replace(/(20\d{2})[-.]?(\d{2})[-.]?(\d{2})/g, '$1.$2.$3'); }
+  function gTitle(x) {
+    var u = safeUrl(x.url);
+    return u ? '<a class="rt2" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(x.nm) + '</a>' : '<span class="rt2">' + esc(x.nm) + '</span>';
+  }
+  function grantLi(x) {
+    var chips = gVch(x.v) + gDch(x) + (x.cat ? ch(x.cat) : '') + (gFresh(x) ? ch('새 공고', 'blue') : '');
+    var meta = esc([x.jur, x.exc && x.exc !== x.jur ? x.exc : '', x.period ? '신청 ' + gPeriod(x.period) : ''].filter(Boolean).join(' · '));
+    var ra = x.st === '신규'
+      ? '<button type="button" class="btn sm plain" data-gst="' + esc(x.id) + '" data-v="관심">관심</button><button type="button" class="link gx" data-gst="' + esc(x.id) + '" data-v="제외">제외</button>'
+      : '<select data-gsel="' + esc(x.id) + '" aria-label="진행 상태">' + ((G && G.states) || []).map(function (st) { return '<option' + (st === x.st ? ' selected' : '') + '>' + esc(st) + '</option>'; }).join('') + '</select>' +
+        '<input data-gmemo="' + esc(x.id) + '" value="' + esc(x.memo || '') + '" placeholder="메모 (담당 · 할 일)" maxlength="200" aria-label="메모">';
+    return '<div class="ri"><div class="rm"><div class="chs">' + chips + '</div>' + gTitle(x) + '<div class="mt">' + meta + '</div>' +
+      (x.sum ? '<div class="wd">' + esc(x.sum.length > 150 ? x.sum.slice(0, 150) + '…' : x.sum) + '</div>' : '') +
+      '<div class="wd">판정 근거: ' + esc(x.why || '—') + (x.trg ? ' · 대상 ' + esc(x.trg) : '') + '</div></div><div class="ra noprint gra">' + ra + '</div></div>';
+  }
+  function gKeyCard() {
+    var L = (G && G.last) || null, has = !!(G && G.key);
+    var inp = '<div class="gkey"><input type="text" class="keyin" id="gKeyIn" name="nmc-apikey-grant" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="' + (has ? '바꿀 때만 새 키를 붙여 넣으십시오' : '기업마당에서 받은 인증키를 붙여 넣으십시오') + '"><button type="button" class="btn sm" data-act="gkey"' + (GBUSY ? ' disabled' : '') + '>저장 · 시험</button></div>';
+    if (!has) return '<div class="card"><h3>기업마당 인증키 <span class="pill off">없음</span></h3><p class="desc">기업마당(bizinfo.go.kr)에서 받은 인증키를 아래 칸에 붙여 넣고 <b>[저장 · 시험]</b>을 누르십시오. 서버가 그 키로 바로 한 번 받아 보고 결과를 알려 드립니다. 키는 서버에만 저장되고 화면에는 다시 보이지 않습니다. (로그인 비밀번호는 넣지 마십시오)</p>' + inp + '</div>';
+    var line = L && L.at ? '마지막 받기 ' + ago(L.at) + ' · 새 공고 ' + comma(L.added || 0) + '건' + (L.got ? ' (받은 ' + comma(L.got) + '건)' : '') : '아직 받지 않았습니다';
+    return '<div class="card"><div class="ch3"><h3>기업마당 인증키 <span class="pill ok">등록됨</span></h3><span class="noprint"><button type="button" class="link" data-act="gkeyshow">' + (GKEYSHOW ? '키 바꾸기 닫기' : '키 바꾸기') + '</button></span></div>' +
+      '<p class="desc">' + esc(line) + '. 서버가 평일 낮 4시간마다 새 공고를 받습니다.' + (L && L.err ? ' <span class="gbad">' + esc(gErr(L.err)) + '</span>' : '') + '</p>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button type="button" class="btn" data-act="gcollect"' + (GBUSY ? ' disabled' : '') + '>' + (GBUSY ? '받는 중…' : '지금 받기') + '</button></div>' +
+      (GKEYSHOW ? '<div style="margin-top:10px">' + inp + '</div>' : '') + '</div>';
+  }
+  function gWordsTxt(a) { return (a || []).map(function (w) { return Array.isArray(w) ? w[0] + ':' + w[1] : w; }).join(', '); }
+  function gSetCard() {
+    var S = (G && G.set) || {};
+    return '<details class="card gset noprint"><summary style="cursor:pointer;font-weight:800">판정 단어 (서버에만 저장 · 관리자만 보임)</summary>' +
+      '<p class="desc" style="margin-top:8px">공고명 · 요약 · 해시태그 · 대상에 점수 단어가 있으면 그 점수를 더하고, 공고명 · 대상에 감점 단어가 있으면 3점씩 뺍니다. 5점 이상 \'맞음\', 2~4점 \'검토\', 그 아래 \'낮음\'입니다. 다른 시도만 대상인 공고, 우리 도의 다른 시 · 군 기관 공고, 공고명 · 대상에 제외 단어가 있는 공고는 \'제외\'로 갑니다. 쉼표로 구분합니다.</p>' +
+      '<label for="gPlus">점수 단어 (단어:점수)</label><textarea id="gPlus">' + esc(gWordsTxt(S.plus)) + '</textarea>' +
+      '<label for="gMinus">감점 단어 (−3점)</label><textarea id="gMinus">' + esc(gWordsTxt(S.minus)) + '</textarea>' +
+      '<label for="gHide">제외 단어</label><textarea id="gHide">' + esc(gWordsTxt(S.hide)) + '</textarea>' +
+      '<div style="margin-top:10px"><button type="button" class="btn" data-act="gsave">저장하고 다시 매기기</button></div></details>';
+  }
+  function gReadSet() {
+    var sp = function (id) { var el = $(id); return el ? el.value.split(/[,，\n]/).map(function (v) { return v.trim(); }).filter(Boolean) : []; };
+    return {
+      plus: sp('gPlus').map(function (w) { var m = w.match(/^(.+?)\s*[:：]\s*(-?\d+)$/); return m ? [m[1].trim(), Number(m[2])] : [w, 1]; }),
+      minus: sp('gMinus'), hide: sp('gHide')
+    };
+  }
+  function viewGrant() {
+    var h = '<div class="vh"><h2>지원사업</h2><p>기업마당에 올라오는 정부 · 지자체 지원사업 공고를 서버가 받아, 회사 조건 단어로 점수를 매겨 맞는 공고부터 보여 줍니다. 공고명을 누르면 기업마당 공고문이 새 창으로 열립니다.</p></div>';
+    if (!G) { loadG(); return h + '<div class="card"><p class="empty">지원사업 자료를 받는 중…</p></div>'; }
+    if (G.err) return h + '<div class="card"><p class="desc gbad">' + esc(gErr(G.err)) + '</p></div>';
+    h += gKeyCard();
+    if (!G.key) return h;
+    var f = F.grant, all = G.items || [], rows = gFilt(), cats = uniq(all.map(function (x) { return x.cat; })).sort();
+    var nM = all.filter(function (x) { return x.v === '맞음' && x.st !== '제외' && gOpen(x); }).length;
+    var nN = all.filter(function (x) { return (x.v === '맞음' || x.v === '검토') && x.st === '신규' && gOpen(x) && gFresh(x); }).length;
+    var nD = all.filter(function (x) { var d = gDays(x); return x.v !== '제외' && x.st !== '제외' && d != null && d >= 0 && d <= 7; }).length;
+    var nI = all.filter(function (x) { return x.st === '관심' || x.st === '신청 준비'; }).length;
+    h += '<div class="kpis">' + gKpi('맞음 · 마감 전', nM, 'match') + gKpi('새 공고 (3일 안)', nN, '') + gKpi('7일 안에 마감', nD, '') + gKpi('관심 · 신청 준비', nI, 'mine') + '</div>';
+    h += fltBar('grant', '공고명 · 기관 · 내용 찾기', [
+      '<select data-f="v" aria-label="판정">' + opts([['match', '맞음만'], ['all', '낮음까지'], ['ex', '제외된 공고']], f.v, '맞음 · 검토') + '</select>',
+      '<select data-f="st" aria-label="진행 상태">' + opts([['mine', '챙기는 공고 (관심~선정)']].concat(((G.states) || []).map(function (st) { return [st, st]; })), f.st, '모든 상태 (제외 뺌)') + '</select>',
+      cats.length ? '<select data-f="cat" aria-label="분야">' + opts(cats, f.cat, '모든 분야') + '</select>' : '',
+      '<select data-f="when" aria-label="마감">' + opts([['past', '마감 지난 공고까지']], f.when, '마감 전 · 상시 공고') + '</select>']);
+    h += '<div class="card"><h3>지원사업 공고</h3><p class="cntl">받아 둔 ' + comma(all.length) + '건 중 ' + comma(rows.length) + '건 · 판정 순, 마감이 가까운 순</p>' +
+      list(rows, grantLi, all.length ? '조건에 맞는 공고가 없습니다.' : '아직 받은 공고가 없습니다. 위의 [지금 받기]를 누르십시오.') + '</div>';
+    h += gSetCard();
+    h += '<p class="foot">출처: 기업마당(bizinfo.go.kr) 지원사업 공고. 판정은 단어로 매긴 참고 값입니다 — 신청 자격(업력 · 매출 · 지역 · 업종)은 반드시 공고문에서 확인하십시오.</p>';
+    return h;
+  }
+  function gKpi(label, v, flt) { return '<div class="kpi click" data-gk="' + esc(flt) + '" role="button" tabindex="0"><div class="k">' + esc(label) + '</div><div class="v">' + comma(v) + '</div></div>'; }
+  function gTodayCard() {
+    if (!G || G.err) return '';
+    if (!G.key) return '<div class="card noprint"><h3>지원사업</h3><p class="desc">기업마당 인증키를 넣으면 회사에 맞는 정부 · 지자체 지원사업 공고를 여기에 보여 드립니다.</p>' + more('grant', '지원사업 칸으로') + '</div>';
+    var top = (G.items || []).filter(function (x) { return x.v === '맞음' && x.st !== '제외' && gOpen(x); }).sort(gSort).slice(0, 6);
+    return '<div class="card"><h3>맞는 지원사업 <small>마감이 가까운 순</small></h3>' + (top.length ? '<div class="li2">' + top.map(function (x) {
+      var d = gDays(x);
+      return '<div class="lr"><div>' + gTitle(x) + '<span class="o">' + esc([x.jur, x.cat].filter(Boolean).join(' · ')) + '</span></div><span class="a">' + (d == null ? '상시' : d === 0 ? '오늘 마감' : 'D-' + d) + '</span></div>';
+    }).join('') + '</div>' : '<p class="empty">마감 전인 \'맞음\' 공고가 없습니다.</p>') + more('grant', '지원사업 모두 보기') + '</div>';
+  }
+  function gSetState(id, p, msg) {
+    var x = ((G && G.items) || []).filter(function (i) { return i.id === id; })[0];
+    if (!x) return;
+    var old = { st: x.st, memo: x.memo };
+    if (p.st != null) x.st = p.st;
+    if (p.memo != null) x.memo = p.memo;
+    if (p.st != null) render();
+    var body = { id: id };
+    if (p.st != null) body.st = p.st;
+    if (p.memo != null) body.memo = p.memo;
+    bid('grant.state', body).then(function (r) { x.st = r.st; x.memo = r.memo; if (msg) status(msg); }, function (e) { x.st = old.st; x.memo = old.memo; render(); status(gErr(String(e && e.message)), true); });
+  }
+
   function viewMine() {
     var f = F.mine, I = D.interest || {}, ids = Object.keys(I), cnt = {};
     STAGES.forEach(function (s) { cnt[s] = 0; });
@@ -948,6 +1104,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
     status('자료를 받는 중…');
     return bid('data').then(function (d) {
       D = d; IDX = {};
+      G = null; loadG();   // 지원사업 (뒤에서 · 실패해도 입찰 화면은 그대로)
       (D.notices || []).forEach(function (n) { IDX[n.id] = n; });
       (D.budget || []).forEach(function (b) { b.budgetKind = true; IDX[b.id] = b; });
       (D.local || []).forEach(function (c) { c.kind = 'lc'; IDX[c.id] = c; });
@@ -971,13 +1128,15 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
     }, function (e) { status(errText(e), true); });
   }
   document.addEventListener('click', function (ev) {
-    var b = ev.target.closest('[data-tab],[data-go],[data-open],[data-int],[data-sub],[data-sig],[data-pper],[data-pco2],[data-stage],[data-act],[data-back],[data-ilog],[data-savekey],[data-codel],[data-gdel]');
+    var b = ev.target.closest('[data-tab],[data-go],[data-open],[data-int],[data-sub],[data-sig],[data-pper],[data-pco2],[data-stage],[data-act],[data-back],[data-ilog],[data-savekey],[data-codel],[data-gdel],[data-gst],[data-gk]');
     if (!b || !$('view').contains(b) && !$('tabs').contains(b)) return;
     var a;
     if ((a = b.getAttribute('data-tab'))) { goTab(a); return; }
     if ((a = b.getAttribute('data-go'))) { if (a === 'budget0') { F.budget.sig = 'zero'; a = 'budget'; } goTab(a); return; }
     if ((a = b.getAttribute('data-open'))) { openItem(a); return; }
     if (b.hasAttribute('data-back')) { TAB = BACK; render(); return; }
+    if ((a = b.getAttribute('data-gst'))) { var gv = b.getAttribute('data-v'); gSetState(a, { st: gv }, gv === '제외' ? '제외했습니다. \'진행 상태\'에서 \'제외\'를 고르면 다시 보입니다.' : '\'' + gv + '\'(으)로 옮겼습니다.'); return; }
+    if (b.hasAttribute('data-gk')) { var gk = b.getAttribute('data-gk'); F.grant.v = gk === 'match' ? 'match' : ''; F.grant.st = gk === 'mine' ? 'mine' : ''; F.grant.when = ''; render(); return; }
     if ((a = b.getAttribute('data-int'))) { var st = b.getAttribute('data-st'); setInterest(a, { stage: st }, st === '제외' ? '제외했습니다. 내 관심 → 제외 칸에서 되살릴 수 있습니다.' : '\'' + st + '\'(으)로 옮겼습니다.'); return; }
     if ((a = b.getAttribute('data-sub'))) { F.plans.sub = a; render(); return; }
     if ((a = b.getAttribute('data-sig'))) { F.budget.sig = a; goTab('budget'); return; }
@@ -1001,6 +1160,31 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
     if ((a = b.getAttribute('data-gdel'))) { var S2 = readSet(); S2.groups.splice(Number(a), 1); D.set.groups = S2.groups; render(); return; }
     a = b.getAttribute('data-act');
     if (a === 'print') { window.print(); return; }
+    if (a === 'gkeyshow') { GKEYSHOW = !GKEYSHOW; render(); return; }
+    if (a === 'gkey') {
+      var gi = $('gKeyIn'), gk2 = gi ? gi.value.trim() : '';
+      if (!gk2) { status('인증키를 붙여 넣은 뒤 [저장 · 시험]을 누르십시오.', true); return; }
+      if (gk2.length < 4 || /\s/.test(gk2)) { status('인증키가 아닌 것 같습니다 — 띄어쓰기 없이 받은 그대로 붙여 넣으십시오. (로그인 비밀번호는 넣지 마십시오)', true); gi.value = ''; return; }
+      GBUSY = true; gi.value = ''; render(); status('기업마당에 시험으로 받아 보는 중입니다. 30초쯤 걸릴 수 있습니다…');
+      bid('grant.setKey', { key: gk2 }).then(function (r) {
+        GBUSY = false; if (r && r.data) G = r.data; GKEYSHOW = false; render();
+        var t = r && r.test || {};
+        if (!r.saved) status('저장하지 않았습니다. ' + gErr(t.err) + ' — 키를 다시 확인해 주십시오.', true);
+        else if (t.ok) status('인증키를 저장했습니다. 시험 받기 성공' + (r.col && !r.col.err ? ' — 공고 ' + comma(r.col.got || 0) + '건을 받아 새로 ' + comma(r.col.added || 0) + '건을 넣었습니다.' : '.'));
+        else status('인증키는 저장했지만 시험 받기는 실패했습니다: ' + gErr(t.err), true);
+      }, function (e) { GBUSY = false; render(); status(gErr(String(e && e.message)), true); });
+      return;
+    }
+    if (a === 'gcollect') {
+      GBUSY = true; render(); status('기업마당에서 받는 중…');
+      bid('grant.collect').then(function (r) { GBUSY = false; return loadG().then(function () { status('받았습니다: 공고 ' + comma(r.got || 0) + '건 중 새로 ' + comma(r.added || 0) + '건' + (r.err ? ' · ' + gErr(r.err) : '')); }); }, function (e) { GBUSY = false; render(); status(gErr(String(e && e.message)), true); });
+      return;
+    }
+    if (a === 'gsave') {
+      var gs = gReadSet(); status('저장하는 중…');
+      bid('grant.saveSet', { s: gs }).then(function (r) { G = r; render(); status('판정 단어를 저장하고 받아 둔 공고를 다시 매겼습니다.'); }, function (e) { status(gErr(String(e && e.message)), true); });
+      return;
+    }
     if (a === 'csv') { csv(filtBids()); return; }
     if (a === 'coadd') { var S3 = readSet(); S3.cos.push({ name: '새 회사', sido: '', sigungu: '', lic: [], items: [], biz: '' }); D.set.cos = S3.cos; render(); return; }
     if (a === 'gadd') { var S4 = readSet(); S4.groups.push({ name: '새 제품군', a: [], b: [], c: [] }); D.set.groups = S4.groups; render(); return; }
@@ -1035,7 +1219,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
   });
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
-    var k = ev.target.closest && ev.target.closest('.kpi[data-go]');
+    var k = ev.target.closest && ev.target.closest('.kpi[data-go],.kpi[data-gk]');
     if (k) { ev.preventDefault(); k.click(); }
   });
   document.addEventListener('change', function (ev) {
@@ -1043,6 +1227,8 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
     var fl = t.closest('form.flt[data-flt]');
     if (fl && t.hasAttribute('data-f') && t.tagName === 'SELECT') { var k = fl.getAttribute('data-flt'); F[k][t.getAttribute('data-f')] = t.value; render(); return; }
     if (t.hasAttribute('data-pco')) { F.perf.co = t.value; render(); return; }
+    if (t.hasAttribute('data-gsel')) { gSetState(t.getAttribute('data-gsel'), { st: t.value }, '\'' + t.value + '\'(으)로 옮겼습니다.'); return; }
+    if (t.hasAttribute('data-gmemo')) { gSetState(t.getAttribute('data-gmemo'), { memo: t.value.trim() }, '메모를 저장했습니다.'); return; }
     var box = t.closest('.ifm[data-iid]');
     if (box && t.hasAttribute('data-if') && t.getAttribute('data-if') !== 'who' && t.getAttribute('data-if') !== 'log') {
       var id = box.getAttribute('data-iid'), f = t.getAttribute('data-if'), p = {};
@@ -1073,7 +1259,7 @@ details.raw pre{white-space:pre-wrap;word-break:break-all;font-size:12px;backgro
   });
   $('logoutBtn').addEventListener('click', function () { var t = token; setToken(''); if (t) post({ action: 'logout', token: t }).catch(function () {}); logoutLocal(''); });
 
-  if (DEMO) window.__bid = { get D() { return D; }, get TAB() { return TAB; }, F: F, eligOf: eligOf, go: goTab, open: openItem };
+  if (DEMO) window.__bid = { get D() { return D; }, get G() { return G; }, get TAB() { return TAB; }, F: F, eligOf: eligOf, go: goTab, open: openItem };
   if (token) load().catch(function (e) { if ($('app').hidden) { $('loginView').hidden = false; $('loginErr').textContent = errText(e); } else status(errText(e), true); });
   else $('loginView').hidden = false;
   /* 뒤로 = 온 길로 한 걸음 (공통 nav.js): 칸 · 상세 */
