@@ -140,6 +140,11 @@ select.inp{font-size:16px}
 .capw span{font-size:14px;font-weight:800;color:#94A3B8}
 .capw b{font-size:34px;font-weight:800;line-height:1.1}
 .capw small{font-size:13px;color:#CBD5E1}
+.pkl{display:flex;flex-direction:column;gap:8px;margin:0 0 6px}
+.pk{display:block;width:100%;text-align:left;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;font:inherit;font-size:15px;cursor:pointer;color:var(--ink)}
+.pk:hover,.pk:focus-visible{border-color:#1D4ED8;background:#EFF6FF}
+.pk b{font-size:18px;margin-right:6px}
+.pk small{display:block;margin-top:2px;font-size:13.5px;color:var(--muted)}
 .live{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;font-size:14px;color:var(--ink2)}
 .calc{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--soft);font-size:15px;line-height:1.7}
 .calc b{font-weight:800}
@@ -308,7 +313,7 @@ select.inp{font-size:16px}
      줄 끝 = CR · LF · ETX(0x03), STX(0x02)는 줄 시작. 안정 = 지시계의 ST 표시(있으면), 없으면 최근 같은 값이 이어질 때. */
   var SUP = !!(navigator.serial && navigator.serial.requestPort);
   var CFG_KEY = 'nmc_scale_cfg';
-  var DEF_CFG = { baud: 9600, data: 8, parity: 'none', stop: 1, unit: 'auto', req: '', autoPrint: true, vid: null, pid: null };
+  var DEF_CFG = { baud: 9600, data: 8, parity: 'none', stop: 1, unit: 'auto', req: '', autoPrint: true, vid: null, pid: null, auto: true, autoMin: 1000 };   // auto · autoMin: 2026-12-04 차가 올라오면 계량 창 저절로
   var C = (function () { var c = {}; try { c = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) { c = {}; } return Object.assign({}, DEF_CFG, c); })();
   function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(C)); } catch (e) {} }
   var SC = { st: SUP ? 'off' : 'nosup', port: null, reader: null, buf: '', frames: [], bytes: [], nBytes: 0, hist: [], w: null, stF: null, at: 0, ol: false, err: '', reqT: null, closing: false };
@@ -438,7 +443,41 @@ select.inp{font-size:16px}
     }, function () { /* 고르지 않음 */ });
   }
   if (SUP && navigator.serial.addEventListener) navigator.serial.addEventListener('disconnect', function (ev) { if (ev.target === SC.port) { scClose(); toast('지시계 연결이 끊겼습니다'); } });
-  setInterval(function () { if (SC.st === 'on') paintScale(); }, 700);   // 수신 끊김 · 안정 판단은 시간에 따라 바뀜
+  setInterval(function () { if (SC.st === 'on') { paintScale(); autoTick(); } }, 700);   // 수신 끊김 · 안정 판단은 시간에 따라 바뀜 · 차가 올라옴(자동 계량 창)
+
+  /* ───────── 차가 올라오면 계량 창 저절로 (2026-12-04 지시 "올라가면 무게가 연동되도록") ─────────
+     저울 무게가 '차로 볼 무게'(기본 1,000kg) 이상에서 멈춘 채 2초가 지나면, 열린 창이 없을 때 계량 창을 엽니다.
+     대기 차량(1차만 한 차)이 없으면 1차 계량 창, 있으면 '2차 계량할 차 고르기'(처음 온 차는 새 차 · 1차). 무게는 그 순간 저울 값.
+     한 번 열면(손으로 연 계량 창 포함) 차가 내려가 무게가 그 절반 밑으로 떨어질 때까지 다시 열지 않습니다. */
+  var AU = { armed: true, since: 0 };
+  function autoMin() { var n = Math.round(Number(String(C.autoMin == null ? '' : C.autoMin).replace(/,/g, ''))); return n >= 100 ? n : 1000; }
+  function autoTick() {
+    if (!C.auto || SC.st !== 'on' || !S.authed || !S.d) { AU.since = 0; return; }
+    var w = SC.w, min = autoMin(), now = Date.now();
+    if (w != null && !SC.ol && w < min / 2) { AU.armed = true; AU.since = 0; return; }
+    if (!AU.armed || S.sheet || scState() !== 'stable' || !(w >= min)) { AU.since = 0; return; }
+    if (!AU.since) { AU.since = now; return; }
+    if (now - AU.since < 2000) return;
+    AU.since = 0;
+    autoOpen();
+  }
+  function autoOpen() {
+    var cap = capNow(); if (!cap) return;
+    AU.armed = false;
+    beep();
+    if (!(S.d.pend || []).length) { openW1(false, cap, true); return; }
+    openSheet('pick', { cap: cap, auto: true });
+  }
+  var AC = null;
+  function beep() {   // 계량실에 알림음 (소리를 못 내는 환경이면 조용히 넘어감)
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === 'suspended' && AC.resume) AC.resume();
+      var o = AC.createOscillator(), g = AC.createGain();
+      o.frequency.value = 880; g.gain.value = 0.12; o.connect(g); g.connect(AC.destination);
+      o.start(); o.stop(AC.currentTime + 0.2);
+    } catch (e) {}
+  }
 
   /* ───────── 그리기 ───────── */
   function render() {
@@ -500,6 +539,7 @@ select.inp{font-size:16px}
     if (st === 'nodata') return "지시계에서 받은 값이 없습니다. 통신 설정(속도)과 지시계 출력 설정을 확인해 주십시오. '받은 글자'에서 들어오는 내용을 볼 수 있습니다.";
     if (st === 'ol') return '과부하 — 지시계를 확인해 주십시오.';
     if (st === 'move') return '무게가 멈추면 계량할 수 있습니다.';
+    if (st === 'stable' && C.auto) return '차가 올라와 무게가 멈추면 계량 창이 저절로 열립니다 (' + kg(autoMin()) + ' kg 이상).';
     return '';
   }
   var paintQ = false;
@@ -653,6 +693,7 @@ select.inp{font-size:16px}
     if (sh.msg) b += '<p class="smsg ' + (sh.msgCls || 'err') + '" role="alert">' + esc(sh.msg) + '</p>';
     if (sh.kind === 'w1') {
       title = '1차 계량';
+      if (sh.auto) b += '<p class="smsg info">차가 올라와 저울 무게를 읽었습니다. 차량번호를 넣고 저장하십시오.</p>';
       b += capHtml(sh, '1차 중량') + infoHtml(f, '');
       foot = '<button type="button" class="btn" data-act="w1-save"' + busy + '>' + (sh.busy ? '저장 중…' : '1차 계량 저장') + '</button>';
     } else if (sh.kind === 'w2') {
@@ -717,8 +758,20 @@ select.inp{font-size:16px}
         sel('data', '데이터 비트', [[8, '8'], [7, '7']]) + '</div><div class="two">' + sel('parity', '패리티', [['none', '없음 (N)'], ['even', '짝수 (E)'], ['odd', '홀수 (O)']]) +
         sel('stop', '정지 비트', [[1, '1'], [2, '2']]) + '</div>' + sel('unit', '무게 단위', [['auto', '자동 (글자에 kg · t)'], ['kg', 'kg'], ['t', 't (톤 → kg으로)']]) +
         '<div class="fld"><label class="lab" for="c_req">요청 글자<small>지시계가 요청을 받아야 무게를 보내는 경우만 (예: \\r\\n, \\x05)</small></label><input class="inp" id="c_req" data-c="req" type="text" value="' + esc(f.req || '') + '" maxlength="20" autocomplete="off"></div>' +
-        '<label class="chk"><input type="checkbox" data-c="autoPrint"' + (f.autoPrint ? ' checked' : '') + '> 2차 계량을 저장하면 바로 인쇄 창 열기</label>';
+        '<label class="chk"><input type="checkbox" data-c="autoPrint"' + (f.autoPrint ? ' checked' : '') + '> 2차 계량을 저장하면 바로 인쇄 창 열기</label>' +
+        '<label class="chk"><input type="checkbox" data-c="auto"' + (f.auto ? ' checked' : '') + '> 차가 올라와 무게가 멈추면 계량 창 저절로 열기</label>' +
+        '<div class="fld"><label class="lab" for="c_autoMin">차로 볼 무게<small>이 무게 이상에서 멈추면 차가 올라온 것으로 봅니다</small></label><div class="inrow"><input class="inp amt" id="c_autoMin" data-c="autoMin" type="text" inputmode="numeric" value="' + esc(String(f.autoMin == null ? 1000 : f.autoMin)) + '" maxlength="7" autocomplete="off"><span class="unit">kg</span></div></div>';
       foot = '<button type="button" class="btn" data-act="cfg-save">저장' + (SC.port ? ' 후 다시 연결' : '') + '</button>';
+    } else if (sh.kind === 'pick') {   // 2026-12-04 차가 올라옴: 대기 차 중 2차 계량할 차 · 처음 온 차는 1차
+      title = '계근대에 차가 올라왔습니다';
+      var PK = S.d.pend.slice().sort(function (a, b2) { return a.at1 < b2.at1 ? -1 : 1; });
+      b += '<div class="capw"><span>저울 무게</span><b>' + kg(sh.cap.w) + ' kg</b><small>' + esc(sh.cap.t) + '에 읽음</small></div>' +
+        '<p class="hint" style="margin:8px 0 10px">2차 계량할 차면 아래에서 그 차를 누르십시오. 처음 온 차면 \'새 차 · 1차 계량\'을 누르십시오.</p><div class="pkl">' +
+        PK.map(function (r) {
+          return '<button type="button" class="pk" data-act="pick-w2" data-id="' + esc(r.id) + '"><b>' + esc(r.car) + '</b>2차 계량 · ' + esc(r.kind) + ' · ' + esc(r.co || '업체 없음') + ' · ' + esc(r.item) +
+            '<small>1차 ' + esc(hm(r.at1)) + (r.date !== S.d.today ? ' (' + esc(md(r.date)) + ')' : '') + ' · ' + kg(r.w1) + ' kg</small></button>';
+        }).join('') + '</div>';
+      foot = '<button type="button" class="btn" data-act="pick-w1">새 차 · 1차 계량</button>';
     } else if (sh.kind === 'raw') {
       title = '받은 글자 (지시계)';
       var lines = SC.frames.slice(-30).map(function (x) {
@@ -738,16 +791,19 @@ select.inp{font-size:16px}
     paintScale(true);
   }
   function capNow() { return okWeight() ? { w: SC.w, t: clock() } : null; }
-  function openW1(manual) {
-    if (!manual && SC.st === 'on' && !okWeight()) { toast('무게가 멈춘 뒤 눌러 주십시오'); return; }
-    var cap = !manual && SC.st === 'on' ? capNow() : null;
-    openSheet('w1', { cap: cap, f: { kind: '매입', car: '', co: '', item: '폐타이어', link: '', memo: '', w: '' } });
+  function openW1(manual, cap0, auto) {   // cap0 · auto: 차가 올라와 저절로 열 때 그 순간 읽은 무게
+    if (!cap0 && !manual && SC.st === 'on' && !okWeight()) { toast('무게가 멈춘 뒤 눌러 주십시오'); return; }
+    var cap = cap0 || (!manual && SC.st === 'on' ? capNow() : null);
+    AU.armed = false;   // 이 차는 계량 창을 열었음 — 내려갈 때까지 저절로 다시 열지 않음
+    openSheet('w1', { cap: cap, auto: !!auto, f: { kind: '매입', car: '', co: '', item: '폐타이어', link: '', memo: '', w: '' } });
+    if (auto) { var ci = $('f_car'); if (ci) ci.focus(); }
   }
-  function openW2(id, manual) {
+  function openW2(id, manual, cap0) {
     var r = recOf(id); if (!r || r.st !== '대기') return;
-    if (!manual && SC.st === 'on' && !okWeight()) { toast('무게가 멈춘 뒤 눌러 주십시오'); return; }
-    var cap = !manual && SC.st === 'on' ? capNow() : null;
-    openSheet('w2', { id: id, rec: r, cap: cap, f: { link: r.link || autoLink(r), w: '' } });
+    if (!cap0 && !manual && SC.st === 'on' && !okWeight()) { toast('무게가 멈춘 뒤 눌러 주십시오'); return; }
+    var cap = cap0 || (!manual && SC.st === 'on' ? capNow() : null);
+    AU.armed = false;
+    openSheet('w2', { id: id, rec: r, cap: cap, auto: !!cap0, f: { link: r.link || autoLink(r), w: '' } });
   }
   function autoLink(r) {   // 매출: 같은 거래처의 연결 안 된 출고가 하나면 미리 고름
     if (r.kind !== '매출' || !r.co) return '';
@@ -830,6 +886,7 @@ select.inp{font-size:16px}
         var f = S.sheet.f;
         ['baud', 'data', 'stop'].forEach(function (k) { C[k] = Number(f[k]); });
         C.parity = f.parity; C.unit = f.unit; C.req = String(f.req || '').slice(0, 20); C.autoPrint = !!f.autoPrint;
+        C.auto = !!f.auto; C.autoMin = (function (n) { return n >= 100 ? n : 1000; })(Math.round(Number(String(f.autoMin == null ? '' : f.autoMin).replace(/,/g, ''))));
         saveCfg();
         var p = SC.port;
         closeSheet();
@@ -838,6 +895,8 @@ select.inp{font-size:16px}
         return;
       }
       case 'w1': openW1(SC.st !== 'on'); return;
+      case 'pick-w1': { var pc1 = S.sheet && S.sheet.cap; closeSheetNow(); openW1(false, pc1, true); return; }
+      case 'pick-w2': { var pc2 = S.sheet && S.sheet.cap, pid = el.getAttribute('data-id'); closeSheetNow(); openW2(pid, false, pc2); return; }
       case 'w1m': openW1(true); return;
       case 'w2': openW2(el.getAttribute('data-id'), false); return;
       case 'w2m': openW2(el.getAttribute('data-id'), true); return;
