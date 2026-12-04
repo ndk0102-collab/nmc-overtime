@@ -70,7 +70,7 @@ b,td,th,.wnum{font-variant-numeric:tabular-nums}
 .scale .srow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .wst{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:var(--soft);color:var(--ink2);font-size:14px;font-weight:800}
 .wst.stable{background:var(--ok-soft);color:var(--ok)}
-.wst.move,.wst.nodata,.wst.garble,.wst.rstale{background:var(--warn-soft);color:var(--warn)}
+.wst.move,.wst.nodata,.wst.garble,.wst.rstale,.wst.rwait,.wst.tab{background:var(--warn-soft);color:var(--warn)}
 .wst.err,.wst.ol{background:var(--bad-soft);color:var(--bad)}
 .wport{font-size:13px;color:var(--muted);font-weight:700}
 .wnum{margin:6px 0 2px;padding:10px 16px;border:3px solid var(--line);border-radius:16px;background:#0F172A;color:#E2E8F0;text-align:right;font-size:64px;font-weight:800;line-height:1.15;letter-spacing:.01em}
@@ -313,24 +313,44 @@ select.inp{font-size:16px}
      줄 끝 = CR · LF · ETX(0x03), STX(0x02)는 줄 시작. 안정 = 지시계의 ST 표시(있으면), 없으면 최근 같은 값이 이어질 때. */
   var SUP = !!(navigator.serial && navigator.serial.requestPort);
   var CFG_KEY = 'nmc_scale_cfg';
-  var DEF_CFG = { baud: 9600, data: 8, parity: 'none', stop: 1, unit: 'auto', req: '', autoPrint: true, vid: null, pid: null, auto: true, autoMin: 1000 };   // auto · autoMin: 2026-12-04 차가 올라오면 계량 창 저절로
+  var DEF_CFG = { baud: 9600, data: 8, parity: 'none', stop: 1, unit: 'auto', req: '', autoPrint: true, vid: null, pid: null, auto: true, autoMin: 1000, role: '' };   // role: 2026-12-04 'recv' = 이 PC는 무게만 받기 (지시계 없는 PC)   // auto · autoMin: 2026-12-04 차가 올라오면 계량 창 저절로
   var C = (function () { var c = {}; try { c = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) { c = {}; } return Object.assign({}, DEF_CFG, c); })();
   function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(C)); } catch (e) {} }
   var SC = { st: SUP ? 'off' : 'nosup', port: null, reader: null, buf: '', frames: [], bytes: [], nBytes: 0, hist: [], w: null, stF: null, at: 0, ol: false, err: '', reqT: null, closing: false };
-  var ST_TXT = { nosup: '지시계 연결 미지원 브라우저', off: '지시계 연결 안 됨', conn: '연결 중…', err: '연결 오류', nodata: '수신 없음', garble: '값을 못 읽음', rstale: '계량 PC 응답 늦음', ol: '과부하', move: '흔들림', stable: '안정' };
+  var ST_TXT = { nosup: '지시계 연결 미지원 브라우저', off: '지시계 연결 안 됨', conn: '연결 중…', err: '연결 오류', nodata: '수신 없음', garble: '값을 못 읽음', rstale: '계량 PC 응답 늦음', rwait: '계량 PC 무게 없음', tab: '다른 창에서 연결 중', ol: '과부하', move: '흔들림', stable: '안정' };
 
   /* 2026-12-04 원격 계량 (지시 "다른컴퓨터에서 관리프로그램 열어도 내가 이걸 계량증명서를 끊을수있도록"):
      지시계가 연결된 계량 PC 화면은 지금 무게를 서버로 올리고(LV), 지시계가 없는 PC 화면은 그 무게를 받아(RM) 똑같이 계량 · 증명서 발행.
      서버를 거쳐 몇 초 늦게 보임(구글 서버 한 번 오가는 데 1.9~3.7초 — 2026-12-04 사무실 PC 측정). 받은 지 10초 넘은 '안정' 값은 흔들림으로 보고(계량 안 됨)
      15초 넘으면 '계량 PC 응답 늦음', 30초 넘으면 연결 안 됨으로. */
-  var RM = { on: false, w: null, st: 'nodata', lag: 0, rx: 0, busy: false, next: 0, fail: 0 };
-  var LV = { last: '', at: 0, busy: false, watch: false, seq: 0 };
+  var RM = { on: false, w: null, st: 'nodata', lag: 0, rx: 0, busy: false, next: 0, fail: 0, seen: 0, seenOk: false, skew: 0 };
+  var LV = { last: '', at: 0, busy: false, watch: false, seq: 0, okAt: 0 };
   function lvKey() { return (S.d && S.d.live) || ''; }
   function lvPost(o) { return post({ action: 'stock.call', fn: 'apiWeighLive', args: [lvKey(), o] }); }
   function live() { return SC.st === 'on' || RM.on; }
   function remote() { return SC.st !== 'on' && RM.on; }
   function curW() { return SC.st === 'on' ? SC.w : RM.w; }
   function rmAge() { return RM.rx ? RM.lag + (Date.now() - RM.rx) / 1000 : 1e9; }
+  var TAB = Math.random().toString(36).slice(2, 10), BC = null;   // ③ 같은 PC의 다른 창(탭)끼리
+  try { BC = new BroadcastChannel('nmc-weigh'); } catch (e) { BC = null; }
+  if (BC) BC.onmessage = function (ev) {
+    var m = ev.data || {};
+    if (m.t === 'hold?' && SC.st === 'on') BC.postMessage({ t: 'hold', id: TAB });
+    else if (m.t === 'hold' && SC.st === 'err' && SC.err === 'busy') { SC.err = 'tab'; SC.other = m.id; paintScale(true); }
+    else if (m.t === 'release' && m.to === TAB && SC.st === 'on') scClose().then(function () { BC.postMessage({ t: 'released', id: TAB }); toast('다른 창으로 지시계 연결을 넘겼습니다'); });
+    else if (m.t === 'released' && SC.take && m.id === SC.other) { var f = SC.take; SC.take = null; f(); }
+  };
+  function scTake() {   // 다른 창이 잡은 지시계를 이 창으로
+    if (!BC || !SC.other) return;
+    var done = false, tries = 0, go = function () { if (done) return; done = true; tryOpen(); };
+    function tryOpen() {
+      navigator.serial.getPorts().then(function (ps) {
+        var p = grantedPort(ps); if (!p) return;
+        scOpen(p).then(function (ok) { if (ok) toast('이 창에서 지시계를 연결했습니다'); else if (++tries < 4) setTimeout(tryOpen, 800); });   // 다른 창이 막 놓은 단자가 아직 안 풀렸으면 잠시 뒤 다시
+      }, function () {});
+    }
+    SC.take = go; BC.postMessage({ t: 'release', to: SC.other }); setTimeout(go, 3000);
+  }
   function lvTick() {   // 계량 PC: 지시계 무게를 서버로 (다른 PC가 보는 중이면 자주, 아니면 가끔)
     if (SC.st !== 'on' || !S.authed || !lvKey() || LV.busy) return;
     var st = scState(), w = SC.ol ? null : SC.w, now = Date.now(), k = st + '|' + w, heavy = w != null && w >= 100;
@@ -339,12 +359,29 @@ select.inp{font-size:16px}
     LV.busy = true; LV.seq++;
     lvPost({ op: 'put', w: w, st: st, seq: LV.seq }).then(function (r) {
       var was = LV.watch;
-      LV.busy = false; LV.last = k; LV.at = Date.now(); LV.watch = !!(r && r.watch);
+      LV.busy = false; LV.last = k; LV.at = LV.okAt = Date.now(); LV.watch = !!(r && r.watch);
       if (was !== LV.watch) paintScale();
     }, function (e) {
       LV.busy = false; LV.at = Date.now();
       if (String(e && e.message) === 'live_auth') load(true);   // 표가 바뀜 → 다시 받기
     });
+  }
+  function setRole(r) {   // ② 'recv' = 이 PC는 무게만 받기
+    C.role = r; saveCfg();
+    if (r === 'recv') {
+      scClose(true).then(function () {
+        SC.st = SUP ? 'off' : 'nosup'; SC.err = ''; RM.next = 0; paintScale(true);
+        if (SUP) return navigator.serial.getPorts().then(function (ps) { ps.forEach(function (x) { if (x.forget) x.forget().catch(function () {}); }); });   // 다음에 열 때 저절로 연결하지 않도록
+      }).catch(function () {});
+      toast('이 PC는 계량 PC의 무게만 받습니다');
+    } else { paintScale(true); scPick(); }
+  }
+  function hmMs(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function seenTxt() {   // 계량 PC가 마지막으로 보낸 시각 (서버 시각 → 이 PC 시각)
+    if (!RM.seenOk) return '';   // 서버가 v92 전
+    if (!RM.seen) return '최근 6시간 안에 계량 PC에서 보낸 무게가 없습니다';
+    var ago = Math.max(0, Math.round((Date.now() - RM.skew - RM.seen) / 60000));
+    return '계량 PC가 마지막으로 무게를 보낸 시각 ' + hmMs(RM.seen + RM.skew) + (ago ? ' (' + ago + '분 전)' : '');
   }
   function rmTick() {   // 지시계 없는 PC: 계량 PC 무게 받기 (화면이 보일 때만)
     if (SC.st === 'on' || SC.st === 'conn' || !S.authed || !lvKey() || RM.busy || document.hidden) return;
@@ -355,6 +392,7 @@ select.inp{font-size:16px}
     lvPost({ op: 'get' }).then(function (r) {
       var o = r && r.live, t = Date.now(), was = RM.on;
       RM.busy = false; RM.fail = 0;
+      if (r && r.now) { RM.skew = t - r.now; if ('seen' in r) { RM.seenOk = true; RM.seen = Number(r.seen) || 0; } }   // v92: 계량 PC가 마지막으로 보낸 시각
       if (o && r.now - o.at < 30000) {
         RM.on = true; RM.w = o.w; RM.st = o.st; RM.lag = Math.max(0, (r.now - o.at) / 1000); RM.rx = t;
         RM.next = t + (o.st === 'stable' && !(o.w >= 100) ? 3000 : 300);   // 빈 저울은 3초 쉬고, 차가 있거나 흔들리면 바로 다음 (한 번 오가는 데 2~4초)
@@ -402,11 +440,12 @@ select.inp{font-size:16px}
     SC.hist.push({ t: t, w: p.w });
     while (SC.hist.length && t - SC.hist[0].t > 5000) SC.hist.shift();
     paintScale();
+    lvTick();   // ① 지시계 값이 들어올 때마다 (화면이 숨어 타이머가 늦어져도 보냄)
   }
   function scState() {
     var now = Date.now();
     if (SC.st !== 'on') {
-      if (!RM.on) return SC.st;
+      if (!RM.on) return C.role === 'recv' ? 'rwait' : SC.st === 'err' && SC.err === 'tab' ? 'tab' : SC.st;
       var a = rmAge();
       if (a > 15) return 'rstale';
       return RM.st === 'stable' && a > 10 ? 'move' : RM.st;   // 원격: 오래된 '안정' 값으로는 계량하지 않음
@@ -447,7 +486,8 @@ select.inp{font-size:16px}
         return true;
       }, function (e) {
         var msg = String((e && e.message) || e || '');
-        SC.st = 'err'; SC.err = e && e.name === 'NetworkError' || /Failed to open/i.test(msg) ? 'busy' : msg;
+        SC.st = 'err'; SC.err = e && e.name === 'NetworkError' || /Failed to open/i.test(msg) ? 'busy' : msg; SC.other = null;
+        if (SC.err === 'busy' && BC) BC.postMessage({ t: 'hold?' });   // 같은 PC의 다른 창이 잡고 있는지
         paintScale(true);
         return false;
       });
@@ -478,12 +518,12 @@ select.inp{font-size:16px}
       .then(function () { try { if (rd) rd.releaseLock(); } catch (e) {} return p.close().catch(function () {}); })
       .then(function () { SC.closing = false; SC.reader = null; SC.st = SUP ? 'off' : 'nosup'; SC.w = null; SC.at = 0; if (!quiet) paintScale(true); });
   }
+  function grantedPort(ps) { return ps.filter(function (x) { var i = x.getInfo ? x.getInfo() : {}; return C.vid != null && i.usbVendorId === C.vid && i.usbProductId === C.pid; })[0] || ps[0]; }
   function scAuto() {
-    if (!SUP || SC.port) return;
+    if (!SUP || SC.port || C.role === 'recv') return;   // 무게만 받는 PC는 지시계 연결을 하지 않음
     navigator.serial.getPorts().then(function (ps) {
       if (!ps.length || SC.port) return;
-      var p = ps.filter(function (x) { var i = x.getInfo ? x.getInfo() : {}; return C.vid != null && i.usbVendorId === C.vid && i.usbProductId === C.pid; })[0] || ps[0];
-      scOpen(p);
+      scOpen(grantedPort(ps));
     }, function () {});
   }
   function scPick() {
@@ -497,7 +537,12 @@ select.inp{font-size:16px}
     }, function () { /* 고르지 않음 */ });
   }
   if (SUP && navigator.serial.addEventListener) navigator.serial.addEventListener('disconnect', function (ev) { if (ev.target === SC.port) { scClose(); toast('지시계 연결이 끊겼습니다'); } });
-  setInterval(function () { if (SC.st === 'on') { paintScale(); autoTick(); lvTick(); } else { rmTick(); if (RM.on) { paintScale(); autoTick(); } } }, 700);   // 수신 끊김 · 안정 판단은 시간에 따라 바뀜 · 차가 올라옴(자동 계량 창)
+  function tick() { if (SC.st === 'on') { paintScale(); autoTick(); lvTick(); } else { rmTick(); if (RM.on || C.role === 'recv') { paintScale(); autoTick(); } } }
+  (function () {   // ① 작업자(Worker) 시계: 숨은 화면에서도 0.7초마다 (크롬이 화면 타이머를 늦춰도 작업자 시계는 그대로)
+    var last = 0, go = function () { last = Date.now(); tick(); };
+    try { var w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},700)'], { type: 'text/javascript' }))); w.onmessage = go; } catch (e) { /* 보조 시계만 */ }
+    setInterval(function () { if (Date.now() - last > 1500) go(); }, 700);   // 보조 시계: 작업자 시계가 안 뛰면
+  })();   // 수신 끊김 · 안정 판단은 시간에 따라 바뀜 · 차가 올라옴(자동 계량 창)
 
   /* ───────── 차가 올라오면 계량 창 저절로 (2026-12-04 지시 "올라가면 무게가 연동되도록") ─────────
      저울 무게가 '차로 볼 무게'(기본 1,000kg) 이상에서 멈춘 채 2초가 지나면, 열린 창이 없을 때 계량 창을 엽니다.
@@ -581,18 +626,23 @@ select.inp{font-size:16px}
       '<p class="hint" id="whint"></p></section>';
   }
   function toolsHtml() {
+    if (C.role === 'recv') return SUP ? '<button type="button" class="btn ghost sm" data-act="role-auto">이 PC에 지시계 연결하기</button>' : '';
+    if (SUP && SC.st === 'err' && SC.err === 'tab') return '<button type="button" class="btn sm" data-act="sc-take">이 창으로 가져오기</button>';   // 같은 PC의 다른 창이 잡고 있음 (원격으로 받는 중이어도)
     if (!SUP || remote()) return '';   // 원격으로 받는 PC에는 지시계 단추를 두지 않음
     var on = SC.st === 'on' || SC.st === 'conn';
     return (on ? '<button type="button" class="btn ghost sm" data-act="sc-off">연결 끊기</button>' : '<button type="button" class="btn sm" data-act="sc-pick">계근대 연결</button>') +
-      '<button type="button" class="btn ghost sm" data-act="cfg">통신 설정</button><button type="button" class="btn ghost sm" data-act="raw">받은 글자</button>';
+      '<button type="button" class="btn ghost sm" data-act="cfg">통신 설정</button><button type="button" class="btn ghost sm" data-act="raw">받은 글자</button>' +
+      (on && !/^(nodata|garble)$/.test(scState()) ? '' : '<button type="button" class="btn ghost sm" data-act="role-recv">이 PC는 무게만 받기</button>');
   }
   function hintTxt(st) {
+    if (SC.st === 'err' && SC.err === 'tab') return "이 PC의 다른 창(탭)에서 이미 지시계에 연결돼 있습니다. 그 창을 그대로 쓰시거나, '이 창으로 가져오기'를 누르면 이 창에서 연결합니다." + (remote() ? ' 지금 이 창의 무게는 그 창이 보낸 값을 서버를 거쳐 받은 것이라 몇 초 늦습니다.' : '');
     if (st === 'rstale') return '계량 PC에서 무게가 늦게 오고 있습니다 (' + Math.round(rmAge()) + '초 전 값). 계량 PC가 켜져 있고 그 PC의 계근대 계량 화면이 열려 있는지 확인해 주십시오. 그동안은 직접 입력으로 계량할 수 있습니다.';
     if (remote()) return '계량 PC 무게를 받는 중입니다 (서버를 거쳐 몇 초 늦게 보입니다). ' + ({ stable: C.auto ? '차가 올라와 무게가 멈추면 계량 창이 저절로 열립니다 (' + kg(autoMin()) + ' kg 이상).' : '무게가 멈췄습니다. 1차 · 2차 계량을 누르십시오.', move: '무게가 멈추면 계량할 수 있습니다.', ol: '과부하 — 지시계를 확인해 주십시오.', nodata: '계량 PC 화면이 지시계에서 값을 받지 못하고 있습니다. 계량 PC의 계근대 계량 화면을 확인해 주십시오.', garble: '계량 PC 화면이 지시계 값을 읽지 못하고 있습니다. 계량 PC의 계근대 계량 화면을 확인해 주십시오.' }[st] || '');
+    if (st === 'rwait') return '이 PC는 계량 PC의 무게를 받아 씁니다. 지금 계량 PC에서 오는 무게가 없습니다' + (seenTxt() ? ' — ' + seenTxt() : '') + ". 계량 PC에서 '계근대 계량' 화면을 열고 키보드 F5를 눌러 새로 고친 뒤, 무게 숫자가 보이는 상태로 두십시오(다른 창 뒤에 있어도 됩니다). 그동안은 직접 입력으로 계량할 수 있습니다.";
     if (st === 'nosup') return '지시계 연결은 PC의 크롬 또는 엣지에서 됩니다. 계량 PC에서 이 화면을 열고 지시계를 연결해 두면 여기서 그 무게를 받습니다. 지금은 무게를 직접 입력할 수 있습니다.';
-    if (st === 'off') return "'계근대 연결'을 누르고 지시계가 연결된 단자(COM)를 고르십시오. 처음 한 번만 고르면 다음부터 자동으로 연결됩니다. 지시계가 없는 PC라면, 계량 PC에서 이 화면을 열고 지시계를 연결해 두면 여기서 그 무게를 받아 계량할 수 있습니다.";
-    if (st === 'err') return SC.err === 'busy' ? '단자를 열지 못했습니다. 계량 프로그램(차량계량관리)이 이 단자를 쓰고 있으면 그 프로그램으로 계량하십시오 — 기록은 계량 프로그램 연동으로 여기에 들어옵니다.' : '연결하지 못했습니다 (' + SC.err + '). 통신 설정을 확인해 주십시오.';
-    if (st === 'nodata') return "지시계에서 아무것도 들어오지 않습니다. 이 화면은 지시계 선이 꽂힌 계량 PC에서만 무게를 받습니다. 계량 PC라면 '연결 끊기'를 누른 뒤 '계근대 연결'에서 COM1을 골라 주십시오 (계량 프로그램 차량계량관리가 COM1 · 9600bps로 지시계를 읽고 있음).";
+    if (st === 'off') return "'계근대 연결'을 누르고 지시계가 연결된 단자(COM)를 고르십시오. 처음 한 번만 고르면 다음부터 자동으로 연결됩니다. 지시계가 없는 PC(사무실 등)라면 '이 PC는 무게만 받기'를 누르십시오 — 계량 PC에서 이 화면이 지시계에 연결돼 있으면 그 무게를 받아 계량합니다.";
+    if (st === 'err') return (SC.err === 'busy' ? "단자를 열지 못했습니다. 계량 프로그램(차량계량관리)이나 이 PC의 다른 크롬 창(탭)에 열린 '계근대 계량' 화면이 그 단자를 쓰고 있거나, 지시계가 아닌 단자입니다. 계량 PC라면 그 프로그램 · 창을 닫고 이 화면에서 F5를 눌러 주십시오." : '연결하지 못했습니다 (' + SC.err + ').') + " 지시계가 없는 PC(사무실 등)라면 '이 PC는 무게만 받기'를 누르십시오 — 계량 PC의 무게를 받아 계량합니다." + (seenTxt() ? ' ' + seenTxt() + '.' : '');
+    if (st === 'nodata') return "지시계에서 아무것도 들어오지 않습니다. 지시계 선이 꽂히지 않은 PC(사무실 등)라면 '이 PC는 무게만 받기'를 누르십시오 — 계량 PC의 무게를 받아 계량합니다. 계량 PC라면 '연결 끊기'를 누른 뒤 '계근대 연결'에서 COM1을 골라 주십시오 (계량 프로그램 차량계량관리가 COM1 · 9600bps로 지시계를 읽고 있음).";
     if (st === 'garble') return "지시계에서 글자는 들어오는데 무게로 읽지 못했습니다. '받은 글자'를 눌러 그 화면을 사진으로 보내 주시면 맞추겠습니다.";
     if (st === 'ol') return '과부하 — 지시계를 확인해 주십시오.';
     if (st === 'move') return '무게가 멈추면 계량할 수 있습니다.';
@@ -610,8 +660,8 @@ select.inp{font-size:16px}
     var st = scState(), el, on = live(), ok = okWeight(), w = curW(), rem = remote();
     if ((el = $('wnum'))) { el.textContent = on && w != null && st !== 'ol' ? kg(w) : '—'; el.className = 'wnum ' + st; }
     if ((el = $('wst'))) { el.textContent = ST_TXT[st]; el.className = 'wst ' + st; }
-    if ((el = $('wport'))) el.textContent = rem ? '계량 PC에서 받음 · ' + (rmAge() < 1.5 ? '방금' : Math.round(rmAge()) + '초 전') : on ? C.baud + 'bps · ' + C.data + (C.parity === 'none' ? 'N' : C.parity === 'even' ? 'E' : 'O') + C.stop + (LV.watch ? ' · 다른 PC가 보는 중' : '') : '';
-    if ((el = $('wtools'))) { var k = SC.st + '|' + SUP + '|' + rem; if (el.getAttribute('data-k') !== k) { el.setAttribute('data-k', k); el.innerHTML = toolsHtml(); } }
+    if ((el = $('wport'))) el.textContent = rem ? '계량 PC에서 받음 · ' + (rmAge() < 1.5 ? '방금' : Math.round(rmAge()) + '초 전') : on ? C.baud + 'bps · ' + C.data + (C.parity === 'none' ? 'N' : C.parity === 'even' ? 'E' : 'O') + C.stop + (LV.okAt ? ' · 다른 PC로 보냄 ' + (Date.now() - LV.okAt < 1500 ? '방금' : Math.round((Date.now() - LV.okAt) / 1000) + '초 전') : '') + (LV.watch ? ' · 다른 PC가 보는 중' : '') : '';
+    if ((el = $('wtools'))) { var k = SC.st + '|' + SUP + '|' + rem + '|' + C.role + '|' + SC.err + '|' + /^(nodata|garble)$/.test(st); if (el.getAttribute('data-k') !== k) { el.setAttribute('data-k', k); el.innerHTML = toolsHtml(); } }
     if ((el = $('whint'))) el.textContent = hintTxt(st);
     if ((el = $('b1'))) { el.disabled = on && !ok; el.textContent = on ? (ok ? '1차 계량 · ' + kg(w) + ' kg' : '1차 계량') : '1차 계량 (직접 입력)'; }
     Array.prototype.forEach.call(document.querySelectorAll('#root [data-act="w2"]'), function (b) { b.disabled = on && !ok; });
@@ -936,6 +986,9 @@ select.inp{font-size:16px}
       case 'close': closeSheet(); return;
       case 'sc-pick': scPick(); return;
       case 'sc-off': scClose(); return;
+      case 'sc-take': scTake(); return;
+      case 'role-recv': setRole('recv'); return;
+      case 'role-auto': setRole(''); return;
       case 'cfg': openSheet('cfg', { f: Object.assign({}, C) }); return;
       case 'raw': openSheet('raw'); return;
       case 'raw-refresh': renderSheet(); return;
