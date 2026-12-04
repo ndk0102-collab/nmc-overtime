@@ -440,6 +440,8 @@ select.inp{font-size:16px}
     navigator.serial.requestPort().then(function (p) {
       var i = p.getInfo ? p.getInfo() : {};
       C.vid = i.usbVendorId == null ? null : i.usbVendorId; C.pid = i.usbProductId == null ? null : i.usbProductId; saveCfg();
+      // 2026-12-04 전에 고른 다른 단자는 잊음 — 다음에 열 때 저절로 연결이 방금 고른 단자(COM1 등)로만 가도록 (COM 단자는 구별 정보가 없어 첫 번째 것을 잡았음)
+      navigator.serial.getPorts().then(function (ps) { ps.forEach(function (x) { if (x !== p && x.forget) x.forget().catch(function () {}); }); }, function () {});
       return scOpen(p).then(function (ok) { if (ok) toast('지시계를 연결했습니다'); });
     }, function () { /* 고르지 않음 */ });
   }
