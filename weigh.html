@@ -70,7 +70,7 @@ b,td,th,.wnum{font-variant-numeric:tabular-nums}
 .scale .srow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .wst{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:var(--soft);color:var(--ink2);font-size:14px;font-weight:800}
 .wst.stable{background:var(--ok-soft);color:var(--ok)}
-.wst.move,.wst.nodata,.wst.garble{background:var(--warn-soft);color:var(--warn)}
+.wst.move,.wst.nodata,.wst.garble,.wst.rstale{background:var(--warn-soft);color:var(--warn)}
 .wst.err,.wst.ol{background:var(--bad-soft);color:var(--bad)}
 .wport{font-size:13px;color:var(--muted);font-weight:700}
 .wnum{margin:6px 0 2px;padding:10px 16px;border:3px solid var(--line);border-radius:16px;background:#0F172A;color:#E2E8F0;text-align:right;font-size:64px;font-weight:800;line-height:1.15;letter-spacing:.01em}
@@ -317,8 +317,54 @@ select.inp{font-size:16px}
   var C = (function () { var c = {}; try { c = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) { c = {}; } return Object.assign({}, DEF_CFG, c); })();
   function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(C)); } catch (e) {} }
   var SC = { st: SUP ? 'off' : 'nosup', port: null, reader: null, buf: '', frames: [], bytes: [], nBytes: 0, hist: [], w: null, stF: null, at: 0, ol: false, err: '', reqT: null, closing: false };
-  var ST_TXT = { nosup: '지시계 연결 미지원 브라우저', off: '지시계 연결 안 됨', conn: '연결 중…', err: '연결 오류', nodata: '수신 없음', garble: '값을 못 읽음', ol: '과부하', move: '흔들림', stable: '안정' };
+  var ST_TXT = { nosup: '지시계 연결 미지원 브라우저', off: '지시계 연결 안 됨', conn: '연결 중…', err: '연결 오류', nodata: '수신 없음', garble: '값을 못 읽음', rstale: '계량 PC 응답 늦음', ol: '과부하', move: '흔들림', stable: '안정' };
 
+  /* 2026-12-04 원격 계량 (지시 "다른컴퓨터에서 관리프로그램 열어도 내가 이걸 계량증명서를 끊을수있도록"):
+     지시계가 연결된 계량 PC 화면은 지금 무게를 서버로 올리고(LV), 지시계가 없는 PC 화면은 그 무게를 받아(RM) 똑같이 계량 · 증명서 발행.
+     서버를 거쳐 몇 초 늦게 보임(구글 서버 한 번 오가는 데 1.9~3.7초 — 2026-12-04 사무실 PC 측정). 받은 지 10초 넘은 '안정' 값은 흔들림으로 보고(계량 안 됨)
+     15초 넘으면 '계량 PC 응답 늦음', 30초 넘으면 연결 안 됨으로. */
+  var RM = { on: false, w: null, st: 'nodata', lag: 0, rx: 0, busy: false, next: 0, fail: 0 };
+  var LV = { last: '', at: 0, busy: false, watch: false, seq: 0 };
+  function lvKey() { return (S.d && S.d.live) || ''; }
+  function lvPost(o) { return post({ action: 'stock.call', fn: 'apiWeighLive', args: [lvKey(), o] }); }
+  function live() { return SC.st === 'on' || RM.on; }
+  function remote() { return SC.st !== 'on' && RM.on; }
+  function curW() { return SC.st === 'on' ? SC.w : RM.w; }
+  function rmAge() { return RM.rx ? RM.lag + (Date.now() - RM.rx) / 1000 : 1e9; }
+  function lvTick() {   // 계량 PC: 지시계 무게를 서버로 (다른 PC가 보는 중이면 자주, 아니면 가끔)
+    if (SC.st !== 'on' || !S.authed || !lvKey() || LV.busy) return;
+    var st = scState(), w = SC.ol ? null : SC.w, now = Date.now(), k = st + '|' + w, heavy = w != null && w >= 100;
+    var gap = LV.watch ? 500 : 3000, hb = LV.watch ? (heavy || st !== 'stable' ? 2000 : 6000) : 15000;
+    if (!(k !== LV.last && now - LV.at >= gap) && now - LV.at < hb) return;
+    LV.busy = true; LV.seq++;
+    lvPost({ op: 'put', w: w, st: st, seq: LV.seq }).then(function (r) {
+      var was = LV.watch;
+      LV.busy = false; LV.last = k; LV.at = Date.now(); LV.watch = !!(r && r.watch);
+      if (was !== LV.watch) paintScale();
+    }, function (e) {
+      LV.busy = false; LV.at = Date.now();
+      if (String(e && e.message) === 'live_auth') load(true);   // 표가 바뀜 → 다시 받기
+    });
+  }
+  function rmTick() {   // 지시계 없는 PC: 계량 PC 무게 받기 (화면이 보일 때만)
+    if (SC.st === 'on' || SC.st === 'conn' || !S.authed || !lvKey() || RM.busy || document.hidden) return;
+    var now = Date.now();
+    if (RM.on && rmAge() > 30) { RM.on = false; paintScale(true); }
+    if (now < RM.next) return;
+    RM.busy = true;
+    lvPost({ op: 'get' }).then(function (r) {
+      var o = r && r.live, t = Date.now(), was = RM.on;
+      RM.busy = false; RM.fail = 0;
+      if (o && r.now - o.at < 30000) {
+        RM.on = true; RM.w = o.w; RM.st = o.st; RM.lag = Math.max(0, (r.now - o.at) / 1000); RM.rx = t;
+        RM.next = t + (o.st === 'stable' && !(o.w >= 100) ? 3000 : 300);   // 빈 저울은 3초 쉬고, 차가 있거나 흔들리면 바로 다음 (한 번 오가는 데 2~4초)
+      } else { RM.on = false; RM.next = t + 15000; }
+      paintScale(was !== RM.on); autoTick();
+    }, function (e) {
+      RM.busy = false; RM.fail++; RM.next = Date.now() + Math.min(30000, 2000 * RM.fail);
+      if (String(e && e.message) === 'live_auth') load(true);
+    });
+  }
   function parseFrame(s) {
     var u = s.toUpperCase();
     if (/(^|[^A-Z])(OL|OVER)([^A-Z]|$)/.test(u)) return { ol: true };
@@ -359,7 +405,12 @@ select.inp{font-size:16px}
   }
   function scState() {
     var now = Date.now();
-    if (SC.st !== 'on') return SC.st;
+    if (SC.st !== 'on') {
+      if (!RM.on) return SC.st;
+      var a = rmAge();
+      if (a > 15) return 'rstale';
+      return RM.st === 'stable' && a > 10 ? 'move' : RM.st;   // 원격: 오래된 '안정' 값으로는 계량하지 않음
+    }
     if (!SC.at || now - SC.at > 3000) return SC.atB && now - SC.atB <= 3000 ? 'garble' : 'nodata';   // 글자는 오는데 무게로 못 읽음 / 아무것도 안 옴
     if (SC.ol) return 'ol';
     if (SC.w == null) return 'nodata';
@@ -369,7 +420,7 @@ select.inp{font-size:16px}
     if (SC.stF === true) return 'stable';
     return h.length >= 3 && h.every(function (x) { return x.w === SC.w; }) && h[h.length - 1].t - h[0].t >= 700 ? 'stable' : 'move';
   }
-  function okWeight() { return scState() === 'stable' && SC.w > 0; }
+  function okWeight() { return scState() === 'stable' && curW() > 0; }
   function reqBytes() {
     var s = String(C.req || '');
     if (!s) return null;
@@ -446,7 +497,7 @@ select.inp{font-size:16px}
     }, function () { /* 고르지 않음 */ });
   }
   if (SUP && navigator.serial.addEventListener) navigator.serial.addEventListener('disconnect', function (ev) { if (ev.target === SC.port) { scClose(); toast('지시계 연결이 끊겼습니다'); } });
-  setInterval(function () { if (SC.st === 'on') { paintScale(); autoTick(); } }, 700);   // 수신 끊김 · 안정 판단은 시간에 따라 바뀜 · 차가 올라옴(자동 계량 창)
+  setInterval(function () { if (SC.st === 'on') { paintScale(); autoTick(); lvTick(); } else { rmTick(); if (RM.on) { paintScale(); autoTick(); } } }, 700);   // 수신 끊김 · 안정 판단은 시간에 따라 바뀜 · 차가 올라옴(자동 계량 창)
 
   /* ───────── 차가 올라오면 계량 창 저절로 (2026-12-04 지시 "올라가면 무게가 연동되도록") ─────────
      저울 무게가 '차로 볼 무게'(기본 1,000kg) 이상에서 멈춘 채 2초가 지나면, 열린 창이 없을 때 계량 창을 엽니다.
@@ -455,9 +506,9 @@ select.inp{font-size:16px}
   var AU = { armed: true, since: 0 };
   function autoMin() { var n = Math.round(Number(String(C.autoMin == null ? '' : C.autoMin).replace(/,/g, ''))); return n >= 100 ? n : 1000; }
   function autoTick() {
-    if (!C.auto || SC.st !== 'on' || !S.authed || !S.d) { AU.since = 0; return; }
-    var w = SC.w, min = autoMin(), now = Date.now();
-    if (w != null && !SC.ol && w < min / 2) { AU.armed = true; AU.since = 0; return; }
+    if (!C.auto || !live() || !S.authed || !S.d) { AU.since = 0; return; }
+    var w = curW(), min = autoMin(), now = Date.now();
+    if (w != null && scState() !== 'ol' && w < min / 2) { AU.armed = true; AU.since = 0; return; }
     if (!AU.armed || S.sheet || scState() !== 'stable' || !(w >= min)) { AU.since = 0; return; }
     if (!AU.since) { AU.since = now; return; }
     if (now - AU.since < 2000) return;
@@ -530,14 +581,16 @@ select.inp{font-size:16px}
       '<p class="hint" id="whint"></p></section>';
   }
   function toolsHtml() {
-    if (!SUP) return '';
+    if (!SUP || remote()) return '';   // 원격으로 받는 PC에는 지시계 단추를 두지 않음
     var on = SC.st === 'on' || SC.st === 'conn';
     return (on ? '<button type="button" class="btn ghost sm" data-act="sc-off">연결 끊기</button>' : '<button type="button" class="btn sm" data-act="sc-pick">계근대 연결</button>') +
       '<button type="button" class="btn ghost sm" data-act="cfg">통신 설정</button><button type="button" class="btn ghost sm" data-act="raw">받은 글자</button>';
   }
   function hintTxt(st) {
-    if (st === 'nosup') return '지시계 연결은 PC의 크롬 또는 엣지에서 됩니다. 지금은 무게를 직접 입력할 수 있습니다.';
-    if (st === 'off') return "'계근대 연결'을 누르고 지시계가 연결된 단자(COM)를 고르십시오. 처음 한 번만 고르면 다음부터 자동으로 연결됩니다.";
+    if (st === 'rstale') return '계량 PC에서 무게가 늦게 오고 있습니다 (' + Math.round(rmAge()) + '초 전 값). 계량 PC가 켜져 있고 그 PC의 계근대 계량 화면이 열려 있는지 확인해 주십시오. 그동안은 직접 입력으로 계량할 수 있습니다.';
+    if (remote()) return '계량 PC 무게를 받는 중입니다 (서버를 거쳐 몇 초 늦게 보입니다). ' + ({ stable: C.auto ? '차가 올라와 무게가 멈추면 계량 창이 저절로 열립니다 (' + kg(autoMin()) + ' kg 이상).' : '무게가 멈췄습니다. 1차 · 2차 계량을 누르십시오.', move: '무게가 멈추면 계량할 수 있습니다.', ol: '과부하 — 지시계를 확인해 주십시오.', nodata: '계량 PC 화면이 지시계에서 값을 받지 못하고 있습니다. 계량 PC의 계근대 계량 화면을 확인해 주십시오.', garble: '계량 PC 화면이 지시계 값을 읽지 못하고 있습니다. 계량 PC의 계근대 계량 화면을 확인해 주십시오.' }[st] || '');
+    if (st === 'nosup') return '지시계 연결은 PC의 크롬 또는 엣지에서 됩니다. 계량 PC에서 이 화면을 열고 지시계를 연결해 두면 여기서 그 무게를 받습니다. 지금은 무게를 직접 입력할 수 있습니다.';
+    if (st === 'off') return "'계근대 연결'을 누르고 지시계가 연결된 단자(COM)를 고르십시오. 처음 한 번만 고르면 다음부터 자동으로 연결됩니다. 지시계가 없는 PC라면, 계량 PC에서 이 화면을 열고 지시계를 연결해 두면 여기서 그 무게를 받아 계량할 수 있습니다.";
     if (st === 'err') return SC.err === 'busy' ? '단자를 열지 못했습니다. 계량 프로그램(차량계량관리)이 이 단자를 쓰고 있으면 그 프로그램으로 계량하십시오 — 기록은 계량 프로그램 연동으로 여기에 들어옵니다.' : '연결하지 못했습니다 (' + SC.err + '). 통신 설정을 확인해 주십시오.';
     if (st === 'nodata') return "지시계에서 아무것도 들어오지 않습니다. 이 화면은 지시계 선이 꽂힌 계량 PC에서만 무게를 받습니다. 계량 PC라면 '연결 끊기'를 누른 뒤 '계근대 연결'에서 COM1을 골라 주십시오 (계량 프로그램 차량계량관리가 COM1 · 9600bps로 지시계를 읽고 있음).";
     if (st === 'garble') return "지시계에서 글자는 들어오는데 무게로 읽지 못했습니다. '받은 글자'를 눌러 그 화면을 사진으로 보내 주시면 맞추겠습니다.";
@@ -554,15 +607,15 @@ select.inp{font-size:16px}
     (window.requestAnimationFrame || setTimeout)(function () { paintQ = false; doPaint(); });
   }
   function doPaint() {
-    var st = scState(), el, on = SC.st === 'on', ok = okWeight();
-    if ((el = $('wnum'))) { el.textContent = on && SC.w != null && !SC.ol ? kg(SC.w) : '—'; el.className = 'wnum ' + st; }
+    var st = scState(), el, on = live(), ok = okWeight(), w = curW(), rem = remote();
+    if ((el = $('wnum'))) { el.textContent = on && w != null && st !== 'ol' ? kg(w) : '—'; el.className = 'wnum ' + st; }
     if ((el = $('wst'))) { el.textContent = ST_TXT[st]; el.className = 'wst ' + st; }
-    if ((el = $('wport'))) el.textContent = on ? C.baud + 'bps · ' + C.data + (C.parity === 'none' ? 'N' : C.parity === 'even' ? 'E' : 'O') + C.stop : '';
-    if ((el = $('wtools'))) { var k = SC.st + '|' + SUP; if (el.getAttribute('data-k') !== k) { el.setAttribute('data-k', k); el.innerHTML = toolsHtml(); } }
+    if ((el = $('wport'))) el.textContent = rem ? '계량 PC에서 받음 · ' + (rmAge() < 1.5 ? '방금' : Math.round(rmAge()) + '초 전') : on ? C.baud + 'bps · ' + C.data + (C.parity === 'none' ? 'N' : C.parity === 'even' ? 'E' : 'O') + C.stop + (LV.watch ? ' · 다른 PC가 보는 중' : '') : '';
+    if ((el = $('wtools'))) { var k = SC.st + '|' + SUP + '|' + rem; if (el.getAttribute('data-k') !== k) { el.setAttribute('data-k', k); el.innerHTML = toolsHtml(); } }
     if ((el = $('whint'))) el.textContent = hintTxt(st);
-    if ((el = $('b1'))) { el.disabled = on && !ok; el.textContent = on ? (ok ? '1차 계량 · ' + kg(SC.w) + ' kg' : '1차 계량') : '1차 계량 (직접 입력)'; }
+    if ((el = $('b1'))) { el.disabled = on && !ok; el.textContent = on ? (ok ? '1차 계량 · ' + kg(w) + ' kg' : '1차 계량') : '1차 계량 (직접 입력)'; }
     Array.prototype.forEach.call(document.querySelectorAll('#root [data-act="w2"]'), function (b) { b.disabled = on && !ok; });
-    if ((el = $('liveW'))) el.textContent = on ? (SC.w != null && !SC.ol ? kg(SC.w) + ' kg · ' : '') + ST_TXT[st] : ST_TXT[st];
+    if ((el = $('liveW'))) el.textContent = on ? (w != null && st !== 'ol' ? kg(w) + ' kg · ' : '') + ST_TXT[st] + (rem ? ' (계량 PC)' : '') : ST_TXT[st];
     if ((el = $('recap'))) el.disabled = !ok;
   }
   function pendHtml() {
@@ -679,7 +732,7 @@ select.inp{font-size:16px}
   }
   function capHtml(sh, lab) {
     if (sh.cap) {
-      return '<div class="capw"><span>' + lab + '</span><b>' + kg(sh.cap.w) + ' kg</b><small>저울 · ' + esc(sh.cap.t) + '에 읽음</small></div>' +
+      return '<div class="capw"><span>' + lab + '</span><b>' + kg(sh.cap.w) + ' kg</b><small>' + (sh.cap.rem ? '계량 PC 저울' : '저울') + ' · ' + esc(sh.cap.t) + '에 읽음</small></div>' +
         '<p class="live">지금 저울: <span id="liveW"></span><button type="button" class="btn ghost sm" id="recap" data-act="recap">다시 읽기</button></p>';
     }
     return fld('w', lab + ' (직접 입력)', sh.f.w, { unit: 'kg', amt: 1, im: 'numeric', sub: '저울에서 읽지 않은 무게는 기록과 계량증명서에 "직접 입력"으로 남습니다' });
@@ -794,18 +847,18 @@ select.inp{font-size:16px}
     document.body.classList.add('noscroll');
     paintScale(true);
   }
-  function capNow() { return okWeight() ? { w: SC.w, t: clock() } : null; }
+  function capNow() { return okWeight() ? { w: curW(), t: clock(), rem: remote() } : null; }
   function openW1(manual, cap0, auto) {   // cap0 · auto: 차가 올라와 저절로 열 때 그 순간 읽은 무게
-    if (!cap0 && !manual && SC.st === 'on' && !okWeight()) { toast('무게가 멈춘 뒤 눌러 주십시오'); return; }
-    var cap = cap0 || (!manual && SC.st === 'on' ? capNow() : null);
+    if (!cap0 && !manual && live() && !okWeight()) { toast('무게가 멈춘 뒤 눌러 주십시오'); return; }
+    var cap = cap0 || (!manual && live() ? capNow() : null);
     AU.armed = false;   // 이 차는 계량 창을 열었음 — 내려갈 때까지 저절로 다시 열지 않음
     openSheet('w1', { cap: cap, auto: !!auto, f: { kind: '매입', car: '', co: '', item: '폐타이어', link: '', memo: '', w: '' } });
     if (auto) { var ci = $('f_car'); if (ci) ci.focus(); }
   }
   function openW2(id, manual, cap0) {
     var r = recOf(id); if (!r || r.st !== '대기') return;
-    if (!cap0 && !manual && SC.st === 'on' && !okWeight()) { toast('무게가 멈춘 뒤 눌러 주십시오'); return; }
-    var cap = cap0 || (!manual && SC.st === 'on' ? capNow() : null);
+    if (!cap0 && !manual && live() && !okWeight()) { toast('무게가 멈춘 뒤 눌러 주십시오'); return; }
+    var cap = cap0 || (!manual && live() ? capNow() : null);
     AU.armed = false;
     openSheet('w2', { id: id, rec: r, cap: cap, auto: !!cap0, f: { link: r.link || autoLink(r), w: '' } });
   }
