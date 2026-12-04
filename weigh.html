@@ -70,7 +70,7 @@ b,td,th,.wnum{font-variant-numeric:tabular-nums}
 .scale .srow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .wst{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;background:var(--soft);color:var(--ink2);font-size:14px;font-weight:800}
 .wst.stable{background:var(--ok-soft);color:var(--ok)}
-.wst.move,.wst.nodata{background:var(--warn-soft);color:var(--warn)}
+.wst.move,.wst.nodata,.wst.garble{background:var(--warn-soft);color:var(--warn)}
 .wst.err,.wst.ol{background:var(--bad-soft);color:var(--bad)}
 .wport{font-size:13px;color:var(--muted);font-weight:700}
 .wnum{margin:6px 0 2px;padding:10px 16px;border:3px solid var(--line);border-radius:16px;background:#0F172A;color:#E2E8F0;text-align:right;font-size:64px;font-weight:800;line-height:1.15;letter-spacing:.01em}
@@ -317,7 +317,7 @@ select.inp{font-size:16px}
   var C = (function () { var c = {}; try { c = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) { c = {}; } return Object.assign({}, DEF_CFG, c); })();
   function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(C)); } catch (e) {} }
   var SC = { st: SUP ? 'off' : 'nosup', port: null, reader: null, buf: '', frames: [], bytes: [], nBytes: 0, hist: [], w: null, stF: null, at: 0, ol: false, err: '', reqT: null, closing: false };
-  var ST_TXT = { nosup: '지시계 연결 미지원 브라우저', off: '지시계 연결 안 됨', conn: '연결 중…', err: '연결 오류', nodata: '수신 없음', ol: '과부하', move: '흔들림', stable: '안정' };
+  var ST_TXT = { nosup: '지시계 연결 미지원 브라우저', off: '지시계 연결 안 됨', conn: '연결 중…', err: '연결 오류', nodata: '수신 없음', garble: '값을 못 읽음', ol: '과부하', move: '흔들림', stable: '안정' };
 
   function parseFrame(s) {
     var u = s.toUpperCase();
@@ -335,6 +335,7 @@ select.inp{font-size:16px}
     return { w: w, st: st };
   }
   function feed(bytes) {
+    if (bytes.length) SC.atB = Date.now();   // 2026-12-04 글자가 들어오는지(값을 못 읽는지) 따로 봄
     for (var i = 0; i < bytes.length; i++) {
       var b = bytes[i];
       SC.bytes.push(b); SC.nBytes++;
@@ -359,7 +360,7 @@ select.inp{font-size:16px}
   function scState() {
     var now = Date.now();
     if (SC.st !== 'on') return SC.st;
-    if (!SC.at || now - SC.at > 3000) return 'nodata';
+    if (!SC.at || now - SC.at > 3000) return SC.atB && now - SC.atB <= 3000 ? 'garble' : 'nodata';   // 글자는 오는데 무게로 못 읽음 / 아무것도 안 옴
     if (SC.ol) return 'ol';
     if (SC.w == null) return 'nodata';
     if (SC.stF === false) return 'move';
@@ -536,7 +537,8 @@ select.inp{font-size:16px}
     if (st === 'nosup') return '지시계 연결은 PC의 크롬 또는 엣지에서 됩니다. 지금은 무게를 직접 입력할 수 있습니다.';
     if (st === 'off') return "'계근대 연결'을 누르고 지시계가 연결된 단자(COM)를 고르십시오. 처음 한 번만 고르면 다음부터 자동으로 연결됩니다.";
     if (st === 'err') return SC.err === 'busy' ? '단자를 열지 못했습니다. 계량 프로그램(차량계량관리)이 이 단자를 쓰고 있으면 그 프로그램으로 계량하십시오 — 기록은 계량 프로그램 연동으로 여기에 들어옵니다.' : '연결하지 못했습니다 (' + SC.err + '). 통신 설정을 확인해 주십시오.';
-    if (st === 'nodata') return "지시계에서 받은 값이 없습니다. 통신 설정(속도)과 지시계 출력 설정을 확인해 주십시오. '받은 글자'에서 들어오는 내용을 볼 수 있습니다.";
+    if (st === 'nodata') return "지시계에서 아무것도 들어오지 않습니다. 이 화면은 지시계 선이 꽂힌 계량 PC에서만 무게를 받습니다. 계량 PC라면 '연결 끊기'를 누른 뒤 '계근대 연결'에서 COM1을 골라 주십시오 (계량 프로그램 차량계량관리가 COM1 · 9600bps로 지시계를 읽고 있음).";
+    if (st === 'garble') return "지시계에서 글자는 들어오는데 무게로 읽지 못했습니다. '받은 글자'를 눌러 그 화면을 사진으로 보내 주시면 맞추겠습니다.";
     if (st === 'ol') return '과부하 — 지시계를 확인해 주십시오.';
     if (st === 'move') return '무게가 멈추면 계량할 수 있습니다.';
     if (st === 'stable' && C.auto) return '차가 올라와 무게가 멈추면 계량 창이 저절로 열립니다 (' + kg(autoMin()) + ' kg 이상).';
