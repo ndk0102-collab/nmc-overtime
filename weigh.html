@@ -379,7 +379,7 @@ select.inp{font-size:16px}
   function hmMs(ms) { var d = new Date(ms); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function seenTxt() {   // 계량 PC가 마지막으로 보낸 시각 (서버 시각 → 이 PC 시각)
     if (!RM.seenOk) return '';   // 서버가 v92 전
-    if (!RM.seen) return '최근 6시간 안에 계량 PC에서 보낸 무게가 없습니다';
+    if (!RM.seen) return '';   // 서버 v92(2026-12-04 18:11) 전에 보낸 것은 시각이 남지 않으므로 '없다'고 말하지 않음
     var ago = Math.max(0, Math.round((Date.now() - RM.skew - RM.seen) / 60000));
     return '계량 PC가 마지막으로 무게를 보낸 시각 ' + hmMs(RM.seen + RM.skew) + (ago ? ' (' + ago + '분 전)' : '');
   }
