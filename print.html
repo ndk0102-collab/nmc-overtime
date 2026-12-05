@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>NMC 사무실 인쇄</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1E5AA8">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+window.NMC_API = "https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec";
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+<script src="auth.js?v=96"></script>
+<script src="nav.js"></script>
+<script src="menu.js"></script>
+<!--PREVIEW_SERVER-->
+<style>
+/* 사무실 인쇄 (v1, 2026-12-05 지시 "관리프로그램에서 하는 모든인쇄는 어디에서 인쇄누르더라도 우리사무실인쇄기로 인쇄되도록")
+   · 사무실 인쇄기에 연결된 PC 한 대 = '사무실 인쇄 PC': 이 화면을 열어 두면 몇 초마다 서버에 맡겨진 인쇄를 받아 바로 인쇄합니다.
+   · 다른 PC: 이 PC의 인쇄 방식(사무실 인쇄기로 보내기 / 이 PC에서 직접 인쇄) · 인쇄 기록 · 시험 인쇄 보내기. */
+:root{
+  --bg:#F2F4F3; --panel:#FFFFFF; --ink:#16201C; --muted:#5E6B66; --line:#D9DFDC; --soft:#E8EDEA;
+  --accent:#1E5AA8; --accent-soft:#E3EEF6;
+  --good:#1F8A4C; --good-soft:#E2F3E8; --bad:#C2372E; --bad-soft:#FBE7E5; --warn:#B07A00; --warn-soft:#FFF3D6;
+  --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-num:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;padding:16px max(14px,env(safe-area-inset-left,0px)) 48px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
+h1{font-weight:800;font-size:clamp(24px,4vw,32px);line-height:1.15;margin:0}
+h1 span{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:2px 9px;margin-right:8px;font-size:.62em;vertical-align:4px;letter-spacing:.06em}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.nav{display:flex;flex-wrap:wrap;gap:6px}
+.nav a,.nav button{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font:inherit;font-size:14px;cursor:pointer}
+input,button,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer;min-height:42px;text-decoration:none}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.btn.red{background:#fff;color:var(--bad);border:1px solid #E7B4AF}
+.btn.red.arm{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:13.5px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h2{font-size:17px;margin:0 0 4px;font-weight:800;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.panel h2 small{font-size:13px;color:var(--muted);font-weight:600}
+.panel h3{font-size:15px;margin:16px 0 6px;font-weight:800}
+.hint{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.status{font-size:14px;margin:0;min-height:1.2em}
+.status.bad{color:var(--bad);font-weight:700}
+.status:empty{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.big{display:flex;align-items:center;gap:14px;padding:4px 0 12px}
+.dot{flex:none;width:18px;height:18px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 5px var(--soft)}
+.dot.ok{background:var(--good);box-shadow:0 0 0 5px var(--good-soft)}
+.dot.run{background:var(--accent);box-shadow:0 0 0 5px var(--accent-soft)}
+.dot.bad{background:var(--bad);box-shadow:0 0 0 5px var(--bad-soft)}
+.big h2{font-size:22px;margin:0}
+.big p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.big p.bad{color:var(--bad);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi .k{font-size:12.5px;color:var(--muted)} .kpi .v{font-size:21px;font-weight:800;font-family:var(--f-num)} .kpi .v small{font-size:13px;font-family:var(--f-body);color:var(--muted);font-weight:600;margin-left:3px}
+@media (max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:12px;margin:0 0 8px;cursor:pointer}
+.opt input{margin:4px 0 0;width:20px;height:20px;accent-color:var(--accent)}
+.opt b{font-size:15.5px} .opt small{grid-column:2;color:var(--muted);font-size:13px}
+.opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.conn{margin:10px 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px}
+.conn.ok{background:var(--good-soft);color:#14532D}
+.conn.warn{background:var(--warn-soft);color:#6B4400}
+.conn.bad{background:var(--bad-soft);color:#7F1D1D}
+ol.steps{margin:6px 0 14px;padding-left:22px}
+ol.steps li{margin:0 0 10px}
+ol.steps li b{font-weight:800}
+ol.steps .k{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:13px;font-weight:700;white-space:nowrap}
+ol.steps small{display:block;color:var(--muted);font-size:13px}
+.pill{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.pill.p-인쇄{background:var(--good-soft);color:var(--good)}
+.pill.p-대기{background:var(--warn-soft);color:#7A5200}
+.pill.p-인쇄중{background:var(--accent-soft);color:#174A8C}
+.pill.p-실패{background:var(--bad-soft);color:var(--bad)}
+.pill.p-취소,.pill.p-만료{background:var(--soft);color:var(--muted)}
+table.log{width:100%;border-collapse:collapse;font-size:13.5px}
+table.log th{text-align:left;color:var(--muted);font-weight:600;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.log td{padding:6px;border-bottom:1px solid var(--soft);vertical-align:top}
+table.log td.t{white-space:nowrap;font-family:var(--f-num);color:var(--muted)}
+.logbox{overflow:auto;max-height:440px}
+.empty{color:var(--muted);font-size:14px;padding:8px 2px;margin:0}
+details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
+details.panel[open] summary{margin-bottom:8px}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1><span>NMC</span>사무실 인쇄</h1>
+      <p class="sub">관리 프로그램 어느 화면 · 어느 PC에서 인쇄를 누르든 사무실 인쇄기로 모아 인쇄합니다. 사무실 인쇄기에 연결된 PC 한 대에서 이 창을 열어 둡니다.</p>
+    </div>
+    <nav class="nav" aria-label="화면 이동" data-nmc-slot data-nmc-hub="manage.html" data-nmc-hub-name="관리자">
+      <a class="nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>메뉴</span></a><a id="loginLink" href="login.html?next=print.html" hidden>관리자 로그인</a>
+    </nav>
+  </header>
+  <p class="status" id="status" role="status"></p>
+
+  <!-- 이 PC가 사무실 인쇄 PC일 때 -->
+  <section class="panel" id="stBox" hidden aria-labelledby="stHead">
+    <div class="big"><span class="dot" id="stDot" aria-hidden="true"></span><div><h2 id="stHead">이 PC가 사무실 인쇄 PC입니다</h2><p id="stSub">연결하는 중입니다.</p></div></div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">마지막 확인</div><div class="v" id="kSeen">—</div></div>
+      <div class="kpi"><div class="k">대기</div><div class="v" id="kWait">0<small>건</small></div></div>
+      <div class="kpi"><div class="k">오늘 인쇄</div><div class="v" id="kToday">0<small>건</small></div></div>
+      <div class="kpi"><div class="k">확인 간격</div><div class="v">3<small>초</small></div></div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="testBtn">시험 인쇄</button>
+      <button type="button" class="btn red" id="unsetBtn">지정 해제</button>
+      <button type="button" class="btn ghost" id="resetBtn" hidden>이 PC를 다시 지정</button>
+    </div>
+    <p class="hint" style="margin:12px 0 0">이 창을 닫거나 PC가 절전 모드에 들어가면 사무실 인쇄가 멈춥니다. 창은 최소화해 두십시오. 인쇄할 때마다 인쇄 창이 뜨면 '2. 사무실 인쇄 시작' 바로가기로 연 창이 아닙니다.</p>
+    <h3>이 PC에서 인쇄한 기록 <small style="font-weight:600;color:var(--muted)">(최근 30건)</small></h3>
+    <div class="logbox" id="stLog"></div>
+  </section>
+
+  <!-- 이 PC의 인쇄 방식 (사무실 인쇄 PC가 아닌 PC) -->
+  <section class="panel" id="modeBox" aria-labelledby="modeHead">
+    <h2 id="modeHead">이 PC의 인쇄 방식</h2>
+    <p class="hint">관리자로 로그인한 관리 프로그램 화면에서 인쇄(인쇄 단추 · Ctrl+P)를 누르면 아래 방식으로 인쇄합니다. 이 PC에만 적용됩니다.</p>
+    <label class="opt" id="optOffice"><input type="radio" name="mode" value="office"><b>사무실 인쇄기로 보내기 (기본)</b><small>어느 화면에서 누르든 사무실 인쇄기에서 나옵니다. 사무실 인쇄 PC가 꺼져 있으면 알림이 뜨고, 이 PC에서 인쇄할 수 있습니다.</small></label>
+    <label class="opt" id="optLocal"><input type="radio" name="mode" value="local"><b>이 PC에서 직접 인쇄</b><small>예전처럼 이 PC의 인쇄 창을 엽니다. 인쇄기가 따로 연결된 PC에서 고릅니다.</small></label>
+    <div class="conn" id="conn">사무실 인쇄 PC 상태: 관리자로 로그인하면 보입니다.</div>
+    <div class="row"><button type="button" class="btn ghost" id="sendTest">사무실 인쇄기로 시험 인쇄 보내기</button><span id="sendNote" class="hint" style="margin:0"></span></div>
+  </section>
+
+  <!-- 사무실 인쇄 PC 지정 -->
+  <details class="panel" id="setBox" open>
+    <summary>사무실 인쇄 PC 지정 · 설정 방법 <small style="font-weight:600;color:var(--muted)">(사무실 인쇄기에 연결된 PC에서 처음 한 번)</small></summary>
+    <ol class="steps">
+      <li><b>사무실 인쇄기를 Windows 기본 인쇄기로 지정합니다.</b>
+        <small>Windows 11: 시작 → 설정 → 블루투스 및 장치 → 프린터 및 스캐너 → 맨 아래 'Windows에서 기본 프린터를 관리하도록 허용' 끄기 → 목록에서 사무실 인쇄기 누름 → '기본값으로 설정'.</small>
+        <small>Windows 10: 시작 → 설정 → 장치 → 프린터 및 스캐너 → 'Windows에서 내 기본 프린터 관리' 체크 해제 → 사무실 인쇄기 누름 → 관리 → '기본값으로 설정'.</small></li>
+      <li><b>아래 <span class="k">1. 설정용 바로가기 받기</span>를 눌러 받은 파일을 실행합니다.</b>
+        <small>다운로드 표시(브라우저 오른쪽 위)에 경고가 나오면 '유지' 또는 '계속'을 누릅니다. 실행할 때 '게시자를 확인할 수 없습니다' 창이 뜨면 '실행'을 누릅니다.</small></li>
+      <li><b>새로 열린 'NMC 사무실 인쇄' 창에서:</b> 관리자 로그인 → <span class="k">이 PC를 사무실 인쇄 PC로 지정</span> → <span class="k">시험 인쇄</span>.
+        <small>인쇄 창이 뜨면 '대상'에서 사무실 인쇄기를 고르고, '설정 더보기'를 눌러 '머리글과 바닥글' 체크를 끈 뒤 '인쇄'를 누릅니다. 이 설정은 저장되어 다음부터 그대로 씁니다. 그다음 그 창을 닫습니다(오른쪽 위 X).</small></li>
+      <li><b>아래 <span class="k">2. 사무실 인쇄 시작 바로가기 받기</span>를 눌러 받은 파일을 실행합니다.</b>
+        <small>같은 창이 열리고, 이제부터는 인쇄 창 없이 바로 인쇄합니다. 이 창은 닫지 말고 최소화해 둡니다.</small></li>
+      <li><b>PC를 켤 때 저절로 열리게 합니다.</b>
+        <small>키보드에서 Windows 키 + R → 'shell:startup' 입력 → 확인 → 열린 '시작프로그램' 폴더에 4번에서 받은 파일(NMC-print-start.bat)을 옮겨 넣습니다. PC 전원 설정의 절전 모드는 '안 함'으로 둡니다.</small></li>
+    </ol>
+    <div class="row">
+      <button type="button" class="btn ghost" id="dl1">1. 설정용 바로가기 받기</button>
+      <button type="button" class="btn ghost" id="dl2">2. 사무실 인쇄 시작 바로가기 받기</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button type="button" class="btn" id="setBtn">이 PC를 사무실 인쇄 PC로 지정</button>
+      <span id="setNote" class="hint" style="margin:0"></span>
+    </div>
+  </details>
+
+  <!-- 인쇄 기록 (관리자) -->
+  <section class="panel" id="histBox" aria-labelledby="histHead">
+    <h2 id="histHead">인쇄 기록 <small>최근 40건 · 서버 기준</small><button type="button" class="btn sm ghost" id="histRe" style="margin-left:auto">새로 고침</button></h2>
+    <div class="logbox" id="hist"><p class="empty">관리자로 로그인하면 보입니다.</p></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var DEMO = window.__SERVER__ || null;   // 시험용 화면에서만
+  var API = DEMO ? '' : String(window.NMC_API || '');
+  var K_KEY = 'nmc_print_key', K_STATION = 'nmc_print_station', K_MODE = 'nmc_print_mode', K_SRV = 'nmc_print_srv', K_LOG = 'nmc_print_log';
+  var STALE = 45000, GAP = 3000;
+  var $ = function (id) { return document.getElementById(id); };
+  var PRINTFN = window.__NMC_PRINT_TEST__ || function (w) { w.focus(); w.print(); };   // 시험용 화면은 인쇄 대신 기록만
+  function noop() {}
+  function ls(k, v) {
+    try {
+      if (arguments.length < 2) return localStorage.getItem(k);
+      if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+    } catch (e) { /* 저장 못 함 */ }
+    return null;
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function token() {
+    var t = '';
+    try { t = sessionStorage.getItem('nmc_pay_token') || ''; } catch (e) { t = ''; }
+    if (!t && window.NMCAuth && NMCAuth.isAdmin()) t = NMCAuth.token() || '';
+    return t;
+  }
+  function me() { try { var a = window.NMCAuth && NMCAuth.get(); return (a && a.name) || ''; } catch (e) { return ''; } }
+  function status(t, bad) { var s = $('status'); s.textContent = t || ''; s.className = 'status' + (bad ? ' bad' : ''); }
+  var ERR = { net: '인터넷 연결을 확인해 주십시오.', timeout: '응답이 지연되고 있습니다.', auth: '로그인 유효 시간이 지났습니다. 다시 로그인해 주십시오.',
+    login: '관리자 로그인이 필요합니다.', forbidden: '관리자 권한이 필요합니다.', bad_action: '서버에 사무실 인쇄가 아직 준비되지 않았습니다.',
+    print_key: '다른 PC가 사무실 인쇄 PC로 지정되어 이 PC의 연결이 끊겼습니다.', server: '서버가 응답하지 않습니다.' };
+  function errText(e) { var c = String((e && e.message) || e || ''); return ERR[c] || ('처리하지 못했습니다 (' + c + ').'); }
+  function code(e) { return String((e && e.message) || e || ''); }
+  function post(body) {
+    if (DEMO) return new Promise(function (res, rej) { setTimeout(function () { try { var j = JSON.parse(DEMO.post(JSON.stringify(body))); if (j.ok) res(j.data); else rej(new Error(j.error)); } catch (e) { rej(e); } }, 20); });
+    if (!API) return Promise.reject(new Error('net'));
+    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 60000);
+    return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('net'); return r.json(); }, function (e) { throw new Error(e && e.name === 'AbortError' ? 'timeout' : 'net'); })
+      .then(function (j) { clearTimeout(tm); if (!j || !j.ok) throw new Error((j && j.error) || 'server'); return j.data; }, function (e) { clearTimeout(tm); throw e; });
+  }
+  function adm(fn, args) { return post({ action: 'stock.call', fn: fn, args: args || [], token: token() }); }
+  function srvGet() { try { var v = JSON.parse(ls(K_SRV) || 'null'); return v && typeof v.at === 'number' ? v : null; } catch (e) { return null; } }
+  function setSrv(r) {
+    if (!r || typeof r.now !== 'number') return;
+    var off = Date.now() - r.now;
+    ls(K_SRV, JSON.stringify({ key: !!r.key, at: Date.now(), seen: r.seen ? r.seen + off : 0 }));
+  }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function hms(ms) { var d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()); }
+  function stamp(ms) { var d = new Date(ms); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + hms(ms); }
+  function ago(ms) { var s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? s + '초 전' : s < 3600 ? Math.floor(s / 60) + '분 전' : Math.floor(s / 3600) + '시간 전'; }
+
+  /* ── 인쇄: 받은 모양을 숨은 틀(스크립트 막음)에 넣고 그 틀만 인쇄 ── */
+  function gunzip(b64) {
+    var bin = atob(b64), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  }
+  function gzip(text) {
+    return new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (buf) {
+      var u = new Uint8Array(buf), s = '', CH = 0x8000;
+      for (var i = 0; i < u.length; i += CH) s += String.fromCharCode.apply(null, u.subarray(i, i + CH));
+      return btoa(s);
+    });
+  }
+  function ready(d) {
+    var t0 = Date.now();
+    return new Promise(function (res) {
+      (function chk() {
+        var ok = true;
+        try {
+          Array.prototype.forEach.call(d.images, function (im) { if (!im.complete) ok = false; });
+          if (d.fonts && d.fonts.status === 'loading') ok = false;
+        } catch (e) { ok = true; }
+        if (ok || Date.now() - t0 > 10000) setTimeout(res, 150); else setTimeout(chk, 100);
+      })();
+    });
+  }
+  function printHtml(html) {
+    return new Promise(function (res, rej) {
+      var fr = document.createElement('iframe'), go = false;
+      fr.setAttribute('sandbox', 'allow-same-origin allow-modals');
+      fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+      fr.style.cssText = 'position:fixed;left:-10000px;top:0;width:900px;height:700px;border:0';
+      var kill = function () { if (fr.parentNode) fr.parentNode.removeChild(fr); };
+      var to = setTimeout(function () { if (!go) { go = true; kill(); rej(new Error('불러오지 못함')); } }, 30000);
+      fr.onload = function () {
+        if (go) return; go = true; clearTimeout(to);
+        var d = fr.contentDocument, w = fr.contentWindow;
+        ready(d).then(function () {
+          try { PRINTFN(w, d); } catch (e) { kill(); rej(e); return; }
+          setTimeout(function () { kill(); res(); }, 800);
+        });
+      };
+      fr.srcdoc = html;
+      document.body.appendChild(fr);
+    });
+  }
+  function testDoc() {
+    var now = stamp(Date.now());
+    return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>사무실 인쇄 시험</title><style>' +
+      '@page{size:A4 portrait;margin:15mm}body{margin:0;font-family:"Malgun Gothic","Noto Sans KR",sans-serif;color:#000;font-size:11pt;line-height:1.6}' +
+      'h1{font-size:22pt;margin:0 0 4mm}.box{box-sizing:border-box;border:.4mm solid #000;width:100mm;height:22mm;display:flex;align-items:center;justify-content:center;margin:8mm 0;font-size:10.5pt}' +
+      '.ok{border:.6mm solid #000;padding:4mm 5mm;font-weight:700;font-size:13pt;margin:6mm 0}</style></head><body>' +
+      '<h1>NMC 사무실 인쇄 시험</h1><p>인쇄 시각: ' + esc(now) + '</p>' +
+      '<p class="ok">이 장이 나오면 사무실 인쇄기 연결이 정상입니다.</p>' +
+      '<div class="box">이 칸의 가로 길이가 100mm이면 배율이 맞습니다.</div>' +
+      '<p>종이 맨 위 · 맨 아래에 날짜 · 주소 · 쪽 번호 같은 글자가 찍혀 있으면, 설정용 바로가기로 연 창에서 다시 시험 인쇄를 눌러 인쇄 창의 \'설정 더보기\' → \'머리글과 바닥글\' 체크를 끄십시오.</p>' +
+      '</body></html>';
+  }
+
+  /* ── 사무실 인쇄 PC (이 PC가 지정된 경우): 3초마다 묻고, 오면 받아 인쇄 → 끝 알림 ── */
+  var KEY = ls(K_KEY) || '';
+  if (!/^[0-9a-f]{64}$/.test(KEY)) KEY = '';
+  var ST = { busy: false, lastOk: 0, lastTry: 0, fail: 0, err: '', n: 0, cut: false, printing: '' };
+  function sp(o) { return post({ action: 'stock.call', fn: 'apiPrintStation', args: [KEY, o] }); }
+  function logGet() { try { var a = JSON.parse(ls(K_LOG) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function logAdd(x) { var a = logGet(); a.unshift(x); ls(K_LOG, JSON.stringify(a.slice(0, 30))); }
+  function stTick() {
+    if (!KEY || ST.cut || ST.busy) return;
+    var gap = ST.fail ? Math.min(30000, GAP * Math.pow(2, ST.fail - 1)) : GAP;
+    if (Date.now() - ST.lastTry < gap) return;
+    stPoll();
+  }
+  function stPoll() {
+    ST.busy = true; ST.lastTry = Date.now();
+    sp({ op: 'poll' }).then(function (r) {
+      ST.lastOk = Date.now(); ST.fail = 0; ST.err = ''; ST.n = r.n || 0;
+      if (!r.job) { ST.busy = false; stRender(); return null; }
+      return stRun(r.job);
+    }, function (e) {
+      var c = code(e);
+      if (c === 'print_key') ST.cut = true; else { ST.fail++; ST.err = c; }
+      ST.busy = false; stRender();
+    });
+  }
+  function stRun(j) {
+    ST.printing = j.t || '인쇄'; stRender();
+    return sp({ op: 'get', id: j.id }).then(function (g) {
+      return gunzip(g.gz).then(printHtml).then(function () { return { ok: true }; }, function (e) { return { ok: false, err: String((e && e.message) || e || '인쇄 오류') }; })
+        .then(function (res) {
+          logAdd({ at: Date.now(), t: j.t, f: j.f, w: j.w, ok: res.ok, err: res.err || '' });
+          return sp({ op: 'done', id: j.id, ok: res.ok, err: res.err || '' }).catch(noop);
+        });
+    }, function (e) {
+      if (code(e) === 'print_key') ST.cut = true;   // print_gone: 그사이 다른 곳에서 거둠 — 넘어감
+    }).then(function () { ST.printing = ''; ST.busy = false; ST.lastTry = 0; stRender(); loadHist(true); });   // 바로 다음 것 확인 · 기록 새로
+  }
+  function stRender() {
+    if (!KEY) return;
+    var dot = $('stDot'), sub = $('stSub'), head = $('stHead');
+    dot.className = 'dot'; sub.className = '';
+    $('resetBtn').hidden = !ST.cut;
+    if (ST.cut) { dot.className = 'dot bad'; head.textContent = '사무실 인쇄 연결이 끊겼습니다'; sub.className = 'bad'; sub.textContent = ERR.print_key + ' 이 PC를 계속 쓰려면 \'이 PC를 다시 지정\'을 누르십시오.'; }
+    else if (ST.fail) { dot.className = 'dot bad'; head.textContent = '서버에 연결하지 못하고 있습니다'; sub.className = 'bad'; sub.textContent = (ERR[ST.err] || ('(' + ST.err + ')')) + ' 저절로 다시 시도합니다.'; }
+    else if (ST.printing) { dot.className = 'dot run'; head.textContent = '인쇄하고 있습니다'; sub.textContent = ST.printing; }
+    else if (ST.lastOk) { dot.className = 'dot ok'; head.textContent = '이 PC가 사무실 인쇄 PC입니다'; sub.textContent = '대기 중 — 관리 프로그램에서 인쇄를 누르면 몇 초 안에 이 PC의 인쇄기로 인쇄합니다.'; }
+    else { head.textContent = '이 PC가 사무실 인쇄 PC입니다'; sub.textContent = '서버에 연결하는 중입니다.'; }
+    $('kSeen').textContent = ST.lastOk ? hms(ST.lastOk) : '—';
+    $('kWait').innerHTML = esc(ST.n) + '<small>건</small>';
+    var L = logGet(), today = stamp(Date.now()).slice(0, 10);
+    $('kToday').innerHTML = L.filter(function (x) { return x.ok && stamp(x.at).slice(0, 10) === today; }).length + '<small>건</small>';
+    $('stLog').innerHTML = L.length ? '<table class="log"><thead><tr><th>인쇄 시각</th><th>제목</th><th>보낸 화면</th><th>보낸 사람</th><th>결과</th></tr></thead><tbody>' +
+      L.map(function (x) {
+        return '<tr><td class="t">' + esc(stamp(x.at).slice(5)) + '</td><td>' + esc(x.t) + '</td><td>' + esc(x.f || '') + '</td><td>' + esc(x.w || '') + '</td><td>' +
+          (x.ok ? '<span class="pill p-인쇄">인쇄</span>' : '<span class="pill p-실패">실패</span> ' + esc(x.err || '')) + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="empty">아직 인쇄한 것이 없습니다.</p>';
+  }
+  function stStart() {
+    var last = 0, go = function () { last = Date.now(); stTick(); };
+    try {   // 창이 가려지거나 최소화돼도 멈추지 않게 (화면 타이머는 늦춰짐)
+      var wk = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},1000)'], { type: 'text/javascript' })));
+      wk.onmessage = go;
+    } catch (e) { /* 워커 없음 */ }
+    setInterval(function () { if (Date.now() - last > 2500) go(); }, 1000);
+    go();
+  }
+
+  /* ── 화면 그리기 ── */
+  var ARM = {};
+  function armed(k) { return ARM[k] && ARM[k] > Date.now(); }
+  function arm(k, btn, label, armLabel) {
+    if (armed(k)) { ARM[k] = 0; btn.classList.remove('arm'); btn.textContent = label; return true; }
+    ARM[k] = Date.now() + 4000; btn.classList.add('arm'); btn.textContent = armLabel;
+    setTimeout(function () { if (!armed(k)) { btn.classList.remove('arm'); btn.textContent = label; } }, 4100);
+    return false;
+  }
+  function render() {
+    var station = !!KEY, t = !!token();
+    $('stBox').hidden = !station;
+    $('modeBox').hidden = station;
+    $('loginLink').hidden = t;
+    $('setBtn').textContent = station ? '이 PC를 다시 지정 (새 연결)' : '이 PC를 사무실 인쇄 PC로 지정';
+    $('setNote').textContent = t ? (station ? '' : '이미 다른 PC가 지정되어 있으면 그 PC의 연결은 끊깁니다.') : '관리자로 로그인한 뒤 누를 수 있습니다 (오른쪽 위 \'관리자 로그인\').';
+    $('setBtn').disabled = !t;
+    var m = ls(K_MODE) === 'local' ? 'local' : 'office';
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=mode]'), function (r) { r.checked = r.value === m; });
+    $('optOffice').classList.toggle('on', m === 'office'); $('optLocal').classList.toggle('on', m === 'local');
+    var sv = srvGet(); $('sendTest').disabled = !t || !!(sv && sv.key === false);
+    if (station) stRender();
+  }
+  function connRender(r) {
+    var c = $('conn');
+    if (!r) { c.className = 'conn'; c.textContent = '사무실 인쇄 PC 상태: 관리자로 로그인하면 보입니다.'; return; }
+    var age = r.seen ? r.now - r.seen : Infinity;
+    if (!setTouched && !KEY) $('setBox').open = !r.key;
+    $('sendTest').disabled = !token() || !r.key;
+    if (!r.key) { c.className = 'conn warn'; c.textContent = '사무실 인쇄 PC가 아직 지정되지 않았습니다. 지정하기 전까지는 인쇄를 누른 PC에서 인쇄합니다.'; }
+    else if (age <= STALE) { c.className = 'conn ok'; c.textContent = '사무실 인쇄 PC 정상 — 마지막 확인 ' + ago(age) + '.'; }
+    else { c.className = 'conn bad'; c.textContent = '사무실 인쇄 PC가 응답하지 않습니다' + (r.seen ? ' (마지막 확인 ' + stamp(Date.now() - age).slice(5, 16) + ')' : ' (확인 기록 없음)') + '. 그 PC가 켜져 있고 \'사무실 인쇄\' 창이 열려 있는지 확인해 주십시오.'; }
+  }
+  function pill(s) { return '<span class="pill p-' + esc(String(s).replace(/\s/g, '')) + '">' + esc(s) + '</span>'; }
+  function histRender(L) {
+    $('hist').innerHTML = L.list.length ? '<table class="log"><thead><tr><th>보낸 시각</th><th>제목</th><th>보낸 화면</th><th>보낸 사람</th><th>상태</th><th>인쇄 시각</th></tr></thead><tbody>' +
+      L.list.map(function (x) {
+        return '<tr><td class="t">' + esc(String(x.at).slice(5)) + '</td><td>' + esc(x.title) + '</td><td>' + esc(x.from) + '</td><td>' + esc(x.who) + '</td><td>' + pill(x.st) +
+          (x.memo ? ' <small>' + esc(x.memo) + '</small>' : '') + '</td><td class="t">' + esc(String(x.done || '').slice(11)) + '</td></tr>';
+      }).join('') + '</tbody></table>' : '<p class="empty">아직 인쇄 기록이 없습니다.</p>';
+  }
+  var histBusy = false;
+  function loadHist(quiet) {
+    if (!token() || histBusy) return;
+    histBusy = true;
+    adm('apiPrintList').then(function (L) { histBusy = false; setSrv(L); connRender(L); histRender(L); if (!quiet) status(''); }, function (e) {
+      histBusy = false;
+      var c = code(e);
+      if (c === 'auth' || c === 'login') { try { sessionStorage.removeItem('nmc_pay_token'); } catch (x) { /* 없음 */ } render(); }
+      if (c === 'bad_action') { var cn = $('conn'); cn.className = 'conn warn'; cn.textContent = ERR.bad_action + ' 지금은 인쇄를 누른 PC에서 인쇄합니다.'; $('setBtn').disabled = true; $('sendTest').disabled = true; $('hist').innerHTML = '<p class="empty">' + esc(ERR.bad_action) + '</p>'; }
+      if (!quiet) status(errText(e), true);
+    });
+  }
+
+  /* ── 단추 ── */
+  function designate() {
+    var b = $('setBtn');
+    if (!token()) { location.href = 'login.html?next=print.html'; return; }
+    if (!arm('set', b, b.textContent, '한 번 더 누르면 지정합니다')) return;
+    b.disabled = true; status('지정하는 중입니다.');
+    adm('apiPrintKey').then(function (r) {
+      KEY = r.key; ls(K_KEY, r.key); ls(K_STATION, '1');
+      ST.cut = false; ST.fail = 0; ST.lastTry = 0;
+      status('이 PC를 사무실 인쇄 PC로 지정했습니다. \'시험 인쇄\'를 눌러 인쇄기를 확인해 주십시오.');
+      $('setBox').open = false;
+      render(); if (!started) { started = true; stStart(); }
+      loadHist(true);
+    }, function (e) { b.disabled = false; status(errText(e), true); render(); });
+  }
+  var started = false;
+  $('setBtn').addEventListener('click', designate);
+  $('resetBtn').addEventListener('click', function () { $('setBox').open = true; ARM.set = Date.now() + 4000; designate(); });
+  $('unsetBtn').addEventListener('click', function () {
+    var b = $('unsetBtn');
+    if (!arm('unset', b, '지정 해제', '한 번 더 누르면 해제합니다')) return;
+    var local = function (msg) { KEY = ''; ls(K_KEY, null); ls(K_STATION, null); $('setBox').open = true; status(msg); render(); };
+    if (!token()) { local('이 PC의 지정을 해제했습니다. 서버에는 아직 지정이 남아 있어, 다른 PC가 보낸 인쇄는 대기합니다. 관리자로 로그인한 뒤 해제하면 모든 PC가 다시 자기 PC에서 인쇄합니다.'); return; }
+    b.disabled = true;
+    adm('apiPrintKey', ['off']).then(function () {
+      b.disabled = false; ls(K_SRV, JSON.stringify({ key: false, at: Date.now(), seen: 0 }));
+      local('사무실 인쇄 PC 지정을 해제했습니다. 이제 모든 PC가 인쇄를 누른 PC에서 인쇄합니다.');
+    }, function (e) { b.disabled = false; status(errText(e), true); });
+  });
+  $('testBtn').addEventListener('click', function () {
+    var b = $('testBtn'); b.disabled = true;
+    printHtml(testDoc()).then(function () {
+      logAdd({ at: Date.now(), t: '사무실 인쇄 시험', f: '사무실 인쇄', w: '', ok: true, err: '' });
+      b.disabled = false; stRender();
+    }, function (e) { b.disabled = false; status('시험 인쇄를 하지 못했습니다: ' + String((e && e.message) || e), true); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=mode]'), function (r) {
+    r.addEventListener('change', function () {
+      ls(K_MODE, r.value === 'local' ? 'local' : null);
+      status(r.value === 'local' ? '이 PC는 이제 직접 인쇄합니다 (이 PC의 인쇄 창).' : '이 PC는 이제 사무실 인쇄기로 보냅니다.');
+      render();
+    });
+  });
+  $('sendTest').addEventListener('click', function () {
+    var b = $('sendTest'), note = $('sendNote');
+    if (!token()) return;
+    b.disabled = true; note.textContent = '보내는 중입니다.';
+    gzip(testDoc()).then(function (z) {
+      return adm('apiPrintPut', [{ title: '사무실 인쇄 시험', from: '사무실 인쇄', who: me(), gz: z }]);
+    }).then(function (r) {
+      setSrv(r);
+      if (!r.key) { adm('apiPrintCancel', [r.id]).catch(noop); b.disabled = false; note.textContent = '사무실 인쇄 PC가 아직 지정되지 않아 보내지 않았습니다.'; return; }
+      note.textContent = '보냈습니다. 사무실 인쇄 PC가 받기를 기다리는 중입니다.';
+      var t0 = Date.now();
+      (function chk() {
+        adm('apiPrintState', [[r.id]]).then(function (s) {
+          var x = s.jobs[r.id] || {}; setSrv(s); connRender(s);
+          if (x.st === '인쇄') { b.disabled = false; note.textContent = '사무실 인쇄기로 인쇄했습니다 (' + String(x.done || '').slice(11) + ').'; loadHist(true); return; }
+          if (x.st === '실패') { b.disabled = false; note.textContent = '사무실 인쇄 PC에서 인쇄하지 못했습니다: ' + (x.memo || ''); loadHist(true); return; }
+          if (Date.now() - t0 > 120000) { b.disabled = false; note.textContent = '2분 동안 인쇄되지 않았습니다. 사무실 인쇄 PC를 확인해 주십시오. 켜지면 이어서 인쇄됩니다.'; loadHist(true); return; }
+          setTimeout(chk, 2500);
+        }, function (e) { b.disabled = false; note.textContent = errText(e); });
+      })();
+    }, function (e) { b.disabled = false; note.textContent = errText(e); });
+  });
+  $('histRe').addEventListener('click', function () { loadHist(false); });
+
+  /* ── 바로가기(.bat) 받기: Chrome(없으면 Edge)을 이 화면 전용 창으로 엽니다. 2번은 '대화상자 없이 바로 인쇄'(--kiosk-printing) ── */
+  function bat(kiosk) {
+    var url = new URL('print.html', location.href).href;
+    return ['@echo off',
+      'rem NMC office print station' + (kiosk ? ' (silent printing)' : ' - setup (print dialog shown)'),
+      'set "B=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+      'if not exist "%B%" set "B=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+      'if not exist "%B%" set "B=%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"',
+      'if not exist "%B%" set "B=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
+      'if not exist "%B%" set "B=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
+      'start "" "%B%" --user-data-dir="%LocalAppData%\\NMC_print" --no-first-run --no-default-browser-check' + (kiosk ? ' --kiosk-printing' : '') + ' --app=' + url,
+      'exit', ''].join('\r\n');
+  }
+  function download(name, text) {
+    var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' }));
+    a.href = u; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); if (a.parentNode) a.parentNode.removeChild(a); }, 1000);
+  }
+  $('dl1').addEventListener('click', function () { download('NMC-print-setup.bat', bat(false)); });
+  $('dl2').addEventListener('click', function () { download('NMC-print-start.bat', bat(true)); });
+  window.NMCPrintStation = { bat: bat, state: function () { return { key: !!KEY, cut: ST.cut, fail: ST.fail, n: ST.n, lastOk: ST.lastOk, busy: ST.busy }; } };
+
+  var setTouched = false;
+  $('setBox').querySelector('summary').addEventListener('click', function () { setTouched = true; });
+  $('setBox').open = !KEY && !((srvGet() || {}).key);
+  render();
+  if (KEY) { started = true; stStart(); }
+  loadHist(true);
+  setInterval(function () { if (!document.hidden && !KEY) loadHist(true); }, 15000);   // 사무실 인쇄 PC는 서버 부담을 줄이려 '새로 고침'을 누를 때만
+  setInterval(function () { if (KEY) stRender(); }, 5000);
+})();
+</script>
+</body>
+</html>
