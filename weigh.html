@@ -163,28 +163,41 @@ select.inp{font-size:16px}
 .login input{flex:1;min-width:0;min-height:52px;padding:0 12px;border:2px solid var(--line);border-radius:12px;font-size:17px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:92vw;padding:12px 18px;border-radius:12px;background:#0F172A;color:#fff;font-size:15px;font-weight:700;box-shadow:0 6px 20px rgba(15,23,42,.3)}
 
-/* 계량증명서 (임시 양식 — 지금 쓰시는 계량증명서를 받으면 같은 모양으로 맞춤) */
-.cert{width:100%;max-width:178mm;margin:0 auto;color:#000;font-family:'Malgun Gothic','Noto Sans KR',sans-serif}
-.cert .ch{margin:0;text-align:center;font-size:26px;font-weight:800;letter-spacing:.5em;padding-left:.5em}
-.cert .cre{text-align:center;font-size:12px;font-weight:700}
-.cert .cno{margin:6px 0 4px;display:flex;justify-content:space-between;font-size:13px}
-.cert table{width:100%;border-collapse:collapse;font-size:14px}
-.cert th,.cert td{border:1px solid #000;padding:7px 8px;height:34px}
-.cert th{width:21%;background:#F2F2F2;font-weight:700;text-align:center;letter-spacing:.2em}
-.cert td.r{text-align:right;font-weight:700}
-.cert tr.net td,.cert tr.net th{font-size:16px;font-weight:800}
-.cert .cmsg{margin:14px 0 4px;text-align:center;font-size:14px}
-.cert .cdate{margin:4px 0 10px;text-align:center;font-size:14px}
-.cert .cco{margin:0;text-align:right;font-size:15px;font-weight:800}
-.cert .cco small{display:block;font-size:12px;font-weight:400}
-.cert .cnote{margin:8px 0 0;font-size:11.5px}
-.prev{padding:12px;border:1px dashed var(--line);border-radius:12px;background:#fff}
+/* 계량증명서 — 지금 쓰는 양식 그대로 (2026-12-05 받은 출력물: A4 가로 · 같은 증명서 3부 · 사이 점선). 자리 · 크기는 스캔에서 잰 mm */
+.cpage{position:relative;width:297mm;height:209.5mm;overflow:hidden;background:#fff;color:#000;font-family:'Gulim','굴림','GulimChe','Dotum','돋움','Malgun Gothic','Noto Sans KR',sans-serif;font-weight:400;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cpan{position:absolute;top:14.05mm;width:84.3mm;height:179.7mm;border:.3mm solid #000;box-sizing:border-box}
+.cpan.p1{left:10.8mm}.cpan.p2{left:103.7mm}.cpan.p3{left:196.6mm}
+.ccut{position:absolute;top:14.05mm;height:179.7mm;width:0;border-left:.3mm dotted #000}
+.ccut.c1{left:99.4mm}.ccut.c2{left:192.3mm}
+.cpan .ab{position:absolute;white-space:nowrap;transform:translateY(-50%);line-height:1}
+.cpan .tc{top:8.95mm;font-size:7.9mm;transform:translate(-50%,-50%)}
+.cpan .tu{position:absolute;left:12.3mm;width:59.4mm;top:12.7mm;height:.55mm;background:#000}
+.cpan .sub{top:16.3mm;left:0;right:0;text-align:center;font-size:4mm;letter-spacing:.5mm}
+.cpan .slip{top:23.1mm;right:2.3mm;font-size:4mm}
+.cpan table{position:absolute;left:0;top:27.3mm;width:100%;border-collapse:collapse;table-layout:fixed}
+.cpan th,.cpan td{height:9.725mm;padding:0;border:.3mm solid #000;font-size:4mm;font-weight:400;vertical-align:middle;overflow:hidden;white-space:nowrap}
+.cpan tr:first-child th,.cpan tr:first-child td{border-top:.3mm solid #000}
+.cpan th:first-child{border-left:0}.cpan td:last-child{border-right:0}
+.cpan col.k{width:27.35mm}.cpan col.t{width:23.3mm}
+.cpan th .cl{display:flex;justify-content:space-between;margin:0 5.75mm 0 5.5mm}
+.cpan th .cl i{font-style:normal}
+.cpan td{padding-left:2.5mm}
+.cpan td.w{padding:0 1.5mm 0 0;text-align:right}
+.cpan .msg{top:129.1mm;left:2.9mm;font-size:3.55mm}
+.cpan .co{top:137.65mm;left:0;right:0;text-align:center;font-size:7.2mm}
+.cpan .ad{top:150.85mm;left:0;right:0;text-align:center;font-size:3.45mm}
+.cpan .tel{top:164.9mm;left:0;right:0;text-align:center;font-size:3.6mm}
+.cpan .fax{top:171.7mm;left:0;right:0;text-align:center;font-size:3.6mm}
+.cpan .cc{display:inline-block;width:1.5em;text-align:center}   /* ' : ' = 굴림 반각 3칸 (글꼴이 달라도 같은 간격) */
+.cprev{position:relative;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cprev .cpage{position:absolute;left:0;top:0;transform-origin:0 0}
 #print{display:none}
 @media print{
-  @page{size:A4;margin:14mm}
+  @page{size:A4 landscape;margin:0}   /* 계량증명서: A4 가로 한 장에 3부 */
   body{background:#fff}
   body.printing > *:not(#print){display:none!important}
   body.printing #print{display:block!important}
+  body.printing #print .cpage{page-break-after:avoid;break-after:avoid}
 }
 </style>
 </head>
@@ -238,7 +251,9 @@ select.inp{font-size:16px}
   function tag(t, c) { return '<span class="tag' + (c ? ' ' + c : '') + '">' + esc(t) + '</span>'; }
   function kindCls(k) { return k === '매입' ? 'info' : k === '매출' ? 'ok' : ''; }
   function isJ(r) { return /^J\d+$/.test(String((r && r.id) || '')); }   // v72: 계량 프로그램(차량계량관리)에서 들어온 기록
-  function noOf(r) { return isJ(r) ? (r.sn || r.id) : r.id; }            // 계량 프로그램 기록은 그 프로그램 순번(계량증명서 번호)
+  function slipTxt(r) { var n = Number(r && r.slip); return n >= 1 ? (n < 10000 ? ('000' + n).slice(-4) : String(n)) : ''; }   // v93 계량증명서 전표번호 (그날 순서, 0001)
+  function noOf(r) { return isJ(r) ? (r.sn || r.id) : (slipTxt(r) || r.id); }            // 계량 프로그램 기록은 그 프로그램 순번(계량증명서 번호), 이 화면 계량은 전표번호
+  function numOf(r) { var n = isJ(r) ? Number(r.sn) : Number(r.slip); return n >= 1 ? n : 1e9; }
   function ageTxt(a) { return a == null ? '' : a < 1 ? '방금' : a < 60 ? a + '분 전' : Math.floor(a / 60) + '시간 ' + (a % 60) + '분 전'; }
 
   /* ───────── 서버 ───────── */
@@ -683,7 +698,7 @@ select.inp{font-size:16px}
   }
   function doneHtml() {
     var day = S.d.day, today = S.d.today;
-    var D = S.d.done.slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+    var D = S.d.done.slice().sort(function (a, b) { return numOf(a) - numOf(b) || (String(a.at2) < String(b.at2) ? -1 : String(a.at2) > String(b.at2) ? 1 : (a.id < b.id ? -1 : 1)); });   // 전표번호 순 (계량 프로그램 순번과 같은 줄)
     var sum = { n: 0, '매입': 0, '매출': 0 };
     D.forEach(function (r) { if (r.st === '완료') { sum.n++; if (sum[r.kind] != null) sum[r.kind] += Number(r.net) || 0; } });
     var h = '<section class="card"><div class="pnav"><button type="button" class="nav" data-act="dprev" aria-label="이전 날">‹</button>' +
@@ -705,26 +720,41 @@ select.inp{font-size:16px}
     return h + '</section>';
   }
 
-  /* ───────── 계량증명서 (임시 양식) ───────── */
-  function certHtml(r, re) {
-    var co = (S.d && S.d.co) || {}, p = P3(r.date);
-    var manual = r.m1 === '직접' || r.m2 === '직접';
-    var row = function (k, v, cls) { return '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th>' + k + '</th><td colspan="3"' + (cls ? ' class="r"' : '') + '>' + v + '</td></tr>'; };
-    return '<div class="cert"><p class="ch">계량증명서</p>' + (re ? '<p class="cre">(재발행)</p>' : '') +
-      '<div class="cno"><span>No. ' + esc(r.id) + '</span><span>구분: ' + esc(r.kind) + '</span></div>' +
-      '<table><tbody>' +
-      '<tr><th>계량일자</th><td>' + p[0] + '년 ' + p[1] + '월 ' + p[2] + '일</td><th>차량번호</th><td>' + esc(r.car) + '</td></tr>' +
-      '<tr><th>거래처</th><td>' + esc(r.co) + '</td><th>품명</th><td>' + esc(r.item) + '</td></tr>' +
-      '<tr><th>1차 계량</th><td>' + esc(hm(r.at1)) + '</td><td colspan="2" class="r">' + kg(r.w1) + ' kg</td></tr>' +
-      '<tr><th>2차 계량</th><td>' + esc(hm(r.at2)) + '</td><td colspan="2" class="r">' + kg(r.w2) + ' kg</td></tr>' +
-      row('총중량', kg(r.gross) + ' kg', 'n') + row('공차중량', kg(r.tare) + ' kg', 'n') + row('실중량', kg(r.net) + ' kg', 'net') + row('비고', esc(r.memo || '')) +
-      '</tbody></table><p class="cmsg">위와 같이 계량하였음을 증명합니다.</p><p class="cdate">' + p[0] + '년 ' + p[1] + '월 ' + p[2] + '일</p>' +
-      '<p class="cco">' + esc(co.name || '') + (co.addr || co.tel ? '<small>' + esc([co.addr, co.tel ? '전화 ' + co.tel : ''].filter(function (x) { return x; }).join(' · ')) + '</small>' : '') + '</p>' +
-      (manual ? '<p class="cnote">※ 직접 입력한 중량이 포함되어 있습니다.</p>' : '') + '</div>';
+  /* ───────── 계량증명서 (지금 쓰는 양식 그대로 — A4 가로 3부: 보관용 · 제출용1 · 제출용2) ───────── */
+  var CERT_SUB = ['(보 관 용)', '(제 출 용1)', '(제 출 용2)'];   // 왼쪽 우리 보관 · 가운데 타이어협회 · 오른쪽 수거업체(찢어서)
+  var CERT_TX = [16.3, 29.55, 42.1, 54.6, 67.15];                 // 제목 글자 가운데 (칸 왼쪽에서 mm)
+  var PROV = { '경북': '경상북도', '경남': '경상남도', '충북': '충청북도', '충남': '충청남도', '전남': '전라남도', '전북': '전북특별자치도', '강원': '강원특별자치도', '경기': '경기도', '제주': '제주특별자치도' };
+  function coShort(n) { n = String(n || '').trim(); var m = /^(?:주식회사|㈜|\(주\))\s*(.+)$/.exec(n) || /^(.+?)\s*(?:주식회사|㈜|\(주\))$/.exec(n); return m ? '(주)' + m[1] : n; }
+  function addrLong(a) { a = String(a || '').trim(); var m = /^(\S+)\s/.exec(a); return m && PROV[m[1]] ? PROV[m[1]] + a.slice(m[1].length) : a; }
+  function tmTxt(s) { s = String(s || ''); return s.length >= 19 ? s.slice(11, 19) : s.slice(11, 16); }
+  function certPanel(r, i) {
+    var co = (S.d && S.d.co) || {}, heavy1 = Number(r.w1) >= Number(r.w2);
+    var lb = function (s) { return '<span class="cl">' + s.split('').map(function (ch) { return '<i>' + esc(ch) + '</i>'; }).join('') + '</span>'; };
+    var row = function (k, v, cls) { return '<tr><th>' + lb(k) + '</th><td colspan="2"' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</td></tr>'; };
+    var wrow = function (k, at, w) { return '<tr><th>' + lb(k) + '</th><td>' + esc(tmTxt(at)) + '</td><td class="w">' + (w == null ? '' : kg(w) + ' kg') + '</td></tr>'; };
+    var note = (r.kind === '매입' ? '입고' : r.kind === '매출' ? '출고' : '') + (r.memo ? (r.kind === '기타' ? '' : ' ') + r.memo : '');
+    return '<div class="cpan p' + (i + 1) + '">' +
+      '계량증명서'.split('').map(function (ch, j) { return '<span class="ab tc" style="left:' + CERT_TX[j] + 'mm">' + ch + '</span>'; }).join('') + '<span class="tu"></span>' +
+      '<span class="ab sub">' + CERT_SUB[i] + '</span><span class="ab slip">전표번호<span class="cc">:</span>' + esc(slipTxt(r)) + '</span>' +
+      '<table><colgroup><col class="k"><col class="t"><col></colgroup><tbody>' +
+      row('계량일자', esc(r.date)) + row('차량번호', esc(r.car)) + row('거래처', esc(r.co)) + row('품명', esc(r.item)) +
+      wrow('총중량', heavy1 ? r.at1 : r.at2, r.gross) + wrow('공차중량', heavy1 ? r.at2 : r.at1, r.tare) +
+      row('실중량', r.net == null ? '' : kg(r.net) + ' kg', 'w') + row('운전자', '') + row('담당자', '') + row('비고', esc(note)) + '</tbody></table>' +
+      '<span class="ab msg">※ 상기와 같이 계량하였음을 증명함.</span><span class="ab co">' + esc(coShort(co.name)) + '</span><span class="ab ad">' + esc(addrLong(co.addr)) + '</span>' +
+      (co.tel ? '<span class="ab tel">Tel<span class="cc">:</span>' + esc(co.tel) + '</span>' : '') + (co.fax ? '<span class="ab fax">Fax<span class="cc">:</span>' + esc(co.fax) + '</span>' : '') + '</div>';
   }
+  function certHtml(r) { return '<div class="cpage">' + certPanel(r, 0) + '<span class="ccut c1"></span>' + certPanel(r, 1) + '<span class="ccut c2"></span>' + certPanel(r, 2) + '</div>'; }
+  function certFit() {   // 창 안 미리보기: A4 가로 한 장을 칸 너비에 맞춰 줄임
+    Array.prototype.forEach.call(document.querySelectorAll('.cprev'), function (b) {
+      var pg = b.firstElementChild; if (!pg) return;
+      var k = b.clientWidth / pg.offsetWidth;
+      pg.style.transform = 'scale(' + k + ')'; b.style.height = Math.ceil(pg.offsetHeight * k) + 'px';
+    });
+  }
+  window.addEventListener('resize', certFit);
   function doPrint(r) {
     var re = (r.prints || 0) > 0;
-    printEl.innerHTML = certHtml(r, re);
+    printEl.innerHTML = certHtml(r);
     document.body.classList.add('printing');
     var done = false;
     var after = function () {
@@ -851,9 +881,9 @@ select.inp{font-size:16px}
       }
     } else if (sh.kind === 'rec') {
       var c = sh.rec;
-      title = '계량증명서 · ' + c.id;
+      title = '계량증명서' + (slipTxt(c) ? ' · 전표번호 ' + slipTxt(c) : ' · ' + c.id);
       if (c.st === '취소') b += '<p class="smsg warn">취소된 계량입니다.</p>';
-      b += '<p class="smsg info">인쇄 모양은 지금 쓰시는 계량증명서를 받으면 같은 모양으로 맞춥니다 (지금은 임시 양식).</p><div class="prev">' + certHtml(c, (c.prints || 0) > 0) + '</div>' +
+      b += '<div class="cprev">' + certHtml(c) + '</div><p class="hint" style="margin:8px 0 0">A4 가로 한 장에 3부 — 왼쪽 보관용 · 가운데 제출용1 · 오른쪽 제출용2 (점선에서 자름). 계량 번호 ' + esc(c.id) + (c.prints ? ' · 발행 ' + c.prints + '번' : '') + '</p>' +
         (c.kind === '매출' && !c.link && LINKABLE.indexOf(c.item) >= 0 && c.st === '완료' ? '<p class="smsg warn" style="margin-top:12px">출고와 연결되지 않아 계량증명서(매출) 관리대장에 들어가지 않았습니다. 고치기에서 출고를 연결해 주십시오.</p>' : '');
       foot = (c.st === '완료' ? '<button type="button" class="btn" data-act="print"' + busy + '>' + ((c.prints || 0) > 0 ? '계량증명서 재발행' : '계량증명서 인쇄') + '</button>' : '') +
         (c.st !== '취소' ? '<button type="button" class="btn ghost" data-act="edit" data-id="' + esc(c.id) + '">고치기</button>' : '');
@@ -895,6 +925,7 @@ select.inp{font-size:16px}
       '<div class="sbody">' + b + '</div>' + (foot ? '<div class="sfoot">' + foot + '</div>' : '') + '</div>';
     sheetEl.hidden = false;
     document.body.classList.add('noscroll');
+    certFit();
     paintScale(true);
   }
   function capNow() { return okWeight() ? { w: curW(), t: clock(), rem: remote() } : null; }
