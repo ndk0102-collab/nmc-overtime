@@ -72,6 +72,7 @@ input,button,select,textarea{font:inherit;color:inherit}
 .opt input{margin:4px 0 0;width:20px;height:20px;accent-color:var(--accent)}
 .opt b{font-size:15.5px} .opt small{grid-column:2;color:var(--muted);font-size:13px}
 .opt.on{border-color:var(--accent);background:var(--accent-soft)}
+.warnbox{margin:0 0 14px;padding:12px 14px;border-radius:10px;background:var(--bad-soft);color:#7F1D1D;font-weight:700;font-size:14.5px}
 .conn{margin:10px 0 12px;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px}
 .conn.ok{background:var(--good-soft);color:#14532D}
 .conn.warn{background:var(--warn-soft);color:#6B4400}
@@ -115,6 +116,7 @@ details.panel[open] summary{margin-bottom:8px}
   <!-- 이 PC가 사무실 인쇄 PC일 때 -->
   <section class="panel" id="stBox" hidden aria-labelledby="stHead">
     <div class="big"><span class="dot" id="stDot" aria-hidden="true"></span><div><h2 id="stHead">이 PC가 사무실 인쇄 PC입니다</h2><p id="stSub">연결하는 중입니다.</p></div></div>
+    <p class="warnbox" id="stWarn" role="alert" hidden></p>
     <div class="kpis">
       <div class="kpi"><div class="k">마지막 확인</div><div class="v" id="kSeen">—</div></div>
       <div class="kpi"><div class="k">대기</div><div class="v" id="kWait">0<small>건</small></div></div>
@@ -153,7 +155,7 @@ details.panel[open] summary{margin-bottom:8px}
       <li><b>새로 열린 'NMC 사무실 인쇄' 창에서:</b> 관리자 로그인 → <span class="k">이 PC를 사무실 인쇄 PC로 지정</span> → <span class="k">시험 인쇄</span>.
         <small>인쇄 창이 뜨면 '대상'에서 사무실 인쇄기를 고르고, '설정 더보기'를 눌러 '머리글과 바닥글' 체크를 끈 뒤 '인쇄'를 누릅니다. 이 설정은 저장되어 다음부터 그대로 씁니다. 그다음 그 창을 닫습니다(오른쪽 위 X).</small></li>
       <li><b>아래 <span class="k">2. 사무실 인쇄 시작 바로가기 받기</span>를 눌러 받은 파일을 실행합니다.</b>
-        <small>같은 창이 열리고, 이제부터는 인쇄 창 없이 바로 인쇄합니다. 이 창은 닫지 말고 최소화해 둡니다.</small></li>
+        <small>열려 있던 사무실 인쇄 창은 저절로 닫히고 같은 창이 다시 열립니다. 이제부터는 인쇄 창 없이 바로 인쇄합니다. 이 창은 닫지 말고 최소화해 둡니다.</small></li>
       <li><b>PC를 켤 때 저절로 열리게 합니다.</b>
         <small>키보드에서 Windows 키 + R → 'shell:startup' 입력 → 확인 → 열린 '시작프로그램' 폴더에 4번에서 받은 파일(NMC-print-start.bat)을 옮겨 넣습니다. PC 전원 설정의 절전 모드는 '안 함'으로 둡니다.</small></li>
     </ol>
@@ -180,7 +182,7 @@ details.panel[open] summary{margin-bottom:8px}
   var DEMO = window.__SERVER__ || null;   // 시험용 화면에서만
   var API = DEMO ? '' : String(window.NMC_API || '');
   var K_KEY = 'nmc_print_key', K_STATION = 'nmc_print_station', K_MODE = 'nmc_print_mode', K_SRV = 'nmc_print_srv', K_LOG = 'nmc_print_log';
-  var STALE = 45000, GAP = 3000;
+  var STALE = 45000, GAP = 3000, DIALOG_MS = 5000;
   var $ = function (id) { return document.getElementById(id); };
   var PRINTFN = window.__NMC_PRINT_TEST__ || function (w) { w.focus(); w.print(); };   // 시험용 화면은 인쇄 대신 기록만
   function noop() {}
@@ -263,8 +265,10 @@ details.panel[open] summary{margin-bottom:8px}
         if (go) return; go = true; clearTimeout(to);
         var d = fr.contentDocument, w = fr.contentWindow;
         ready(d).then(function () {
+          var t0 = Date.now();
           try { PRINTFN(w, d); } catch (e) { kill(); rej(e); return; }
-          setTimeout(function () { kill(); res(); }, 800);
+          var dt = Date.now() - t0;   // 인쇄 창이 뜨면 닫힐 때까지 여기서 멈춤 → 오래 걸렸으면 '바로 인쇄' 창이 아님
+          setTimeout(function () { kill(); res(dt); }, 800);
         });
       };
       fr.srcdoc = html;
@@ -287,7 +291,7 @@ details.panel[open] summary{margin-bottom:8px}
   /* ── 사무실 인쇄 PC (이 PC가 지정된 경우): 3초마다 묻고, 오면 받아 인쇄 → 끝 알림 ── */
   var KEY = ls(K_KEY) || '';
   if (!/^[0-9a-f]{64}$/.test(KEY)) KEY = '';
-  var ST = { busy: false, lastOk: 0, lastTry: 0, fail: 0, err: '', n: 0, cut: false, printing: '' };
+  var ST = { busy: false, lastOk: 0, lastTry: 0, fail: 0, err: '', n: 0, cut: false, printing: '', dialog: 0 };
   function sp(o) { return post({ action: 'stock.call', fn: 'apiPrintStation', args: [KEY, o] }); }
   function logGet() { try { var a = JSON.parse(ls(K_LOG) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function logAdd(x) { var a = logGet(); a.unshift(x); ls(K_LOG, JSON.stringify(a.slice(0, 30))); }
@@ -312,7 +316,7 @@ details.panel[open] summary{margin-bottom:8px}
   function stRun(j) {
     ST.printing = j.t || '인쇄'; stRender();
     return sp({ op: 'get', id: j.id }).then(function (g) {
-      return gunzip(g.gz).then(printHtml).then(function () { return { ok: true }; }, function (e) { return { ok: false, err: String((e && e.message) || e || '인쇄 오류') }; })
+      return gunzip(g.gz).then(printHtml).then(function (dt) { if (dt > DIALOG_MS) ST.dialog = Date.now(); else ST.dialog = 0; return { ok: true }; }, function (e) { return { ok: false, err: String((e && e.message) || e || '인쇄 오류') }; })
         .then(function (res) {
           logAdd({ at: Date.now(), t: j.t, f: j.f, w: j.w, ok: res.ok, err: res.err || '' });
           return sp({ op: 'done', id: j.id, ok: res.ok, err: res.err || '' }).catch(noop);
@@ -326,6 +330,9 @@ details.panel[open] summary{margin-bottom:8px}
     var dot = $('stDot'), sub = $('stSub'), head = $('stHead');
     dot.className = 'dot'; sub.className = '';
     $('resetBtn').hidden = !ST.cut;
+    var wn = $('stWarn');
+    wn.hidden = !ST.dialog;
+    if (ST.dialog) wn.textContent = hms(ST.dialog).slice(0, 5) + '에 인쇄할 때 인쇄 창이 떴습니다. 이 창은 \'2. 사무실 인쇄 시작\' 바로가기로 연 창이 아니어서, 인쇄할 때마다 누군가 \'인쇄\'를 눌러야 합니다. 아래 \'사무실 인쇄 PC 지정 · 설정 방법\'을 펼쳐 \'2. 사무실 인쇄 시작 바로가기 받기\'를 누르고, 받은 파일(NMC-print-start.bat)을 실행해 주십시오. 이 창은 저절로 닫히고 다시 열립니다.';
     if (ST.cut) { dot.className = 'dot bad'; head.textContent = '사무실 인쇄 연결이 끊겼습니다'; sub.className = 'bad'; sub.textContent = ERR.print_key + ' 이 PC를 계속 쓰려면 \'이 PC를 다시 지정\'을 누르십시오.'; }
     else if (ST.fail) { dot.className = 'dot bad'; head.textContent = '서버에 연결하지 못하고 있습니다'; sub.className = 'bad'; sub.textContent = (ERR[ST.err] || ('(' + ST.err + ')')) + ' 저절로 다시 시도합니다.'; }
     else if (ST.printing) { dot.className = 'dot run'; head.textContent = '인쇄하고 있습니다'; sub.textContent = ST.printing; }
@@ -482,6 +489,9 @@ details.panel[open] summary{margin-bottom:8px}
       'if not exist "%B%" set "B=%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"',
       'if not exist "%B%" set "B=%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"',
       'if not exist "%B%" set "B=%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"',
+      'rem close a print window that is already open (new options apply only to a fresh start)',
+      'powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq \'chrome.exe\' -or $_.Name -eq \'msedge.exe\') -and $_.CommandLine -like \'*NMC_print*\' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"',
+      'timeout /t 2 /nobreak >nul',
       'start "" "%B%" --user-data-dir="%LocalAppData%\\NMC_print" --no-first-run --no-default-browser-check' + (kiosk ? ' --kiosk-printing' : '') + ' --app=' + url,
       'exit', ''].join('\r\n');
   }
