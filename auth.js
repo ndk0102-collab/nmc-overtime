@@ -1,5 +1,6 @@
 /* NMC 로그인 열쇠 (v96, 2026-12-02) — 모든 화면이 같이 씁니다.
-   - 로그인 화면(login.html)이 이메일 확인 코드로 받은 열쇠를 이 기기에 둡니다 (localStorage 'nmc_auth', 끝나는 시각까지).
+   - 로그인 화면(login.html)이 이메일 확인 코드로 받은 열쇠를 이 기기에 둡니다 (localStorage 'nmc_auth').
+     v97 (2026-12-06): 승인된 사용자의 로그인은 기한 없음 — 로그아웃하거나 서버가 끝났다고 할 때(기기 로그아웃 · 차단 · 거절 · 권한 변경 · 삭제)까지 유지.
    - 관리자 열쇠는 예전 화면들이 쓰던 자리(sessionStorage 'nmc_pay_token')에도 넣어, 고치지 않은 관리자 화면도 그대로 열립니다.
    - 화면에 예전 비밀번호 칸(#loginForm)이 나타나면 그 위에 '이메일로 로그인' 단추를 붙입니다.
      공용 관리자 비밀번호가 꺼진 뒤(서버 설정)에는 비밀번호 칸을 숨깁니다.
@@ -25,7 +26,7 @@
   function read() {
     var a = null;
     try { a = JSON.parse(ls(KEY) || 'null'); } catch (e) { a = null; }
-    if (a && typeof a.t === 'string' && /^[0-9a-f]{64}$/.test(a.t) && a.exp > Date.now()) return a;
+    if (a && typeof a.t === 'string' && /^[0-9a-f]{64}$/.test(a.t)) return a;   // v97: 이 기기에서 기한으로 지우지 않음 (끝났는지는 서버가 정함)
     if (a) ls(KEY, null);
     return null;
   }
@@ -88,7 +89,7 @@
     check: function () {
       if (!A) return Promise.resolve(null);
       return post({ action: 'auth.call', fn: 'me', token: A.t }).then(function (d) {
-        A.role = d.role; A.name = d.name; A.link = d.link || ''; A.qc = d.qc === true || d.admin === true; ls(KEY, JSON.stringify(A)); syncOld(A); return A;   // qc = 생산 · 품질관리 출입 (2026-12-03)
+        A.role = d.role; A.name = d.name; A.link = d.link || ''; A.qc = d.qc === true || d.admin === true; if (Number(d.exp) > 0) A.exp = Number(d.exp); ls(KEY, JSON.stringify(A)); syncOld(A); return A;   // qc = 생산 · 품질관리 출입 (2026-12-03)
       }, function (e) { if (String(e && e.message) === 'auth') clear(); throw e; });
     },
     state: state,
