@@ -193,12 +193,166 @@ select.inp{font-size:16px}
 .cprev{position:relative;width:100%;overflow:hidden;border:1px solid var(--line);border-radius:8px;background:#fff}
 .cprev .cpage{position:absolute;left:0;top:0;transform-origin:0 0}
 #print{display:none}
+/* PC 화면 (2026-12-06): 쓰던 계량 프로그램(차량계량관리)과 같은 배치 · 같은 칸 이름 */
+body.pcmode{background:#F0F0F0;overflow:hidden}
+body.pcmode header.bar{display:none}
+body.pcmode main.wrap{max-width:none;margin:0;padding:0}
+.pc{position:fixed;inset:0;display:flex;flex-direction:column;background:#F0F0F0;color:#000;font:14px/1.3 "Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif}
+.pc input,.pc select,.pc button,.pc textarea{font:inherit;color:inherit}
+.pc :focus-visible{outline:2px solid #F4B400;outline-offset:1px}
+.pc .tb{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;background:#fff;border-bottom:1px solid #DADADA;font-size:13px;flex:none}
+.pc .tb-i svg{display:block}
+.pc .tb-s{margin-left:auto;color:#555}
+.pc .mb{position:relative;display:flex;align-items:stretch;height:27px;padding:0 4px;background:#fff;border-bottom:1px solid #BDBDBD;font-size:13.5px;flex:none}
+.pc .mb>button{border:0;background:none;padding:0 10px;cursor:pointer}
+.pc .mb>button:hover,.pc .mb>button[aria-expanded="true"]{background:#CCE4F7}
+.pc .mb>button.on{font-weight:700}
+.pc .mb-sp{flex:1}
+.pc .mb a.nmc-menu{align-self:center;height:23px;padding:0 10px;border:1px solid #BDBDBD;border-radius:2px;background:#F7F7F7;color:#000;text-decoration:none;font-size:13px}
+.pc .pcb{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 410px;gap:6px;padding:6px}
+.pc .pl{min-height:0;display:grid;grid-template-rows:minmax(160px,36%) minmax(0,1fr);gap:6px}
+.pc .pg{min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid #9AA4AE}
+.pc .hd{position:relative;flex:none;display:flex;align-items:center;justify-content:center;height:34px;background:linear-gradient(#83BDEE,#5B9FDD);border-bottom:1px solid #4A86BF;color:#0B1F5C;font-size:19px;letter-spacing:.34em}
+.pc .hd b{font-weight:800}
+.pc .hd.red{color:#E21F1F}
+.pc .hdc{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700;letter-spacing:0;color:#0B1F5C;cursor:pointer}
+.pc .hdc input{width:16px;height:16px}
+.pc .qb{flex:none;display:flex;align-items:center;gap:6px;padding:6px 8px;background:#F0F0F0;border-bottom:1px solid #C8C8C8}
+.pc .lb{display:inline-flex;align-items:center;justify-content:center;min-width:88px;height:32px;padding:0 8px;background:#D4D4D4;border:1px solid #A0A0A0;font-weight:700;letter-spacing:.18em;white-space:nowrap}
+.pc .lb label{cursor:pointer}
+.pc .din{height:32px;width:158px;padding:0 6px;border:1px solid #7A7A7A;background:#fff;font-size:15px}
+.pc .qq{width:32px;height:32px;border:1px solid #8A8A8A;background:linear-gradient(#FDFDFD,#E0E0E0);font-weight:700;cursor:pointer}
+.pc .sp{flex:1}
+.pc .til{padding:0 2px;font-weight:700}
+.pc .xb{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:88px;height:38px;padding:0 12px;border:1px solid #8A8A8A;border-radius:2px;background:linear-gradient(#FFFFFF,#E2E2E2);font-weight:700;letter-spacing:.1em;cursor:pointer;white-space:nowrap;box-shadow:inset 0 0 0 1px #fff}
+.pc .xb svg{flex:none}
+.pc .xb:hover:not(:disabled){background:linear-gradient(#F2F8FF,#D3E6F7);border-color:#3C7FB1}
+.pc .xb:active:not(:disabled){background:#CFCFCF}
+.pc .xb:disabled{color:#A0A0A0;cursor:default;box-shadow:none}
+.pc .xb:disabled svg{opacity:.45}
+.pc .xb.big{height:46px;min-width:150px;font-size:16px}
+.pc .xb.arm{background:#D93A3A;color:#fff;border-color:#A82020}
+.pc .gw{flex:1;min-height:0;overflow:auto;background:#fff}
+.pc table.gr{border-collapse:separate;border-spacing:0;min-width:100%;font-size:14px}
+.pc table.gr th{position:sticky;top:0;z-index:1;height:30px;padding:0 9px;background:linear-gradient(#FAFAFA,#E4E4E4);border-right:1px solid #C9C9C9;border-bottom:1px solid #B5B5B5;font-weight:500;white-space:nowrap}
+.pc table.gr td{height:27px;padding:0 9px;border-right:1px solid #E1E1E1;border-bottom:1px solid #E1E1E1;white-space:nowrap;text-align:center;cursor:default}
+.pc table.gr td.l{text-align:left}
+.pc table.gr td.r{text-align:right;font-variant-numeric:tabular-nums}
+.pc table.gr td.net{background:#E6F6DF;font-weight:700}
+.pc table.gr .rn{width:44px;min-width:44px;background:#F1F1F1;color:#333;border-right:1px solid #C9C9C9}
+.pc table.gr .ck{width:34px;min-width:34px;padding:0}
+.pc table.gr .ck input{width:16px;height:16px;cursor:pointer;vertical-align:middle}
+.pc table.gr tbody tr:hover td{background:#E6F1FB}
+.pc table.gr tbody tr.on td,.pc table.gr tbody tr.on:hover td{background:#000;color:#fff}
+.pc table.gr tbody tr.off td{color:#9A9A9A}
+.pc table.gr tbody tr.off td.l:nth-child(4){text-decoration:line-through}
+.pc table.gr tr.emp td{height:60px;color:#666;text-align:center;background:#fff}
+.pc .tg{display:inline-block;margin-left:3px;padding:0 5px;border-radius:3px;font-size:12px;line-height:18px;background:#EEF1F5;color:#333;border:1px solid #CCD3DB}
+.pc .tg.bad{background:#FDE7E7;color:#B42020;border-color:#F0B4B4}
+.pc .tg.w{background:#FFF4D6;color:#7A5200;border-color:#EBCF8A}
+.pc .tg.i{background:#E6F0FB;color:#174A8C;border-color:#B6CFEA}
+.pc .tg.ok{background:#E2F3E8;color:#1F6B3A;border-color:#A9D8B8}
+.pc tr.on .tg{background:#fff;color:#000}
+.pc .gsum{flex:none;padding:6px 10px;background:#F0F0F0;border-top:1px solid #C8C8C8;font-size:13.5px}
+.pc .pr{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;background:#F0F0F0;border:1px solid #9AA4AE;padding:10px}
+.pc .wb{position:relative;flex:none;height:150px;background:#fff;border:1px solid #9AA4AE;display:flex;align-items:flex-end;justify-content:flex-end;padding:6px 14px}
+.pc .wdot{position:absolute;left:12px;top:12px;width:18px;height:18px;border-radius:50%;background:#111}
+.pc .wdot.stable{background:#18A048}
+.pc .wdot.move{background:#E3A400}
+.pc .wdot.err{background:#D33}
+.pc .wdot.off{background:#111}
+.pc .wsm{position:absolute;left:38px;top:11px;right:10px;font-size:13px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .wv{display:flex;align-items:baseline;gap:6px;font-style:italic;font-family:Arial,"Malgun Gothic",sans-serif}
+.pc .wv b{font-size:96px;line-height:1;font-weight:900;color:#1528E8;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.pc .wv b.move{color:#5E70D8}
+.pc .wv b.off,.pc .wv b.err{color:#1528E8}
+.pc .wv i{font-size:48px;font-weight:900;color:#000}
+.pc .pbt{display:flex;gap:10px;justify-content:center;flex:none}
+.pc .pck{display:flex;gap:26px;justify-content:center;font-size:15px;flex:none}
+.pc .pck label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.pc .pck input{width:17px;height:17px}
+.pc table.frm{width:100%;border-collapse:separate;border-spacing:0 4px}
+.pc table.frm th{width:96px;height:32px;padding:0 4px;background:#D4D4D4;border:1px solid #A0A0A0;font-weight:700;letter-spacing:.28em;text-align:center;white-space:nowrap}
+.pc table.frm th label{cursor:pointer}
+.pc table.frm td{padding-left:4px}
+.pc table.frm td.s{width:36px}
+.pc table.frm td.w2{width:47%}
+.pc .fi{width:100%;height:32px;padding:0 7px;border:1px solid #8A8A8A;background:#fff;font-size:15px}
+.pc .fi[readonly]{background:#EDEDED}
+.pc .fi.w{text-align:right;font-variant-numeric:tabular-nums}
+.pc .fi.b{font-weight:800}
+.pc .fi.live{color:#1528E8;font-style:italic;font-weight:700}
+.pc .fi.live.move{color:#7A84B8}
+.pc select.fi{padding:0 4px}
+.pc .srch{width:32px;height:32px;border:1px solid #6E8F1E;border-radius:3px;background:linear-gradient(#F6FF7A,#C9E12E);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.pc .kc{display:flex;gap:4px}
+.pc .kc button{flex:1;height:32px;border:1px solid #8A8A8A;background:linear-gradient(#fff,#E2E2E2);cursor:pointer;font-weight:700}
+.pc .kc button[aria-pressed="true"]{background:#1F5FAF;color:#fff;border-color:#1F5FAF}
+.pc .kc button:disabled{cursor:default;opacity:.7}
+.pc .pmsg{flex:none;min-height:3em;margin:0;padding:7px 9px;border:1px solid #C8C8C8;background:#fff;font-size:13.5px;line-height:1.45}
+.pc .pmsg:empty{background:#F7F7F7}
+.pc .pmsg.err{color:#B00000;border-color:#E3A1A1;background:#FFF4F4}
+.pc .pmsg.ok{color:#145A2A;border-color:#9FD3AE;background:#F1FBF3}
+.pc .pmsg.info{color:#0B3D7A;border-color:#A9C7EA;background:#F2F7FD}
+.pc .awb{flex:none;padding:10px 12px;border:2px solid #E3A400;background:#FFF7DB;border-radius:4px}
+.pc .awb p{margin:0 0 4px}
+.pc .awt{font-weight:800;color:#7A5200;letter-spacing:.1em}
+.pc .awc{font-size:17px}
+.pc .aws{font-size:13px;color:#5A4A1A}
+.pc .awl{font-weight:800;color:#B04A00}
+.pc .awb .xb{min-width:120px;height:40px}
+.pc .hint2{margin:6px 0 0;font-size:13px;color:#444;line-height:1.45}
+.pc .sb{flex:none;display:flex;height:34px;background:#ECECEC;border-top:1px solid #A8A8A8;font-size:15px}
+.pc .sb span{display:flex;align-items:center;padding:0 14px;border-right:1px solid #A8A8A8;white-space:nowrap;overflow:hidden}
+.pc .sb .fx{flex:1;justify-content:center;border-right:0}
+.pc .mbpop{position:absolute;z-index:30;min-width:240px;background:#fff;border:1px solid #9A9A9A;box-shadow:2px 3px 8px rgba(0,0,0,.25);padding:3px 0}
+.pc .mbpop button{display:block;width:100%;text-align:left;padding:7px 26px;border:0;background:none;cursor:pointer;font-size:13.5px}
+.pc .mbpop button:hover,.pc .mbpop button:focus-visible{background:#CCE4F7;outline:0}
+.pc .mbpop hr{border:0;border-top:1px solid #DDD;margin:3px 0}
+.pc .fpop{position:absolute;z-index:31;width:360px;max-height:380px;overflow:auto;background:#fff;border:1px solid #6E8F1E;box-shadow:2px 3px 10px rgba(0,0,0,.25)}
+.pc .fpop button{display:block;width:100%;text-align:left;padding:7px 10px;border:0;border-bottom:1px solid #EEE;background:none;cursor:pointer}
+.pc .fpop button:hover,.pc .fpop button:focus-visible{background:#F3FAD8;outline:0}
+.pc .fpop small{display:block;color:#555;font-size:12px;margin-top:1px}
+.pc .fpe{margin:0;padding:12px;color:#555}
+.pc .qtop{flex:none;display:flex;gap:12px;align-items:flex-start;padding:8px 10px;background:#F0F0F0;border-bottom:1px solid #C8C8C8}
+.pc .qf{display:flex;flex-direction:column;gap:5px}
+.pc .qr{display:flex;gap:6px;align-items:center}
+.pc .qr .qi{width:200px}
+.pc .qc{display:flex;align-items:center;gap:5px;margin-left:8px;cursor:pointer}
+.pc .qbtns{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:640px}
+.pc .qbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:6px;padding:6px}
+.pc .qside{gap:6px}
+@media (max-width:1380px){
+  .pc .pcb{grid-template-columns:minmax(0,1fr) 370px}
+  .pc .wv b{font-size:80px} .pc .wv i{font-size:40px}
+  .pc .xb.big{min-width:130px}
+  .pc table.gr{font-size:13px} .pc table.gr td,.pc table.gr th{padding:0 6px}
+  .pc .qbody{grid-template-columns:minmax(0,1fr) 340px}
+  .pc .qr .qi{width:160px}
+}
+/* 간단 화면 → PC 화면 */
+.vsw{display:flex;justify-content:flex-end;margin:0 0 10px}
+/* 차량 단추 창 */
+.sheet .awh{font-size:15px;margin:14px 0 6px}
+.sheet .pk.hot{border-color:#E3A400;background:#FFF7DB}
+#print.rpt{font-family:"Malgun Gothic","맑은 고딕",sans-serif;color:#000}
+#print.rpt .rh h1{font-size:16pt;margin:0 0 2mm}
+#print.rpt .rh p{font-size:9pt;margin:0 0 4mm;color:#333}
+#print.rpt table.rt{width:100%;border-collapse:collapse;font-size:8.5pt}
+#print.rpt table.rt th,#print.rpt table.rt td{border:.2mm solid #555;padding:1mm 1.5mm;text-align:center}
+#print.rpt table.rt th{background:#E6E6E6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#print.rpt table.rt td.l{text-align:left}#print.rpt table.rt td.r{text-align:right}#print.rpt table.rt td.b{font-weight:700}
+#print.rpt table.rt tr.sub td{background:#F2F2F2;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#print.rpt table.rt thead{display:table-header-group}#print.rpt table.rt tr{break-inside:avoid}
 @media print{
-  @page{size:A4 landscape;margin:0}   /* 계량증명서: A4 가로 한 장에 3부 */
+  @page{size:A4 landscape;margin:0}
+  body.pcmode{background:#fff}   /* 계량증명서: A4 가로 한 장에 3부 */
   body{background:#fff}
   body.printing > *:not(#print){display:none!important}
   body.printing #print{display:block!important}
   body.printing #print .cpage{page-break-after:avoid;break-after:avoid}
+  body.printing #print.many .cpage{page-break-after:always;break-after:page}
+  body.printing #print.many .cpage:last-child{page-break-after:auto;break-after:auto}
 }
 </style>
 </head>
@@ -266,6 +420,7 @@ select.inp{font-size:16px}
     dup_link: '이 출고에는 이미 다른 계량이 연결되어 있습니다.', not_waiting: '이미 2차 계량을 마친 차량입니다.', same_weight: '2차 무게가 1차와 같습니다. 차량을 확인해 주십시오.',
     cancelled: '취소된 계량입니다.', not_done: '2차 계량을 마친 뒤 발행할 수 있습니다.', not_found: '해당 계량이 없습니다. 다른 곳에서 취소되었을 수 있습니다.',
     bad_action: '서버가 아직 이 기능을 지원하지 않습니다. 서버 배포 후 다시 시도해 주십시오.',
+    no_tare: "이 차량은 공차중량 기록이 없어 1회 계량을 할 수 없습니다. '계량시작'으로 1차 계량하고, 차가 비워진 뒤 '계량완료'로 2차 계량해 주십시오.",
     from_program: '계량 프로그램에서 들어온 기록입니다. 지우려면 계량 프로그램(차량계량관리)에서 지워 주십시오. 5분 안에 여기서도 취소됩니다.'
   };
   function errText(e) { var c = String((e && e.message) || e || ''); return ERR[c] || ('처리하지 못했습니다 (' + c + '). 잠시 후 다시 시도해 주십시오.'); }
@@ -329,7 +484,7 @@ select.inp{font-size:16px}
      줄 끝 = CR · LF · ETX(0x03), STX(0x02)는 줄 시작. 안정 = 지시계의 ST 표시(있으면), 없으면 최근 같은 값이 이어질 때. */
   var SUP = !!(navigator.serial && navigator.serial.requestPort);
   var CFG_KEY = 'nmc_scale_cfg';
-  var DEF_CFG = { baud: 9600, data: 8, parity: 'none', stop: 1, unit: 'auto', req: '', autoPrint: true, vid: null, pid: null, auto: true, autoMin: 1000, role: '' };   // role: 2026-12-04 'recv' = 이 PC는 무게만 받기 (지시계 없는 PC)   // auto · autoMin: 2026-12-04 차가 올라오면 계량 창 저절로
+  var DEF_CFG = { baud: 9600, data: 8, parity: 'none', stop: 1, unit: 'auto', req: '', autoPrint: true, vid: null, pid: null, auto: true, autoMin: 1000, role: '', autoW: false, tol: 200, cd: 5, chain: false, man: false };   // role: 2026-12-04 'recv' = 이 PC는 무게만 받기 (지시계 없는 PC)   // auto · autoMin: 2026-12-04 차가 올라오면 계량 창 저절로
   var C = (function () { var c = {}; try { c = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) { c = {}; } return Object.assign({}, DEF_CFG, c); })();
   function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(C)); } catch (e) {} }
   var SC = { st: SUP ? 'off' : 'nosup', port: null, reader: null, buf: '', frames: [], bytes: [], nBytes: 0, hist: [], w: null, stF: null, at: 0, ol: false, err: '', reqT: null, closing: false };
@@ -536,7 +691,7 @@ select.inp{font-size:16px}
   }
   function grantedPort(ps) { return ps.filter(function (x) { var i = x.getInfo ? x.getInfo() : {}; return C.vid != null && i.usbVendorId === C.vid && i.usbProductId === C.pid; })[0] || ps[0]; }
   function scAuto() {
-    if (!SUP || SC.port || C.role === 'recv') return;   // 무게만 받는 PC는 지시계 연결을 하지 않음
+    if (!SUP || SC.port || C.role === 'recv' || C.direct !== true) return;   // 무게만 받는 PC는 지시계 연결을 하지 않음 · 2026-12-06 직접 연결을 확인한 PC만 저절로 다시 연결
     navigator.serial.getPorts().then(function (ps) {
       if (!ps.length || SC.port) return;
       scOpen(grantedPort(ps));
@@ -553,7 +708,7 @@ select.inp{font-size:16px}
     }, function () { /* 고르지 않음 */ });
   }
   if (SUP && navigator.serial.addEventListener) navigator.serial.addEventListener('disconnect', function (ev) { if (ev.target === SC.port) { scClose(); toast('지시계 연결이 끊겼습니다'); } });
-  function tick() { if (SC.st === 'on') { paintScale(); autoTick(); lvTick(); } else { rmTick(); if (RM.on || C.role === 'recv') { paintScale(); autoTick(); } } }
+  function tick() { if (SC.st === 'on') { paintScale(); autoTick(); lvTick(); } else { rmTick(); if (RM.on || C.role === 'recv') { paintScale(); autoTick(); } } if (isPc()) { awTick(); pcClock(); } }
   (function () {   // ① 작업자(Worker) 시계: 숨은 화면에서도 0.7초마다 (크롬이 화면 타이머를 늦춰도 작업자 시계는 그대로)
     var last = 0, go = function () { last = Date.now(); tick(); };
     try { var w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},700)'], { type: 'text/javascript' }))); w.onmessage = go; } catch (e) { /* 보조 시계만 */ }
@@ -567,7 +722,7 @@ select.inp{font-size:16px}
   var AU = { armed: true, since: 0 };
   function autoMin() { var n = Math.round(Number(String(C.autoMin == null ? '' : C.autoMin).replace(/,/g, ''))); return n >= 100 ? n : 1000; }
   function autoTick() {
-    if (!C.auto || !live() || !S.authed || !S.d) { AU.since = 0; return; }
+    if (!(C.auto || awOn()) || !live() || !S.authed || !S.d) { AU.since = 0; return; }
     var w = curW(), min = autoMin(), now = Date.now();
     if (w != null && scState() !== 'ol' && w < min / 2) { AU.armed = true; AU.since = 0; return; }
     if (!AU.armed || S.sheet || scState() !== 'stable' || !(w >= min)) { AU.since = 0; return; }
@@ -580,6 +735,7 @@ select.inp{font-size:16px}
     var cap = capNow(); if (!cap) return;
     AU.armed = false;
     beep();
+    if (isPc()) { if (V.scr === 'main' && !S.sheet) { if (awOn()) awArrive(cap); else pcArrive(cap); } return; }   // PC 화면: 자동 계량 또는 안내
     if (!(S.d.pend || []).length) { openW1(false, cap, true); return; }
     openSheet('pick', { cap: cap, auto: true });
   }
@@ -597,10 +753,14 @@ select.inp{font-size:16px}
   /* ───────── 그리기 ───────── */
   function render() {
     document.body.classList.toggle('noscroll', !!S.sheet);
+    var pcm = isPc();
+    document.body.classList.toggle('pcmode', pcm);
+    if (pcm) { pcRender(); paintScale(true); if (window.NMCNav) NMCNav.sync(); return; }
+    root.removeAttribute('data-v');
     var h;
     if (!S.authed) h = loginHtml();
     else if (!S.d) h = S.err ? errHtml() : '<p class="wait">조회 중…</p>';
-    else h = syncHtml() + scaleHtml() + pendHtml() + doneHtml();
+    else h = (window.innerWidth >= 1000 ? '<div class="vsw"><button type="button" class="btn ghost sm" data-act="m-pc">쓰던 계량 프로그램과 같은 화면으로 보기</button></div>' : '') + syncHtml() + scaleHtml() + pendHtml() + doneHtml();
     root.innerHTML = h;
     paintScale(true);
     if (window.NMCNav) NMCNav.sync();
@@ -653,12 +813,12 @@ select.inp{font-size:16px}
   function hintTxt(st) {
     if (SC.st === 'err' && SC.err === 'tab') return "이 PC의 다른 창(탭)에서 이미 지시계에 연결돼 있습니다. 그 창을 그대로 쓰시거나, '이 창으로 가져오기'를 누르면 이 창에서 연결합니다." + (remote() ? ' 지금 이 창의 무게는 그 창이 보낸 값을 서버를 거쳐 받은 것이라 몇 초 늦습니다.' : '');
     if (st === 'rstale') return '계량 PC에서 무게가 늦게 오고 있습니다 (' + Math.round(rmAge()) + '초 전 값). 계량 PC가 켜져 있고 그 PC의 계근대 계량 화면이 열려 있는지 확인해 주십시오. 그동안은 직접 입력으로 계량할 수 있습니다.';
-    if (remote()) return '계량 PC 무게를 받는 중입니다 (서버를 거쳐 몇 초 늦게 보입니다). ' + ({ stable: C.auto ? '차가 올라와 무게가 멈추면 계량 창이 저절로 열립니다 (' + kg(autoMin()) + ' kg 이상).' : '무게가 멈췄습니다. 1차 · 2차 계량을 누르십시오.', move: '무게가 멈추면 계량할 수 있습니다.', ol: '과부하 — 지시계를 확인해 주십시오.', nodata: "계량 PC 화면은 단자에 연결돼 있지만 지시계에서 아무것도 들어오지 않습니다. 지시계 단자(COM1)가 아닌 단자에 연결됐을 수 있습니다. 계량 PC에서 차량계량관리 프로그램을 닫고(COM1은 한 번에 한 프로그램만 씁니다), 계근대 계량 화면의 '연결 끊기' → '계근대 연결' → COM1을 골라 주십시오.", garble: '계량 PC 화면이 지시계 값을 읽지 못하고 있습니다. 계량 PC의 계근대 계량 화면을 확인해 주십시오.' }[st] || '');
+    if (remote()) return '계량 PC 무게를 받는 중입니다 (서버를 거쳐 몇 초 늦게 보입니다). ' + ({ stable: C.auto ? '차가 올라와 무게가 멈추면 계량 창이 저절로 열립니다 (' + kg(autoMin()) + ' kg 이상).' : '무게가 멈췄습니다. 1차 · 2차 계량을 누르십시오.', move: '무게가 멈추면 계량할 수 있습니다.', ol: '과부하 — 지시계를 확인해 주십시오.', nodata: "계량 PC 화면은 단자에 연결돼 있지만 지시계에서 아무것도 들어오지 않습니다. 지시계 단자(COM1)가 아닌 단자에 연결됐을 수 있습니다. COM1은 계량 프로그램(차량계량관리)이 쓰고, 그 프로그램이 계근값을 한국환경공단(올바로)으로 보내므로 그 프로그램을 닫지 마십시오 — 계량은 계량 프로그램에서 해 주십시오.", garble: '계량 PC 화면이 지시계 값을 읽지 못하고 있습니다. 계량 PC의 계근대 계량 화면을 확인해 주십시오.' }[st] || '');
     if (st === 'rwait') return '이 PC는 계량 PC의 무게를 받아 씁니다. 지금 계량 PC에서 오는 무게가 없습니다' + (seenTxt() ? ' — ' + seenTxt() : '') + ". 계량 PC에서 '계근대 계량' 화면을 열고 키보드 F5를 눌러 새로 고친 뒤, 무게 숫자가 보이는 상태로 두십시오(다른 창 뒤에 있어도 됩니다). 그동안은 직접 입력으로 계량할 수 있습니다.";
     if (st === 'nosup') return '지시계 연결은 PC의 크롬 또는 엣지에서 됩니다. 계량 PC에서 이 화면을 열고 지시계를 연결해 두면 여기서 그 무게를 받습니다. 지금은 무게를 직접 입력할 수 있습니다.';
     if (st === 'off') return "'계근대 연결'을 누르고 지시계가 연결된 단자(COM)를 고르십시오. 처음 한 번만 고르면 다음부터 자동으로 연결됩니다. 지시계가 없는 PC(사무실 등)라면 '이 PC는 무게만 받기'를 누르십시오 — 계량 PC에서 이 화면이 지시계에 연결돼 있으면 그 무게를 받아 계량합니다.";
-    if (st === 'err') return (SC.err === 'busy' ? "단자를 열지 못했습니다. 계량 프로그램(차량계량관리)이나 이 PC의 다른 크롬 창(탭)에 열린 '계근대 계량' 화면이 그 단자를 쓰고 있거나, 지시계가 아닌 단자입니다. 계량 PC라면 그 프로그램 · 창을 닫고 이 화면에서 F5를 눌러 주십시오." : '연결하지 못했습니다 (' + SC.err + ').') + " 지시계가 없는 PC(사무실 등)라면 '이 PC는 무게만 받기'를 누르십시오 — 계량 PC의 무게를 받아 계량합니다." + (seenTxt() ? ' ' + seenTxt() + '.' : '');
-    if (st === 'nodata') return "지시계에서 아무것도 들어오지 않습니다. 지시계 선이 꽂히지 않은 PC(사무실 등)라면 '이 PC는 무게만 받기'를 누르십시오 — 계량 PC의 무게를 받아 계량합니다. 계량 PC라면 지금 연결된 단자가 지시계 단자(COM1)가 아닐 수 있습니다. 차량계량관리 프로그램을 닫고(COM1은 한 번에 한 프로그램만 씁니다) '연결 끊기' → '계근대 연결' → COM1을 골라 주십시오 (지시계: COM1 · 9600bps).";
+    if (st === 'err') return (SC.err === 'busy' ? "단자를 열지 못했습니다. 계량 프로그램(차량계량관리)이 이 단자를 쓰고 있을 가능성이 큽니다. 그 프로그램은 계근값을 한국환경공단(올바로)으로 보내므로 닫지 마십시오 — 계량은 그 프로그램에서 하고, 기록은 5분 안에 여기로 들어옵니다. 이 PC의 다른 크롬 창(탭)에 열린 '계근대 계량' 화면이 쓰고 있다면 그 창만 닫고 F5를 눌러 주십시오." : '연결하지 못했습니다 (' + SC.err + ').') + " 지시계가 없는 PC(사무실 등)라면 '이 PC는 무게만 받기'를 누르십시오 — 계량 PC의 무게를 받아 계량합니다." + (seenTxt() ? ' ' + seenTxt() + '.' : '');
+    if (st === 'nodata') return "지시계에서 아무것도 들어오지 않습니다. 지시계 선이 꽂히지 않은 PC(사무실 등)라면 '이 PC는 무게만 받기'를 누르십시오 — 계량 PC의 무게를 받아 계량합니다. 계량 PC라면 지금 연결된 단자가 지시계 단자(COM1)가 아닐 수 있습니다. COM1은 계량 프로그램(차량계량관리)이 쓰고, 그 프로그램이 계근값을 한국환경공단(올바로)으로 보내므로 그 프로그램을 닫지 마십시오 — '연결 끊기'를 누르고 계량은 계량 프로그램에서 해 주십시오.";
     if (st === 'garble') return "지시계에서 글자는 들어오는데 무게로 읽지 못했습니다. '받은 글자'를 눌러 그 화면을 사진으로 보내 주시면 맞추겠습니다.";
     if (st === 'ol') return '과부하 — 지시계를 확인해 주십시오.';
     if (st === 'move') return '무게가 멈추면 계량할 수 있습니다.';
@@ -683,6 +843,7 @@ select.inp{font-size:16px}
     Array.prototype.forEach.call(document.querySelectorAll('#root [data-act="w2"]'), function (b) { b.disabled = on && !ok; });
     if ((el = $('liveW'))) el.textContent = on ? (w != null && st !== 'ol' ? kg(w) + ' kg · ' : '') + ST_TXT[st] + (rem ? ' (계량 PC)' : '') : ST_TXT[st];
     if ((el = $('recap'))) el.disabled = !ok;
+    if (isPc()) paintPc();
   }
   function pendHtml() {
     var P = S.d.pend.slice().sort(function (a, b) { return a.at1 < b.at1 ? -1 : 1; });
@@ -727,7 +888,7 @@ select.inp{font-size:16px}
   var PROV = { '경북': '경상북도', '경남': '경상남도', '충북': '충청북도', '충남': '충청남도', '전남': '전라남도', '전북': '전북특별자치도', '강원': '강원특별자치도', '경기': '경기도', '제주': '제주특별자치도' };
   function coShort(n) { n = String(n || '').trim(); var m = /^(?:주식회사|㈜|\(주\))\s*(.+)$/.exec(n) || /^(.+?)\s*(?:주식회사|㈜|\(주\))$/.exec(n); return m ? '(주)' + m[1] : n; }
   function addrLong(a) { a = String(a || '').trim(); var m = /^(\S+)\s/.exec(a); return m && PROV[m[1]] ? PROV[m[1]] + a.slice(m[1].length) : a; }
-  function tmTxt(s) { s = String(s || ''); return s.length >= 19 ? s.slice(11, 19) : s.slice(11, 16); }
+  function tmTxt(s) { s = String(s || ''); if (!/^\d{4}-/.test(s)) return s; return s.length >= 19 ? s.slice(11, 19) : s.slice(11, 16); }
   function certPanel(r, i) {
     var co = (S.d && S.d.co) || {}, heavy1 = Number(r.w1) >= Number(r.w2);
     var lb = function (s) { return '<span class="cl">' + s.split('').map(function (ch) { return '<i>' + esc(ch) + '</i>'; }).join('') + '</span>'; };
@@ -739,7 +900,7 @@ select.inp{font-size:16px}
       '<span class="ab sub">' + CERT_SUB[i] + '</span><span class="ab slip">전표번호<span class="cc">:</span>' + esc(slipTxt(r)) + '</span>' +
       '<table><colgroup><col class="k"><col class="t"><col></colgroup><tbody>' +
       row('계량일자', esc(r.date)) + row('차량번호', esc(r.car)) + row('거래처', esc(r.co)) + row('품명', esc(r.item)) +
-      wrow('총중량', heavy1 ? r.at1 : r.at2, r.gross) + wrow('공차중량', heavy1 ? r.at2 : r.at1, r.tare) +
+      wrow('총중량', heavy1 ? r.at1 : r.at2, r.gross) + wrow('공차중량', heavy1 ? (r.m2 === '공차' ? '등록 공차' : r.at2) : r.at1, r.tare) +
       row('실중량', r.net == null ? '' : kg(r.net) + ' kg', 'w') + row('운전자', '') + row('담당자', '') + row('비고', esc(note)) + '</tbody></table>' +
       '<span class="ab msg">※ 상기와 같이 계량하였음을 증명함.</span><span class="ab co">' + esc(coShort(co.name)) + '</span><span class="ab ad">' + esc(addrLong(co.addr)) + '</span>' +
       (co.tel ? '<span class="ab tel">Tel<span class="cc">:</span>' + esc(co.tel) + '</span>' : '') + (co.fax ? '<span class="ab fax">Fax<span class="cc">:</span>' + esc(co.fax) + '</span>' : '') + '</div>';
@@ -888,6 +1049,15 @@ select.inp{font-size:16px}
         (c.kind === '매출' && !c.link && LINKABLE.indexOf(c.item) >= 0 && c.st === '완료' ? '<p class="smsg warn" style="margin-top:12px">출고와 연결되지 않아 계량증명서(매출) 관리대장에 들어가지 않았습니다. 고치기에서 출고를 연결해 주십시오.</p>' : '');
       foot = (c.st === '완료' ? '<button type="button" class="btn" data-act="print"' + busy + '>' + ((c.prints || 0) > 0 ? '계량증명서 재발행' : '계량증명서 인쇄') + '</button>' : '') +
         (c.st !== '취소' ? '<button type="button" class="btn ghost" data-act="edit" data-id="' + esc(c.id) + '">고치기</button>' : '');
+    } else if (sh.kind === 'scwarn') {   // 2026-12-06: 계량 프로그램의 올바로 계근값 전송을 막지 않도록
+      title = '계근대(지시계) 직접 연결 — 확인';
+      b += '<p class="smsg warn">이 PC의 계량 프로그램이 계근값을 한국환경공단(올바로)으로 보내고 있다면 여기서 연결하지 마십시오.</p>' +
+        '<ul class="hint" style="margin:10px 0 0;padding-left:20px;line-height:1.6">' +
+        '<li>지시계 통신 단자(COM1 등)는 한 번에 한 프로그램만 쓸 수 있습니다.</li>' +
+        '<li>여기서 연결하면 계량 프로그램이 무게를 받지 못해, 그동안의 계근값이 올바로로 전송되지 않을 수 있습니다.</li>' +
+        '<li>계량 프로그램이 켜져 있으면 연결은 \'단자 사용 중\'으로 실패합니다. 그때는 그대로 두십시오.</li>' +
+        '<li>확인하고 연결한 PC만 다음부터 저절로 다시 연결합니다.</li></ul>';
+      foot = '<button type="button" class="btn" data-act="sc-ack">확인했습니다 — 연결</button><button type="button" class="btn ghost" data-act="close">닫기</button>';
     } else if (sh.kind === 'cfg') {
       title = '통신 설정 (지시계)';
       var sel = function (k, lab, opts) { return '<div class="fld"><label class="lab" for="c_' + k + '">' + lab + '</label><select class="inp" id="c_' + k + '" data-c="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(f[k]) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>'; };
@@ -899,6 +1069,7 @@ select.inp{font-size:16px}
         '<label class="chk"><input type="checkbox" data-c="autoPrint"' + (f.autoPrint ? ' checked' : '') + '> 2차 계량을 저장하면 바로 인쇄 창 열기</label>' +
         '<label class="chk"><input type="checkbox" data-c="auto"' + (f.auto ? ' checked' : '') + '> 차가 올라와 무게가 멈추면 계량 창 저절로 열기</label>' +
         '<div class="fld"><label class="lab" for="c_autoMin">차로 볼 무게<small>이 무게 이상에서 멈추면 차가 올라온 것으로 봅니다</small></label><div class="inrow"><input class="inp amt" id="c_autoMin" data-c="autoMin" type="text" inputmode="numeric" value="' + esc(String(f.autoMin == null ? 1000 : f.autoMin)) + '" maxlength="7" autocomplete="off"><span class="unit">kg</span></div></div>';
+      b += autoCfgHtml(f);
       foot = '<button type="button" class="btn" data-act="cfg-save">저장' + (SC.port ? ' 후 다시 연결' : '') + '</button>';
     } else if (sh.kind === 'pick') {   // 2026-12-04 차가 올라옴: 대기 차 중 2차 계량할 차 · 처음 온 차는 1차
       title = '계근대에 차가 올라왔습니다';
@@ -921,6 +1092,16 @@ select.inp{font-size:16px}
         '<div class="rawl" id="rawl">' + esc(lines.join('\n') || '아직 받은 글자가 없습니다.') + '</div>' +
         '<p class="hint" style="margin:0 0 6px">마지막 바이트 (16진수)</p><div class="rawl">' + esc(hex || '-') + '</div>';
       foot = '<button type="button" class="btn ghost" data-act="raw-refresh">새로 보기</button>';
+    } else if (sh.kind === 'aw') {   // 2026-12-06 자동 계량: 어느 차인지 정하지 못함 — 한 번 누르면 저장
+      title = '계근대에 차가 올라왔습니다';
+      b += awSheet(sh);
+      foot = '<button type="button" class="btn ghost" data-act="aw-new">목록에 없는 차 (차량번호 직접 입력)</button>';
+    } else if (sh.kind === 'base') {
+      title = '기초자료';
+      b += baseHtml(sh.tab || 'car');
+    } else if (sh.kind === 'sync') {
+      title = '계량 프로그램 연동';
+      b += syncHtml().replace(/^<section class="card sync"[^>]*>/, '<div class="sync">').replace(/<\/section>$/, '</div>');
     }
     sheetEl.innerHTML = '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="shead"><h2 id="shTitle">' + esc(title) + '</h2><button type="button" class="btn ghost sm" data-act="close">닫기</button></div>' +
       '<div class="sbody">' + b + '</div>' + (foot ? '<div class="sfoot">' + foot + '</div>' : '') + '</div>';
@@ -1007,16 +1188,858 @@ select.inp{font-size:16px}
     }, fail);
   }
 
+  /* ───────── PC 화면 (2026-12-06 10:16 지시 "우리가 쓰고 있는 계량프로그램 ... 디자인을 똑같이 하되 우리는 훨씬 더 업그레이드버전으로 ... 익숙하게 하면서 더 편리해지도록") ─────────
+     PC(넓은 화면)에서는 쓰던 계량 프로그램(차량계량관리)과 같은 배치: 위 '1차 계량자료' · 아래 '계량완료자료' · 오른쪽 무게 · 입력 칸 · 단추,
+     같은 메뉴 줄(파일 · 차량계량 화면 · 기초자료 · 환경설정 · 자료관리)과 '계량자료 조회' 화면(기간 · 차량 · 거래처 · 품명 · 구분).
+     더 편한 점: 차량번호를 넣으면 지난 거래처 · 품명 · 구분이 채워지고, 1차 계량한 차면 바로 2차 계량으로 · 1회 계량은 지난 공차중량으로 ·
+     계량 PC가 아닌 PC에서도 계량(원격) · 계량증명서 3부 · 엑셀 저장 · 기간 조회. 휴대폰 · 좁은 화면은 예전 화면 그대로 (파일 → 간단 화면으로도 바꿈). */
+  var VKEY = 'nmc_weigh_view';
+  var V = { mode: (function () { try { return localStorage.getItem(VKEY) || ''; } catch (e) { return ''; } })(), scr: 'main', menu: '' };
+  function wantPc() { return V.mode !== 'simple' && window.innerWidth >= 1000; }
+  function isPc() { return S.authed && !!S.d && wantPc(); }
+  var KN = { '매입': '입고', '매출': '출고', '기타': '기타' };
+  var PF = { sel: '', view: '', car: '', co: '', item: '폐타이어', kind: '매입', memo: '', link: '', mw1: '', mw2: '', msg: '', cls: '', busy: false, hit: '' };
+  var G2 = { sel: '', chk: {}, arm: 0 };
+  var Q = { from: '', to: '', car: '', co: '', item: '', kind: '', canc: false, rows: null, n: 0, more: false, busy: false, sel: '', chk: {}, f: null, msg: '', cls: '', arm: 0, ran: false };
+  var IC = {
+    search: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.2" fill="#DDEBFA" stroke="#2C5F9E" stroke-width="2.2"/><path d="M14.6 14.6l5.6 5.6" stroke="#5A4320" stroke-width="3.2" stroke-linecap="round"/></svg>',
+    del: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#D93A3A"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    save: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#3E9A3A"/><path d="M8 12l3 3 5-6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    print: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6" fill="#fff" stroke="#444" stroke-width="1.6"/><rect x="2.5" y="9" width="19" height="8" rx="1.5" fill="#8A9099" stroke="#444" stroke-width="1.2"/><rect x="6" y="14" width="12" height="7" fill="#fff" stroke="#444" stroke-width="1.6"/></svg>',
+    xls: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" fill="#2E8B3D"/><path d="M8 7l8 10M16 7L8 17" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+    exit: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#D93A3A"/><path d="M12 6v6" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M8.2 8.6a5.4 5.4 0 1 0 7.6 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>',
+    ok: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#3E9A3A"/><path d="M7.5 12.5l3 3 6-7" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    no: '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#D93A3A"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>',
+    find: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="#2A3A10" stroke-width="2.6"/><path d="M14.5 14.5l5.5 5.5" stroke="#2A3A10" stroke-width="3" stroke-linecap="round"/></svg>',
+    scale: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="14" width="20" height="5" rx="1" fill="#E8A317" stroke="#7A5200"/><rect x="4" y="7" width="11" height="7" fill="#3D7CC9" stroke="#1E3F6B"/><rect x="15" y="9" width="5" height="5" fill="#3D7CC9" stroke="#1E3F6B"/></svg>'
+  };
+  function xb(act, label, icon, cls, id, extra) {
+    return '<button type="button" class="xb' + (cls ? ' ' + cls : '') + '" data-act="' + act + '"' + (id ? ' id="' + id + '"' : '') + (extra || '') + '>' + (icon || '') + '<span>' + label + '</span></button>';
+  }
+  function hms(s) { s = String(s || ''); return s.length >= 19 ? s.slice(11, 19) : s.slice(11, 16); }
+  function idNo(id) { var m = /-(\d+)$/.exec(String(id || '')); return m ? m[1] : ''; }
+  function isHeavy1(r) { return Number(r.w1) >= Number(r.w2); }
+  function grossAt(r) { return isHeavy1(r) ? r.at1 : r.at2; }
+  function tareAt(r) { return isHeavy1(r) ? r.at2 : r.at1; }
+  function apm(d) { var h = d.getHours(); return (h < 12 ? '오전 ' : '오후 ') + pad(h % 12 === 0 ? 12 : h % 12) + ':' + pad(d.getMinutes()); }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function noteOf(r) { return (KN[r.kind] || '') + (r.memo ? ' ' + r.memo : ''); }
+
+  /* 메뉴 줄 */
+  var MENUS = [['file', '파일'], ['main', '차량계량 화면'], ['base', '기초자료'], ['env', '환경설정'], ['data', '자료관리']];
+  function menuItems(k) {
+    if (k === 'file') return [['m-refresh', '새로 고침'], ['m-simple', '간단 화면으로 보기'], null, ['m-print', '사무실 인쇄 · 인쇄 기록'], null, ['m-exit', '끝내기 (관리자 첫 화면)']];
+    if (k === 'base') return [['b-car', '차량 목록 (공차중량)'], ['b-co', '거래처 목록'], ['b-item', '품명 목록']];
+    if (k === 'env') {
+      var a = [];
+      if (SUP && C.role !== 'recv') {
+        a.push(SC.st === 'on' || SC.st === 'conn' ? ['sc-off', '계근대(지시계) 연결 끊기'] : ['sc-pick', '계근대(지시계) 연결']);
+        a.push(['cfg', '통신 설정'], ['raw', '받은 글자 보기'], ['role-recv', '이 PC는 무게만 받기 (지시계 없는 PC)']);
+      } else if (SUP) a.push(['role-auto', '이 PC에 지시계 연결하기']);
+      a.push(null, ['m-autow', (C.autoW !== false ? '✓ ' : '') + '자동 계량 (등록 차량 자동 인식)'], ['cfg', '자동 계량 설정 (공차 오차 · 저장까지 초)'], ['m-auto', (C.auto ? '✓ ' : '') + '차가 올라오면 알림음 · 안내']);
+      return a;
+    }
+    if (k === 'data') return [['q-open', '계량자료 조회/수정'], ['q-delmode', '계량자료 삭제'], null, ['q-list', '계량자료 출력 (리스트)'], ['q-sum', '계량자료 출력 (집계)'], null, ['m-sync', '계량 프로그램 연동']];
+    return [];
+  }
+  function tbHtml(sub) {
+    return '<div class="tb"><span class="tb-i">' + IC.scale + '</span><span class="tb-t">NMC 차량계량관리 - [' + esc(sub) + ']</span><span class="tb-s" id="pcTop"></span></div>' +
+      '<nav class="mb" aria-label="계량 메뉴">' + MENUS.map(function (m) {
+        return m[0] === 'main' ? '<button type="button" data-act="m-main"' + (V.scr === 'main' ? ' class="on"' : '') + '>' + m[1] + '</button>' :
+          '<button type="button" data-act="m-open" data-m="' + m[0] + '" aria-haspopup="menu" aria-expanded="false">' + m[1] + '</button>';
+      }).join('') + '<span class="mb-sp"></span><a class="nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><span>전체 메뉴</span></a></nav>';
+  }
+  function sbHtml() {
+    var co = (S.d && S.d.co) || {};
+    return '<div class="sb"><span>NMC 계량관리</span><span id="sbScale"></span><span id="sbSync"></span><span id="sbDate"></span><span id="sbClock"></span><span class="fx">' + esc(coShort(co.name) || '') + '</span></div>';
+  }
+  function dataLists() {
+    var cars = Object.keys(S.d.cars || {}), names = S.d.names || {};
+    return dlist('pcCars', S.d.pend.map(function (r) { return r.car; }).concat(cars).filter(function (x, i, a) { return x && a.indexOf(x) === i; })) +
+      dlist('pcCos', names.co) + dlist('pcItems', names.item);
+  }
+  function pcMainHtml() {
+    return '<div class="pc">' + tbHtml('차량계량') + dataLists() +
+      '<div class="pcb"><div class="pl">' +
+        '<section class="pg g1" aria-label="1차 계량자료"><div class="hd"><b>1 차 계 량 자 료</b><label class="hdc" title="2차 계량을 마치면 그 무게로 같은 차의 다음 1차 계량을 바로 만듭니다 (같은 차가 여러 번 오갈 때)"><input type="checkbox" data-pc="chain"' + (C.chain ? ' checked' : '') + '> 2차 계량완료시 1차 계량</label></div>' +
+          '<div class="gw" id="g1w"></div></section>' +
+        '<section class="pg g2" aria-label="계량완료자료"><div class="hd red"><b>계 량 완 료 자 료</b></div>' +
+          '<div class="qb"><span class="lb">조회일자</span><input type="date" class="din" id="pcDay" value="' + esc(S.d.day) + '" max="' + esc(S.d.today) + '" aria-label="조회일자">' +
+          '<button type="button" class="qq" data-act="pc-cal" data-k="pcDay" title="달력">?</button><span class="sp"></span>' +
+          xb('pc-day', '조 회', IC.search) + xb('pc-del', '삭 제', IC.del, '', 'pcDel') + xb('pc-csv', '저 장', IC.save, '', '', ' title="이 날 계량완료자료를 엑셀 파일(CSV)로 저장"') + xb('pc-slip', '전표출력', IC.print, '', '', ' title="체크한 줄(없으면 고른 줄)의 계량증명서 인쇄"') + '</div>' +
+          '<div class="gw" id="g2w"></div><div class="gsum" id="g2s"></div></section>' +
+      '</div><aside class="pr" aria-label="계량">' +
+        '<div class="wb"><span class="wdot" id="pcDot"></span><span class="wsm" id="pcSt"></span><div class="wv"><b id="pcW">0</b><i>kg</i></div></div>' +
+        '<div class="pbt">' + xb('pc-start', '계량시작', '', 'big', 'pcB1') + xb('pc-once', '1회 계량', '', 'big', 'pcB0', ' title="지난 계량의 공차중량으로 한 번에 끝냅니다 (공차중량 기록이 있는 차량만)"') + '</div>' +
+        '<div class="pck"><label title="저울 대신 무게를 직접 넣습니다"><input type="checkbox" data-pc="man"' + (C.man ? ' checked' : '') + '> 수동입력</label>' +
+          '<label title="계량을 마치면 계량증명서를 바로 인쇄합니다"><input type="checkbox" data-pc="autoPrint"' + (C.autoPrint ? ' checked' : '') + '> 자동출력</label></div>' +
+        '<div class="awb" id="pcAuto" role="alert" hidden></div><div id="pcFrm"></div><p class="pmsg" id="pcMsg" role="status" aria-live="polite"></p>' +
+        '<div class="pbt">' + xb('pc-finish', '계량완료', IC.ok, 'big', 'pcB2') + xb('pc-clear', '취 소', IC.no, 'big') + '</div>' +
+      '</aside></div>' + sbHtml() + '<div class="mbpop" id="mbPop" role="menu" hidden></div><div class="fpop" id="fPop" hidden></div></div>';
+  }
+  function pcRender() {
+    var key = 'pc-' + V.scr;
+    if (root.getAttribute('data-v') !== key) {
+      root.setAttribute('data-v', key);
+      root.innerHTML = V.scr === 'query' ? qHtml() : pcMainHtml();
+      if (V.scr === 'main') pcForm(true); else { qForm(true); if (!Q.ran) qRun(); }
+    } else if (V.scr === 'main') pcForm(false);
+    if (V.scr === 'main') { pcGrid1(); pcGrid2(); var di = $('pcDay'); if (di && document.activeElement !== di) { di.value = S.d.day; di.max = S.d.today; } }
+    else qGrid();
+    pcStatus(); pcMsgPaint();
+  }
+
+  function setGrid(el, h) { if (el.__h === h) return; el.__h = h; el.innerHTML = h; }   // 같은 내용이면 그대로 (두 번 누르기 · 스크롤 유지)
+  function markRows(wid, sel) {   // 고른 줄 표시만 바꿈
+    Array.prototype.forEach.call(document.querySelectorAll('#' + wid + ' tbody tr[data-id]'), function (tr) { var on = tr.getAttribute('data-id') === sel; tr.classList.toggle('on', on); tr.setAttribute('aria-pressed', String(on)); });
+  }
+  /* 1차 계량자료 (대기 차량) */
+  function pcGrid1() {
+    var el = $('g1w'); if (!el) return;
+    var P = S.d.pend.slice().sort(function (a, b) { return a.at1 < b.at1 ? -1 : 1; });
+    var h = '<table class="gr"><thead><tr><th class="rn"></th><th>계량일자</th><th>계량시간</th><th>순번</th><th>차량번호</th><th>계량중량</th><th>거래처</th><th>품명</th><th>구분</th><th>비고</th></tr></thead><tbody>';
+    P.forEach(function (r, i) {
+      h += '<tr class="' + (PF.sel === r.id ? 'on' : '') + '" data-act="g1" data-id="' + esc(r.id) + '" tabindex="0" role="button" aria-pressed="' + (PF.sel === r.id) + '" title="누르면 2차 계량할 차로 고릅니다">' +
+        '<td class="rn">' + (i + 1) + '</td><td>' + esc(r.date) + '</td><td>' + esc(hms(r.at1)) + '</td><td>' + esc(idNo(r.id)) + '</td><td class="l">' + esc(r.car) + '</td><td class="r">' + kg(r.w1) + '</td>' +
+        '<td class="l">' + esc(r.co) + '</td><td class="l">' + esc(r.item) + '</td><td>' + esc(KN[r.kind] || '') + '</td><td class="l">' + esc(r.memo || '') + (r.m1 === '직접' ? ' <span class="tg w">수동</span>' : '') + '</td></tr>';
+    });
+    if (!P.length) h += '<tr class="emp"><td colspan="10">1차 계량만 마친 차량이 없습니다.</td></tr>';
+    setGrid(el, h + '</tbody></table>');
+  }
+  /* 계량완료자료 (고른 날) */
+  function doneSorted() {
+    return S.d.done.slice().sort(function (a, b) { return numOf(a) - numOf(b) || (String(a.at2) < String(b.at2) ? -1 : String(a.at2) > String(b.at2) ? 1 : (a.id < b.id ? -1 : 1)); });
+  }
+  function tagsOf(r) {
+    var off = r.st === '취소';
+    return (off ? '<span class="tg bad">취소</span>' : '') + (isJ(r) ? '<span class="tg i">계량 프로그램</span>' : '') + (r.m2 === '공차' ? '<span class="tg i">1회 계량</span>' : '') +
+      (r.m1 === '직접' || r.m2 === '직접' ? '<span class="tg w">수동</span>' : '') +
+      (!off && r.kind === '매출' && !r.link && LINKABLE.indexOf(r.item) >= 0 ? '<span class="tg w">출고 연결 안 됨</span>' : '') + (r.prints ? '<span class="tg ok">발행 ' + r.prints + '</span>' : '');
+  }
+  function pcGrid2() {
+    var el = $('g2w'); if (!el) return;
+    var D = doneSorted(), sum = { n: 0, c: 0, '매입': 0, '매출': 0, '기타': 0 };
+    var h = '<table class="gr"><thead><tr><th class="rn"></th><th class="ck"><input type="checkbox" data-act="g2all" aria-label="모두 체크"' + (D.length && D.every(function (r) { return G2.chk[r.id]; }) ? ' checked' : '') + '></th><th>순번</th><th>차량번호</th><th>거래처</th><th>품명</th><th>총 시 간</th><th>총 중 량</th><th>공차시간</th><th>공차중량</th><th>실중량</th><th>구분</th><th>비고</th></tr></thead><tbody>';
+    D.forEach(function (r, i) {
+      var off = r.st === '취소';
+      if (off) sum.c++; else { sum.n++; sum[r.kind] = (sum[r.kind] || 0) + (Number(r.net) || 0); }
+      h += '<tr class="' + (G2.sel === r.id ? 'on' : '') + (off ? ' off' : '') + '" data-act="g2" data-id="' + esc(r.id) + '" tabindex="0" role="button" aria-pressed="' + (G2.sel === r.id) + '" title="두 번 누르면 계량증명서">' +
+        '<td class="rn">' + (i + 1) + '</td><td class="ck"><input type="checkbox" data-act="g2chk" data-id="' + esc(r.id) + '"' + (G2.chk[r.id] ? ' checked' : '') + ' aria-label="' + esc(noOf(r)) + ' 체크"></td>' +
+        '<td>' + esc(noOf(r)) + '</td><td class="l">' + esc(r.car) + '</td><td class="l">' + esc(r.co) + '</td><td class="l">' + esc(r.item) + '</td>' +
+        '<td>' + esc(hms(grossAt(r))) + '</td><td class="r">' + kg(r.gross) + '</td><td>' + esc(r.m2 === '공차' ? '등록 공차' : hms(tareAt(r))) + '</td><td class="r">' + kg(r.tare) + '</td>' +
+        '<td class="r net">' + kg(r.net) + '</td><td>' + esc(KN[r.kind] || '') + '</td><td class="l">' + esc(r.memo || '') + ' ' + tagsOf(r) + '</td></tr>';
+    });
+    if (!D.length) h += '<tr class="emp"><td colspan="13">' + (S.d.stale ? '조회 중…' : S.d.day === S.d.today ? '오늘 계량을 마친 차량이 없습니다.' : '이 날 계량 기록이 없습니다.') + '</td></tr>';
+    setGrid(el, h + '</tbody></table>');
+    var s = $('g2s');
+    if (s) s.textContent = S.d.stale ? '조회 중…' : dLong(S.d.day) + ' · 완료 ' + sum.n + '대 · 입고 ' + kg(sum['매입']) + ' kg · 출고 ' + kg(sum['매출']) + ' kg' + (sum['기타'] ? ' · 기타 ' + kg(sum['기타']) + ' kg' : '') + (sum.c ? ' · 취소 ' + sum.c + '건' : '');
+  }
+
+  /* 오른쪽 입력 칸 */
+  function pcRec() { return PF.sel ? recOf(PF.sel) : PF.view ? recOf(PF.view) : null; }
+  function pcFormHtml() {
+    var r = pcRec(), view = !!(PF.view && r), sel = !!(PF.sel && r), ro = view ? ' readonly' : '';
+    var date = r ? r.date : S.d.today;
+    var inp = function (k, list, ml) {
+      return '<input class="fi" id="pf_' + k + '" data-pf="' + k + '" type="text" value="' + esc(PF[k] || '') + '"' + (list ? ' list="' + list + '"' : '') + ' maxlength="' + ml + '" autocomplete="off"' + ro + '>';
+    };
+    var srch = function (k, lab) { return view ? '' : '<button type="button" class="srch" data-act="pc-pop" data-k="' + k + '" title="' + lab + ' 찾기" aria-label="' + lab + ' 찾기">' + IC.find + '</button>'; };
+    var h = '<table class="frm"><tbody>' +
+      '<tr><th>계량일자</th><td colspan="2"><input class="fi" value="' + esc(date) + '" readonly aria-label="계량일자"></td></tr>' +
+      '<tr><th><label for="pf_car">차량번호</label></th><td>' + inp('car', 'pcCars', 20) + '</td><td class="s">' + srch('car', '차량') + '</td></tr>' +
+      '<tr><th><label for="pf_co">거 래 처</label></th><td>' + inp('co', 'pcCos', 40) + '</td><td class="s">' + srch('co', '거래처') + '</td></tr>' +
+      '<tr><th><label for="pf_item">품 명</label></th><td>' + inp('item', 'pcItems', 30) + '</td><td class="s">' + srch('item', '품명') + '</td></tr>' +
+      '<tr><th>구 분</th><td colspan="2"><div class="kc">' + ['매입', '매출', '기타'].map(function (k) {
+        return '<button type="button" data-act="pc-kind" data-v="' + k + '" aria-pressed="' + (PF.kind === k) + '"' + (view ? ' disabled' : '') + '>' + KN[k] + '</button>';
+      }).join('') + '</div></td></tr>';
+    if (PF.kind === '매출' && !view) {
+      var L = outsFor({ link: PF.link }, PF.sel || '');
+      h += '<tr><th><label for="pf_link">출고 연결</label></th><td colspan="2"><select class="fi" id="pf_link" data-pf="link"><option value="">연결 안 함 (나중에)</option>' +
+        L.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === PF.link ? ' selected' : '') + '>' + esc(outLabel(o)) + '</option>'; }).join('') + '</select></td></tr>';
+    }
+    var wcell = function (k, val, editable) {
+      return editable ? '<input class="fi w" id="pf_' + k + '" data-pf="m' + k + '" type="text" inputmode="numeric" value="' + esc(PF['m' + k] || '') + '" placeholder="무게 입력" maxlength="9" autocomplete="off">' :
+        '<input class="fi w" id="pf_' + k + '" type="text" value="' + esc(val) + '" readonly tabindex="-1">';
+    };
+    var t1 = '', w1 = '', t2 = '', w2 = '', net = '';
+    if (view) { t1 = hms(r.at1); w1 = kg(r.w1); t2 = r.m2 === '공차' ? '등록 공차' : hms(r.at2); w2 = kg(r.w2); net = kg(r.net); }
+    else if (sel) { t1 = hms(r.at1); w1 = kg(r.w1); }
+    else if (PF.cap && !C.man) { t1 = PF.cap.t; w1 = kg(PF.cap.w); }
+    var new1 = !view && !sel && !(PF.cap && !C.man);
+    h += '<tr><th>1차 계량</th><td><input class="fi t" id="pf_t1" value="' + esc(t1) + '" readonly tabindex="-1" aria-label="1차 계량 시각"></td><td class="w2">' + wcell('w1', w1, new1 && C.man) + '</td></tr>' +
+      '<tr><th>2차 계량</th><td><input class="fi t" id="pf_t2" value="' + esc(t2) + '" readonly tabindex="-1" aria-label="2차 계량 시각"></td><td class="w2">' + wcell('w2', w2, sel && C.man) + '</td></tr>' +
+      '<tr><th>실 중 량</th><td></td><td class="w2"><input class="fi w b" id="pf_net" value="' + esc(net) + '" readonly tabindex="-1" aria-label="실중량"></td></tr>' +
+      '<tr><th><label for="pf_memo">비 고</label></th><td colspan="2">' + inp('memo', '', 200) + '</td></tr></tbody></table>';
+    return h;
+  }
+  function pcForm(force) {
+    var el = $('pcFrm'); if (!el) return;
+    if (!force && document.activeElement && el.contains(document.activeElement)) return;   // 입력 중이면 그대로
+    var a = document.activeElement, keep = a && a.id && el.contains(a) ? { id: a.id, s: a.selectionStart, e: a.selectionEnd } : null;
+    el.innerHTML = pcFormHtml();
+    if (keep) { var n = $(keep.id); if (n) { n.focus(); try { n.setSelectionRange(keep.s, keep.e); } catch (e) { /* 선택 안 되는 칸 */ } } }
+    paintPc();
+  }
+  function pcMsg(t, cls) { PF.msg = t || ''; PF.cls = cls || ''; pcMsgPaint(); }
+  function pcMsgPaint() {
+    var m = $('pcMsg'); if (m) { m.textContent = PF.msg; m.className = 'pmsg' + (PF.cls ? ' ' + PF.cls : ''); }
+    var qm = $('qMsg'); if (qm) { qm.textContent = Q.msg; qm.className = 'pmsg' + (Q.cls ? ' ' + Q.cls : ''); }
+  }
+  function pcReset(keepMsg) {
+    PF = { sel: '', view: '', car: '', co: '', item: '폐타이어', kind: '매입', memo: '', link: '', mw1: '', mw2: '', msg: keepMsg ? PF.msg : '', cls: keepMsg ? PF.cls : '', busy: false, hit: '' };
+    G2.sel = '';
+  }
+  function pcSelect(id, focusDone) {   // 1차 계량자료에서 차 고르기 → 2차 계량
+    var r = recOf(id); if (!r || r.st !== '대기') return;
+    PF = { sel: id, view: '', car: r.car, co: r.co, item: r.item, kind: r.kind, memo: r.memo || '', link: r.link || autoLink(r), mw1: '', mw2: '', msg: '', cls: '', busy: false, hit: '' };
+    G2.sel = '';
+    pcMsg(r.car + ' · 1차 ' + hms(r.at1) + ' ' + kg(r.w1) + ' kg — ' + (C.man ? '2차 무게를 넣고' : '무게가 멈추면') + " '계량완료'를 누르십시오.", 'info');
+    markRows('g1w', PF.sel); markRows('g2w', G2.sel); pcForm(true);
+    if (focusDone) { var b = $('pcB2'); if (b) b.focus(); }
+  }
+  function pcView(id) {   // 계량완료자료에서 고르기 → 오른쪽에 그 계량 (읽기만)
+    var r = recOf(id); if (!r) return;
+    PF = { sel: '', view: id, car: r.car, co: r.co, item: r.item, kind: r.kind, memo: r.memo || '', link: r.link || '', mw1: '', mw2: '', msg: '', cls: '', busy: false, hit: '' };
+    G2.sel = id;
+    pcMsg((r.st === '취소' ? '취소된 계량입니다. ' : '완료된 계량입니다 (전표번호 ' + noOf(r) + '). ') + "두 번 누르면 계량증명서가 열립니다. 새 차는 '취소'를 누른 뒤 넣으십시오.", r.st === '취소' ? 'err' : 'info');
+    markRows('g1w', PF.sel); markRows('g2w', G2.sel); pcForm(true);
+  }
+  function pcBusy(on) {
+    PF.busy = on;
+    Array.prototype.forEach.call(document.querySelectorAll('.pc .pr .xb'), function (b) { if (on) b.disabled = true; });
+    if (!on) paintPc();
+  }
+  function pcFail(e) { pcBusy(false); pcMsg(errText(e), 'err'); }
+  function pcWeight(k) {   // 저울 무게 또는 수동입력 무게
+    if (!C.man && k === 'w1' && PF.cap) return { w: PF.cap.w, mode: '저울' };   // 차가 올라왔을 때 잡아 둔 무게
+    if (C.man) {
+      var n = num(PF['m' + k]);
+      if (n == null || isNaN(n) || n <= 0 || n !== Math.round(n)) { pcMsg(ERR.bad_weight, 'err'); var f = $('pf_' + k); if (f) f.focus(); return null; }
+      return { w: n, mode: '직접' };
+    }
+    if (!live()) { pcMsg("계근대 무게가 들어오지 않습니다. 계근대 연결을 확인하거나 '수동입력'을 체크하고 무게를 직접 넣으십시오.", 'err'); return null; }
+    if (!okWeight()) { pcMsg('무게가 멈춘 뒤 눌러 주십시오.', 'err'); return null; }
+    return { w: curW(), mode: '저울' };
+  }
+  function pcInfo() {
+    var v = infoOf(PF), c = checkInfo(v);
+    if (c) { pcMsg(errText(new Error(c)), 'err'); var f = $(c === 'bad_car' ? 'pf_car' : c === 'bad_co' ? 'pf_co' : 'pf_item'); if (f) f.focus(); return null; }
+    return v;
+  }
+  function pcStart() {
+    if (PF.busy) return;
+    if (PF.sel || PF.view) { pcMsg(PF.sel ? "이 차는 1차 계량을 마쳤습니다. '계량완료'로 2차 계량하거나, '취소'를 누른 뒤 새 차를 넣으십시오." : "'취소'를 누른 뒤 새 차를 넣으십시오.", 'err'); return; }
+    var v = pcInfo(); if (!v) return;
+    var w = pcWeight('w1'); if (!w) return;
+    v.w = w.w; v.mode = w.mode;
+    AU.armed = false;
+    pcBusy(true);
+    call('apiWeighIn', ['start', v]).then(function (x) {
+      PF.busy = false; pcReset();
+      pcMsg('1차 계량 저장 · ' + x.rec.car + ' · ' + kg(x.rec.w1) + ' kg' + (w.mode === '직접' ? ' (수동입력)' : ''), 'ok');
+      if (S.d) S.d.pend = S.d.pend.concat([x.rec]);
+      pcRender(); pcForm(true); load(true);
+    }, pcFail);
+  }
+  function pcOnce() {
+    if (PF.busy) return;
+    if (PF.sel || PF.view) { pcMsg("'취소'를 누른 뒤 새 차를 넣으십시오.", 'err'); return; }
+    var v = pcInfo(); if (!v) return;
+    var t = (S.d.cars || {})[v.car];
+    if (!t || !t.tare) { pcMsg(ERR.no_tare, 'err'); return; }
+    var w = pcWeight('w1'); if (!w) return;
+    if (w.w === t.tare) { pcMsg(ERR.same_weight, 'err'); return; }
+    v.w = w.w; v.mode = w.mode;
+    AU.armed = false;
+    pcBusy(true);
+    call('apiWeighIn', ['once', v]).then(function (x) { pcDone(x.rec, '1회 계량'); }, pcFail);
+  }
+  function pcFinish() {
+    if (PF.busy) return;
+    var r = PF.sel ? recOf(PF.sel) : null;
+    if (!r) { pcMsg(PF.view ? '이미 완료된 계량입니다.' : '위 1차 계량자료에서 2차 계량할 차를 먼저 고르십시오 (차량번호를 넣어도 됩니다).', 'err'); return; }
+    var v = pcInfo(); if (!v) return;
+    var w = pcWeight('w2'); if (!w) return;
+    if (w.w === r.w1) { pcMsg(ERR.same_weight, 'err'); return; }
+    var changed = v.car !== r.car || v.co !== r.co || v.item !== r.item || v.kind !== r.kind || v.memo !== (r.memo || '');
+    AU.armed = false;
+    pcBusy(true);
+    (changed ? call('apiWeighIn', ['edit', Object.assign({ id: r.id }, v)]) : Promise.resolve(null)).then(function () {
+      var p = { id: r.id, w: w.w, mode: w.mode };
+      if (v.kind === '매출') p.link = PF.link || '';
+      return call('apiWeighIn', ['finish', p]);
+    }).then(function (x) { pcDone(x.rec, '계량완료'); }, pcFail);
+  }
+  function pcDone(rec, what) {   // 계량완료 · 1회 계량 뒤
+    PF.busy = false; pcReset();
+    if (S.d) {
+      S.d.pend = S.d.pend.filter(function (x) { return x.id !== rec.id; });
+      if (S.d.day === rec.date) S.d.done = S.d.done.filter(function (x) { return x.id !== rec.id; }).concat([rec]);
+    }
+    G2.sel = rec.id;
+    pcMsg(what + ' · 전표번호 ' + slipTxt(rec) + ' · ' + rec.car + ' · 실중량 ' + kg(rec.net) + ' kg' + (C.autoPrint ? ' · 계량증명서를 인쇄합니다' : ''), 'ok');
+    pcRender(); pcForm(true); load(true);
+    if (C.autoPrint) setTimeout(function () { doPrint(rec); }, 150);
+    if (C.chain && what === '계량완료') {   // 2차 계량완료시 1차 계량: 같은 차의 다음 1차 계량 = 방금 2차 무게
+      call('apiWeighIn', ['start', { kind: rec.kind, car: rec.car, co: rec.co, item: rec.item, memo: '', link: '', w: rec.w2, mode: rec.m2 === '직접' ? '직접' : '저울' }]).then(function (y) {
+        if (S.d) S.d.pend = S.d.pend.concat([y.rec]);
+        pcMsg(PF.msg + ' · 다음 1차 계량을 만들었습니다 (' + kg(y.rec.w1) + ' kg)', 'ok'); pcGrid1(); load(true);
+      }, function (e) { pcMsg(PF.msg + ' · 다음 1차 계량을 만들지 못했습니다: ' + errText(e), 'err'); });
+    }
+  }
+  function pcArrive(cap) {   // 차가 올라와 무게가 멈춤
+    if (PF.sel || PF.car) { var keep = PF.cls === 'info' ? String(PF.msg || '').replace(/^차가 올라왔습니다 \([^)]*\)\.\s*/, '') : ''; pcMsg('차가 올라왔습니다 (' + kg(cap.w) + ' kg). ' + keep, 'info'); return; }   // 앞 안내(공차중량 등)는 남김
+    if (PF.view) pcReset();
+    pcMsg('차가 올라왔습니다 (' + kg(cap.w) + ' kg). ' + (S.d.pend.length ? '2차 계량할 차면 위 1차 계량자료에서 그 차를 누르고, 처음 온 차면 차량번호를 넣고 \'계량시작\'을 누르십시오.' : "차량번호를 넣고 '계량시작'을 누르십시오."), 'info');
+    pcForm(true);
+    var ci = $('pf_car'); if (ci) ci.focus();
+  }
+  function pcCar(val) {   // 차량번호를 넣으면: 1차 계량한 차 → 2차 계량으로, 지난 차 → 거래처 · 품명 · 구분 채움
+    PF.car = val;
+    var v = String(val || '').trim();
+    if (!v || PF.sel || PF.view) return;
+    var p = S.d.pend.filter(function (r) { return r.car === v; }).sort(function (a, b) { return a.at1 < b.at1 ? 1 : -1; })[0];
+    if (p) { pcSelect(p.id); var ci = $('pf_car'); if (ci) { ci.focus(); ci.setSelectionRange(ci.value.length, ci.value.length); } return; }
+    var hit = (S.d.cars || {})[v];
+    if (hit && PF.hit !== v) {
+      PF.hit = v; PF.kind = hit.kind; PF.co = hit.co; PF.item = hit.item;
+      if (hit.kind === '매출') PF.link = autoLink({ kind: '매출', co: hit.co, item: hit.item });
+      pcMsg('지난 계량 정보로 채웠습니다' + (hit.tare ? ' · 공차중량 ' + kg(hit.tare) + ' kg (' + String(hit.tareAt || '').slice(0, 10) + ') — 1회 계량 가능' : '') + '.', 'info');
+      pcForm(true);
+      var c2 = $('pf_car'); if (c2) { c2.focus(); c2.setSelectionRange(c2.value.length, c2.value.length); }
+    }
+  }
+  function paintPc() {
+    if (!isPc()) return;
+    var sbe = $('sbScale');   // 아래 상태줄: 조회 화면에서도
+    if (sbe) sbe.textContent = '계근대 ' + ST_TXT[scState()] + (SC.st === 'on' ? ' · ' + C.baud + 'bps' : remote() ? ' · 계량 PC에서 받음' : '');
+    if (V.scr !== 'main') return;
+    var st = scState(), on = live(), w = curW(), el, rem = remote();
+    var cls = !on ? 'off' : st === 'stable' ? 'stable' : st === 'move' ? 'move' : /^(err|ol|garble|rstale)$/.test(st) ? 'err' : 'off';
+    if ((el = $('pcW'))) { el.textContent = on && w != null && st !== 'ol' ? kg(w) : '0'; el.className = cls; }
+    if ((el = $('pcDot'))) el.className = 'wdot ' + cls;
+    if ((el = $('pcSt'))) { el.textContent = ST_TXT[st] + (rem ? ' · 계량 PC에서 받음 (' + (rmAge() < 1.5 ? '방금' : Math.round(rmAge()) + '초 전') + ')' : ''); el.title = hintTxt(st); }
+    var r = pcRec(), sel = !!(PF.sel && r), view = !!(PF.view && r), lw = on && w != null && st !== 'ol' ? kg(w) : '';
+    if (!C.man) {
+      if (!sel && !view && !PF.cap && (el = $('pf_w1'))) { el.value = lw; el.className = 'fi w live ' + cls; }
+      if (sel && (el = $('pf_w2'))) { el.value = lw; el.className = 'fi w live ' + cls; }
+    }
+    if (sel && (el = $('pf_net'))) {
+      var w2 = C.man ? num(PF.mw2) : (on && w != null && st !== 'ol' ? w : null);
+      el.value = w2 != null && !isNaN(w2) && w2 > 0 ? kg(Math.abs(r.w1 - w2)) : '';
+    }
+    var t = (S.d.cars || {})[String(PF.car || '').trim()];
+    if ((el = $('pcB1'))) el.disabled = PF.busy || sel || view;
+    if ((el = $('pcB0'))) { el.disabled = PF.busy || sel || view || !(t && t.tare); el.title = t && t.tare ? '공차중량 ' + kg(t.tare) + ' kg (' + String(t.tareAt || '').slice(0, 16) + ' 계량)으로 한 번에 끝냅니다' : '지난 계량의 공차중량으로 한 번에 끝냅니다 (공차중량 기록이 있는 차량만)'; }
+    if ((el = $('pcB2'))) el.disabled = PF.busy || !sel;
+  }
+  function pcStatus() {
+    var s = (S.d && S.d.sync) || { on: false }, p = s.ping || null, el;
+    if ((el = $('sbSync'))) el.textContent = '계량 프로그램 연동 ' + (!s.on ? '꺼짐' : !p ? '기다리는 중' : p.stale ? '연락 없음' : p.err ? '오류' : '연동 중');
+    pcClock();
+  }
+  function pcClock() {
+    var d = new Date(), el;
+    if ((el = $('sbDate'))) el.textContent = ymd(d);
+    if ((el = $('sbClock'))) el.textContent = apm(d);
+    if ((el = $('pcTop'))) el.textContent = S.loading ? '조회 중…' : '';
+  }
+
+  /* 메뉴 · 찾기 목록 */
+  function popClose() {
+    var a = $('mbPop'), b = $('fPop');
+    if (a) a.hidden = true; if (b) b.hidden = true;
+    V.menu = '';
+    Array.prototype.forEach.call(document.querySelectorAll('.pc .mb [aria-expanded="true"]'), function (x) { x.setAttribute('aria-expanded', 'false'); });
+  }
+  function menuOpen(btn) {
+    var k = btn.getAttribute('data-m'), pop = $('mbPop'); if (!pop) return;
+    if (V.menu === k) { popClose(); return; }
+    popClose(); V.menu = k;
+    pop.innerHTML = menuItems(k).map(function (it) { return it ? '<button type="button" role="menuitem" data-act="' + it[0] + '">' + esc(it[1]) + '</button>' : '<hr>'; }).join('');
+    var r = btn.getBoundingClientRect(), pr = root.querySelector('.pc').getBoundingClientRect();
+    pop.style.left = (r.left - pr.left) + 'px'; pop.style.top = (r.bottom - pr.top) + 'px';
+    pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    var f = pop.querySelector('button'); if (f) f.focus();
+  }
+  function findOpen(btn, k, target) {   // 🔍: 차량 · 거래처 · 품명 목록
+    var pop = $('fPop'); if (!pop) return;
+    popClose();
+    var inpId = target === 'q' ? { car: 'qCar', co: 'qCo', item: 'qItem' }[k] : 'pf_' + k;
+    var cur = String(($(inpId) || {}).value || '').trim(), h = '';
+    var hit = function (x) { return !cur || String(x).indexOf(cur) >= 0; };
+    if (k === 'car') {
+      if (target !== 'q') S.d.pend.filter(function (r) { return hit(r.car); }).forEach(function (r) {
+        h += '<button type="button" data-act="fp" data-t="' + target + '" data-k="car" data-v="' + esc(r.car) + '" data-id="' + esc(r.id) + '"><b>' + esc(r.car) + '</b> — 2차 계량<small>1차 ' + esc(hms(r.at1)) + ' · ' + kg(r.w1) + ' kg · ' + esc(r.co || '') + ' · ' + esc(r.item) + '</small></button>';
+      });
+      var cars = S.d.cars || {};
+      Object.keys(cars).filter(hit).sort().slice(0, 200).forEach(function (c) {
+        var x = cars[c];
+        h += '<button type="button" data-act="fp" data-t="' + target + '" data-k="car" data-v="' + esc(c) + '"><b>' + esc(c) + '</b><small>' + esc(KN[x.kind] || '') + ' · ' + esc(x.co || '') + ' · ' + esc(x.item || '') + (x.tare ? ' · 공차 ' + kg(x.tare) + ' kg' : '') + '</small></button>';
+      });
+    } else {
+      ((S.d.names || {})[k] || []).filter(hit).forEach(function (n) { h += '<button type="button" data-act="fp" data-t="' + target + '" data-k="' + k + '" data-v="' + esc(n) + '">' + esc(n) + '</button>'; });
+    }
+    pop.innerHTML = h || '<p class="fpe">' + (cur ? "'" + esc(cur) + "'이(가) 들어간 항목이 없습니다." : '목록이 없습니다.') + '</p>';
+    var r = btn.getBoundingClientRect(), pr = root.querySelector('.pc').getBoundingClientRect();
+    pop.style.top = (r.bottom - pr.top + 2) + 'px';
+    pop.style.left = Math.max(4, Math.min(r.right - pr.left - 360, pr.width - 368)) + 'px';
+    pop.hidden = false;
+    var f = pop.querySelector('button'); if (f) f.focus();
+  }
+  function findPick(el) {
+    var t = el.getAttribute('data-t'), k = el.getAttribute('data-k'), v = el.getAttribute('data-v'), id = el.getAttribute('data-id');
+    popClose();
+    if (t === 'q') { var qi = $({ car: 'qCar', co: 'qCo', item: 'qItem' }[k]); if (qi) { qi.value = v; Q[k] = v; qi.focus(); } return; }
+    if (k === 'car' && id) { pcSelect(id, true); return; }
+    if (PF.view) pcReset();
+    if (k === 'car') { PF.car = v; PF.hit = ''; pcForm(true); pcCar(v); }
+    else { PF[k] = v; if (k === 'item' && !PF.sel) { /* 품명으로 구분 짐작 */ var kk = v === '폐타이어' ? '매입' : (v === 'SBR 고무분말' || v === '분철') ? '매출' : ''; if (kk) PF.kind = kk; } pcForm(true); }
+    var f = $('pf_' + k); if (f) f.focus();
+  }
+
+  /* 계량완료자료: 고른 날 · 체크 · 삭제 · 저장 · 전표 */
+  function g2Targets() {
+    var D = doneSorted(), ids = D.filter(function (r) { return G2.chk[r.id]; });
+    if (!ids.length && G2.sel) ids = D.filter(function (r) { return r.id === G2.sel; });
+    return ids;
+  }
+  function cancelMany(list, done) {   // 계량 취소 (계량 프로그램 기록 · 이미 취소된 것은 건너뜀)
+    var go = list.filter(function (r) { return r.st !== '취소' && !isJ(r); }), skip = list.length - go.length, n = 0, errs = [];
+    (function next() {
+      if (!go.length) { done(n, skip, errs); return; }
+      var r = go.shift();
+      call('apiWeighIn', ['cancel', { id: r.id }]).then(function () { n++; next(); }, function (e) { errs.push(r.car + ': ' + errText(e)); next(); });
+    })();
+  }
+  function csvOf(rows) {
+    var q = function (v) { v = String(v == null ? '' : v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var H = ['계량일자', '순번', '차량번호', '거래처', '품명', '구분', '1차시간', '1차중량', '2차시간', '2차중량', '총중량', '공차중량', '실중량', '상태', '비고', '계량번호'];
+    var L = rows.map(function (r) {
+      return [r.date, noOf(r), r.car, r.co, r.item, KN[r.kind] || r.kind, hms(r.at1), r.w1, r.m2 === '공차' ? '등록 공차' : hms(r.at2), r.w2, r.gross, r.tare, r.net, r.st, r.memo || '', r.id].map(q).join(',');
+    });
+    return '﻿' + [H.join(',')].concat(L).join('\r\n') + '\r\n';
+  }
+  function saveFile(name, text) {
+    var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    a.href = u; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(u); if (a.parentNode) a.parentNode.removeChild(a); }, 1000);
+  }
+  function printMany(list) {   // 계량증명서 여러 장 (한 장 = A4 가로 3부)
+    var go = list.filter(function (r) { return r.st === '완료' && !isJ(r); });
+    if (!go.length) return 0;
+    if (go.length === 1) { doPrint(go[0]); return 1; }
+    printEl.innerHTML = go.map(certHtml).join('');
+    printEl.className = 'many';
+    document.body.classList.add('printing');
+    var done = false, after = function () {
+      if (done) return; done = true;
+      document.body.classList.remove('printing'); printEl.className = '';
+      (function next(i) { if (i >= go.length) { load(true); return; } call('apiWeighIn', ['printed', { id: go[i].id }]).then(function () { next(i + 1); }, function () { next(i + 1); }); })(0);
+    };
+    window.addEventListener('afterprint', after, { once: true });
+    try { window.print(); } catch (e) { /* 인쇄 창 없음 */ }
+    setTimeout(after, 1500);
+    return go.length;
+  }
+  function printReport(html, page) {   // 계량자료 출력 (리스트 · 집계)
+    var ps = document.createElement('style');
+    ps.id = 'rptPage'; ps.textContent = '@page{size:' + page + ';margin:10mm}';
+    document.head.appendChild(ps);
+    printEl.innerHTML = html; printEl.className = 'rpt';
+    document.body.classList.add('printing');
+    var done = false, after = function () {
+      if (done) return; done = true;
+      document.body.classList.remove('printing'); printEl.className = ''; printEl.innerHTML = '';
+      if (ps.parentNode) ps.parentNode.removeChild(ps);
+    };
+    window.addEventListener('afterprint', after, { once: true });
+    try { window.print(); } catch (e) { /* 인쇄 창 없음 */ }
+    setTimeout(after, 1500);
+  }
+
+  /* ───── 계량자료 조회/수정 ───── */
+  function qDefaults() {
+    if (Q.from) return;
+    var t = (S.d && S.d.today) || ymd(new Date());
+    Q.from = t.slice(0, 8) + '01'; Q.to = t;
+  }
+  function qHtml() {
+    qDefaults();
+    var kinds = [['', '전체'], ['매입', '입고'], ['매출', '출고'], ['기타', '기타']];
+    return '<div class="pc">' + tbHtml('계량자료 조회') + dataLists() +
+      '<div class="qtop"><div class="qf">' +
+        '<div class="qr"><span class="lb">조회일자</span><input type="date" class="din" id="qFrom" value="' + esc(Q.from) + '" aria-label="조회 시작일"><button type="button" class="qq" data-act="pc-cal" data-k="qFrom" title="달력">?</button>' +
+          '<span class="til">~</span><input type="date" class="din" id="qTo" value="' + esc(Q.to) + '" aria-label="조회 끝 날"><button type="button" class="qq" data-act="pc-cal" data-k="qTo" title="달력">?</button>' +
+          '<label class="qc"><input type="checkbox" id="qCanc"' + (Q.canc ? ' checked' : '') + '> 취소 포함</label></div>' +
+        '<div class="qr"><span class="lb"><label for="qCar">차량번호</label></span><input class="fi qi" id="qCar" list="pcCars" value="' + esc(Q.car) + '" maxlength="20" autocomplete="off"><button type="button" class="srch" data-act="q-pop" data-k="car" aria-label="차량 찾기">' + IC.find + '</button>' +
+          '<span class="lb"><label for="qCo">거 래 처</label></span><input class="fi qi" id="qCo" list="pcCos" value="' + esc(Q.co) + '" maxlength="40" autocomplete="off"><button type="button" class="srch" data-act="q-pop" data-k="co" aria-label="거래처 찾기">' + IC.find + '</button></div>' +
+        '<div class="qr"><span class="lb"><label for="qItem">품 명</label></span><input class="fi qi" id="qItem" list="pcItems" value="' + esc(Q.item) + '" maxlength="30" autocomplete="off"><button type="button" class="srch" data-act="q-pop" data-k="item" aria-label="품명 찾기">' + IC.find + '</button>' +
+          '<span class="lb"><label for="qKind">구 분</label></span><select class="fi qi" id="qKind">' + kinds.map(function (k) { return '<option value="' + k[0] + '"' + (Q.kind === k[0] ? ' selected' : '') + '>' + k[1] + '</option>'; }).join('') + '</select></div>' +
+      '</div><div class="qbtns">' + xb('q-run', '조 회', IC.search) + xb('q-save', '저 장', IC.save) + xb('q-del', '삭 제', IC.del, '', 'qDel') + xb('q-slip', '전 표', IC.print) +
+        xb('q-csv', '엑 셀', IC.xls, '', '', ' title="조회한 목록을 엑셀 파일(CSV)로 저장"') + xb('m-main', '종 료', IC.exit, '', '', ' title="차량계량 화면으로"') + '</div></div>' +
+      '<div class="qbody"><div class="pg"><div class="gw" id="gqw"></div><div class="gsum" id="gqs"></div></div><aside class="pr qside"><div id="qFrm"></div><p class="pmsg" id="qMsg" role="status" aria-live="polite"></p></aside></div>' +
+      sbHtml() + '<div class="mbpop" id="mbPop" role="menu" hidden></div><div class="fpop" id="fPop" hidden></div></div>';
+  }
+  function qRead() {
+    var g = function (id) { var e = $(id); return e ? (e.type === 'checkbox' ? e.checked : String(e.value || '').trim()) : ''; };
+    if ($('qFrom')) { Q.from = g('qFrom'); Q.to = g('qTo'); Q.car = g('qCar'); Q.co = g('qCo'); Q.item = g('qItem'); Q.kind = g('qKind'); Q.canc = g('qCanc'); }
+  }
+  function qMsg(t, cls) { Q.msg = t || ''; Q.cls = cls || ''; pcMsgPaint(); }
+  function qRun() {
+    qRead(); Q.ran = true;
+    if (!Q.from || !Q.to || Q.from > Q.to) { qMsg('조회일자를 확인해 주십시오 (앞 날짜가 뒤 날짜보다 늦습니다).', 'err'); return; }
+    Q.busy = true; qMsg('조회 중…', 'info'); qGrid();
+    call('apiWeighRange', [{ from: Q.from, to: Q.to, car: Q.car, co: Q.co, item: Q.item, kind: Q.kind, cancelled: !!Q.canc }]).then(function (r) {
+      Q.busy = false; Q.rows = r.rows; Q.n = r.n; Q.more = r.more; Q.chk = {};
+      if (Q.sel && !Q.rows.some(function (x) { return x.id === Q.sel; })) { Q.sel = ''; Q.f = null; }
+      qMsg(r.n ? r.n + '건을 찾았습니다' + (r.more ? ' (앞 3,000건만 보입니다 — 기간을 줄여 주십시오)' : '') + '.' : '조건에 맞는 계량이 없습니다.', r.n ? 'ok' : 'info');
+      qGrid(); qForm(true);
+    }, function (e) { Q.busy = false; qMsg(errText(e), 'err'); qGrid(); });
+  }
+  function qRec(id) { return (Q.rows || []).filter(function (r) { return r.id === id; })[0] || null; }
+  function qGrid() {
+    var el = $('gqw'); if (!el) return;
+    var R = Q.rows || [], sum = { n: 0, c: 0, '매입': 0, '매출': 0, '기타': 0 };
+    var h = '<table class="gr"><thead><tr><th class="rn"></th><th class="ck"><input type="checkbox" data-act="qall" aria-label="모두 체크"' + (R.length && R.every(function (r) { return Q.chk[r.id]; }) ? ' checked' : '') + '></th><th>계량일자</th><th>순번</th><th>차량번호</th><th>거래처명</th><th>품명</th><th>1차시간</th><th>1차중량</th><th>2차시간</th><th>2차중량</th><th>실중량</th><th>구분</th><th>비고</th></tr></thead><tbody>';
+    R.forEach(function (r, i) {
+      var off = r.st === '취소';
+      if (off) sum.c++; else { sum.n++; sum[r.kind] = (sum[r.kind] || 0) + (Number(r.net) || 0); }
+      h += '<tr class="' + (Q.sel === r.id ? 'on' : '') + (off ? ' off' : '') + '" data-act="qrow" data-id="' + esc(r.id) + '" tabindex="0" role="button" aria-pressed="' + (Q.sel === r.id) + '" title="두 번 누르면 계량증명서">' +
+        '<td class="rn">' + (i + 1) + '</td><td class="ck"><input type="checkbox" data-act="qchk" data-id="' + esc(r.id) + '"' + (Q.chk[r.id] ? ' checked' : '') + ' aria-label="' + esc(r.date + ' ' + noOf(r)) + ' 체크"></td>' +
+        '<td>' + esc(r.date) + '</td><td>' + esc(noOf(r)) + '</td><td class="l">' + esc(r.car) + '</td><td class="l">' + esc(r.co) + '</td><td class="l">' + esc(r.item) + '</td>' +
+        '<td>' + esc(hms(r.at1)) + '</td><td class="r">' + kg(r.w1) + '</td><td>' + esc(r.m2 === '공차' ? '등록 공차' : hms(r.at2)) + '</td><td class="r">' + kg(r.w2) + '</td>' +
+        '<td class="r net">' + kg(r.net) + '</td><td>' + esc(KN[r.kind] || '') + '</td><td class="l">' + esc(r.memo || '') + ' ' + tagsOf(r) + '</td></tr>';
+    });
+    if (!R.length) h += '<tr class="emp"><td colspan="14">' + (Q.busy ? '조회 중…' : Q.rows ? '조건에 맞는 계량이 없습니다.' : "조건을 넣고 '조회'를 누르십시오.") + '</td></tr>';
+    setGrid(el, h + '</tbody></table>');
+    var s = $('gqs');
+    if (s) s.textContent = Q.rows ? Q.from + ' ~ ' + Q.to + ' · 완료 ' + sum.n + '건 · 입고 ' + kg(sum['매입']) + ' kg · 출고 ' + kg(sum['매출']) + ' kg' + (sum['기타'] ? ' · 기타 ' + kg(sum['기타']) + ' kg' : '') + (sum.c ? ' · 취소 ' + sum.c + '건' : '') : '';
+  }
+  function qForm(force) {
+    var el = $('qFrm'); if (!el) return;
+    if (!force && document.activeElement && el.contains(document.activeElement)) return;
+    var r = Q.sel ? qRec(Q.sel) : null;
+    if (!r) { el.innerHTML = '<table class="frm"><tbody><tr><th>계량일자</th><td colspan="2"><input class="fi" value="" readonly></td></tr></tbody></table><p class="hint2">목록에서 줄을 고르면 여기서 고칩니다. 체크하고 삭제 · 전표를 누르면 여러 줄을 한 번에 합니다.</p>'; return; }
+    var f = Q.f || (Q.f = { car: r.car, co: r.co, item: r.item, kind: r.kind, memo: r.memo || '', link: r.link || '' });
+    var j = isJ(r), off = r.st === '취소', ro = j || off ? ' readonly' : '';
+    var inp = function (k, list, ml) { return '<input class="fi" id="qf_' + k + '" data-qf="' + k + '" type="text" value="' + esc(f[k] || '') + '"' + (list ? ' list="' + list + '"' : '') + ' maxlength="' + ml + '" autocomplete="off"' + (k === 'memo' && !off ? '' : ro) + '>'; };
+    var h = '<table class="frm"><tbody><tr><th>계량일자</th><td colspan="2"><input class="fi" value="' + esc(r.date) + '" readonly></td></tr>' +
+      '<tr><th><label for="qf_car">차량번호</label></th><td colspan="2">' + inp('car', 'pcCars', 20) + '</td></tr>' +
+      '<tr><th><label for="qf_co">거 래 처</label></th><td colspan="2">' + inp('co', 'pcCos', 40) + '</td></tr>' +
+      '<tr><th><label for="qf_item">품 명</label></th><td colspan="2">' + inp('item', 'pcItems', 30) + '</td></tr>' +
+      '<tr><th>구 분</th><td colspan="2"><div class="kc">' + ['매입', '매출', '기타'].map(function (k) { return '<button type="button" data-act="q-kind" data-v="' + k + '" aria-pressed="' + (f.kind === k) + '"' + (j || off ? ' disabled' : '') + '>' + KN[k] + '</button>'; }).join('') + '</div></td></tr>';
+    if (f.kind === '매출' && !off) {
+      var L = outsFor({ link: f.link }, r.id);
+      h += '<tr><th><label for="qf_link">출고 연결</label></th><td colspan="2"><select class="fi" id="qf_link" data-qf="link"><option value="">연결 안 함</option>' +
+        L.map(function (o) { return '<option value="' + esc(o.id) + '"' + (o.id === f.link ? ' selected' : '') + '>' + esc(outLabel(o)) + '</option>'; }).join('') + '</select></td></tr>';
+    }
+    h += '<tr><th>1차 계량</th><td><input class="fi t" value="' + esc(hms(r.at1)) + '" readonly tabindex="-1"></td><td class="w2"><input class="fi w" value="' + kg(r.w1) + '" readonly tabindex="-1"></td></tr>' +
+      '<tr><th>2차 계량</th><td><input class="fi t" value="' + esc(r.m2 === '공차' ? '등록 공차' : hms(r.at2)) + '" readonly tabindex="-1"></td><td class="w2"><input class="fi w" value="' + kg(r.w2) + '" readonly tabindex="-1"></td></tr>' +
+      '<tr><th>실 중 량</th><td></td><td class="w2"><input class="fi w b" value="' + kg(r.net) + '" readonly tabindex="-1"></td></tr>' +
+      '<tr><th><label for="qf_memo">비 고</label></th><td colspan="2">' + inp('memo', '', 200) + '</td></tr></tbody></table>' +
+      '<p class="hint2">' + (off ? '취소된 계량입니다.' : j ? '계량 프로그램에서 들어온 기록이라 비고 · 출고 연결만 고칩니다.' : "고친 뒤 위 '저 장'을 누르십시오. 무게는 고칠 수 없습니다 (잘못 계량했으면 삭제하고 다시 계량).") + '</p>';
+    el.innerHTML = h;
+  }
+  function qSave() {
+    var r = Q.sel ? qRec(Q.sel) : null;
+    if (!r) { qMsg('저장할 줄을 먼저 고르십시오.', 'err'); return; }
+    if (r.st === '취소') { qMsg(ERR.cancelled, 'err'); return; }
+    var f = Q.f || {}, p;
+    if (isJ(r)) p = { id: r.id, memo: String(f.memo || '').trim(), link: r.kind === '매출' ? f.link || '' : '' };
+    else {
+      p = infoOf(f); var c = checkInfo(p);
+      if (c) { qMsg(errText(new Error(c)), 'err'); return; }
+      p.id = r.id;
+    }
+    qMsg('저장 중…', 'info');
+    call('apiWeighIn', ['edit', p]).then(function (x) {
+      Q.rows = Q.rows.map(function (y) { return y.id === x.rec.id ? x.rec : y; }); Q.f = null;
+      qMsg('저장했습니다 · ' + x.rec.date + ' ' + noOf(x.rec) + ' ' + x.rec.car, 'ok'); qGrid(); qForm(true); load(true);
+    }, function (e) { qMsg(errText(e), 'err'); });
+  }
+  function qTargets() {
+    var R = Q.rows || [], ids = R.filter(function (r) { return Q.chk[r.id]; });
+    if (!ids.length && Q.sel) ids = R.filter(function (r) { return r.id === Q.sel; });
+    return ids;
+  }
+  function rptHead(t) {
+    var co = (S.d && S.d.co) || {};
+    return '<div class="rh"><h1>' + esc(t) + '</h1><p>' + esc(coShort(co.name) || '') + ' · 조회일자 ' + esc(Q.from) + ' ~ ' + esc(Q.to) +
+      (Q.car ? ' · 차량번호 ' + esc(Q.car) : '') + (Q.co ? ' · 거래처 ' + esc(Q.co) : '') + (Q.item ? ' · 품명 ' + esc(Q.item) : '') + (Q.kind ? ' · 구분 ' + esc(KN[Q.kind]) : '') +
+      ' · 출력 ' + esc(ymd(new Date()) + ' ' + apm(new Date())) + '</p></div>';
+  }
+  function qList() {
+    var R = (Q.rows || []).filter(function (r) { return r.st !== '취소'; });
+    if (!R.length) { qMsg("출력할 자료가 없습니다. 먼저 '조회'를 누르십시오.", 'err'); return; }
+    var sum = { '매입': 0, '매출': 0, '기타': 0 };
+    var h = rptHead('계량자료 (리스트)') + '<table class="rt"><thead><tr><th>No</th><th>계량일자</th><th>순번</th><th>차량번호</th><th>거래처</th><th>품명</th><th>1차시간</th><th>1차중량</th><th>2차시간</th><th>2차중량</th><th>실중량</th><th>구분</th></tr></thead><tbody>' +
+      R.map(function (r, i) {
+        sum[r.kind] = (sum[r.kind] || 0) + (Number(r.net) || 0);
+        return '<tr><td>' + (i + 1) + '</td><td>' + esc(r.date) + '</td><td>' + esc(noOf(r)) + '</td><td class="l">' + esc(r.car) + '</td><td class="l">' + esc(r.co) + '</td><td class="l">' + esc(r.item) + '</td><td>' + esc(hms(r.at1)) + '</td><td class="r">' + kg(r.w1) +
+          '</td><td>' + esc(r.m2 === '공차' ? '등록 공차' : hms(r.at2)) + '</td><td class="r">' + kg(r.w2) + '</td><td class="r b">' + kg(r.net) + '</td><td>' + esc(KN[r.kind] || '') + '</td></tr>';
+      }).join('') + '</tbody><tfoot><tr><td colspan="10" class="r">합계 ' + R.length + '건 · 입고 ' + kg(sum['매입']) + ' kg · 출고 ' + kg(sum['매출']) + ' kg' + (sum['기타'] ? ' · 기타 ' + kg(sum['기타']) + ' kg' : '') + '</td><td class="r b">' + kg(sum['매입'] + sum['매출'] + sum['기타']) + '</td><td></td></tr></tfoot></table>';
+    printReport(h, 'A4 landscape');
+  }
+  function qSum() {
+    var R = (Q.rows || []).filter(function (r) { return r.st !== '취소'; });
+    if (!R.length) { qMsg("출력할 자료가 없습니다. 먼저 '조회'를 누르십시오.", 'err'); return; }
+    var G = {};
+    R.forEach(function (r) {
+      var k = r.kind + '\u0001' + (r.co || '(거래처 없음)') + '\u0001' + r.item;
+      var g = G[k] || (G[k] = { kind: r.kind, co: r.co || '(거래처 없음)', item: r.item, n: 0, net: 0 });
+      g.n++; g.net += Number(r.net) || 0;
+    });
+    var order = ['매입', '매출', '기타'], h = rptHead('계량자료 (집계)') + '<table class="rt sum"><thead><tr><th>구분</th><th>거래처</th><th>품명</th><th>대수</th><th>실중량 (kg)</th></tr></thead><tbody>';
+    order.forEach(function (kd) {
+      var L = Object.keys(G).map(function (k) { return G[k]; }).filter(function (g) { return g.kind === kd; }).sort(function (a, b) { return b.net - a.net || (a.co < b.co ? -1 : 1); });
+      if (!L.length) return;
+      var n = 0, net = 0;
+      L.forEach(function (g) { n += g.n; net += g.net; h += '<tr><td>' + esc(KN[kd]) + '</td><td class="l">' + esc(g.co) + '</td><td class="l">' + esc(g.item) + '</td><td class="r">' + g.n + '</td><td class="r">' + kg(g.net) + '</td></tr>'; });
+      h += '<tr class="sub"><td>' + esc(KN[kd]) + ' 소계</td><td></td><td></td><td class="r">' + n + '</td><td class="r b">' + kg(net) + '</td></tr>';
+    });
+    h += '</tbody></table>';
+    printReport(h, 'A4 portrait');
+  }
+
+  /* 기초자료 · 연동 창 */
+  function baseHtml(tab) {
+    var tabs = [['car', '차량'], ['co', '거래처'], ['item', '품명']];
+    var h = '<div class="chips" style="margin-bottom:10px">' + tabs.map(function (t) { return '<button type="button" class="chip" data-act="b-tab" data-v="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<p class="hint" style="margin:0 0 8px">기초자료는 지난 계량에서 저절로 모읍니다 (따로 등록하지 않아도 됩니다). 차량번호를 넣으면 이 자료로 거래처 · 품명 · 구분이 채워지고, 공차중량이 있으면 1회 계량을 쓸 수 있습니다.</p>';
+    if (tab === 'car') {
+      var cars = S.d.cars || {}, K = Object.keys(cars).sort();
+      h += '<div class="tw"><table class="dl"><thead><tr><th>차량번호</th><th>구분</th><th>거래처</th><th>품명</th><th>공차중량</th><th>공차 계량</th></tr></thead><tbody>' +
+        (K.length ? K.map(function (c) { var x = cars[c]; return '<tr><td class="l">' + esc(c) + '</td><td>' + esc(KN[x.kind] || '') + '</td><td class="l">' + esc(x.co || '') + '</td><td class="l">' + esc(x.item || '') + '</td><td class="r">' + (x.tare ? kg(x.tare) + ' kg' : '') + '</td><td>' + esc(String(x.tareAt || '').slice(0, 16)) + '</td></tr>'; }).join('') :
+          '<tr><td colspan="6">아직 없습니다.</td></tr>') + '</tbody></table></div>';
+    } else {
+      var L = ((S.d.names || {})[tab] || []);
+      h += '<div class="tw"><table class="dl"><tbody>' + (L.length ? L.map(function (n, i) { return '<tr><td>' + (i + 1) + '</td><td class="l">' + esc(n) + '</td></tr>'; }).join('') : '<tr><td>아직 없습니다.</td></tr>') + '</tbody></table></div>';
+    }
+    return h;
+  }
+  function setView(mode) {
+    V.mode = mode; try { localStorage.setItem(VKEY, mode); } catch (e) { /* 저장 못 함 */ }
+    root.removeAttribute('data-v'); render();
+  }
+  function setScr(scr) { popClose(); V.scr = scr; root.removeAttribute('data-v'); render(); }
+  function pcAct(act, el, ev) {   // PC 화면 단추 (처리했으면 true)
+    switch (act) {
+      case 'm-open': menuOpen(el); return true;
+      case 'm-main': setScr('main'); return true;
+      case 'm-refresh': popClose(); load(); toast('새로 고쳤습니다'); return true;
+      case 'm-simple': popClose(); setView('simple'); return true;
+      case 'm-pc': setView('pc'); return true;
+      case 'm-print': popClose(); location.href = 'print.html'; return true;
+      case 'm-exit': popClose(); location.href = 'manage.html'; return true;
+      case 'm-auto': popClose(); C.auto = !C.auto; saveCfg(); toast(C.auto ? '차가 올라오면 알림음과 안내가 나옵니다' : '차가 올라와도 알림을 내지 않습니다'); return true;
+      case 'm-sync': popClose(); openSheet('sync', {}); return true;
+      case 'b-car': case 'b-co': case 'b-item': popClose(); openSheet('base', { tab: act.slice(2) }); return true;
+      case 'b-tab': if (S.sheet && S.sheet.kind === 'base') { S.sheet.tab = el.getAttribute('data-v'); renderSheet(); } return true;
+      case 'q-open': setScr('query'); return true;
+      case 'q-delmode': setScr('query'); qMsg("지울 줄을 체크(또는 한 줄을 고르고) 위 '삭 제'를 누르십시오. 지운 계량은 '취소'로 남습니다.", 'info'); return true;
+      case 'q-list': case 'q-sum': {
+        var want = act;
+        if (V.scr !== 'query') setScr('query'); else popClose();
+        if (!Q.rows) { var tries = 0; (function w() { if (Q.rows || ++tries > 60) { if (Q.rows) (want === 'q-list' ? qList : qSum)(); return; } setTimeout(w, 250); })(); }
+        else (want === 'q-list' ? qList : qSum)();
+        return true;
+      }
+      case 'pc-cal': { var di = $(el.getAttribute('data-k')); if (di) { try { di.showPicker(); } catch (e) { di.focus(); } } return true; }
+      case 'pc-day': { var d = ($('pcDay') || {}).value || ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { pcMsg(ERR.bad_date, 'err'); return true; } if (d > S.d.today) d = S.d.today; G2.chk = {}; G2.sel = ''; goDay(d); return true; }
+      case 'pc-pop': findOpen(el, el.getAttribute('data-k'), 'pc'); return true;
+      case 'q-pop': findOpen(el, el.getAttribute('data-k'), 'q'); return true;
+      case 'fp': findPick(el); return true;
+      case 'pc-kind': {
+        var kv = el.getAttribute('data-v'), was = PF.item;
+        if (PF.kind !== kv) { PF.kind = kv; if (!was || was === KIND_ITEM['매입'] || was === KIND_ITEM['매출']) PF.item = KIND_ITEM[kv] || was; if (kv !== '매출') PF.link = ''; }
+        pcForm(true); return true;
+      }
+      case 'q-kind': { if (!Q.f) return true; Q.f.kind = el.getAttribute('data-v'); if (Q.f.kind !== '매출') Q.f.link = ''; qForm(true); return true; }
+      case 'g1': pcSelect(el.getAttribute('data-id')); return true;
+      case 'g2': { if (ev && ev.target && ev.target.closest('input')) return true; pcView(el.getAttribute('data-id')); return true; }
+      case 'g2chk': { var id2 = el.getAttribute('data-id'); if (el.checked) G2.chk[id2] = 1; else delete G2.chk[id2]; ev.stopPropagation(); pcGrid2(); return true; }
+      case 'g2all': { var on2 = el.checked; G2.chk = {}; if (on2) doneSorted().forEach(function (r) { G2.chk[r.id] = 1; }); pcGrid2(); return true; }
+      case 'qrow': { if (ev && ev.target && ev.target.closest('input')) return true; Q.sel = el.getAttribute('data-id'); Q.f = null; markRows('gqw', Q.sel); qForm(true); return true; }
+      case 'qchk': { var id3 = el.getAttribute('data-id'); if (el.checked) Q.chk[id3] = 1; else delete Q.chk[id3]; ev.stopPropagation(); qGrid(); return true; }
+      case 'qall': { var on3 = el.checked; Q.chk = {}; if (on3) (Q.rows || []).forEach(function (r) { Q.chk[r.id] = 1; }); qGrid(); return true; }
+      case 'pc-start': pcStart(); return true;
+      case 'pc-once': pcOnce(); return true;
+      case 'pc-finish': pcFinish(); return true;
+      case 'pc-clear': AW.pend = null; awPaint(); pcReset(); pcMsg('', ''); pcGrid1(); pcGrid2(); pcForm(true); { var ci = $('pf_car'); if (ci) ci.focus(); } return true;
+      case 'pc-del': case 'q-del': {
+        var isQ = act === 'q-del', T = isQ ? qTargets() : g2Targets(), say = isQ ? qMsg : pcMsg, st = isQ ? Q : G2;
+        if (!T.length) { say('지울 줄을 체크하거나 한 줄을 고르십시오.', 'err'); return true; }
+        var live2 = T.filter(function (r) { return r.st !== '취소' && !isJ(r); });
+        if (!live2.length) { say(T.some(isJ) ? ERR.from_program : '이미 취소된 계량입니다.', 'err'); return true; }
+        if (!(st.arm && st.arm > Date.now())) { st.arm = Date.now() + 5000; el.classList.add('arm'); el.querySelector('span').textContent = live2.length + '건 삭제?'; say(live2.length + "건을 지웁니다 (계량은 '취소'로 남고 서식에서도 빠집니다). 한 번 더 누르면 지웁니다.", 'err'); setTimeout(function () { if (!(st.arm > Date.now())) { el.classList.remove('arm'); var sp = el.querySelector('span'); if (sp) sp.textContent = '삭 제'; } }, 5100); return true; }
+        st.arm = 0; el.classList.remove('arm'); el.querySelector('span').textContent = '삭 제';
+        say('지우는 중…', 'info');
+        cancelMany(T, function (n, skip, errs) {
+          say(n + '건을 지웠습니다' + (skip ? ' · ' + skip + '건은 건너뜀 (계량 프로그램 기록 · 이미 취소)' : '') + (errs.length ? ' · 못 지움: ' + errs.join(', ') : '') + '.', errs.length ? 'err' : 'ok');
+          if (isQ) { Q.chk = {}; qRun(); } else { G2.chk = {}; }
+          load(true);
+        });
+        return true;
+      }
+      case 'pc-csv': {
+        var D2 = doneSorted();
+        if (!D2.length) { pcMsg('저장할 계량완료자료가 없습니다.', 'err'); return true; }
+        saveFile('계량완료자료_' + S.d.day + '.csv', csvOf(D2)); pcMsg('엑셀 파일(CSV)로 저장했습니다 · ' + D2.length + '건.', 'ok'); return true;
+      }
+      case 'q-csv': {
+        if (!(Q.rows || []).length) { qMsg("저장할 자료가 없습니다. 먼저 '조회'를 누르십시오.", 'err'); return true; }
+        saveFile('계량자료_' + Q.from + '_' + Q.to + '.csv', csvOf(Q.rows)); qMsg('엑셀 파일(CSV)로 저장했습니다 · ' + Q.rows.length + '건.', 'ok'); return true;
+      }
+      case 'pc-slip': case 'q-slip': {
+        var isQ2 = act === 'q-slip', T2 = isQ2 ? qTargets() : g2Targets(), say2 = isQ2 ? qMsg : pcMsg;
+        if (!T2.length) { say2('인쇄할 줄을 체크하거나 한 줄을 고르십시오.', 'err'); return true; }
+        var n2 = printMany(T2);
+        say2(n2 ? '계량증명서 ' + n2 + '장을 인쇄합니다' + (n2 < T2.length ? ' (취소 · 계량 프로그램 기록 ' + (T2.length - n2) + '건 빼고)' : '') + '.' : '인쇄할 수 있는 계량이 없습니다 (취소된 계량 · 계량 프로그램 기록은 여기서 발행하지 않습니다).', n2 ? 'ok' : 'err');
+        return true;
+      }
+      case 'm-autow': popClose(); C.autoW = C.autoW === false; saveCfg(); toast(C.autoW ? '자동 계량을 켰습니다 (지시계가 연결된 이 PC에서)' : '자동 계량을 껐습니다'); return true;
+      case 'aw-go': awGo(); return true;
+      case 'aw-other': { var ap = AW.pend; AW.pend = null; awPaint(); if (ap) openSheet('aw', { cap: ap.cap, list: awCands(ap.cap.w) }); return true; }
+      case 'aw-pick': {
+        var sh0 = S.sheet; if (!sh0 || sh0.kind !== 'aw') return true;
+        var cap0 = sh0.cap, t0 = el.getAttribute('data-t');
+        closeSheetNow();
+        if (t0 === 'finish') { var pr0 = recOf(el.getAttribute('data-id')); if (pr0) awSave({ type: 'finish', id: pr0.id, car: pr0.car }, cap0, '계량'); }
+        else { var cn0 = el.getAttribute('data-car'), x0 = (S.d.cars || {})[cn0] || {}; awSave({ type: 'start', car: cn0, co: x0.co, item: x0.item, kind: x0.kind }, cap0, '계량'); }
+        return true;
+      }
+      case 'aw-new': {
+        var sh1 = S.sheet; if (!sh1 || sh1.kind !== 'aw') return true;
+        var cap1 = sh1.cap; closeSheetNow(); pcReset(); PF.cap = cap1;
+        pcMsg('저울 무게 ' + kg(cap1.w) + ' kg (' + cap1.t + ')을 잡아 두었습니다. 차량번호 · 거래처 · 품명을 넣고 \'계량시작\'을 누르십시오.', 'info');
+        pcForm(true); var cnI = $('pf_car'); if (cnI) cnI.focus();
+        return true;
+      }
+      case 'q-run': qRun(); return true;
+      case 'q-save': qSave(); return true;
+    }
+    return false;
+  }
+  /* ───── 자동 계량 (2026-12-06 10:25 지시 "결국은 자동이다 ... 내가 저장한 차량들 위주로 계근대에 올라오면 정지한뒤 자동으로 계근이 되는 시스템이다.
+     그것을 파악하는건 그 계근대 옆자리에 잇는 컴퓨터가 하는일이고") ─────
+     지시계가 이 PC에 연결돼 있을 때(계근대 옆 PC)만, PC 화면에서. 차가 올라와 멈추면(차로 볼 무게 이상 · 2초) 그 무게로 어느 차인지 판단:
+       · 1차 계량한 차가 빈 차로 돌아옴 = 그 차의 공차중량 ± 오차 → 2차 계량 자동 (입고 차)
+       · 1차 계량 안 한 차량이 빈 차로 들어옴 = 공차중량 ± 오차 → 1차 계량 자동 (출고 차, 지난 거래처 · 품명 · 구분)
+       · 맞는 차가 한 대뿐일 때만 자동이고, 저장 전 몇 초 동안 '다른 차'로 막을 수 있음. 그 밖에는 차량 단추 창 — 한 번 누르면 저장.
+     짐을 실은 무게로는 어느 차인지 알 수 없습니다 (번호판 카메라 없이는) — 그래서 짐 실은 계량은 차량 단추 창. */
+  var AW = { pend: null };
+  function awOn() { return C.autoW === true && SC.st === 'on' && isPc() && V.scr === 'main'; }
+  function awTol() { var n = Math.round(Number(String(C.tol == null ? '' : C.tol).replace(/,/g, ''))); return n >= 20 && n <= 2000 ? n : 200; }
+  function awSec() { var n = Math.round(Number(C.cd)); return n >= 0 && n <= 30 ? n : 5; }
+  function awCands(w) {   // 이 무게로 볼 때 그럴듯한 차 (점수 3 = 빈 차 무게가 공차중량과 같음 · 2 = 방향이 맞음 · 1 = 1차 계량한 차)
+    var cars = S.d.cars || {}, tol = awTol(), out = [], pendCars = {};
+    S.d.pend.slice().sort(function (a, b) { return a.at1 < b.at1 ? -1 : 1; }).forEach(function (p) {
+      pendCars[p.car] = 1;
+      var t = (cars[p.car] || {}).tare, d = w - p.w1, c = { type: 'finish', id: p.id, car: p.car, co: p.co, item: p.item, kind: p.kind, w1: p.w1, at1: p.at1 };
+      if (Math.abs(d) < 300) return;   // 1차와 거의 같은 무게 — 같은 차가 아직 그대로이거나 다른 차
+      var empty1 = t ? Math.abs(p.w1 - t) <= tol : false;
+      if (t && !empty1 && Math.abs(w - t) <= tol) { c.score = 3; c.why = '빈 차 무게가 이 차 공차중량(' + kg(t) + ' kg)과 같음'; }
+      else if ((p.kind === '매입' && d < 0) || (p.kind === '매출' && d > 0) || p.kind === '기타') { c.score = t && p.kind === '매입' ? 1 : 2; c.why = p.kind === '매입' ? '짐을 내리고 나가는 무게' : p.kind === '매출' ? '짐을 싣고 나가는 무게' : '1차 계량한 차'; }
+      else { c.score = 0; c.why = '1차 계량한 차'; }
+      out.push(c);
+    });
+    Object.keys(cars).forEach(function (cn) {
+      if (pendCars[cn]) return;
+      var x = cars[cn], t = x.tare;
+      if (t && Math.abs(w - t) <= tol) out.push({ type: 'start', car: cn, co: x.co, item: x.item, kind: x.kind, score: 2, why: '빈 차 무게가 이 차 공차중량(' + kg(t) + ' kg)과 같음' });
+    });
+    return out.sort(function (a, b) { return b.score - a.score; });
+  }
+  function awAuto(L) {   // 사람 손 없이 해도 되는 한 대: 빈 차 무게가 공차중량과 같은 차가 하나뿐일 때
+    var top = L[0];
+    if (!top || !(top.score === 3 || (top.score === 2 && top.type === 'start'))) return null;
+    if (L[1] && L[1].score === top.score) return null;   // 같은 점수가 둘 이상 — 사람이 고름
+    return top;
+  }
+  function awArrive(cap) {
+    if (PF.busy || PF.sel || (PF.car && !PF.view) || AW.pend) { pcArrive(cap); return; }
+    if (PF.view) pcReset();
+    var L = awCands(cap.w), a = awAuto(L);
+    if (a) { AW.pend = { c: a, cap: cap, until: Date.now() + awSec() * 1000 }; pcMsg('', ''); awPaint(); paintPc(); if (!awSec()) awGo(); return; }
+    openSheet('aw', { cap: cap, list: L });
+  }
+  function awPaint() {
+    var el = $('pcAuto'); if (!el) return;
+    var p = AW.pend;
+    if (!p) { el.hidden = true; el.innerHTML = ''; return; }
+    var left = Math.max(0, Math.ceil((p.until - Date.now()) / 1000)), c = p.c;
+    el.hidden = false;
+    el.innerHTML = '<p class="awt">자동 계량</p><p class="awc"><b>' + esc(c.car) + '</b> · ' + (c.type === 'finish' ? '2차 계량' : '1차 계량') + ' · <b>' + kg(p.cap.w) + ' kg</b></p>' +
+      '<p class="aws">' + esc(c.why) + (c.co ? ' · ' + esc(c.co) : '') + (c.item ? ' · ' + esc(c.item) : '') + '</p><p class="awl">' + left + '초 뒤 저장합니다</p>' +
+      '<div class="pbt">' + xb('aw-go', '지금 저장', IC.ok) + xb('aw-other', '다른 차', IC.no) + '</div>';
+  }
+  function awTick() { if (!AW.pend) return; if (Date.now() >= AW.pend.until) awGo(); else awPaint(); }
+  function awGo() { var p = AW.pend; if (!p) return; AW.pend = null; awPaint(); awSave(p.c, p.cap, '자동 계량'); }
+  function awSave(c, cap, what) {
+    pcBusy(true);
+    if (c.type === 'finish') {
+      var r = recOf(c.id);
+      if (!r || r.st !== '대기') { pcFail(new Error('not_waiting')); return; }
+      if (cap.w === r.w1) { pcFail(new Error('same_weight')); return; }
+      var p = { id: r.id, w: cap.w, mode: '저울' };
+      if (r.kind === '매출') p.link = r.link || autoLink(r);
+      call('apiWeighIn', ['finish', p]).then(function (x) { pcDone(x.rec, what); }, pcFail);
+      return;
+    }
+    call('apiWeighIn', ['start', { kind: c.kind || '매입', car: c.car, co: c.co || '', item: c.item || '', memo: '', link: '', w: cap.w, mode: '저울' }]).then(function (x) {
+      PF.busy = false; pcReset();
+      pcMsg(what + ' · 1차 계량 저장 · ' + x.rec.car + ' · ' + kg(x.rec.w1) + ' kg', 'ok');
+      if (S.d) S.d.pend = S.d.pend.concat([x.rec]);
+      pcRender(); pcForm(true); load(true);
+    }, pcFail);
+  }
+  function awSheet(sh) {   // 차량 단추 창 (자동으로 정하지 못했을 때 — 한 번 누르면 저장)
+    var L = sh.list || [], cars = S.d.cars || {}, w = sh.cap.w;
+    var b = '<div class="capw"><span>저울 무게</span><b>' + kg(w) + ' kg</b><small>' + esc(sh.cap.t) + '에 읽음 · 누르면 이 무게로 저장합니다</small></div>';
+    var score = {}; L.forEach(function (c) { score[(c.type === 'finish' ? 'f:' + c.id : 's:' + c.car)] = c; });
+    var P = S.d.pend.slice().sort(function (a, b2) { var x = score['f:' + a.id], y = score['f:' + b2.id]; return ((y && y.score) || -1) - ((x && x.score) || -1) || (a.at1 < b2.at1 ? -1 : 1); });
+    if (P.length) {
+      b += '<h3 class="awh">2차 계량 — 1차를 마친 차</h3><div class="pkl">' + P.map(function (r) {
+        var c = score['f:' + r.id];
+        return '<button type="button" class="pk' + (c && c.score >= 2 ? ' hot' : '') + '" data-act="aw-pick" data-t="finish" data-id="' + esc(r.id) + '"><b>' + esc(r.car) + '</b>' + esc(KN[r.kind] || '') + ' · ' + esc(r.co || '') + ' · ' + esc(r.item) +
+          '<small>1차 ' + esc(hms(r.at1)) + ' · ' + kg(r.w1) + ' kg' + (c ? ' · ' + esc(c.why) : '') + ' → 실중량 ' + kg(Math.abs(w - r.w1)) + ' kg</small></button>';
+      }).join('') + '</div>';
+    }
+    var K = Object.keys(cars).filter(function (cn) { return !S.d.pend.some(function (r) { return r.car === cn; }); });
+    var rank = function (cn) { var x = cars[cn], c = score['s:' + cn]; return c ? 3 : x.tare && w > x.tare + 1000 ? (x.kind === '매입' ? 2 : 1) : 0; };
+    K.sort(function (a, b2) { return rank(b2) - rank(a) || (a < b2 ? -1 : 1); });
+    b += '<h3 class="awh">1차 계량 — 새로 온 차</h3><div class="pkl">' + (K.length ? K.slice(0, 60).map(function (cn) {
+      var x = cars[cn], c = score['s:' + cn];
+      return '<button type="button" class="pk' + (c ? ' hot' : '') + '" data-act="aw-pick" data-t="start" data-car="' + esc(cn) + '"><b>' + esc(cn) + '</b>' + esc(KN[x.kind] || '') + ' · ' + esc(x.co || '') + ' · ' + esc(x.item || '') +
+        '<small>' + (x.tare ? '공차중량 ' + kg(x.tare) + ' kg' + (c ? ' · ' + esc(c.why) : w > x.tare + 1000 ? ' · 짐 ' + kg(w - x.tare) + ' kg 실은 무게' : '') : '공차중량 기록 없음') + '</small></button>';
+    }).join('') : '<p class="hint">저장된 차량이 아직 없습니다.</p>') + '</div>';
+    return b;
+  }
+  function autoCfgHtml(f) {
+    return '<h3 class="awh">자동 계량 <small>(PC 화면 · 지시계가 이 PC에 연결돼 있을 때만)</small></h3>' +
+      '<label class="chk"><input type="checkbox" data-c="autoW"' + (f.autoW ? ' checked' : '') + '> 등록 차량이 빈 차로 올라오면 저절로 1차 · 2차 계량 (짐 실은 차는 차량 단추 창)</label>' +
+      '<div class="two"><div class="fld"><label class="lab" for="c_tol">공차 오차<small>공차중량과 이만큼 안이면 같은 차</small></label><div class="inrow"><input class="inp amt" id="c_tol" data-c="tol" type="text" inputmode="numeric" value="' + esc(f.tol == null ? 200 : f.tol) + '" maxlength="5"><span class="unit">kg</span></div></div>' +
+      '<div class="fld"><label class="lab" for="c_cd">저장까지<small>이 동안 \'다른 차\'로 막음</small></label><div class="inrow"><input class="inp amt" id="c_cd" data-c="cd" type="text" inputmode="numeric" value="' + esc(f.cd == null ? 5 : f.cd) + '" maxlength="2"><span class="unit">초</span></div></div></div>';
+  }
+
   /* ───────── 누르기 ───────── */
   document.addEventListener('click', function (ev) {
     if (ev.target === sheetEl) { closeSheet(); return; }
     var el = ev.target.closest('[data-act]');
+    var fpo = $('fPop');
+    if (V.menu || (fpo && !fpo.hidden)) {   // 열린 메뉴 · 찾기 목록: 밖을 누르면 닫음, 메뉴 항목을 누르면 닫고 실행
+      if (!ev.target.closest('#mbPop,#fPop,[data-act="m-open"],[data-act="pc-pop"],[data-act="q-pop"]')) popClose();
+      else if (el && el.closest('#mbPop')) popClose();
+    }
     if (!el) return;
     var act = el.getAttribute('data-act');
+    if (pcAct(act, el, ev)) return;
     switch (act) {
       case 'retry': S.err = ''; render(); load(); return;
       case 'close': closeSheet(); return;
-      case 'sc-pick': scPick(); return;
+      case 'sc-pick': openSheet('scwarn'); return;
+      case 'sc-ack': C.direct = true; saveCfg(); closeSheet(); scPick(); return;
       case 'sc-off': scClose(); return;
       case 'sc-take': scTake(); return;
       case 'role-recv': setRole('recv'); return;
@@ -1029,6 +2052,9 @@ select.inp{font-size:16px}
         ['baud', 'data', 'stop'].forEach(function (k) { C[k] = Number(f[k]); });
         C.parity = f.parity; C.unit = f.unit; C.req = String(f.req || '').slice(0, 20); C.autoPrint = !!f.autoPrint;
         C.auto = !!f.auto; C.autoMin = (function (n) { return n >= 100 ? n : 1000; })(Math.round(Number(String(f.autoMin == null ? '' : f.autoMin).replace(/,/g, ''))));
+        C.autoW = !!f.autoW;
+        C.tol = (function (n) { return n >= 20 && n <= 2000 ? n : 200; })(Math.round(Number(String(f.tol == null ? '' : f.tol).replace(/,/g, ''))));
+        C.cd = (function (n) { return n >= 0 && n <= 30 ? n : 5; })(Math.round(Number(String(f.cd == null ? '' : f.cd))));
         saveCfg();
         var p = SC.port;
         closeSheet();
@@ -1101,6 +2127,14 @@ select.inp{font-size:16px}
   });
   document.addEventListener('input', function (ev) {
     var el = ev.target, sh = S.sheet;
+    var pfk = !sh && el.getAttribute && el.getAttribute('data-pf');
+    if (pfk) {   // PC 화면 입력 칸
+      if (pfk === 'mw1' || pfk === 'mw2') { var nv2 = fmtInt(el.value); if (nv2 !== el.value) el.value = nv2; PF[pfk] = nv2; paintPc(); return; }
+      if (pfk === 'car') { pcCar(el.value); paintPc(); return; }
+      PF[pfk] = el.value; return;
+    }
+    var qfk = !sh && el.getAttribute && el.getAttribute('data-qf');
+    if (qfk) { if (Q.f) Q.f[qfk] = el.value; return; }
     if (!sh) return;
     var c = el.getAttribute('data-c');
     if (c) { sh.f[c] = el.type === 'checkbox' ? el.checked : el.value; return; }
@@ -1126,6 +2160,10 @@ select.inp{font-size:16px}
   });
   document.addEventListener('change', function (ev) {
     var el = ev.target, sh = S.sheet;
+    var pck = el.getAttribute && el.getAttribute('data-pc');
+    if (pck) { C[pck] = !!el.checked; saveCfg(); if (pck === 'man') { PF.mw1 = ''; PF.mw2 = ''; pcForm(true); } paintPc(); return; }
+    if (!sh && el.getAttribute && el.getAttribute('data-pf') === 'link') { PF.link = el.value; return; }
+    if (!sh && el.getAttribute && el.getAttribute('data-qf') === 'link') { if (Q.f) Q.f.link = el.value; return; }
     if (!sh) return;
     var c = el.getAttribute('data-c'); if (c) { sh.f[c] = el.type === 'checkbox' ? el.checked : el.value; return; }
     var k = el.getAttribute('data-f'); if (k === 'link') sh.f.link = el.value;
@@ -1142,10 +2180,32 @@ select.inp{font-size:16px}
       function (e) { S.loginErr = errText(e); render(); });
   });
   document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && (V.menu || ($('fPop') && !$('fPop').hidden))) { popClose(); return; }
     if (ev.key === 'Escape' && S.sheet) { closeSheet(); return; }
+    if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && !S.sheet && isPc() && ev.target.tagName === 'INPUT' && ev.target.type !== 'checkbox') {   // PC 화면: Enter = 다음 칸 · 조회
+      var t = ev.target;
+      if (t.id === 'pcDay') { ev.preventDefault(); pcAct('pc-day', t, ev); return; }
+      if (t.closest('.qf')) { ev.preventDefault(); qRun(); return; }
+      if (t.closest('#pcFrm')) {
+        ev.preventDefault();
+        var ins = Array.prototype.filter.call(document.querySelectorAll('#pcFrm input:not([readonly]),#pcFrm select'), function (x) { return !x.disabled; }), i = ins.indexOf(t);
+        if (i >= 0 && i < ins.length - 1) ins[i + 1].focus(); else t.blur();
+        return;
+      }
+    }
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.getAttribute && ev.target.getAttribute('role') === 'button' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); ev.target.click(); return; }
     if (ev.key === 'Enter' && !ev.isComposing && ev.keyCode !== 229 && S.sheet && ev.target.tagName === 'INPUT' && ev.target.type !== 'checkbox') { ev.preventDefault(); ev.target.blur(); }
   });
+  document.addEventListener('dblclick', function (ev) {   // PC 화면: 줄을 두 번 누르면
+    var tr = ev.target.closest && ev.target.closest('tr[data-act]');
+    if (!tr || ev.target.closest('input')) return;
+    var a = tr.getAttribute('data-act'), id = tr.getAttribute('data-id'), r;
+    if (a === 'g1') { pcSelect(id, true); return; }
+    if (a === 'g2' && (r = recOf(id))) { openSheet('rec', { id: r.id, rec: r }); return; }
+    if (a === 'qrow' && (r = qRec(id))) { openSheet('rec', { id: r.id, rec: r }); return; }
+  });
+  var lastPc = null;
+  window.addEventListener('resize', function () { var pm = isPc(); if (pm !== lastPc) { lastPc = pm; if (S.d) render(); } });
   document.addEventListener('visibilitychange', function () { if (!document.hidden && S.authed && !S.sheet) load(true); });
   setInterval(function () { if (S.authed && !document.hidden && !S.sheet && S.d) load(true); }, 30000);   // 다른 기기에서 넣은 계량도 보이게
   var toastT = null;
