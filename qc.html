@@ -234,6 +234,140 @@ table.t tr.cur td{background:#F6F1FF}
 .toast.ok{background:#14532D}
 .gate{max-width:480px;margin:24px auto;text-align:center}
 .gate .btn{margin-top:12px}
+
+/* v100 달력 (2026-12-07 21:44 지시 "일일기록, 작업지시서, 롯트 조회 전부 달력으로 만들어서 달력안에 바로바로 볼수있도록 바꿔라. 그게 더 보기쉽다.")
+   PC = 달력 칸 안에 내용(누르면 바로 그 기록) · 휴대폰 = 날짜 줄(내용 있는 날 · 오늘 · 고른 날만) · 롯트 조회 = 작업 기간 막대. 달력 아래 = 고른 날 자세히.
+   달력 모양은 재고 · 출고 달력(stock.html)과 같게 */
+.cal{padding:12px 10px}
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
+.calhead h2{margin:0;font-size:21px;font-weight:800;text-align:center}
+.calhead .btn{min-width:54px;min-height:44px;padding:2px 10px;font-size:17px}
+.calsum{margin:2px 0 8px;font-size:14px;font-weight:600;color:var(--muted);text-align:center;line-height:1.55}
+.calsum b{color:var(--ink);font-weight:800}
+.calhint{margin:-2px 0 8px;font-size:13px;font-weight:600;color:var(--muted);text-align:center}
+.calleg{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 14px;margin:0 0 10px;font-size:13.5px;font-weight:700;color:var(--ink2)}
+.calleg .lg{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.calleg .lg::before{content:'';width:15px;height:15px;border-radius:4px;background:var(--qc-soft);border:1px solid #C9BDE6}
+.calleg .lg.todo::before,.calleg .lg.wt::before{background:#fff;border:2px dashed #9B87C8}
+.calleg .lg.ng::before,.calleg .lg.bad::before{background:#FDE4E4;border-color:#E39A9A}
+.calleg .lg.now::before,.calleg .lg.ok::before{background:#E4F3EA;border-color:#8CCBA3}
+.calleg .lg.next::before,.calleg .lg.run::before{background:#DCE8FA;border-color:#9DB7DD}
+.calleg .lg.fin::before{background:#ECEAF1;border-color:#C9C4D6}
+.calleg .lg.cond::before{background:#FCF0D6;border-color:#E3C07A}
+.calleg .link{padding:2px 0;font-size:14px}
+.calleg .lg.nt::before{content:'!';display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border:0;background:#8A5300;color:#fff;font-size:11px;font-weight:800}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cw{text-align:center;font-size:12.5px;font-weight:800;color:var(--muted);padding:2px 0}
+.cw.sun{color:#C62828}.cw.sat{color:#1E5AA8}
+.sc{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;min-height:98px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.sc.empty{border:0;background:transparent;cursor:default;min-height:0}
+.sc.fut{background:#FBFAFD}
+.sc.today{background:#FFF7D6;border:2px solid #D19600;padding:3px}
+.sc.sel{box-shadow:0 0 0 3px var(--qc);position:relative;z-index:1}
+.sc .dn{display:flex;align-items:center;gap:4px;width:100%;min-height:24px;padding:0 1px;border:0;background:none;font:inherit;font-size:15px;font-weight:800;line-height:1.2;color:var(--ink);text-align:left;cursor:pointer}
+.sc.sun .dnn{color:#C62828}.sc.sat .dnn{color:#1E5AA8}
+.sc .wdn{display:none}
+.tdy{margin-left:auto;font-size:11px;font-weight:800;color:#fff;background:#B87800;border-radius:4px;padding:0 4px;line-height:1.5;white-space:nowrap}
+.ents{display:flex;flex-direction:column;gap:3px;min-width:0}
+.en{display:block;width:100%;min-width:0;padding:3px 5px;border:1px solid transparent;border-radius:6px;background:var(--qc-soft);color:var(--ink);font:inherit;font-size:12.5px;font-weight:700;line-height:1.3;text-align:left;cursor:pointer}
+.en:hover{border-color:#9B87C8}
+.en .c1{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden}
+.en .c1 b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:800}
+.en .c1 small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:700;color:var(--muted)}
+.en.rec .c1 b,.en.todo .c1 b{flex:none}
+.en.lot .c1 b{font-family:Consolas,'D2Coding',monospace;font-size:12px;letter-spacing:-.02em}
+.en .c2{display:block;min-width:0;font-size:11.5px;font-weight:600;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.en .l{display:none}
+.en .bd{flex:none;margin-left:auto;min-width:16px;padding:0 3px;border-radius:4px;font-style:normal;font-size:10.5px;font-weight:800;line-height:1.45;text-align:center;color:#fff;background:var(--bad)}
+.en .bd.nt{background:#8A5300}
+.en .bd + .bd{margin-left:2px}
+.en.ng{background:var(--bad-soft)}
+.en.todo{background:#fff;border:2px dashed #9B87C8;color:var(--qc-dark)}
+.en.lot.now{background:#E4F3EA}
+.en.lot.next{background:#E3ECFA}
+.en.lot.later{background:#fff;border:2px dashed #B9AED6}
+.en.lot.fin,.en.lot.cls{background:#ECEAF1;color:#3A3550}
+.en.lot.cls.bad{background:#FDE4E4;color:#7A1F1F}
+.en .ob{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 3px;border-radius:9px;background:#5D5870;color:#fff;font-style:normal;font-size:11px;font-weight:800;line-height:1}
+.en.now .ob{background:var(--ok)}.en.next .ob{background:var(--accent)}.en.later .ob{background:#8E84A8}
+.en.fin .ob,.en.cls .ob{background:#7A748C}
+.en.cls.bad .ob{background:var(--bad)}
+.enmore{font-size:12px;font-weight:800;color:var(--muted);padding-left:4px}
+.sw{flex:none;display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid rgba(0,0,0,.28);vertical-align:-1px}
+.cnone{display:none}
+@media (max-width:759px){
+  .cal.lst .cg{display:block}
+  .cal.lst .cw,.cal.lst .sc.empty{display:none}
+  .cal.lst .sc{flex-direction:row;align-items:flex-start;gap:8px;width:100%;min-height:54px;margin-top:6px;padding:8px}
+  .cal.lst .sc.today{padding:7px}
+  .cal.lst .sc.none:not(.today):not(.sel){display:none}
+  .cal.lst .sc .dn{flex:none;flex-direction:column;align-items:flex-start;gap:0;width:44px;font-size:21px}
+  .cal.lst .sc .wdn{display:block;font-size:13px;font-weight:700;color:var(--muted)}
+  .cal.lst .tdy{margin:2px 0 0}
+  .cal.lst .ents{flex:1}
+  .cal.lst .en{padding:7px 9px;font-size:15px}
+  .cal.lst .en .c1 small{font-size:12.5px}
+  .cal.lst .en .c2{font-size:13.5px;white-space:normal}
+  .cal.lst .en .s{display:none}
+  .cal.lst .en .l{display:inline}
+  .cal.lst .en.lot .c1 b{font-family:inherit;font-size:15px;letter-spacing:0}
+  .cal.lst .en .bd{font-size:12px}
+  .cal.lst .enmore{display:none}
+  .cal.lst .en.more{display:block}
+  .cal.lst .cnone{display:block;margin:10px 2px 0;color:var(--muted);font-weight:700}
+}
+@media (min-width:760px){.en.more{display:none}}
+@media (min-width:1060px){.sc{min-height:116px;padding:6px}.sc.today{padding:5px}.sc .dn{font-size:16.5px}.en{padding:4px 6px;font-size:14px}.en .c2{font-size:13px}.en .c1 small{font-size:12px}.en.lot .c1 b{font-size:12.5px}}
+/* 롯트 조회 = 작업 기간 막대 (주마다 한 줄, 막대 = 첫 기록 ~ 마지막 기록) */
+.gw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:4px;row-gap:3px;margin:0 0 5px}
+.gw.gh{margin:0 0 2px}
+.gbg{border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+.gbg.out{border:0;background:transparent;cursor:default}
+.gbg.fut{background:#FBFAFD}
+.gbg.today{background:#FFF7D6;border:2px solid #D19600}
+.gbg.sel{box-shadow:0 0 0 3px var(--qc)}
+.gd{position:relative;z-index:1;display:flex;align-items:center;gap:4px;min-height:28px;margin:2px 3px 0;padding:0 3px;border:0;background:none;font:inherit;font-size:15px;font-weight:800;color:var(--ink);text-align:left;cursor:pointer}
+.gd.sun{color:#C62828}.gd.sat{color:#1E5AA8}
+.gb{position:relative;z-index:2;display:flex;align-items:center;gap:4px;min-width:0;min-height:26px;margin:0 3px;padding:2px 6px;border:1px solid transparent;border-radius:7px;font:inherit;font-size:12.5px;font-weight:700;line-height:1.25;text-align:left;white-space:nowrap;overflow:hidden;cursor:pointer}
+.gb:last-child{margin-bottom:4px}
+.gb .bc{flex:none;font-weight:800}
+.gb b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:700;font-family:Consolas,'D2Coding',var(--font)}
+.gb .bx{flex:0 4 auto;min-width:0;margin-left:auto;padding-left:6px;overflow:hidden;text-overflow:ellipsis;font-weight:600;opacity:.9}
+.gb.w1 .bx{display:none}
+.gb.cl{margin-left:-2px;border-top-left-radius:0;border-bottom-left-radius:0}
+.gb.cr{margin-right:-2px;border-top-right-radius:0;border-bottom-right-radius:0}
+.gb.run{background:#DCE8FA;color:#123E7A}
+.gb.fin{background:#E4F3EA;color:#14532D}
+.gb.cls{background:#ECEAF1;color:#3A3550}
+.gb.cond{background:#FCF0D6;color:#6B4200}
+.gb.bad{background:#FDE4E4;color:#7A1F1F}
+.gb.wt{background:#fff;border:2px dashed #B9AED6;color:var(--qc-dark)}
+.gb.hit{box-shadow:0 0 0 3px #F4B400}
+.gb:focus-visible,.gd:focus-visible,.sc .dn:focus-visible,.en:focus-visible{outline:3px solid #F4B400;outline-offset:1px}
+@media (max-width:759px){.gb{min-height:30px;font-size:12px;padding:2px 4px;margin:0 2px}.gb .bx,.gb b{display:none}.gd{font-size:14px;min-height:26px;margin:2px 1px 0}.gd .tdy{display:none}.cal.gantt{padding:10px 6px}}
+@media (min-width:1060px){.gb{font-size:13.5px;min-height:30px}.gd{font-size:16.5px}}
+/* 고른 날 */
+.dayp h2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dayp h2 .tdy{margin-left:0;font-size:13px}
+.rcd{padding:11px 12px;margin:0 0 8px;border:2px solid var(--line);border-radius:12px;background:#fff}
+.rcd.ng{border-color:#F1B8B2;background:#FFFAF9}
+.rcd .rh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rcd .rh .no{font-size:17px;font-weight:800;font-family:Consolas,'D2Coding',var(--font)}
+.rcd .rh .pc{font-size:15px;font-weight:700;color:var(--ink2)}
+.rcd .rk{margin:4px 0 0;font-size:14.5px;line-height:1.6}
+.rcd .rk b{font-weight:800}
+.rcd .rnt{margin:4px 0 0;padding:6px 9px;border-radius:9px;background:var(--warn-soft);color:#5C3B00;font-size:14px;font-weight:600}
+.rcd .rb{margin:4px 0 0;font-size:12.5px;color:var(--muted)}
+.rcd .ra{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.wr{display:grid;gap:8px}
+@media (min-width:760px){.wr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.todaybar{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;padding:10px 12px;margin:0 0 12px;border:2px solid #CDBEF0;border-radius:14px;background:#FBF9FF}
+.todaybar > b{flex:1 1 100%;font-size:15px;font-weight:800;color:var(--qc-dark)}
+.todaybar > b .vi{display:inline;margin-left:6px}
+.todaybar .btn{flex:1 1 220px;align-items:flex-start;text-align:left}
+.todaybar .btn small{display:block;font-size:12.5px;font-weight:700;opacity:.9}
+.fhit{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0;font-size:15px;font-weight:700;color:var(--ink2)}
+.fhit + .chips{margin-top:8px}
 </style>
 </head>
 <body>
@@ -256,7 +390,8 @@ table.t tr.cur td{background:#F6F1FF}
   var $ = function (id) { return document.getElementById(id); };
   var root = $('root'), sheetEl = $('sheet'), toastEl = $('toast');
   var BAG = 25;
-  var S = { d: null, tab: 'day', err: '', busy: false, gate: '', form: null, made: null, found: null, q: { q: '', color: '', prod: '', st: '' }, sheet: null, noti: null };
+  var S = { d: null, tab: 'day', err: '', busy: false, gate: '', form: null, made: null, found: null, q: { q: '', color: '', prod: '', st: '' }, sheet: null, noti: null,
+    ym: '', day: '', cal: {}, calWait: {}, calErr: {}, calGen: 0, qOn: false, hit: '' };   // v100 달력: 보는 달 · 고른 날 · 달마다 받은 자료
   var TABS = [['day', '일일 기록', 'Ghi chép hằng ngày'], ['lot', '작업지시서', 'Lệnh sản xuất'], ['find', '롯트 조회', 'Tra cứu lô']];
   var PROC = [['kt', '니더 온도', 'Nhiệt độ máy nhào', '℃'], ['km', '니더 시간', 'Thời gian nhào', '분'], ['pt', '프레스 온도', 'Nhiệt độ ép', '℃'], ['ps', '프레스 시간', 'Thời gian ép', '초']]   // v99b: 프레스 시간은 초 (2026-12-03 지시);
   var JUDGE_VI = { '합격': 'Đạt', '조건부 합격': 'Đạt có điều kiện', '불합격': 'Không đạt' };
@@ -289,6 +424,27 @@ table.t tr.cur td{background:#F6F1FF}
   function toast(msg, good) { toastEl.textContent = msg; toastEl.className = 'toast' + (good ? ' ok' : ''); toastEl.hidden = false; clearTimeout(tt); tt = setTimeout(function () { toastEl.hidden = true; }, good ? 3200 : 4200); }
   function judgeTag(j) { return j ? '<span class="tag ' + (j === '합격' ? 'ok' : j === '불합격' ? 'bad' : 'warn') + '">' + esc(j) + '</span>' : ''; }
   function stTag(s) { return s === '마감' ? '<span class="tag done">마감</span>' : '<span class="tag open">진행 중</span>'; }
+  /* v100 달력 도우미 */
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  /* 화면 표시용 색 (재고 화면과 같은 견본 · 실제 제품 색과 똑같지는 않음) */
+  var SWATCH = {
+    '검정': '#1F1F1F', '겨자': '#C9A43B', '노랑': '#F4C430', '녹색': '#2E8540', '로즈': '#B3123A',
+    '보라': '#6A3D9A', '분홍': '#EE8AA8', '아이보리': '#E8E2D2', '연갈색': '#B88A5B', '연두': '#9BCB3C',
+    '연보라': '#B7A3D6', '적색': '#B03A2E', '주황': '#EE7F2D', '진갈색': '#5B3A24', '진녹': '#1F5A33',
+    '진청': '#1F2E5C', '청록': '#127C7A', '청색': '#1F5FB0', '카키': '#7C7A4A', '하늘색': '#7CC3E6',
+    '황토': '#C58A3A', '회색': '#8C9096'
+  };
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function seoulToday() { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); } }
+  function ymAdd(ym, n) { var t = Number(ym.slice(0, 4)) * 12 + Number(ym.slice(5, 7)) - 1 + n; return Math.floor(t / 12) + '-' + pad(t % 12 + 1); }
+  function lastDay(ym) { return new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate(); }
+  function dOf(ymd) { return new Date(Number(ymd.slice(0, 4)), Number(ymd.slice(5, 7)) - 1, Number(ymd.slice(8, 10))); }
+  function dAdd(ymd, n) { var d = dOf(ymd); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function dIdx(a, b) { return Math.round((dOf(b) - dOf(a)) / 864e5); }
+  function fmtYm(ym) { return Number(ym.slice(0, 4)) + '년 ' + Number(ym.slice(5, 7)) + '월'; }
+  function fmtDay(ymd) { return Number(ymd.slice(5, 7)) + '월 ' + Number(ymd.slice(8, 10)) + '일 (' + WD[dOf(ymd).getDay()] + ')'; }
+  function sw(c) { return '<span class="sw" style="background:' + (SWATCH[c] || '#C8CDD3') + '" aria-hidden="true"></span>'; }
+  function preOf(p) { var x = ((S.d && S.d.prods) || []).filter(function (y) { return y.p === p; })[0]; return x && x.pre ? x.pre : p; }
 
   /* ───────── 서버 ───────── */
   function call(fn, arg) {
@@ -302,7 +458,15 @@ table.t tr.cur td{background:#F6F1FF}
   }
   function load() {
     if (!(window.NMCAuth && NMCAuth.token())) { S.gate = 'login'; render(); return; }
-    call('init').then(function (d) { S.d = d; S.gate = ''; render(); notiState(); openFromUrl(); }, function (e) {
+    var ym0 = seoulToday().slice(0, 7), g0 = S.calGen;   // v100: 이번 달 달력 자료를 첫 화면과 함께 받음
+    S.calWait[ym0] = true;
+    var pc = calFetch(ym0).then(function (r) { if (g0 === S.calGen) S.cal[ym0] = r; }, function (e) { if (g0 === S.calGen) S.calErr[ym0] = errText(e); })
+      .then(function () { delete S.calWait[ym0]; if (S.d) render(); });
+    call('init').then(function (d) {
+      S.d = d; S.gate = '';
+      if (!S.ym) { S.ym = d.today.slice(0, 7); S.day = d.today; }
+      render(); notiState(); openFromUrl();
+    }, function (e) {
       var c = String(e && e.message);
       if (c === 'login' || c === 'auth') { if (window.NMCAuth) NMCAuth.clear(); S.gate = 'login'; }
       else if (c === 'qc_denied') S.gate = 'denied';
@@ -310,7 +474,36 @@ table.t tr.cur td{background:#F6F1FF}
       render();
     });
   }
-  function refresh(then) { return call('init').then(function (d) { S.d = d; render(); if (then) then(); }); }
+  function refresh(then) {   // v100: 첫 화면 자료 + 보고 있는 달 달력 자료를 다시 받음 (다른 달은 다시 볼 때 받음)
+    var ym = S.ym, g = ++S.calGen;
+    S.calWait = {};
+    return Promise.all([call('init'), ym ? calFetch(ym) : null]).then(function (r) {
+      if (g !== S.calGen) return;
+      S.d = r[0]; S.cal = {}; S.calErr = {}; if (ym && r[1]) S.cal[ym] = r[1];
+      render(); if (then) then();
+    }, function (e) { if (then) then(); toast(errText(e)); });
+  }
+  /* ───────── v100 달력 자료 ───────── */
+  function calFetch(ym) { return call('cal', { from: ym + '-01', to: ym + '-' + pad(lastDay(ym)) }); }
+  function ensureCal(ym) {
+    if (!ym || S.cal[ym] || S.calWait[ym] || S.calErr[ym]) return;
+    var g = S.calGen;
+    S.calWait[ym] = true;
+    calFetch(ym).then(function (r) { if (g !== S.calGen) return; delete S.calWait[ym]; S.cal[ym] = r; render(); },
+      function (e) { if (g !== S.calGen) return; delete S.calWait[ym]; S.calErr[ym] = errText(e); render(); });
+  }
+  /** 달 자료 찾아보기: rec[날짜] = 그날 일일 기록 · start[날짜] = 그날 시작하는 작업지시서 · lots[롯트번호] */
+  function calIdx(ym) {
+    var C = S.cal[ym];
+    if (!C) return null;
+    if (C._ix) return C._ix;
+    var ix = { rec: {}, start: {}, lots: {} };
+    (C.lots || []).forEach(function (l) { ix.lots[l.no] = l; (ix.start[l.start] = ix.start[l.start] || []).push(l); });
+    (C.days || []).forEach(function (d) { (ix.rec[d.date] = ix.rec[d.date] || []).push(d); });
+    C._ix = ix;
+    return ix;
+  }
+  function setYm(ym) { S.ym = ym; S.day = S.d && S.d.today.slice(0, 7) === ym ? S.d.today : ''; }
 
   /* ───────── 새 작업지시서 휴대폰 알림 (2026-12-03 지시 "작업지시서 새로 올리면 … 휴대폰에 새로 알람가게") ─────────
      이 휴대폰을 등록하면 누가 새 작업지시서를 올릴 때 알림이 옴(올린 사람의 기기는 뺌). 업무 현황(아침) 알림으로 등록된 기기는 그대로 둠. */
@@ -384,7 +577,9 @@ table.t tr.cur td{background:#F6F1FF}
     var h = notiBar() + '<div class="tabs" role="tablist">' + TABS.map(function (t) {
       return '<button type="button" class="tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + esc(t[1]) + vi(t[2]) + '</button>';
     }).join('') + '</div>';
-    if (S.tab === 'day') h += viewDay();
+    if (!S.ym) { S.ym = S.d.today.slice(0, 7); S.day = S.d.today; }
+    ensureCal(S.ym);
+    if (S.tab === 'day') { ensureCal(S.d.today.slice(0, 7)); h += viewDay(); }
     else if (S.tab === 'lot') h += viewLot();
     else h += viewFind();
     root.innerHTML = h;
@@ -440,6 +635,14 @@ table.t tr.cur td{background:#F6F1FF}
       if (fin && !closed) b.push(bt('lotundone', 'ghost sm', '완료 취소', 'Hủy xong'));   // 2026-12-04 일일 기록에서도 작업 완료 · 취소
       else if (!fin && x.days > 0) b.push(bt('lotdone', 'ghost sm', '✓ 작업 완료', 'Xong việc'));   // 기록 적기(주 단추)와 헷갈리지 않게 테두리 단추
     }
+    else if (mode === 'cal') {   // v100 작업지시서 달력 아래 (고른 날)
+      b.push(bt('lotview', 'ghost sm', '보기', 'Xem'));
+      if (!closed) {
+        b.push(bt('lotedit', 'ghost sm', '고치기', 'Sửa'));
+        if (x.done) b.push(bt('lotundone', 'ghost sm', '완료 취소', 'Hủy xong'));
+        else if (x.days > 0) b.push(bt('lotdone', 'sm', '✓ 작업 완료', 'Xong việc'));
+      }
+    }
     else if (closed) b.push(bt('lotview', 'ghost sm', '보기', 'Xem'));
     else {
       b.push(bt('lotedit', 'ghost sm', '보기 · 고치기', 'Xem · Sửa'));
@@ -492,21 +695,129 @@ table.t tr.cur td{background:#F6F1FF}
     }, function (e) { qSend.busy = false; qSend.next = null; refresh(function () { toast(errText(e)); }); });
   }
 
-  /* ───────── ① 일일 기록 ───────── */
-  function viewDay() {
-    var q = queue();
-    var h = '<div class="note">위에서부터 차례로 작업합니다 — 1번이 지금 작업입니다. 롯트의 \'오늘 기록 적기\'를 눌러 그날 기록을 적으십시오. 25kg 포장 수량은 생산 입력(재고)에 자동으로 들어갑니다 — 생산 입력에 따로 적지 마십시오.' +
-      vi('Làm lần lượt từ trên xuống — số 1 là việc đang làm. Bấm "Ghi chép hôm nay" để ghi chép. Số bao 25kg tự động vào nhập sản lượng (tồn kho) — không nhập lại ở màn hình sản xuất.') + '</div>';
-    if (!q.todo.length && !q.fin.length) {
-      return h + '<div class="card"><p class="empty">진행 중인 롯트가 없습니다. 작업지시서를 먼저 쓰십시오.' + vi('Chưa có lô nào. Hãy viết lệnh sản xuất trước.') + '</p>' +
-        '<button type="button" class="btn" data-act="newlot">작업지시서 쓰기' + vi('Viết lệnh sản xuất') + '</button></div>';
+  /* ───────── 달력 공통 (v100) ───────── */
+  function calHead(sumHtml, legHtml, hint) {
+    var ym = S.ym, cur = S.d.today.slice(0, 7);
+    return '<div class="calhead"><button type="button" class="btn ghost sm" data-act="calprev"' + (ym > '2025-01' ? '' : ' disabled') + ' aria-label="이전 달">◀</button>' +
+      '<h2>' + esc(fmtYm(ym)) + '</h2><button type="button" class="btn ghost sm" data-act="calnext"' + (ym < ymAdd(cur, 1) ? '' : ' disabled') + ' aria-label="다음 달">▶</button></div>' +
+      (sumHtml ? '<p class="calsum">' + sumHtml + '</p>' : '') + (hint ? '<p class="calhint">' + hint + '</p>' : '') +
+      '<div class="calleg">' + legHtml + (ym !== cur || S.day !== S.d.today ? '<button type="button" class="link" data-act="caltoday">오늘로</button>' : '') + '</div>';
+  }
+  function calWaitMsg(ym) {
+    if (S.calErr[ym]) return '<p class="err">' + esc(fmtYm(ym)) + ' 자료를 불러오지 못했습니다: ' + esc(S.calErr[ym]) + ' <button type="button" class="link" data-act="calretry">다시 불러오기</button></p>';
+    return S.cal[ym] ? '' : '<p class="wait">달력을 불러오는 중… ' + vi('Đang tải lịch…', 1) + '</p>';
+  }
+  /** 칸 달력 (일일 기록 · 작업지시서) — cell(날짜) → { ents: 칸 안 내용, n: 개수, aria } · 휴대폰에서는 날짜 줄 */
+  function gridCal(cell, noneMsg) {
+    var ym = S.ym, n = lastDay(ym), first = dOf(ym + '-01').getDay(), any = 0;
+    var h = '<div class="cg">' + WD.map(function (w, i) { return '<div class="cw' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + w + '</div>'; }).join('');
+    for (var i = 0; i < first; i++) h += '<div class="sc empty" aria-hidden="true"></div>';
+    for (var dn = 1; dn <= n; dn++) {
+      var d = ym + '-' + pad(dn), wd = (first + dn - 1) % 7, c = cell(d), when = d < S.d.today ? 'past' : d === S.d.today ? 'today' : 'fut';
+      if (c.n) any++;
+      h += '<div class="sc ' + when + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '') + (d === S.day ? ' sel' : '') + (c.n ? '' : ' none') + '" data-d="' + d + '">' +
+        '<button type="button" class="dn" data-act="calday" data-v="' + d + '" aria-pressed="' + (d === S.day) + '" aria-label="' + esc(fmtDay(d) + (when === 'today' ? ' 오늘' : '') + (c.aria ? ' · ' + c.aria : '')) + '">' +
+        '<span class="dnn">' + dn + '</span><span class="wdn">' + WD[wd] + '</span>' + (when === 'today' ? '<span class="tdy">오늘</span>' : '') + '</button>' +
+        (c.ents ? '<div class="ents">' + c.ents + '</div>' : '') + '</div>';
     }
-    if (q.todo.length) h += '<div class="qlist">' + q.todo.map(function (x, i) { return qItem(x, qPos(i, q.run.length), 'day'); }).join('') + '</div>';
-    else h += '<div class="card"><p class="empty">기다리는 작업이 없습니다. 새 작업지시서를 쓰십시오.' + vi('Không còn việc chờ. Hãy viết lệnh sản xuất mới.') + '</p>' +
+    return h + '</div>' + (any ? '' : '<p class="cnone">' + esc(noneMsg) + '</p>');
+  }
+  function calBox(cls, inner) { return '<section class="card cal ' + cls + '" aria-label="' + esc(fmtYm(S.ym)) + ' 달력">' + inner + '</section>'; }
+  function dayHead(d, t, tv) { return '<section class="card dayp" id="dayp"><h2>' + esc(fmtDay(d)) + ' ' + esc(t) + (d === S.d.today ? '<span class="tdy">오늘</span>' : '') + '</h2>' + vi(tv); }
+  function lotOf(no) { var L = null; Object.keys(S.cal).forEach(function (m) { var ix = calIdx(m); if (ix && ix.lots[no]) L = ix.lots[no]; }); return L || ((S.d.open || []).concat(S.d.recent || [])).filter(function (x) { return x.no === no; })[0] || null; }
+
+  /* ───────── ① 일일 기록 = 달력 (v100) ─────────
+     칸마다 그날 기록(색 · 제품 · 배치 · 포장) — 누르면 그 기록. 오늘 칸에는 아직 오늘 기록이 없는 작업('기록 전', 작업 순서대로). 위에 '오늘 기록 적기' 단추 줄. */
+  function viewDay() {
+    var h = '<div class="note">달력의 기록을 누르면 그 기록을 보고 고칩니다. 오늘 기록은 위 \'오늘 기록 적기\'나 오늘 칸의 \'기록 전\'을 누르십시오. 25kg 포장 수량은 재고 생산으로 자동 들어갑니다 — 생산 입력에 따로 적지 마십시오.' +
+      vi('Bấm vào ghi chép trên lịch để xem · sửa. Ghi hôm nay: bấm nút "Ghi chép hôm nay" hoặc ô "Chưa ghi" của hôm nay. Số bao 25kg tự vào tồn kho — không nhập lại ở màn hình sản xuất.') + '</div>';
+    h += todayBar() + dayCal();
+    if (S.day && S.cal[S.ym]) h += dayPanelDay();
+    if (!(S.d.open || []).length && S.cal[S.ym]) h += '<div class="card"><p class="empty">진행 중인 롯트가 없습니다. 작업지시서를 먼저 쓰십시오.' + vi('Chưa có lô nào. Hãy viết lệnh sản xuất trước.') + '</p>' +
       '<button type="button" class="btn" data-act="newlot">작업지시서 쓰기' + vi('Viết lệnh sản xuất') + '</button></div>';
-    if (q.fin.length) h += '<p class="qsub">끝난 작업 · 마감 전<small>기록을 고칠 때만 여십시오</small>' + vi('Việc đã xong — chỉ mở khi cần sửa ghi chép') + '</p>' +
-      '<div class="qlist">' + q.fin.map(function (x) { return qItem(x, Q_FIN, 'day'); }).join('') + '</div>';
     return h;
+  }
+  /** 그날 아직 기록이 없는 진행 중 작업 — todo(작업 순서) · fin(작업 완료, 마감 전). 그 달 자료가 없으면 null */
+  function pendingOn(d) {
+    var ix = calIdx(d.slice(0, 7));
+    if (!ix) return null;
+    var have = {};
+    (ix.rec[d] || []).forEach(function (r) { have[r.no] = 1; });
+    var q = queue(), ok = function (x) { return !have[x.no] && x.start <= d; };
+    return { todo: q.todo.filter(ok), fin: q.fin.filter(ok), q: q };
+  }
+  function todayBar() {
+    var t = S.d.today, P = pendingOn(t);
+    if (!P || !P.todo.length) return '';
+    return '<div class="todaybar"><b>오늘 기록 적기' + vi('Ghi chép hôm nay', 1) + '</b>' + P.todo.slice(0, 4).map(function (x) {
+      var p = qPos(P.q.todo.indexOf(x), P.q.run.length);
+      return '<button type="button" class="btn' + (p.c === 'now' ? '' : ' ghost') + '" data-act="recnew" data-no="' + esc(x.no) + '" data-date="' + t + '"><span>' + sw(x.color) + ' ' + esc(x.color) + ' · ' + esc(x.prod) + '</span>' +
+        '<small>' + esc(x.no) + ' · ' + esc(p.t) + '</small></button>';
+    }).join('') + (P.todo.length > 4 ? '<span class="hint">나머지 ' + (P.todo.length - 4) + '건은 달력 오늘 칸에 있습니다.</span>' : '') + '</div>';
+  }
+  function dayCal() {
+    var ym = S.ym, C = S.cal[ym], sumh = '';
+    if (C) {
+      var ds = C.days || [], dates = {}, bt = 0, bg = 0, pk = 0, fn = 0;
+      ds.forEach(function (d) { dates[d.date] = 1; bt += d.batches; bg += d.bags; pk += d.packKg; fn += d.fineKg; });
+      var nd = Object.keys(dates).length;
+      if (nd) sumh = '이 달 기록 <b>' + nd + '</b>일 · 배치 <b>' + esc(n2(bt, 1)) + '</b> · 포장 <b>' + esc(n2(bg, 0)) + '</b>포 (<b>' + esc(n2(pk, 0)) + '</b>kg) · 미분 <b>' + esc(n2(fn)) + '</b>kg';
+    }
+    var leg = '<span class="lg">일일 기록</span><span class="lg todo">오늘 기록 전</span><span class="lg ng">색상 부적합</span><span class="lg nt">특이점 있음</span>';
+    return calBox('lst', calHead(sumh, leg) + calWaitMsg(ym) + (C ? gridCal(dayCell, fmtYm(ym) + '에는 일일 기록이 없습니다.') : ''));
+  }
+  function dayCell(d) {
+    var ix = calIdx(S.ym), recs = ix ? (ix.rec[d] || []) : [], out = [], aria = [];
+    recs.forEach(function (r) {
+      var L = ix.lots[r.no] || { prod: '', color: '' }, ng = r.colorOk === '부적합';
+      out.push('<button type="button" class="en rec' + (ng ? ' ng' : '') + '" data-act="recopen" data-no="' + esc(r.no) + '" data-date="' + d + '">' +
+        '<span class="c1">' + sw(L.color) + '<b>' + esc(L.color) + '</b><small>' + esc(preOf(L.prod)) + '</small>' + (ng ? '<em class="bd" title="색상 부적합"><span class="s">✕</span><span class="l">색상 부적합</span></em>' : '') + (r.note ? '<em class="bd nt" title="특이점 있음"><span class="s">!</span><span class="l">특이점</span></em>' : '') + '</span>' +
+        '<span class="c2"><span class="s">' + esc(n2(r.batches, 1)) + '배치 · ' + esc(n2(r.bags, 0)) + '포</span>' +
+        '<span class="l">' + esc(r.no) + ' · 배치 ' + esc(n2(r.batches, 1)) + ' · 포장 ' + esc(n2(r.bags, 0)) + '포(' + esc(n2(r.packKg, 0)) + 'kg)' + (r.fineKg ? ' · 미분 ' + esc(n2(r.fineKg)) + 'kg' : '') + (r.colorOk ? ' · 색상 ' + esc(r.colorOk) : '') + '</span></span></button>');
+      aria.push(L.color + ' ' + L.prod + ' ' + r.batches + '배치 ' + r.bags + '포' + (ng ? ' 색상 부적합' : ''));
+    });
+    if (d === S.d.today) {   // 오늘 칸: 아직 오늘 기록이 없는 작업 (작업 순서대로)
+      var P = pendingOn(d);
+      if (P) P.todo.forEach(function (x, i) {
+        var p = qPos(P.q.todo.indexOf(x), P.q.run.length);
+        out.push('<button type="button" class="en todo' + (i >= 3 ? ' more' : '') + '" data-act="recnew" data-no="' + esc(x.no) + '" data-date="' + d + '">' +
+          '<span class="c1">' + sw(x.color) + '<b>' + esc(x.color) + '</b><small>' + esc(preOf(x.prod)) + '</small></span>' +
+          '<span class="c2"><span class="s">기록 전 · ' + esc(p.t) + '</span><span class="l">' + esc(x.no) + ' · 기록 전 · ' + esc(p.t) + '</span></span></button>');
+        aria.push(x.color + ' ' + x.prod + ' 기록 전');
+      });
+      if (P && P.todo.length > 3) out.push('<span class="enmore">+' + (P.todo.length - 3) + '건 더</span>');
+    }
+    return { ents: out.join(''), n: out.length, aria: aria.join(', ') };
+  }
+  function dayPanelDay() {
+    var d = S.day, ix = calIdx(d.slice(0, 7));
+    if (!ix) return '';
+    var recs = ix.rec[d] || [], h = dayHead(d, '일일 기록', 'Ghi chép ngày ' + Number(d.slice(8, 10)) + '/' + Number(d.slice(5, 7)));
+    if (recs.length) {
+      var bt = 0, bg = 0, pk = 0, fn = 0;
+      recs.forEach(function (r) { bt += r.batches; bg += r.bags; pk += r.packKg; fn += r.fineKg; });
+      h += '<p class="hint" style="margin:0 0 8px">이 날 합계 · 배치 <b>' + esc(n2(bt, 1)) + '</b> · 포장 <b>' + esc(n2(bg, 0)) + '</b>포 (<b>' + esc(n2(pk, 0)) + '</b>kg) · 미분 <b>' + esc(n2(fn)) + '</b>kg</p>' +
+        recs.map(function (r) { return recCard(r, ix.lots[r.no]); }).join('');
+    } else h += '<p class="empty">이 날 기록이 없습니다.' + vi('Không có ghi chép ngày này.') + '</p>';
+    if (d <= S.d.today) {
+      var P = pendingOn(d), W = P ? P.todo.concat(P.fin) : [];
+      if (W.length) h += '<p class="sec">이 날 기록 적기' + vi('Ghi chép ngày này', 1) + '</p><div class="wr">' + W.map(function (x) {
+        return '<button type="button" class="btn ghost" data-act="recnew" data-no="' + esc(x.no) + '" data-date="' + d + '"><span>' + sw(x.color) + ' ' + esc(x.color) + ' · ' + esc(x.prod) + ' 기록 적기</span>' + vi(x.no + (x.done ? ' · đã xong' : '')) + '</button>';
+      }).join('') + '</div>';
+    } else h += '<p class="hint">앞날은 기록을 적을 수 없습니다.' + vi('Không thể ghi cho ngày chưa tới.', 1) + '</p>';
+    return h + '</section>';
+  }
+  function recCard(r, L) {
+    L = L || { prod: '', color: '', st: '' };
+    var ng = r.colorOk === '부적합', cl = L.st === '마감';
+    return '<div class="rcd' + (ng ? ' ng' : '') + '"><div class="rh"><span class="no">' + esc(r.no) + '</span><span class="pc">' + sw(L.color) + ' ' + esc(L.color) + ' · ' + esc(L.prod) + '</span>' +
+      (cl ? stTag('마감') + judgeTag(L.judge) : '') + (r.colorOk ? '<span class="tag ' + (ng ? 'bad' : 'ok') + '">색상 ' + esc(r.colorOk) + '</span>' : '') + (r.packKg && !r.stock ? '<span class="tag warn">재고 확인</span>' : '') + '</div>' +
+      '<p class="rk">배치 <b>' + esc(n2(r.batches, 1)) + '</b> · 투입 <b>' + esc(n2(r.mixKg)) + '</b>kg · 포장 <b>' + esc(n2(r.bags, 0)) + '</b>포 (<b>' + esc(n2(r.packKg, 0)) + '</b>kg) · 미분 <b>' + esc(n2(r.fineKg)) + '</b>kg' +
+      (r.density !== '' && r.density != null ? ' · 진비중 <b>' + esc(n2(r.density, 3)) + '</b>' : '') + '</p>' +
+      (r.note ? '<p class="rnt">특이점: ' + esc(r.note) + '</p>' : '') +
+      '<p class="rb">기록 ' + esc(r.by) + (r.at ? ' · ' + esc(String(r.at).slice(5, 16)) : '') + '</p>' +
+      '<div class="ra"><button type="button" class="btn sm" data-act="recopen" data-no="' + esc(r.no) + '" data-date="' + esc(r.date) + '">' + (cl ? '보기' : '보기 · 고치기') + vi(cl ? 'Xem' : 'Xem · Sửa') + '</button>' +
+      '<button type="button" class="btn ghost sm" data-act="lotview" data-no="' + esc(r.no) + '">롯트 보기' + vi('Xem lô') + '</button></div></div>';
   }
   function openDay(no, date) {
     S.sheet = { kind: 'day', no: no, date: date || S.d.today, busy: true, msg: '' };
@@ -606,28 +917,71 @@ table.t tr.cur td{background:#F6F1FF}
     S.form = { no: '', prod: prod || p.p, color: '', start: S.d.today, recipe: [], plan: '', proc: {}, note: '', days: 0, busy: false, msg: '', from: '' };
     S.made = null;
   }
+  /* ───────── ② 작업지시서 = 달력 (v100) ─────────
+     작업 시작일 칸에 작업지시서(번호 = 작업 순서: 초록 지금 · 파랑 다음 · 점선 기다림 · 회색 작업 완료 · 마감). 누르면 작업지시서. 아래 = 고른 날 · 작업 순서(▲ ▼) */
   function viewLot() {
     var h = '';
     if (S.made) {
       h += '<div class="card made"><p style="margin:0;font-weight:800;color:var(--qc-dark)">작업지시서를 저장했습니다' + vi('Đã lưu lệnh sản xuất') + '</p><span class="no">' + esc(S.made.no) + '</span>' +
-        '<p class="hint" style="margin:0 0 12px">' + esc(S.made.prod) + ' · ' + esc(S.made.color) + ' · 배치당 ' + esc(n2(S.made.batchKg)) + 'kg</p>' +
-        '<div class="row" style="justify-content:center"><button type="button" class="btn" data-act="dayopen" data-no="' + esc(S.made.no) + '">오늘 기록 적기' + vi('Ghi chép hôm nay') + '</button>' +
+        '<p class="hint" style="margin:0 0 12px">' + esc(S.made.prod) + ' · ' + esc(S.made.color) + ' · 배치당 ' + esc(n2(S.made.batchKg)) + 'kg · 작업 시작 ' + esc(md(S.made.start)) + '</p>' +
+        '<div class="row" style="justify-content:center"><button type="button" class="btn" data-act="recnew" data-no="' + esc(S.made.no) + '" data-date="' + esc(S.d.today) + '">오늘 기록 적기' + vi('Ghi chép hôm nay') + '</button>' +
         '<button type="button" class="btn ghost" data-act="newlot">새 작업지시서' + vi('Lệnh mới') + '</button></div></div>';
     }
-    if (S.form) h += lotForm();
-    else if (!S.made) h += '<div class="card"><h2>작업지시서</h2>' + vi('Lệnh sản xuất') + '<p class="hint">제품 · 색상 · 배합(원료와 배치당 kg)을 적으면 롯트번호가 자동으로 붙습니다.' + vi('Ghi sản phẩm, màu, công thức phối trộn — số lô được đặt tự động.') + '</p>' +
-      '<div class="row" style="margin-top:10px"><button type="button" class="btn" data-act="newlot">새 작업지시서 쓰기' + vi('Viết lệnh sản xuất mới') + '</button></div></div>';
+    if (S.form) return h + lotForm();
+    if (!S.made) h += '<div class="row" style="margin:0 0 12px"><button type="button" class="btn" data-act="newlot"' + (S.day && S.day <= dAdd(S.d.today, 7) ? ' data-date="' + S.day + '"' : '') + '>새 작업지시서 쓰기' + vi('Viết lệnh sản xuất mới') + '</button></div>';
+    var P = qMap();
+    h += lotCal(P);
+    if (S.day && S.cal[S.ym]) h += dayPanelLot(P);
+    return h + queueCard();
+  }
+  function qMap() {
+    var q = queue(), P = {};
+    q.todo.forEach(function (x, i) { P[x.no] = qPos(i, q.run.length); });
+    q.fin.forEach(function (x) { P[x.no] = Q_FIN; });
+    return P;
+  }
+  function lotCal(P) {
+    var ym = S.ym, C = S.cal[ym], sumh = '';
+    if (C) {
+      var ls = (C.lots || []).filter(function (x) { return x.start.slice(0, 7) === ym; }), o = 0, f = 0, c = 0;
+      ls.forEach(function (x) { if (x.st === '마감') c++; else if (x.done) f++; else o++; });
+      if (ls.length) sumh = '이 달 작업지시서 <b>' + ls.length + '</b>건 · 진행 중 <b>' + o + '</b> · 작업 완료 <b>' + f + '</b> · 마감 <b>' + c + '</b>';
+    }
+    var leg = '<span class="lg now">지금 작업</span><span class="lg next">다음 작업</span><span class="lg wt">기다림</span><span class="lg fin">작업 완료 · 마감</span>';
+    return calBox('lst', calHead(sumh, leg, '작업 시작일 칸에 보입니다 · 동그라미 숫자 = 작업 순서') + calWaitMsg(ym) +
+      (C ? gridCal(function (d) { return lotCell(d, P); }, fmtYm(ym) + '에 시작하는 작업지시서가 없습니다.') : ''));
+  }
+  function lotCell(d, P) {
+    var ix = calIdx(S.ym), ls = ix ? (ix.start[d] || []) : [], aria = [];
+    var ents = ls.map(function (x) {
+      var p = P[x.no], cls = x.st === '마감' ? 'cls' + (x.judge === '불합격' ? ' bad' : '') : x.done ? 'fin' : p ? p.c : 'later';
+      var badge = x.st === '마감' ? (x.judge === '합격' ? '✓' : x.judge === '불합격' ? '✕' : '△') : x.done ? '✓' : p ? p.n : '·';
+      var stt = x.st === '마감' ? '마감 ' + (x.judge || '') : x.done ? '작업 완료' : p ? p.t : '진행 중';
+      aria.push(x.no + ' ' + x.color + ' ' + x.prod + ' ' + stt);
+      return '<button type="button" class="en lot ' + cls + '" data-act="lotview" data-no="' + esc(x.no) + '"><span class="c1"><em class="ob">' + esc(badge) + '</em><b>' + esc(x.no) + '</b></span>' +
+        '<span class="c2">' + sw(x.color) + ' ' + esc(x.color) + ' <span class="s">' + esc(preOf(x.prod)) + '</span><span class="l">· ' + esc(x.prod) + ' · ' + esc(stt) + (x.days ? ' · 기록 ' + x.days + '일' : '') + '</span></span></button>';
+    });
+    return { ents: ents.join(''), n: ents.length, aria: aria.join(', ') };
+  }
+  function dayPanelLot(P) {
+    var d = S.day, ix = calIdx(d.slice(0, 7));
+    if (!ix) return '';
+    var ls = ix.start[d] || [], h = dayHead(d, '작업지시서', 'Lệnh sản xuất ngày ' + Number(d.slice(8, 10)) + '/' + Number(d.slice(5, 7)));
+    if (ls.length) h += '<div class="qlist">' + ls.map(function (x) {
+      var p = x.st === '마감' || x.done ? Q_FIN : (P[x.no] || { c: 'later', n: '·', t: '진행 중', v: 'Đang làm' });
+      return qItem(x, p, 'cal');
+    }).join('') + '</div>';
+    else h += '<p class="empty">이 날 시작하는 작업지시서가 없습니다.' + vi('Không có lệnh bắt đầu ngày này.') + '</p>';
+    if (d <= dAdd(S.d.today, 7)) h += '<div class="row" style="margin-top:10px"><button type="button" class="btn" data-act="newlot" data-date="' + d + '">＋ ' + esc(fmtDay(d)) + ' 작업지시서 쓰기' + vi('Viết lệnh cho ngày này') + '</button></div>';
+    return h + '</section>';
+  }
+  function queueCard() {
     var q = queue();
-    h += '<div class="card"><h2>작업 순서</h2>' + vi('Thứ tự công việc') +
-      '<p class="hint qhint">위에서부터 차례로 작업합니다. 1번이 지금 작업, 그 아래가 다음 작업입니다. 기다리는 작업(기록 없음)의 순서는 ▲ ▼로 바꿉니다. 작업이 다 끝나면 \'✓ 작업 완료\'를 누르십시오 — 아래 \'끝난 작업\'으로 내려갑니다.' +
+    return '<div class="card"><h2>작업 순서</h2>' + vi('Thứ tự công việc') +
+      '<p class="hint qhint">위에서부터 차례로 작업합니다. 1번이 지금 작업, 그 아래가 다음 작업입니다. 기다리는 작업(기록 없음)의 순서는 ▲ ▼로 바꿉니다. 작업이 다 끝나면 \'✓ 작업 완료\'를 누르십시오 — 달력에 \'작업 완료\'(회색 ✓)로 보입니다.' +
       vi('Làm lần lượt từ trên xuống. Số 1 là việc đang làm, bên dưới là việc tiếp theo. Đổi thứ tự bằng ▲ ▼. Làm xong thì bấm "Xong việc".') + '</p>' +
       (q.todo.length ? '<div class="qlist">' + q.todo.map(function (x, i) { var wi = i - q.run.length; return qItem(x, qPos(i, q.run.length), 'lot', wi >= 0 ? wi : null, q.wait.length); }).join('') + '</div>' :
         '<p class="empty">기다리는 작업이 없습니다.' + vi('Không còn việc chờ.') + '</p>') + '</div>';
-    if (q.fin.length || q.closed.length) {
-      h += '<div class="card"><h2>끝난 작업</h2>' + vi('Việc đã xong') + '<div class="qlist">' + q.fin.concat(q.closed).map(function (x) { return qItem(x, Q_FIN, 'lot'); }).join('') + '</div>' +
-        (q.closed.length ? '<p class="hint">마감한 롯트는 최근 5건만 보입니다. 나머지는 \'롯트 조회\'에서 찾습니다.</p>' : '') + '</div>';
-    }
-    return h;
   }
   function prodOf(p) { return (S.d.prods || []).filter(function (x) { return x.p === p; })[0] || { colors: [] }; }
   /* v99b: 서버의 원료 목록(구분마다) + 지금 배합(F.recipe)을 합쳐 화면용 구분 목록 */
@@ -743,20 +1097,100 @@ table.t tr.cur td{background:#F6F1FF}
 
   /* ───────── ③ 롯트 조회 ───────── */
   function colorsAll() { var a = []; (S.d.prods || []).forEach(function (p) { p.colors.forEach(function (c) { if (a.indexOf(c) < 0) a.push(c); }); }); return a; }
+  /* ───────── ③ 롯트 조회 = 달력 (v100) ─────────
+     롯트마다 첫 기록 ~ 마지막 기록을 막대로(기록 없는 롯트 = 작업 시작일 점선). 찾으면 맞는 롯트만 보이고 찾은 롯트가 있는 달로 옮김. 막대를 누르면 롯트 결과(배합 · 수율 · 로스 · 미분 · 품질) */
   function viewFind() {
-    var q = S.q, list = S.found ? S.found : (S.d.open || []).concat(S.d.recent || []);
-    var h = '<div class="card"><h2>롯트 조회</h2>' + vi('Tra cứu lô') + '<p class="hint" style="margin:0 0 10px">롯트번호나 색상으로 찾으면 배합 · 작업 일수 · 배합량 · 총생산량 · 로스 · 미분 · 품질을 한 번에 봅니다.</p>' +
+    var q = S.q;
+    var h = '<div class="card"><h2>롯트 조회</h2>' + vi('Tra cứu lô') + '<p class="hint" style="margin:0 0 10px">롯트번호 · 색상 · 제품으로 찾으면 달력에 그 롯트만 보이고, 찾은 롯트가 있는 달로 옮겨 갑니다. 막대를 누르면 배합 · 작업 일수 · 배합량 · 총생산량 · 로스 · 미분 · 품질을 봅니다.</p>' +
       '<form class="srch" data-form="find"><div class="fld q"><label class="lab" for="sQ">롯트번호' + vi('Số lô', 1) + '</label><input class="inp" id="sQ" name="q" value="' + esc(q.q) + '" placeholder="예: NM-2612" autocomplete="off"></div>' +
       '<div class="fld"><label class="lab" for="sC">색상' + vi('Màu', 1) + '</label><select class="inp" id="sC" name="color"><option value="">전체</option>' + colorsAll().map(function (c) { return '<option' + (q.color === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
       '<div class="fld"><label class="lab" for="sP">제품' + vi('Sản phẩm', 1) + '</label><select class="inp" id="sP" name="prod"><option value="">전체</option>' + (S.d.prods || []).map(function (p) { return '<option' + (q.prod === p.p ? ' selected' : '') + '>' + esc(p.p) + '</option>'; }).join('') + '</select></div>' +
       '<div class="fld"><label class="lab" for="sS">상태</label><select class="inp" id="sS" name="st"><option value="">전체</option><option value="진행"' + (q.st === '진행' ? ' selected' : '') + '>진행 중</option><option value="마감"' + (q.st === '마감' ? ' selected' : '') + '>마감</option></select></div>' +
-      '<div class="go"><button type="submit" class="btn">찾기' + vi('Tìm') + '</button></div></form></div>';
-    h += '<div class="card"><h2>' + (S.found ? '찾은 롯트 ' + list.length + '건' : '진행 중 · 최근 마감') + '</h2>' + (list.length ? '<div class="lots three">' + list.map(function (x) { return lotCard(x, 'lotview', '', '', true); }).join('') + '</div>' : '<p class="empty">찾은 롯트가 없습니다.</p>') + '</div>';
+      '<div class="go"><button type="submit" class="btn">찾기' + vi('Tìm') + '</button></div></form>' + (S.qOn ? foundLine() : '') + '</div>';
+    h += ganttCal();
+    if (S.day && S.cal[S.ym]) h += dayPanelFind();
     if (S.d.me.admin) {
       h += '<div class="card"><h2>품질관리 담당자</h2><p class="hint" style="margin:0 0 8px">사용자 관리의 \'연결 이름\'을 적습니다(쉼표로 구분). 관리자는 항상 들어옵니다.</p>' +
         '<form class="row" data-form="staff"><input class="inp" style="flex:1;min-width:200px" name="names" value="' + esc((S.d.staff || []).join(', ')) + '"><button type="submit" class="btn">저장</button></form></div>';
     }
     return h;
+  }
+  function findOk(x) {
+    if (!S.qOn) return true;
+    var q = S.q, k = String(q.q || '').toUpperCase().replace(/\s+/g, '');
+    return (!k || x.no.toUpperCase().indexOf(k) >= 0) && (!q.color || x.color === q.color) && (!q.prod || x.prod === q.prod) && (!q.st || x.st === q.st);
+  }
+  function foundLine() {
+    if (!S.found) return '<p class="fhit" style="margin-top:10px">찾는 중…</p>';
+    var by = {}, order = [];
+    S.found.forEach(function (x) { var m = (x.first || x.start).slice(0, 7); if (!(m in by)) { by[m] = 0; order.push(m); } by[m]++; });
+    order.sort().reverse();
+    return '<div style="margin-top:12px"><p class="fhit">찾은 롯트 <b>' + S.found.length + '</b>건' + (S.found.length >= 300 ? ' (최근 300건까지)' : '') + ' <button type="button" class="link" data-act="fclear">찾기 지우기</button></p>' +
+      (order.length ? '<div class="chips">' + order.map(function (m) { return '<button type="button" class="chip sm" data-act="calym" data-v="' + m + '" aria-pressed="' + (m === S.ym) + '">' + esc(fmtYm(m)) + ' ' + by[m] + '건</button>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  function spanOf(x) { var a = x.first || x.start, b = x.end || a; return { a: a, b: b < a ? a : b }; }
+  function gbSt(x) {
+    if (x.st === '마감') return x.judge === '불합격' ? 'bad' : x.judge === '조건부 합격' ? 'cond' : 'cls';
+    if (!x.days) return 'wt';
+    return x.done ? 'fin' : 'run';
+  }
+  function gbTxt(x) {
+    if (!x.days) return '기록 없음';
+    var t = n2(x.packKg, 0) + 'kg';
+    return x.st === '마감' ? t + ' · ' + (x.judge || '마감') : t + (x.done ? ' · 작업 완료' : ' · 진행 중');
+  }
+  function ganttCal() {
+    var ym = S.ym, C = S.cal[ym], m0 = ym + '-01', m1 = ym + '-' + pad(lastDay(ym)), spans = [], sumh = '';
+    if (C) (C.lots || []).filter(findOk).forEach(function (x) { var sp = spanOf(x); if (sp.b >= m0 && sp.a <= m1) spans.push({ x: x, a: sp.a, b: sp.b }); });
+    if (C && spans.length) {
+      var nC = 0, nO = 0, pk = 0;
+      spans.forEach(function (sp) { if (sp.x.st === '마감') nC++; else nO++; });
+      (C.days || []).forEach(function (d) { if (spans.some(function (sp) { return sp.x.no === d.no; })) pk += d.packKg; });
+      sumh = (S.qOn ? '찾은 롯트 중 ' : '') + '이 달에 작업한 롯트 <b>' + spans.length + '</b>개 · 진행 중 <b>' + nO + '</b> · 마감 <b>' + nC + '</b> · 이 달 포장 <b>' + esc(n2(pk, 0)) + '</b>kg';
+    }
+    var leg = '<span class="lg run">진행 중</span><span class="lg ok">작업 완료</span><span class="lg fin">마감 합격</span><span class="lg cond">조건부</span><span class="lg bad">불합격</span><span class="lg wt">기록 없음</span>';
+    var body = '';
+    if (C) {
+      body += '<div class="gw gh">' + WD.map(function (w, i) { return '<div class="cw' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + w + '</div>'; }).join('') + '</div>';
+      for (var w = dAdd(m0, -dOf(m0).getDay()); w <= m1; w = dAdd(w, 7)) body += ganttWeek(w, m0, m1, spans);
+      if (!spans.length) body += '<p class="empty" style="text-align:center">' + esc(S.qOn ? fmtYm(ym) + '에는 찾은 롯트가 없습니다.' : fmtYm(ym) + '에 작업한 롯트가 없습니다.') + '</p>';
+    }
+    return calBox('gantt', calHead(sumh, leg, '막대 = 첫 기록 ~ 마지막 기록 · 누르면 롯트 결과') + calWaitMsg(ym) + body);
+  }
+  function ganttWeek(w, m0, m1, spans) {
+    var w1 = dAdd(w, 6), lanes = [], bars = [];
+    spans.filter(function (sp) { return sp.b >= w && sp.a <= w1; })
+      .sort(function (p, q) { return p.a < q.a ? -1 : p.a > q.a ? 1 : p.b > q.b ? -1 : p.b < q.b ? 1 : p.x.no < q.x.no ? -1 : 1; })
+      .forEach(function (sp) {
+        var a = sp.a < w ? w : sp.a, b = sp.b > w1 ? w1 : sp.b;
+        if (a < m0) a = m0;
+        if (b > m1) b = m1;
+        var c0 = dIdx(w, a), c1 = dIdx(w, b), ln = 0;
+        while (lanes[ln] != null && lanes[ln] >= c0) ln++;
+        lanes[ln] = c1;
+        bars.push({ sp: sp, c0: c0, c1: c1, ln: ln, cl: sp.a < a, cr: sp.b > b });
+      });
+    var rows = lanes.length + 1, h = '<div class="gw">';
+    for (var i = 0; i < 7; i++) {
+      var d = dAdd(w, i), inM = d >= m0 && d <= m1;
+      h += '<div class="gbg' + (inM ? (d < S.d.today ? ' past' : d === S.d.today ? ' today' : ' fut') + (d === S.day ? ' sel' : '') : ' out') + '" style="grid-column:' + (i + 1) + ';grid-row:1 / span ' + rows + '"' + (inM ? ' data-d="' + d + '"' : '') + '></div>';
+      if (inM) h += '<button type="button" class="gd' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '" style="grid-column:' + (i + 1) + ';grid-row:1" data-act="calday" data-v="' + d + '" aria-pressed="' + (d === S.day) + '" aria-label="' + esc(fmtDay(d) + (d === S.d.today ? ' 오늘' : '')) + '">' + Number(d.slice(8, 10)) + (d === S.d.today ? '<span class="tdy">오늘</span>' : '') + '</button>';
+    }
+    bars.forEach(function (r) {
+      var x = r.sp.x, t = gbTxt(x);
+      h += '<button type="button" class="gb ' + gbSt(x) + (r.c1 === r.c0 ? ' w1' : '') + (r.cl ? ' cl' : '') + (r.cr ? ' cr' : '') + (S.hit === x.no ? ' hit' : '') + '" style="grid-column:' + (r.c0 + 1) + ' / ' + (r.c1 + 2) + ';grid-row:' + (r.ln + 2) + '" data-act="lotview" data-no="' + esc(x.no) + '"' +
+        ' aria-label="' + esc(x.no + ' ' + x.prod + ' ' + x.color + ' ' + md(r.sp.a) + '~' + md(r.sp.b) + ' ' + t) + '" title="' + esc(x.no + ' · ' + x.prod + ' ' + x.color + ' · ' + md(r.sp.a) + '~' + md(r.sp.b) + ' · ' + t) + '">' +
+        sw(x.color) + '<span class="bc">' + esc(x.color) + '</span><b>' + esc(x.no) + '</b><span class="bx">' + esc(t) + '</span></button>';
+    });
+    return h + '</div>';
+  }
+  function dayPanelFind() {
+    var d = S.day, C = S.cal[d.slice(0, 7)];
+    if (!C) return '';
+    var ls = (C.lots || []).filter(findOk).filter(function (x) { var sp = spanOf(x); return sp.a <= d && d <= sp.b; });
+    var h = dayHead(d, '작업 중이던 롯트', 'Lô đang làm ngày ' + Number(d.slice(8, 10)) + '/' + Number(d.slice(5, 7)));
+    h += ls.length ? '<div class="lots three">' + ls.map(function (x) { return lotCard(x, 'lotview', '', '', true); }).join('') + '</div>' : '<p class="empty">이 날 작업 중이던 롯트가 없습니다.</p>';
+    return h + '</section>';
   }
   function openLot(no) {
     S.sheet = { kind: 'lot', no: no, busy: true, msg: '' }; renderSheet();
@@ -768,6 +1202,10 @@ table.t tr.cur td{background:#F6F1FF}
     if (!R) return '<div class="sbody"><p class="wait">불러오는 중…</p>' + (s.msg ? '<p class="smsg err">' + esc(s.msg) + '</p>' : '') + '</div>';
     var L = R.lot, x = R.sum, tot = L.batchKg || 0;
     var h = '<div class="sbody">' + (s.msg ? '<p class="smsg err">' + esc(s.msg) + '</p>' : '') +
+      (L.st === '진행' ? '<div class="row" style="margin:0 0 10px">' + (L.done ? '<span class="tag fin">✓ 작업 완료 ' + esc(md(L.done)) + '</span>' : '') +   // v100 달력에서 연 작업지시서
+        '<button type="button" class="btn ghost sm" data-act="lotedit" data-no="' + esc(L.no) + '">작업지시서 고치기' + vi('Sửa lệnh') + '</button>' +
+        (L.done ? '<button type="button" class="btn ghost sm" data-act="lotundone" data-no="' + esc(L.no) + '">완료 취소' + vi('Hủy xong') + '</button>' :
+          x.days ? '<button type="button" class="btn ghost sm" data-act="lotdone" data-no="' + esc(L.no) + '">✓ 작업 완료' + vi('Xong việc') + '</button>' : '') + '</div>' : '') +
       '<div class="big">' +
       '<div class="hl"><span>작업 기간 ' + vi('Thời gian', 1) + '</span><b>' + (x.days ? esc(md(x.first)) + '~' + esc(md(x.end)) : '—') + ' <small>' + x.days + '일</small></b></div>' +
       '<div class="hl"><span>배합량 ' + vi('Lượng trộn', 1) + '</span><b>' + esc(n2(x.mixKg)) + '<small>kg · ' + esc(n2(x.batches, 1)) + '배치</small></b></div>' +
@@ -830,7 +1268,12 @@ table.t tr.cur td{background:#F6F1FF}
   /* ───────── 누르기 · 적기 ───────── */
   document.addEventListener('click', function (ev) {
     var b = ev.target.closest ? ev.target.closest('[data-act],[data-tab]') : null;
-    if (!b) { if (ev.target === sheetEl && S.sheet && S.sheet.kind === 'lot') { S.sheet = null; renderSheet(); } return; }
+    if (!b) {
+      if (ev.target === sheetEl && S.sheet && S.sheet.kind === 'lot') { S.sheet = null; renderSheet(); return; }
+      var cd = ev.target.closest ? ev.target.closest('[data-d]') : null;   // v100 달력 칸의 빈 곳 = 그 날 고르기
+      if (cd && root.contains(cd)) pickDay(cd.getAttribute('data-d'));
+      return;
+    }
     var t = b.getAttribute('data-tab');
     if (t) { S.tab = t; S.made = t === 'lot' ? S.made : null; render(); return; }
     var a = b.getAttribute('data-act'), no = b.getAttribute('data-no');
@@ -840,13 +1283,22 @@ table.t tr.cur td{background:#F6F1FF}
     if (a === 'notioff') { notiOff(); return; }
     if (a === 'notitest') { notiTest(); return; }
     if (a === 'close') { S.sheet = null; renderSheet(); return; }
-    if (a === 'newlot') { S.tab = 'lot'; newForm(); render(); window.scrollTo(0, 0); return; }
+    if (a === 'newlot') { if (S.sheet) { S.sheet = null; renderSheet(); } S.tab = 'lot'; newForm(); var nd = b.getAttribute('data-date'); if (nd) S.form.start = nd; render(); window.scrollTo(0, 0); return; }
     if (a === 'dayopen') { openDay(no); return; }
+    /* v100 달력 */
+    if (a === 'calprev' || a === 'calnext') { setYm(ymAdd(S.ym, a === 'calprev' ? -1 : 1)); render(); return; }
+    if (a === 'caltoday') { S.ym = S.d.today.slice(0, 7); S.day = S.d.today; render(); return; }
+    if (a === 'calym') { setYm(b.getAttribute('data-v')); render(); return; }
+    if (a === 'calday') { pickDay(b.getAttribute('data-v')); return; }
+    if (a === 'calretry') { delete S.calErr[S.ym]; render(); return; }
+    if (a === 'recopen') { var lx = lotOf(no); if (lx && lx.st === '마감') openLot(no); else openDay(no, b.getAttribute('data-date')); return; }   // 마감한 롯트는 보기만
+    if (a === 'recnew') { openDay(no, b.getAttribute('data-date')); return; }
+    if (a === 'fclear') { S.q = { q: '', color: '', prod: '', st: '' }; S.qOn = false; S.found = null; S.hit = ''; render(); return; }
     if (a === 'dayopen2') { openDay(no); return; }
-    if (a === 'lotedit') { editLot(no); return; }
+    if (a === 'lotedit') { if (S.sheet) { S.sheet = null; renderSheet(); } editLot(no); return; }
     if (a === 'lotview') { openLot(no); return; }
     if (a === 'lotcancel') { S.form = null; render(); return; }
-    if (a === 'lotdone' || a === 'lotundone') { qDone(no, a === 'lotdone'); return; }   // v99h
+    if (a === 'lotdone' || a === 'lotundone') { if (S.sheet) { S.sheet = null; renderSheet(); } qDone(no, a === 'lotdone'); return; }   // v99h · v100 롯트 창에서도
     if (a === 'lotup' || a === 'lotdown') { qMove(no, a === 'lotup' ? -1 : 1); return; }
     if (a === 'fprod') { readForm(); S.form.prod = b.getAttribute('data-v'); if (prodOf(S.form.prod).colors.indexOf(S.form.color) < 0) S.form.color = ''; S.form.from = ''; render(); return; }
     if (a === 'fcolor') { readForm(); S.form.color = b.getAttribute('data-v'); S.form.from = ''; render(); return; }
@@ -896,6 +1348,13 @@ table.t tr.cur td{background:#F6F1FF}
       return;
     }
   });
+  /** v100 날 고르기 — 고른 날 자세히(달력 아래). 휴대폰에서 아래가 안 보이면 그쪽으로 내림 */
+  function pickDay(d) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return;
+    S.day = d; render();
+    var el = $('dayp');
+    if (el && el.getBoundingClientRect().top > window.innerHeight - 80) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && S.sheet) { S.sheet = null; renderSheet(); }
     if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.getAttribute && (ev.target.getAttribute('data-act') === 'pickday' || ev.target.getAttribute('role') === 'button')) { ev.preventDefault(); ev.target.click(); }
@@ -928,9 +1387,21 @@ table.t tr.cur td{background:#F6F1FF}
     var f = ev.target, k = f.getAttribute('data-form');
     if (!k) return;
     ev.preventDefault();
-    if (k === 'find') {
+    if (k === 'find') {   // v100: 달력에서 맞는 롯트만 · 찾은 롯트가 이 달에 없으면 가장 최근 롯트의 달로 · 하나면 바로 엶
       S.q = { q: f.q.value.trim(), color: f.color.value, prod: f.prod.value, st: f.st.value };
-      call('search', S.q).then(function (r) { S.found = r.lots; render(); }, function (e) { toast(errText(e)); });
+      S.qOn = !!(S.q.q || S.q.color || S.q.prod || S.q.st); S.found = null; S.hit = '';
+      render();
+      if (!S.qOn) return;
+      call('search', S.q).then(function (r) {
+        var F = r.lots || [];
+        S.found = F;
+        if (F.length) {
+          var here = F.some(function (x) { var sp = spanOf(x); return sp.a.slice(0, 7) <= S.ym && sp.b.slice(0, 7) >= S.ym; });
+          if (!here) setYm(spanOf(F[0]).a.slice(0, 7));
+          if (F.length === 1) { S.hit = F[0].no; S.ym = spanOf(F[0]).a.slice(0, 7); S.day = spanOf(F[0]).a; render(); openLot(F[0].no); return; }
+        }
+        render();
+      }, function (e) { S.found = []; render(); toast(errText(e)); });
     }
     if (k === 'staff') {
       call('staffSave', { names: f.names.value }).then(function (r) { S.d.staff = r.staff; toast('담당자를 저장했습니다 · ' + r.staff.join(', '), true); render(); }, function (e) { toast(errText(e)); });
