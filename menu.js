@@ -8,6 +8,8 @@
      거래명세서 작성은 발주서 관리 상세에서, 회사 정보는 거래처 화면 안에서 엽니다(메뉴에서 뺌). 발행한 거래명세서 목록은 영업·출고 '거래명세서'(2026-11-30 다시).
    · 폐타이어(2026-11-25 지시): 서식-1 보고서 · 서식-2 보고서 · 계량증명서 관리 · 세금계산서 관리 · 총괄표 — 쓰던 서식 그대로 (tire.html)
    · 인사·급여(2026-11-26 지시): 메뉴에는 '인사·급여' 한 칸만, 세부 칸(잔업 기록 · 근태·연차 · 급여대장 …)은 들어간 화면의 탭
+   · 구역 담당자(v96, 2026-12-07 22:04 지시 "영업/출고 옆에 담당자 … 적어놓고 관리하라그래라"): 대분류 이름 옆에 '담당자 ○○○'.
+     이름은 서버('업무 구역 담당')에서 관리자 열쇠로 받아 이 탭(sessionStorage)에만 적어 둡니다 — 이 파일에는 이름을 적지 않습니다. 지정은 관리자 첫 화면 '구역 담당자 지정'
    · '메뉴' 단추 = <a href="manage.html" data-nmc-menu> — 이 파일을 못 읽으면 관리자 첫 화면으로 그냥 갑니다.
    · 메뉴 창: 대분류별 소분류 · 지금 보고 있는 화면 표시 · 메뉴 찾기(초성도 됨: ㄱㄹㅁㅅㅅ → 거래명세서) · Esc · 바깥 누르면 닫힘
    회사 자료는 없습니다. */
@@ -51,6 +53,61 @@
   }
   function deptItem(n) {
     return { k: 'dept:' + n, n: n, d: '업무 지시 · 업무 목록 · 일정 달력', u: 'work.html?d=' + encodeURIComponent(n), p: { d: n }, kw: '부서업무 업무지시', dept: n };
+  }
+
+  /* ── 구역 담당자 (v96): 서버에서 받은 { 대분류 이름표: 담당자 }를 이 탭에 적어 두고 대분류 이름 옆 자리([data-own])에 표시 ── */
+  var OKEY = 'nmc_menu_owners', OWN_LOAD = null, OWN_TRIED = false, OWN_RE = /^[a-z][a-z0-9-]{0,19}$/;
+  function ownClean(v) {
+    var o = {};
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      Object.keys(v).forEach(function (k) {
+        var n = typeof v[k] === 'string' ? v[k].replace(/\s+/g, ' ').trim() : '';
+        if (OWN_RE.test(k) && n && n.length <= 30) o[k] = n;
+      });
+    }
+    return o;
+  }
+  function owners() {
+    var v = null;
+    try { v = JSON.parse(sessionStorage.getItem(OKEY) || 'null'); } catch (e) { v = null; }
+    return ownClean(v);
+  }
+  function hasOwners() { try { return sessionStorage.getItem(OKEY) != null; } catch (e) { return false; } }
+  function setOwners(map) { try { sessionStorage.setItem(OKEY, JSON.stringify(ownClean(map))); } catch (e) { /* 못 씀 */ } }
+  function clearOwners() { try { sessionStorage.removeItem(OKEY); } catch (e) { /* 못 씀 */ } }
+  /** 대분류 이름 옆 담당자 자리 (지금 아는 이름으로 채워 둠, 모르면 숨김) */
+  function ownSlot(k, cls) {
+    var n = owners()[k] || '';
+    return '<span class="' + (cls || 'nmc-own') + '" data-own="' + esc(k) + '"' + (n ? '' : ' hidden') + '>' + (n ? '<i>담당자</i> ' + esc(n) : '') + '</span>';
+  }
+  /** 화면의 담당자 자리를 지금 아는 이름으로 다시 칠함 */
+  function paintOwners(scope) {
+    var o = owners();
+    Array.prototype.forEach.call((scope || document).querySelectorAll('[data-own]'), function (el) {
+      var n = o[el.getAttribute('data-own')] || '';
+      el.innerHTML = n ? '<i>담당자</i> ' + esc(n) : '';
+      el.hidden = !n;
+    });
+  }
+  /** 서버에서 담당자를 받아 이 탭에 적어 둠 (관리자 열쇠가 있을 때만). force가 아니면 이미 받은 것 그대로.
+      → 받은 { 이름표: 담당자 }, 못 받으면 null (서버가 v96 전 · 열쇠 없음 · 인터넷) */
+  function loadOwners(force) {
+    if (!force && hasOwners()) return Promise.resolve(owners());
+    if (!force && OWN_TRIED) return Promise.resolve(null);
+    if (OWN_LOAD) return OWN_LOAD;
+    var api = String(window.NMC_API || ''), t = '';
+    try { t = sessionStorage.getItem('nmc_pay_token') || ''; } catch (e) { t = ''; }
+    OWN_TRIED = true;
+    if (!api || !t || t.length > 512 || !window.fetch) return Promise.resolve(null);
+    OWN_LOAD = fetch(api, { method: 'POST', body: JSON.stringify({ action: 'stock.call', fn: 'apiOwners', args: [], token: t }), redirect: 'follow', cache: 'no-store', credentials: 'omit' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        OWN_LOAD = null;
+        if (!j || !j.ok || !j.data || !j.data.owners) return null;
+        setOwners(j.data.owners);
+        return owners();
+      }, function () { OWN_LOAD = null; return null; });
+    return OWN_LOAD;
   }
 
   /* ── 메뉴 목록 ──
@@ -261,6 +318,9 @@
       '.nmm .nmm-i[aria-current="page"]{background:var(--s);border-color:var(--c)}' +
       '.nmm .nmm-i em{display:inline-block;margin-left:5px;padding:0 6px;border-radius:999px;background:var(--c);color:#fff;font-size:11px;font-style:normal;font-weight:800;line-height:1.6;vertical-align:2px}' +
       '.nmm .nmm-none{margin:0;padding:22px 10px;text-align:center;color:#5B6474;font-weight:700}' +
+      '.nmm .nmm-gh h3,.nmm .nmm-go h3{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:3px}.nmm .nmm-go h3 em{margin-left:0}' +   /* v96 구역 담당자: 대분류 이름 옆 */
+      '.nmm .nmm-own{display:inline-block;padding:1px 8px;border:1px solid var(--c);border-radius:999px;background:var(--s);color:var(--c);font-size:12px;font-weight:800;line-height:1.5;white-space:nowrap}' +
+      '.nmm .nmm-own i{font-style:normal;font-weight:700;color:#5B6474}' +
       '.nmm li[data-best] .nmm-i{border-color:var(--c);border-style:dashed;background:#fff}' +
       '.nmm .nmm-g.nmm-one{padding:6px}.nmm .nmm-g.nmm-one ul{grid-template-columns:1fr!important}' +   /* 한 단추 대분류 (인사·급여) */
       '.nmm .nmm-go{flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;min-height:54px;padding:4px 8px;border-color:transparent;background:#fff}' +
@@ -288,10 +348,10 @@
         var it = g.items[0], on = !!cur && cur.k === it.k;
         return '<section class="nmm-g nmm-one" data-g="' + g.k + '" style="--c:' + g.c + ';--s:' + g.s + '" aria-labelledby="nmmG-' + g.k + '"><ul><li data-k="' + esc(it.k) + '">' +
           '<a class="nmm-i nmm-go" href="' + esc(href(it)) + '" title="' + esc(it.n + ' — ' + it.d) + '"' + (on ? ' aria-current="page"' : '') + '><span class="nmm-ic">' + icon(g.k, 20) + '</span>' +
-          '<span class="nmm-gt"><h3 id="nmmG-' + g.k + '">' + esc(g.n) + (on ? '<em>현재 화면</em>' : '') + '</h3><small>' + esc(g.d) + '</small></span><span class="nmm-ar" aria-hidden="true">›</span></a></li></ul></section>';
+          '<span class="nmm-gt"><h3 id="nmmG-' + g.k + '">' + esc(g.n) + ownSlot(g.k, 'nmm-own') + (on ? '<em>현재 화면</em>' : '') + '</h3><small>' + esc(g.d) + '</small></span><span class="nmm-ar" aria-hidden="true">›</span></a></li></ul></section>';
       }
       return '<section class="nmm-g" data-g="' + g.k + '" style="--c:' + g.c + ';--s:' + g.s + '" aria-labelledby="nmmG-' + g.k + '">' +
-        '<div class="nmm-gh"><span class="nmm-ic">' + icon(g.k, 20) + '</span><div><h3 id="nmmG-' + g.k + '">' + esc(g.n) + '</h3><small>' + esc(g.d) + '</small></div></div><ul>' +
+        '<div class="nmm-gh"><span class="nmm-ic">' + icon(g.k, 20) + '</span><div><h3 id="nmmG-' + g.k + '">' + esc(g.n) + ownSlot(g.k, 'nmm-own') + '</h3><small>' + esc(g.d) + '</small></div></div><ul>' +
         g.items.map(function (it) {
           var on = !!cur && cur.k === it.k;
           return '<li data-k="' + esc(it.k) + '"><a class="nmm-i" href="' + esc(href(it)) + '" title="' + esc(it.n + ' — ' + it.d) + '"' + (on ? ' aria-current="page"' : '') + '><b>' + esc(it.n) + (on ? '<em>현재 화면</em>' : '') + '</b><small>' + esc(it.d) + '</small></a></li>';
@@ -349,6 +409,7 @@
     if (!D || !document.body.contains(D)) build();
     var cur = here(), b = $('nmmB'), q = $('nmmQ');
     b.innerHTML = groupsHtml(cur);
+    if (!hasOwners()) loadOwners(false).then(function (o) { if (o && isOpen()) paintOwners(b); });   // v96 이 탭에서 처음 열 때만 서버에 물음
     q.value = '';
     LAST = document.activeElement;
     D.hidden = false;
@@ -380,6 +441,7 @@
 
   window.NMCMenu = {
     groups: groups, href: href, icon: icon, btn: btn, hubBtn: hubBtn, mountHub: mountHub, here: here, filter: filter, setDepts: setDepts, deptItem: deptItem,
+    owners: owners, setOwners: setOwners, clearOwners: clearOwners, loadOwners: loadOwners, ownSlot: ownSlot, paintOwners: paintOwners,   // v96 구역 담당자
     open: open, close: close, isOpen: isOpen, menuIcon: MENU_IC, findIcon: FIND_IC
   };
 })();
