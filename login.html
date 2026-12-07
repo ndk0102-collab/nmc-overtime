@@ -258,9 +258,15 @@ input.code{font-size:30px;font-weight:800;letter-spacing:.35em;text-align:center
     var v = $('email').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) { msg('emailMsg', errText('bad_email')); $('email').focus(); return; }
     busy = true; msg('emailMsg', ''); msg('codeMsg', ''); $('sendBtn').disabled = true; $('resend').disabled = true; $('sendBtn').textContent = t('sending');
-    call('code', { email: v, dev: devId(), lang: lang }).then(function (d) {
+    call('code', { email: v, dev: devId(), lang: lang, ua: uaText() }).then(function (d) {
       email = v.toLowerCase();
       try { localStorage.setItem('nmc_auth_email', email); } catch (e) {}
+      if (d && d.token) {   // v98 (2026-12-07): 관리자가 '코드 생략'을 켠 직원 계정 — 코드 없이 바로 로그인
+        A.save(d);
+        try { localStorage.setItem('nmc_ot_lang', lang); } catch (e) {}
+        location.replace(nextUrl());
+        return;
+      }
       waitUntil = Date.now() + (Number(d && d.wait) || 60) * 1000;
       show('vCode'); texts();
       $('code').value = ''; $('code').focus();
