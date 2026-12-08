@@ -1119,10 +1119,12 @@ table.rtt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
   function pc(v, d) { return v == null || v === '' || !isFinite(v) ? '—' : Number(v).toFixed(d == null ? 3 : d) + '%'; }
   function pp(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(3) + '%p'; }
   function wonFull(n) { return n ? comma(n) + '원' : '—'; }
+  /** 사정률 분석 대상이 아닌 까닭 (서버 rtNoRatio_와 같음) */
+  function rtNo(p) { return !p ? '' : p.pm ? (p.pm === '복수예가' ? '' : p.pm) : p.nAt ? '예정가격 결정 방법 없음' : ''; }
   function rtNote(p) {
     if (!p) return '';
     var a = p.an || {};
-    if (p.pm === '비예가') return '비예가 공고 — 사정률 분석 대상이 아님';
+    if (rtNo(p)) return rtNo(p) + ' 공고 — 사정률 분석 대상이 아님';
     if (!a.pool) return '자료 모으는 중';
     return '사정률 ' + pc(a.c, 2) + ' 추정';
   }
@@ -1164,7 +1166,8 @@ table.rtt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
     if (cat && (RT.set.cats || []).indexOf(cat) < 0) p = null;
     if (!p) return h + '<p class="desc">' + (!cat ? '물품 · 공사 · 용역 입찰만 분석합니다.' : (RT.set.cats || []).indexOf(cat) < 0 ? RT_CN[cat] + ' 개찰 결과는 받지 않도록 되어 있습니다. 위쪽 <b>사정률</b> 칸의 설정에서 켜면 받습니다.' : n.grade ? '아직 분석 전입니다. 서버가 레이더 받기 때(평일 낮 2시간마다) 개찰 결과를 받으면서 입찰마다 분석합니다.' : '적합도(A · B · C)가 매겨진 입찰만 분석합니다.') + '</p></div>';
     var a = p.an || {};
-    if (p.pm === '비예가') return h + '<p class="desc">이 공고는 예정가격을 복수예비가격으로 정하지 않습니다(비예가). 사정률 분석 대상이 아닙니다.</p></div>';
+    var no = rtNo(p);
+    if (no) return h + '<p class="desc">이 공고는 예정가격을 복수예비가격으로 정하지 않습니다(' + esc(no) + (p.pm ? '' : ' — 다수공급자계약 · 단가계약 공고 등') + '). 사정률 분석 대상이 아닙니다.</p></div>';
     var cn = RT_CN[p.cat] || '', closed = p.close && p.close.slice(0, 16) <= nowStr();
     if (!a.pool) return h + '<p class="desc">같은 기관 · 지역 · 전국 자료가 아직 모자랍니다 (이 기관 ' + comma(a.dmn || 0) + '건 · 같은 시도 ' + comma(a.rgn || 0) + '건 · 전국 ' + comma(a.natn || 0) + '건). 서버가 과거 개찰 결과를 받는 중이니 다음에 다시 보십시오.</p></div>';
     h += '<div class="big">' + (closed ? '마감 전 예상' : '예상 사정률') + ' <b>' + pc(a.c) + '</b><span class="est">추정</span></div>';
@@ -1222,12 +1225,12 @@ table.rtt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
       '<div class="frow"><label>과거 자료</label><select id="rtMonths">' + [3, 6, 12].map(function (m) { return '<option value="' + m + '"' + (set.months === m ? ' selected' : '') + '>최근 ' + m + '개월</option>'; }).join('') + '</select></div>' +
       '<div class="frow"><label>하루 최대 호출</label><div style="display:flex;gap:8px;align-items:center"><input id="rtDaily" type="number" min="100" max="20000" step="100" value="' + esc(set.daily) + '" style="width:120px"><span class="note">공공데이터포털에서 받은 개발계정 한도(보통 하루 1,000회) 안에서 정하십시오. 레이더의 낙찰 받기와 같은 한도를 씁니다.</span></div></div>' +
       '<button type="button" class="btn plain sm" data-act="rtsave">설정 저장</button></details></div>';
-    var open = (RT.preds || []).filter(function (p) { return p.close && p.close.slice(0, 16) > nowStr() && (p.an || (RT.set.cats || []).indexOf(p.cat) < 0); }).sort(function (a, b) { return a.close < b.close ? -1 : 1; });
+    var open = (RT.preds || []).filter(function (p) { return p.close && p.close.slice(0, 16) > nowStr() && (p.an || rtNo(p) || (RT.set.cats || []).indexOf(p.cat) < 0); }).sort(function (a, b) { return a.close < b.close ? -1 : 1; });
     h += '<div class="card"><h3>마감 전 입찰의 예상 사정률 <small>' + comma(open.length) + '건 · 적합도가 매겨진 나라장터 입찰</small></h3>' + (open.length ? '<div style="overflow-x:auto"><table class="rtt"><thead><tr><th>마감</th><th>공고명</th><th>수요기관</th><th class="n">예상</th><th class="n">50% 구간</th><th>자료</th><th class="n">가운데 투찰 금액</th></tr></thead><tbody>' + open.map(function (p) {
       var a = p.an || {}, amt = a.amt && a.amt[1] && p.lw ? comma(a.amt[1].amt) + '원' : !p.bss ? '기초금액 공개 전' : '—';
       return '<tr><td style="white-space:nowrap">' + esc(mdt(p.close)) + '</td><td><button type="button" class="link" style="color:var(--ink);text-align:left" data-open="' + esc(p.id) + '">' + esc(p.title) + '</button></td><td>' + esc(p.org || '') + '</td>' +
-        ((RT.set.cats || []).indexOf(p.cat) < 0 ? '<td colspan="3">' + esc(RT_CN[p.cat] || '') + ' 결과는 받지 않음 (받기 설정에서 켬)</td>' : p.pm === '비예가' ? '<td colspan="3">비예가 — 분석 대상 아님</td>' : a.pool ? '<td class="n"><b>' + pc(a.c, 2) + '</b></td><td class="n">' + (a.b50 ? pc(a.b50[0], 2) + ' ~ ' + pc(a.b50[1], 2) : '') + '</td><td>' + esc(RT_POOL[a.pool] + ' ' + comma(a.pn) + '건') + '</td>' : '<td colspan="3">자료 모으는 중 (기관 ' + comma(a.dmn || 0) + '건)</td>') +
-        '<td class="n">' + esc(p.pm === '비예가' || (RT.set.cats || []).indexOf(p.cat) < 0 ? '' : amt) + '</td></tr>';
+        ((RT.set.cats || []).indexOf(p.cat) < 0 ? '<td colspan="3">' + esc(RT_CN[p.cat] || '') + ' 결과는 받지 않음 (받기 설정에서 켬)</td>' : rtNo(p) ? '<td colspan="3">' + esc(rtNo(p)) + ' — 분석 대상 아님</td>' : a.pool ? '<td class="n"><b>' + pc(a.c, 2) + '</b></td><td class="n">' + (a.b50 ? pc(a.b50[0], 2) + ' ~ ' + pc(a.b50[1], 2) : '') + '</td><td>' + esc(RT_POOL[a.pool] + ' ' + comma(a.pn) + '건') + '</td>' : '<td colspan="3">자료 모으는 중 (기관 ' + comma(a.dmn || 0) + '건)</td>') +
+        '<td class="n">' + esc(rtNo(p) || (RT.set.cats || []).indexOf(p.cat) < 0 ? '' : amt) + '</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="empty">마감 전인 분석 대상 입찰이 없습니다.</p>') + '</div>';
     var done = (RT.preds || []).filter(function (p) { return p.act && p.act.r; }).sort(function (a, b) { return a.act.at < b.act.at ? 1 : -1; }).slice(0, 60);
     h += '<div class="card"><h3>예측과 실제 <small>개찰된 레이더 입찰</small></h3><p class="desc">마감 전에 낸 예상 사정률과 개찰 뒤 실제 사정률입니다. 이 기록이 쌓이면 이 추정이 얼마나 맞는지 직접 확인할 수 있습니다.</p>' + (done.length ? '<div style="overflow-x:auto"><table class="rtt"><thead><tr><th>개찰</th><th>공고명</th><th class="n">예상</th><th class="n">실제</th><th class="n">차이</th><th>50% 구간</th></tr></thead><tbody>' + done.map(function (p) {
