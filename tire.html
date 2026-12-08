@@ -19,6 +19,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <script src="nav.js"></script>
 <script src="auth.js?v=97"></script>
+<script src="swr.js"></script>
 <script src="print.js?v=1"></script>
 <script src="menu.js"></script>
 <script src="tire-forms.js"></script>
@@ -349,6 +350,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     return v;
   }
   function call(fn, args) {
+    var W = window.NMCSwr && NMCSwr.wait();
+    if (W && !/^(apiTire)$|(Init|Get|List)$/.test(fn)) return W.then(function () { return call(fn, args); });   // v97: 먼저 그린(받아 둔) 자료로 누른 저장은 새 자료가 온 뒤에
     return post({ action: 'stock.call', fn: fn, args: args || [] }).catch(function (e) {
       if (String(e && e.message) === 'auth') { setToken(''); S.authed = false; S.data = {}; S.M = {}; S.loginErr = ERR.auth; closeSheetNow(); render(); }
       throw e;
@@ -372,7 +375,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     if (reloading || !S.y) return;
     reloading = true;
     var y = S.y;
-    call('apiTire', [y]).then(function (d) { reloading = false; S.err = ''; put(d); if (!S.sheet || !quiet) render(); if (then) then(); },
+    call('apiTire', [y]).then(function (d) { reloading = false; S.err = ''; put(d); if (window.NMCSwr) NMCSwr.set('tire_' + y, d); if (!S.sheet || !quiet) render(); if (then) then(); },
       function (e) { reloading = false; if (!quiet && String(e && e.message) !== 'auth') toast(errText(e)); });
   }
   function cur() { return S.M[S.y] || null; }
@@ -2222,8 +2225,11 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var y = S.y || String(new Date().getFullYear());
     render();
     S.loading[y] = true;
-    call('apiTire', [y]).then(function (d) { S.loading[y] = false; put(d); S.y = d.y; render(); },
-      function (e) { S.loading[y] = false; if (String(e && e.message) !== 'auth') S.err = errText(e); render(); });
+    // v97 (2026-12-08 지시 "뭘 누르면 바뀌는 속도가 굉장히 느리다"): 이 기기에 받아 둔 자료로 먼저 그리고 뒤에서 새로 받음
+    var onD = function (d) { S.loading[y] = false; S.err = ''; put(d); S.y = d.y; render(); };
+    var onE = function (e, had) { S.loading[y] = false; if (String(e && e.message) !== 'auth') { if (had) toast(errText(e)); else S.err = errText(e); } render(); };
+    if (window.NMCSwr) NMCSwr.load('tire_' + y, function () { return call('apiTire', [y]); }, onD, onE);
+    else call('apiTire', [y]).then(onD, onE);
   }
   start();
   if (DEMO) window.__tire = { get S() { return S; }, model: function () { return cur(); }, pasteRows: pasteRows, parseBook: parseBook, matchOuts: matchOuts, matchTax: matchTax, taxSup: taxSup };

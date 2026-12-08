@@ -19,6 +19,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <script src="nav.js"></script>
 <script src="auth.js?v=97"></script>
+<script src="swr.js"></script>
 <script src="print.js?v=1"></script>
 <script src="menu.js"></script>
 <script src="period.js"></script>
@@ -646,6 +647,7 @@ body.pvon{overflow:hidden}
     return v;
   }
   function call(fn, args) {
+    if (S.freshP && !/^(apiStmtInit|apiStmtDraft|apiStmtMonth)$|(Init|Get|List|View|Inv|Invs|Many)$/.test(fn)) { var W = S.freshP; return W.then(function () { return call(fn, args); }); }   // v97: 받아 둔 자료로 누른 저장은 새 자료 뒤에
     return post({ action: 'stock.call', fn: fn, args: args || [] }).catch(function (e) {
       if (String(e && e.message) === 'auth') { setToken(''); S.authed = false; S.loginErr = ERR.auth; closeSheet(); S.pv = false; renderPv(); render(); }
       throw e;
@@ -659,7 +661,7 @@ body.pvon{overflow:hidden}
   function start() {
     S.err = '';
     if (!S.authed) { render(); return; }
-    var first = !S.I, C = first ? NP.cache.get('stmt_init', 1800000) : null, X = NP.cache.get('stmt_ix', 1800000);
+    var first = !S.I, C = first ? NP.cache.get('stmt_init', 12 * 3600000) : null, X = NP.cache.get('stmt_ix', 12 * 3600000);   // v97: 이 기기에 12시간까지 (30분 → 12시간)
     if (X && X.v && !S.ix.at) S.ix = { list: X.v.list || [], n: X.v.n || 0, first: X.v.first || '', at: 0, busy: 0, err: '' };
     var go = function (d, fresh) {
       S.I = d; S.ym = d.ym;
@@ -676,7 +678,12 @@ body.pvon{overflow:hidden}
     if (C && C.v && C.v.today) { go(C.v); S.loading = false; } else S.loading = true;
     render();
     needIx(true);
-    call('apiStmtInit', [q0.get('ym') || '']).then(function (d) {
+    var qi = call('apiStmtInit', [q0.get('ym') || '']);
+    if (C && C.v && C.v.today) {   // v97 받아 둔 자료로 그린 동안: '최신 기록 확인 중' · 그동안 누른 저장은 새 자료 뒤에
+      if (window.NMCSwr) NMCSwr.chip(true);
+      var w = S.freshP = qi.then(function () {}, function () {}).then(function () { if (S.freshP === w) S.freshP = null; if (window.NMCSwr) NMCSwr.chip(false); });
+    }
+    qi.then(function (d) {
       S.loading = false; NP.cache.set('stmt_init', d);
       var keepTab = go.done;
       go(d, true);

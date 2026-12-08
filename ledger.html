@@ -19,6 +19,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <script src="nav.js"></script>
 <script src="auth.js?v=97"></script>
+<script src="swr.js"></script>
 <script src="print.js?v=1"></script>
 <script src="menu.js"></script>
 <!--PREVIEW_SERVER-->
@@ -439,6 +440,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     return v;
   }
   function call(fn, args) {
+    var W = window.NMCSwr && NMCSwr.wait();
+    if (W && !/^(apiLed)$|(Init|Get|List)$/.test(fn)) return W.then(function () { return call(fn, args); });   // v97: 먼저 그린(받아 둔) 자료로 누른 저장은 새 자료가 온 뒤에
     return post({ action: 'stock.call', fn: fn, args: args || [] }).catch(function (e) {
       if (String(e && e.message) === 'auth') { setToken(''); S.authed = false; S.data = {}; S.loginErr = ERR.auth; closeSheetNow(); render(); }
       throw e;
@@ -1692,8 +1695,11 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     S.today = ''; S.data = {};
     render();
     S.loading[''] = true;
-    call('apiLed', ['']).then(function (d) { S.loading[''] = false; put(d, true); S.at = d.today; render(); },
-      function (e) { S.loading[''] = false; if (String(e && e.message) !== 'auth') S.err = errText(e); render(); });
+    // v97: 이 기기에 받아 둔 자료로 먼저 그리고 뒤에서 새로 받음
+    var onD = function (d) { S.loading[''] = false; S.err = ''; put(d, true); S.at = d.today; render(); };
+    var onE = function (e, had) { S.loading[''] = false; if (String(e && e.message) !== 'auth') { if (had) toast(errText(e)); else S.err = errText(e); } render(); };
+    if (window.NMCSwr) NMCSwr.load('led', function () { return call('apiLed', ['']); }, onD, onE);
+    else call('apiLed', ['']).then(onD, onE);
   }
   start();
 

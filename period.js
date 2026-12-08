@@ -72,35 +72,46 @@
     return out;
   }
 
-  /* ── 이 탭 안 임시 저장 (stale-while-revalidate: 저장해 둔 것을 먼저 보이고 서버 것으로 바꿈) ── */
+  /* ── 받아 둔 자료 (stale-while-revalidate: 저장해 둔 것을 먼저 보이고 서버 것으로 바꿈) ──
+     v97 (2026-12-08 지시 "뭘 누르면 바뀌는 속도가 굉장히 느리다"): 이 탭(sessionStorage) → 이 기기(localStorage). 앱을 닫았다 열어도 바로 보임.
+     로그아웃 · 열쇠 만료 때 swr.js(NMCSwr.clear)가 'nmc_c_'로 시작하는 것을 모두 지웁니다. */
   var PFX = 'nmc_c_';
+  function lsx() { try { return window.localStorage; } catch (e) { return null; } }
+  function ssx() { try { return window.sessionStorage; } catch (e) { return null; } }
   var cache = {
     get: function (k, maxMs) {
-      try {
-        var o = JSON.parse(sessionStorage.getItem(PFX + k) || 'null');
-        if (!o || typeof o !== 'object' || !o.at) return null;
-        if (maxMs && Date.now() - o.at > maxMs) return null;
-        return o;
-      } catch (e) { return null; }
+      var tries = [lsx(), ssx()];
+      for (var i = 0; i < tries.length; i++) {
+        try {
+          var st = tries[i];
+          if (!st) continue;
+          var o = JSON.parse(st.getItem(PFX + k) || 'null');
+          if (!o || typeof o !== 'object' || !o.at) continue;
+          if (maxMs && Date.now() - o.at > maxMs) continue;
+          return o;
+        } catch (e) { /* 다음 */ }
+      }
+      return null;
     },
     set: function (k, v) {
-      var s;
+      var st = lsx() || ssx(), s;
+      if (!st) return false;
       try { s = JSON.stringify({ at: Date.now(), v: v }); } catch (e) { return false; }
       if (s.length > 2500000) return false;
-      for (var t = 0; t < 2; t++) {
-        try { sessionStorage.setItem(PFX + k, s); return true; } catch (e) {
-          try {   // 자리가 모자라면 가장 오래된 임시 저장부터 지우고 한 번 더
+      for (var t = 0; t < 4; t++) {
+        try { st.setItem(PFX + k, s); return true; } catch (e) {
+          try {   // 자리가 모자라면 가장 오래된 받아 둔 자료부터 지우고 다시
             var ks = [];
-            for (var i = 0; i < sessionStorage.length; i++) { var n = sessionStorage.key(i); if (n && n.indexOf(PFX) === 0 && n !== PFX + k) ks.push(n); }
-            ks.sort(function (a, b) { var x = 0, y = 0; try { x = JSON.parse(sessionStorage.getItem(a)).at; y = JSON.parse(sessionStorage.getItem(b)).at; } catch (er) { /* 0 */ } return x - y; });
+            for (var i = 0; i < st.length; i++) { var n = st.key(i); if (n && n.indexOf(PFX) === 0 && n !== PFX + k) ks.push(n); }
+            ks.sort(function (a, b) { var x = 0, y = 0; try { x = JSON.parse(st.getItem(a)).at; y = JSON.parse(st.getItem(b)).at; } catch (er) { /* 0 */ } return x - y; });
             if (!ks.length) return false;
-            sessionStorage.removeItem(ks[0]);
+            st.removeItem(ks[0]);
           } catch (er) { return false; }
         }
       }
       return false;
     },
-    del: function (k) { try { sessionStorage.removeItem(PFX + k); } catch (e) { /* 그대로 */ } }
+    del: function (k) { [lsx(), ssx()].forEach(function (st) { try { if (st) st.removeItem(PFX + k); } catch (e) { /* 그대로 */ } }); }
   };
 
   window.NMCPeriod = { MODES: MODES, range: range, shift: shift, canNext: canNext, canPrev: canPrev, chips: chips, setMode: setMode, okMode: okMode,

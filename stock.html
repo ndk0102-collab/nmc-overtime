@@ -19,6 +19,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <script src="nav.js"></script>
 <script src="auth.js?v=97"></script>
+<script src="swr.js"></script>
 <script src="print.js?v=1"></script>
 <script src="menu.js"></script>
 <script src="preview.js"></script>
@@ -1808,11 +1809,12 @@ div.shbhd{cursor:default}
   /* ───────── v97 받아 둔 자료 먼저 (2026-12-08 11:20 지시 "뭘 누르면 바뀌는 속도가 굉장히 느리다. 속도좀 빠르게 해서 바로바로반응하게") ─────────
      서버 한 번 왕복이 2~5초라, 이 탭에서 받아 둔 재고 · 출고 자료(sessionStorage)로 화면을 바로 그리고 뒤에서 새로 받아 바꿉니다.
      새 자료가 오기 전에 누른 저장 · 확정 등은 새 자료가 온 뒤에 서버로 보냅니다(읽기만 하는 요청은 바로). 탭을 닫거나 로그아웃하면 지웁니다. */
-  var SWR_PFX = 'nmc_c_', SWR_MAX = 6 * 3600000;
+  var SWR_PFX = 'nmc_c_', SWR_MAX = 12 * 3600000;
   var READ_FN = { apiInit: 1, apiForm: 1, apiMonth: 1, apiYear: 1, apiStats: 1, apiFind: 1, apiLed: 1, apiLabGet: 1, apiPoList: 1, apiPoCheck: 1 };
-  function swrGet(k) { try { var o = JSON.parse(sessionStorage.getItem(SWR_PFX + k) || 'null'); return o && o.at && Date.now() - o.at < SWR_MAX ? o.v : null; } catch (e) { return null; } }
-  function swrSet(k, v) { try { var t = JSON.stringify({ at: Date.now(), v: v }); if (t.length < 2500000) sessionStorage.setItem(SWR_PFX + k, t); } catch (e) { /* 자리가 모자라면 그냥 둠 */ } }
-  function swrDel(k) { try { sessionStorage.removeItem(SWR_PFX + k); } catch (e) { /* 그대로 */ } }
+  var SWRX = window.NMCSwr || null;   // 공통 파일(swr.js) = 이 기기(localStorage)에 · 없으면 이 탭에만
+  function swrGet(k) { if (SWRX) return SWRX.get(k, SWR_MAX); try { var o = JSON.parse(sessionStorage.getItem(SWR_PFX + k) || 'null'); return o && o.at && Date.now() - o.at < SWR_MAX ? o.v : null; } catch (e) { return null; } }
+  function swrSet(k, v) { if (SWRX) { SWRX.set(k, v); return; } try { var t = JSON.stringify({ at: Date.now(), v: v }); if (t.length < 2500000) sessionStorage.setItem(SWR_PFX + k, t); } catch (e) { /* 자리가 모자라면 그냥 둠 */ } }
+  function swrDel(k) { if (SWRX) { SWRX.clear(); return; } try { sessionStorage.removeItem(SWR_PFX + k); } catch (e) { /* 그대로 */ } }
   function staleChip(on) {
     var el = document.getElementById('nmcStale');
     if (!el && !on) return;

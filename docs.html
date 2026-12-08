@@ -19,6 +19,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <script src="nav.js"></script>
 <script src="auth.js?v=97"></script>
+<script src="swr.js"></script>
 <script src="print.js?v=1"></script>
 <script src="menu.js"></script>
 <script src="period.js"></script>
@@ -702,6 +703,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
       .then(function (j) { clearTimeout(timer); if (!j || !j.ok) throw new Error((j && j.error) || 'server'); return j.data; }, function (e) { clearTimeout(timer); throw e; });
   }
   function call(fn, args) {
+    if (S.freshP && !/^(apiDocs|apiBrief)$|(Init|Get|List|View|Inv|Invs|Many)$/.test(fn)) { var W = S.freshP; return W.then(function () { return call(fn, args); }); }   // v97: 받아 둔 자료로 누른 처리는 새 자료 뒤에
     return post({ action: 'stock.call', fn: fn, args: args || [] }).catch(function (e) {
       if (String(e && e.message) === 'auth') { setToken(''); S.authed = false; S.D = null; closeSheet(); render(); }
       throw e;
@@ -839,16 +841,24 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
   function poTagCls(st) { return st === '확인 필요' ? 'bad' : PO_TODO[st] ? 'warn' : st === '넣음' ? 'ok' : ''; }
   function poRes(t) { return String(t || '').replace(/^읽음:\s*/, ''); }
   function driveView(id) { return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'; }
-  /* 빠르게 (2026-11-26 지시 "클릭하면 속도가 너무 느리다. 빠르게 띄워라"): 이 탭에서 전에 받은 공문함을 먼저 보이고(30분 안의 것) 서버 것으로 바꿈 */
+  /* 빠르게 (2026-11-26 지시 "클릭하면 속도가 너무 느리다. 빠르게 띄워라"): 전에 받은 공문함을 먼저 보이고 서버 것으로 바꿈.
+     v97 (2026-12-08 "뭘 누르면 바뀌는 속도가 굉장히 느리다"): 이 기기에 12시간까지 · 새로 받는 동안 '최신 기록 확인 중' · 그동안 누른 처리는 새 자료 뒤에 */
+  var DOC_MAX = 12 * 3600000;
   function load(quiet) {
     if (!quiet) loadBrief();   // v77 오늘 할 일 (출고 · 명세서 · 입고 · 아침 알림)
+    var used = false;
     if (!quiet) {
       S.err = '';
-      var C = !S.D ? NP.cache.get('docs', 1800000) : null;
-      if (C && C.v && C.v.today) { put(C.v); render(); openFromHash(); navStart(); } else render();
+      var C = !S.D ? NP.cache.get('docs', DOC_MAX) : null;
+      if (C && C.v && C.v.today) { put(C.v); render(); openFromHash(); navStart(); used = true; } else render();
     }
-    return call('apiDocs', []).then(function (d) { NP.cache.set('docs', d); var had = !!S.D; put(d); if (had) softRender(); else render(); openFromHash(); navStart(); },
+    var q = call('apiDocs', []).then(function (d) { NP.cache.set('docs', d); var had = !!S.D; put(d); if (had) softRender(); else render(); openFromHash(); navStart(); },
       function (e) { if (String(e && e.message) !== 'auth') { if (S.D) toast(errText(e)); else S.err = errText(e); render(); } });
+    if (used) {
+      if (window.NMCSwr) NMCSwr.chip(true);
+      var w = S.freshP = q.then(function () {}, function () {}).then(function () { if (S.freshP === w) S.freshP = null; if (window.NMCSwr) NMCSwr.chip(false); });
+    }
+    return q;
   }
   /** 새 자료가 왔을 때 다시 그림 — 치는 중인 찾기 칸은 끊기지 않게, 열린 시트는 그대로 */
   function softRender() {
@@ -1153,7 +1163,10 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
   function bRedraw() { if (S.D && S.cat === 'todo' && !srKey(S.sq) && S.authed) softRender(); }
   function loadBrief() {
     if (!S.authed) return;
+    var CB = !S.B ? NP.cache.get('brief', DOC_MAX) : null;   // v97 오늘 할 일도 받아 둔 것을 먼저
+    if (CB && CB.v && CB.v.brief) { S.B = CB.v.brief; S.noti = CB.v.noti || null; S.bAt = CB.at; bRedraw(); }
     call('apiBrief', []).then(function (d) {
+      NP.cache.set('brief', d);
       S.B = (d && d.brief) || null; S.noti = (d && d.noti) || null; S.bAt = Date.now();
       bRedraw(); devState();
     }, function () { S.bErr = true; bRedraw(); });   // 오늘 할 일 칸은 보조 — 못 받으면 공문 처리 대기만

@@ -19,6 +19,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <script src="nav.js"></script>
 <script src="auth.js?v=97"></script>
+<script src="swr.js"></script>
 <script src="print.js?v=1"></script>
 <script src="menu.js"></script>
 <!--PREVIEW_SERVER-->
@@ -262,6 +263,8 @@ b,td{font-variant-numeric:tabular-nums}
       .then(function (j) { clearTimeout(timer); if (!j || !j.ok) throw new Error((j && j.error) || 'server'); return j.data; }, function (e) { clearTimeout(timer); throw e; });
   }
   function call(fn, args) {
+    var W = window.NMCSwr && NMCSwr.wait();
+    if (W && !/^(apiWork)$|(Init|Get|List)$/.test(fn)) return W.then(function () { return call(fn, args); });   // v97: 먼저 그린(받아 둔) 자료로 누른 저장은 새 자료가 온 뒤에
     var t = getToken();
     return post({ action: 'stock.call', fn: fn, args: args || [], token: t }).then(function (d) {
       if (d && d.admin !== true) throw new Error('auth');
@@ -554,8 +557,11 @@ b,td{font-variant-numeric:tabular-nums}
   function start() {
     if (!getToken()) { S.mode = 'login'; render(); return; }
     S.mode = 'wait'; render();
-    call('apiWork', []).then(function (d) { setD(d); S.mode = 'ok'; render(); navStart(); },
-      function (e) { if (String(e && e.message) !== 'auth') { S.mode = 'error'; S.loginErr = errText(e); render(); } });
+    // v97: 이 기기에 받아 둔 자료로 먼저 그리고 뒤에서 새로 받음 (새 자료에 없는 일을 열어 두었으면 창을 닫음)
+    var onD = function (d, old) { setD(d); S.mode = 'ok'; if (!old && S.F && S.F.id && !find(S.F.id)) closeSheet(); render(); navStart(); };
+    var onE = function (e, had) { if (String(e && e.message) !== 'auth') { if (had) toast(errText(e)); else { S.mode = 'error'; S.loginErr = errText(e); render(); } } };
+    if (window.NMCSwr) NMCSwr.load('work', function () { return call('apiWork', []); }, onD, onE);
+    else call('apiWork', []).then(onD, onE);
   }
   function reload(quiet) {
     if (S.mode !== 'ok') { start(); return; }

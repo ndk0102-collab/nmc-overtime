@@ -19,6 +19,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <script src="nav.js"></script>
 <script src="auth.js?v=97"></script>
+<script src="swr.js"></script>
 <script src="print.js?v=1"></script>
 <script src="menu.js"></script>
 <script src="push.js"></script>
@@ -421,6 +422,7 @@ button,input{font:inherit;color:inherit}
     try { pt = sessionStorage.getItem(PKEY) || ''; } catch (e) {}
     setToken('');
     if (window.NMCMenu && window.NMCMenu.clearOwners) window.NMCMenu.clearOwners();   // v96 담당자 이름도 이 탭에서 지움
+    if (window.NMCSwr) window.NMCSwr.clear();   // v97 이 기기에 받아 둔 화면 자료도 모두 지움
     ownClose(); $('ownLine').hidden = true;
     if (t && pt) post({ action: 'pay.logout', token: t, ptoken: pt }).catch(function () {});
     if (t) post({ action: 'logout', token: t }).catch(function () {});

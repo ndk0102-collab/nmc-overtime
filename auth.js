@@ -67,7 +67,17 @@
   }
   function here() { var p = location.pathname.split('/').pop() || 'index.html'; return p + location.search; }
   function loginUrl(next, sw) { return 'login.html?next=' + encodeURIComponent(next || here()) + (sw ? '&switch=1' : ''); }
-  function clear() { ls(KEY, null); A = null; syncOld(null); }
+  /** v97: 이 기기에 받아 둔 화면 자료(swr.js · period.js · 메뉴 담당자)도 지움 — 로그아웃 · 열쇠 만료 */
+  function purge() {
+    ['localStorage', 'sessionStorage'].forEach(function (n) {
+      try {
+        var st = window[n], ks = [];
+        for (var i = 0; i < st.length; i++) { var k = st.key(i); if (k && (k.indexOf('nmc_c_') === 0 || k === 'nmc_menu_owners')) ks.push(k); }
+        ks.forEach(function (k) { st.removeItem(k); });
+      } catch (e) { /* 못 씀 */ }
+    });
+  }
+  function clear() { ls(KEY, null); A = null; syncOld(null); purge(); }
 
   var NMCAuth = {
     get: function () { return A; },
