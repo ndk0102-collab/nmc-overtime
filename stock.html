@@ -1670,6 +1670,12 @@ div.shbhd{cursor:default}
 .shkgl{display:inline-flex;align-items:center;gap:3px;margin-left:auto;font-weight:700}
 .shkg{width:6.2em;min-height:36px;padding:2px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15.5px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
 .shkg:focus{outline:2px solid var(--accent);outline-offset:0}
+/* v97 받아 둔 자료로 먼저 그린 동안 (2026-12-08 지시 "뭘 누르면 바뀌는 속도가 굉장히 느리다") */
+.stalechip{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;background:rgba(27,58,107,.94);color:#fff;font-size:13px;font-weight:700;box-shadow:0 6px 18px rgba(15,23,42,.25);pointer-events:none}
+.stalechip::before{content:'';width:10px;height:10px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;animation:stalespin .8s linear infinite}
+@keyframes stalespin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.stalechip::before{animation:none}}
+@media print{.stalechip{display:none!important}}
 </style>
 </head>
 <body>
@@ -1799,8 +1805,23 @@ div.shbhd{cursor:default}
   function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
   function stored(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 
+  /* ───────── v97 받아 둔 자료 먼저 (2026-12-08 11:20 지시 "뭘 누르면 바뀌는 속도가 굉장히 느리다. 속도좀 빠르게 해서 바로바로반응하게") ─────────
+     서버 한 번 왕복이 2~5초라, 이 탭에서 받아 둔 재고 · 출고 자료(sessionStorage)로 화면을 바로 그리고 뒤에서 새로 받아 바꿉니다.
+     새 자료가 오기 전에 누른 저장 · 확정 등은 새 자료가 온 뒤에 서버로 보냅니다(읽기만 하는 요청은 바로). 탭을 닫거나 로그아웃하면 지웁니다. */
+  var SWR_PFX = 'nmc_c_', SWR_MAX = 6 * 3600000;
+  var READ_FN = { apiInit: 1, apiForm: 1, apiMonth: 1, apiYear: 1, apiStats: 1, apiFind: 1, apiLed: 1, apiLabGet: 1, apiPoList: 1, apiPoCheck: 1 };
+  function swrGet(k) { try { var o = JSON.parse(sessionStorage.getItem(SWR_PFX + k) || 'null'); return o && o.at && Date.now() - o.at < SWR_MAX ? o.v : null; } catch (e) { return null; } }
+  function swrSet(k, v) { try { var t = JSON.stringify({ at: Date.now(), v: v }); if (t.length < 2500000) sessionStorage.setItem(SWR_PFX + k, t); } catch (e) { /* 자리가 모자라면 그냥 둠 */ } }
+  function swrDel(k) { try { sessionStorage.removeItem(SWR_PFX + k); } catch (e) { /* 그대로 */ } }
+  function staleChip(on) {
+    var el = document.getElementById('nmcStale');
+    if (!el && !on) return;
+    if (!el) { el = document.createElement('div'); el.id = 'nmcStale'; el.className = 'stalechip'; el.setAttribute('role', 'status'); el.textContent = '최신 기록 확인 중'; document.body.appendChild(el); }
+    el.hidden = !on;
+  }
   /* ───────── 서버 호출 ───────── */
   function call(fn) {
+    if (S.freshP && !READ_FN[fn]) { var a0 = arguments; return S.freshP.then(function () { return call.apply(null, a0); }); }   // v97: 먼저 그린 자료로 누른 저장은 새 자료가 온 뒤에
     var args = Array.prototype.slice.call(arguments, 1);
     return new Promise(function (resolve, reject) {
       var token = '', as;
@@ -1865,6 +1886,7 @@ div.shbhd{cursor:default}
   /* 관리자 화면을 닫고 생산 입력 화면으로. 넣던 숫자는 지웁니다 (출고 등으로 넣던 것이 생산으로 저장되지 않게). */
   function lockDown(msg, quiet) {
     setToken('');
+    swrDel('inv_init'); swrDel('inv_po'); S.stale = false; staleChip(false);   // v97 받아 둔 자료도 지움
     S.admin = false; S.money = false; S.ready = false; S.busy = false; S.sheet = null;
     S.qty = {}; S.price = {}; S.inMemo = ''; S.inCust = ''; S.inPo = '';
     S.allAdd = ''; S.pnl = null; S.pnlErr = false; S.stats = {}; S.sLoading = {}; S.sErr = {};
@@ -2125,7 +2147,8 @@ div.shbhd{cursor:default}
     if (S.prods.indexOf(S.mProd) < 0) S.mProd = S.prods[0] || '';
   }
 
-  function apply(r) {
+  function apply(r, fromCache) {
+    if (!fromCache && r && r.today && r.items && r.stock && r.month && (r.admin === true || r.money === true)) swrSet('inv_init', r);   // v97 다음에 열 때 바로 그림
     if (S.find) S.find.stale = true;
     S.gen++;
     S.today = r.today;
@@ -2165,6 +2188,22 @@ div.shbhd{cursor:default}
   }
   function itemsOf(p) { return S.items.filter(function (it) { return it.prod === p; }); }
 
+  /** v97: 달력 ◀ ▶가 바로 바뀌게 이번 달 앞뒤 달을 뒤에서 미리 받아 둠 (지금 보는 달이 아니면 화면은 그대로) */
+  function prefetchMonths() {
+    if (!S.admin || !S.today) return;
+    var gen = S.gen, cur = S.today.slice(0, 7), want = [addMonths(cur, -1), addMonths(cur, 1)];
+    want.forEach(function (m, i) {
+      setTimeout(function () {
+        if (gen !== S.gen || !S.admin || S.months[m] || S.mLoading[m] || S.mErr[m] || (S.firstYm && m < S.firstYm)) return;
+        S.mLoading[m] = true;
+        call('apiMonth', m).then(function (d) {
+          if (gen !== S.gen) return;
+          S.mLoading[m] = false; S.months[d.ym] = d;
+          if (S.ym === d.ym || S.calYm === d.ym) render();
+        }, function () { if (gen === S.gen) S.mLoading[m] = false; });
+      }, 900 + i * 500);
+    });
+  }
   function ensureMonth(ym) {
     if (S.months[ym] || S.mLoading[ym] || S.mErr[ym]) return;
     S.mLoading[ym] = true;
@@ -5965,6 +6004,7 @@ div.shbhd{cursor:default}
       S.poLoading = false;
       S.poList = { items: (r && r.items) || [], wait: (r && r.wait) || [], total: (r && r.total) || 0 };
       S.pmIdx = null;
+      swrSet('inv_po', S.poList);   // v97
       render();
       poCheck(true);   // v76 점검 (발주서 없는 출고 · 거래명세서와 다른 출고)
     }, function (e) {
@@ -10814,7 +10854,7 @@ div.shbhd{cursor:default}
   });
 
   function refresh(loud) {
-    if (S.busy || !S.ready) return;
+    if (S.busy || !S.ready || S.freshP) return;   // v97: 먼저 그린 뒤 새로 받는 중이면 그대로
     if (!S.admin) {
       if (ADMIN_VIEW) return;
       formCall().then(function (r) { applyForm(r); render(); if (loud) toastOk('새로 불러왔습니다'); }, function (e) { if (loud) toast(errText(e)); });
@@ -10858,17 +10898,32 @@ div.shbhd{cursor:default}
       return;
     }
     var tok = getToken();
+    var C = tok ? swrGet('inv_init') : null;   // v97: 이 탭에서 받아 둔 자료가 있으면 바로 그림 (서버 응답은 뒤에서)
+    if (C && isAdminResp(C) && C.today && C.items) {
+      S.admin = true;
+      var t0 = stored('nmc_inv_type');
+      S.inType = ACT_TYPES.concat(PLAN_TYPES).indexOf(t0) >= 0 ? t0 : '출고';
+      apply(C, true);
+      var CP = VIEW === 'out' ? swrGet('inv_po') : null;
+      if (CP && CP.items) { S.poList = CP; S.pmIdx = null; }
+      S.ready = true; S.stale = true;
+      render(); navStart(); staleChip(true);
+    } else C = null;
     var first = tok ? call('apiInit').then(function (r) { if (!isAdminResp(r)) throw new Error('auth'); return r; }) : Promise.reject(new Error('auth'));
+    if (C) S.freshP = first.then(function () {}, function () {}).then(function () { S.freshP = null; });
     first.then(function (r) {
       S.admin = true;
-      var t = stored('nmc_inv_type');
-      S.inType = ACT_TYPES.concat(PLAN_TYPES).indexOf(t) >= 0 ? t : '출고';
+      if (!C) { var t = stored('nmc_inv_type'); S.inType = ACT_TYPES.concat(PLAN_TYPES).indexOf(t) >= 0 ? t : '출고'; }
       apply(r);
-      S.ready = true;
+      S.ready = true; S.stale = false; staleChip(false);
       render();
       navStart();
       if (PO_GO) poGo(PO_GO);
+      else if (C && VIEW === 'out' && S.poList) poLoad(true);   // v97 받아 둔 발주서 목록도 새로
+      prefetchMonths();
     }, function (e) {
+      S.stale = false; staleChip(false);
+      if (C) { if (isAuth(e)) { lockDown(ERR.expired); return; } render(); toast(errText(e)); return; }   // v97 받아 둔 화면은 그대로 두고 알림만
       if (!isAuth(e)) { S.fatal = true; render(); return; }
       if (tok) { setToken(''); toast(ERR.expired); }
       S.admin = false;
