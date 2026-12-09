@@ -263,17 +263,20 @@ details.panel[open] summary{margin-bottom:8px}
       return btoa(s);
     });
   }
+  /* 그림 · 글꼴이 다 들어올 때까지 기다림 (2026-12-09 고침): 타이머 안에서 다시 타이머를 거는 방식(이어지는 타이머)을 쓰지 않습니다.
+     인쇄 · 끝 알림은 화면 타이머(setTimeout)가 아니라 워커 신호(later)로 돌립니다 — 창이 최소화되면 Chrome이 화면 타이머에
+     'CPU 사용 예산'(1초에 0.01초씩만 회복)을 걸어, 인쇄(1~2초 CPU)를 타이머 안에서 하면 다음 타이머가 2~3분 밀렸습니다. */
   function ready(d) {
-    var t0 = Date.now();
     return new Promise(function (res) {
-      (function chk() {
-        var ok = true;
-        try {
-          Array.prototype.forEach.call(d.images, function (im) { if (!im.complete) ok = false; });
-          if (d.fonts && d.fonts.status === 'loading') ok = false;
-        } catch (e) { ok = true; }
-        if (ok || Date.now() - t0 > 10000) setTimeout(res, 150); else setTimeout(chk, 100);
-      })();
+      var done = false, fin = function () { if (!done) { done = true; res(); } }, waits = [];
+      try {
+        Array.prototype.forEach.call(d.images, function (im) {
+          if (!im.complete) waits.push(new Promise(function (r) { im.addEventListener('load', r); im.addEventListener('error', r); }));
+        });
+        if (d.fonts && d.fonts.ready && typeof d.fonts.ready.then === 'function') waits.push(d.fonts.ready.then(noop, noop));
+      } catch (e) { /* 못 봄 — 상한까지 */ }
+      Promise.all(waits).then(function () { later(150, fin); }, function () { later(150, fin); });
+      later(10000, fin);
     });
   }
   function printHtml(html) {
@@ -291,7 +294,7 @@ details.panel[open] summary{margin-bottom:8px}
           var t0 = Date.now();
           try { PRINTFN(w, d); } catch (e) { kill(); rej(e); return; }
           var dt = Date.now() - t0;   // 인쇄 창이 뜨면 닫힐 때까지 여기서 멈춤 → 오래 걸렸으면 '바로 인쇄' 창이 아님
-          setTimeout(function () { kill(); res(dt); }, 800);
+          later(800, function () { kill(); res(dt); });
         });
       };
       fr.srcdoc = html;
@@ -374,13 +377,27 @@ details.panel[open] summary{margin-bottom:8px}
           (x.ok ? '<span class="pill p-인쇄">인쇄</span>' : '<span class="pill p-실패">실패</span> ' + esc(x.err || '')) + '</td></tr>';
       }).join('') + '</tbody></table>' : '<p class="empty">아직 인쇄한 것이 없습니다.</p>';
   }
+  /* 일 처리용 시계 (2026-12-09): 워커가 0.25초마다 보내는 신호로 돌림. 화면 타이머(setTimeout)는 창이 최소화되면
+     Chrome이 늦추므로(1초 정렬 · CPU 예산), 인쇄 · 끝 알림처럼 늦으면 안 되는 일은 이 시계로 돌립니다. 워커가 없으면 화면 타이머. */
+  var TICKS = [], WK = null;
+  function runTicks() {
+    if (!TICKS.length) return;
+    var now = Date.now(), due = TICKS.filter(function (t) { return t.at <= now; });
+    if (!due.length) return;
+    TICKS = TICKS.filter(function (t) { return t.at > now; });
+    due.forEach(function (t) { try { t.fn(); } catch (e) { /* 다음 것 */ } });
+  }
+  function later(ms, fn) {
+    if (!WK) { setTimeout(fn, ms); return; }
+    TICKS.push({ at: Date.now() + ms, fn: fn });
+  }
   function stStart() {
     var last = 0, go = function () { last = Date.now(); stTick(); };
     try {   // 창이 가려지거나 최소화돼도 멈추지 않게 (화면 타이머는 늦춰짐)
-      var wk = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},1000)'], { type: 'text/javascript' })));
-      wk.onmessage = go;
-    } catch (e) { /* 워커 없음 */ }
-    setInterval(function () { if (Date.now() - last > 2500) go(); }, 1000);
+      WK = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},250)'], { type: 'text/javascript' })));
+      WK.onmessage = function () { runTicks(); go(); };
+    } catch (e) { WK = null; /* 워커 없음 */ }
+    setInterval(function () { runTicks(); if (Date.now() - last > 2500) go(); }, 1000);
     go();
   }
 
@@ -518,7 +535,9 @@ details.panel[open] summary{margin-bottom:8px}
       'rem close a print window that is already open (new options apply only to a fresh start)',
       'powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq \'chrome.exe\' -or $_.Name -eq \'msedge.exe\') -and $_.CommandLine -like \'*NMC_print*\' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"',
       'timeout /t 2 /nobreak >nul',
-      'start "" "%B%" --user-data-dir="%LocalAppData%\\NMC_print" --no-first-run --no-default-browser-check' + (kiosk ? ' --kiosk-printing' : '') + ' --app=' + url,
+      'start "" "%B%" --user-data-dir="%LocalAppData%\\NMC_print" --no-first-run --no-default-browser-check' + (kiosk ? ' --kiosk-printing' : '') +
+        ' --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=IntensiveWakeUpThrottling' +   // 최소화해 둬도 늦어지지 않게 (2026-12-09)
+        ' --app=' + url,
       'exit', ''].join('\r\n');
   }
   function download(name, text) {
