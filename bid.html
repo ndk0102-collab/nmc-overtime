@@ -1164,7 +1164,7 @@ table.rtt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
     if (!RT) { loadRT(); return h + '<p class="desc">' + esc(RTERR || '사정률 분석을 불러오는 중…') + '</p></div>'; }
     var p = RTIDX[n.id], cat = { '공사': 'Cnstwk', '물품': 'Thng', '용역': 'Servc' }[n.type] || '';
     if (cat && (RT.set.cats || []).indexOf(cat) < 0) p = null;
-    if (!p) return h + '<p class="desc">' + (!cat ? '물품 · 공사 · 용역 입찰만 분석합니다.' : (RT.set.cats || []).indexOf(cat) < 0 ? RT_CN[cat] + ' 개찰 결과는 받지 않도록 되어 있습니다. 위쪽 <b>사정률</b> 칸의 설정에서 켜면 받습니다.' : n.grade ? '아직 분석 전입니다. 서버가 레이더 받기 때(평일 낮 2시간마다) 개찰 결과를 받으면서 입찰마다 분석합니다.' : '적합도(A · B · C)가 매겨진 입찰만 분석합니다.') + '</p></div>';
+    if (!p) return h + '<p class="desc">' + (!cat ? '물품 · 공사 · 용역 입찰만 분석합니다.' : (RT.set.cats || []).indexOf(cat) < 0 ? RT_CN[cat] + ' 개찰 결과는 받지 않도록 되어 있습니다. 위쪽 <b>사정률</b> 칸의 설정에서 켜면 받습니다.' : n.grade ? '아직 분석 전입니다. 서버가 레이더 받기 때(평일 낮 2시간마다) 입찰마다 분석합니다. 바로 보려면 <button type="button" class="btn plain sm" data-act="rtbid" data-id="' + esc(n.id) + '"' + (RTONE === n.id ? ' disabled' : '') + '>' + (RTONE === n.id ? '분석하는 중…' : '지금 분석') + '</button>을 누르십시오.' : '적합도(A · B · C)가 매겨진 입찰만 분석합니다.') + '</p></div>';
     var a = p.an || {};
     var no = rtNo(p);
     if (no) return h + '<p class="desc">이 공고는 예정가격을 복수예비가격으로 정하지 않습니다(' + esc(no) + (p.pm ? '' : ' — 다수공급자계약 · 단가계약 공고 등') + '). 사정률 분석 대상이 아닙니다.</p></div>';
@@ -1422,7 +1422,7 @@ table.rtt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
         if (r.busy) { render(); status('서버가 개찰 결과를 받는 중입니다. 1~2분 뒤 다시 누르십시오.', true); return; }
         if (r.p) { RTIDX[rid] = r.p; if (RT && RT.preds) { RT.preds = RT.preds.filter(function (p) { return p.id !== rid; }); RT.preds.push(r.p); } if (IDX[rid] && r.p.an && r.p.an.c) IDX[rid].rt = { c: r.p.an.c, pm: r.p.pm || '' }; }
         render();
-        status(r.quota ? '오늘 호출 한도를 다 써서 확인하지 못했습니다.' : r.p && r.p.bss ? '기초금액 ' + comma(r.p.bss) + '원 — 투찰 금액을 계산했습니다.' : r.none ? '이 입찰은 분석 대상이 아닙니다.' : '기초금액이 아직 공개되지 않았습니다.', !!r.quota);
+        status(r.quota ? '오늘 호출 한도를 다 써서 확인하지 못했습니다.' : r.p && r.p.bss ? '기초금액 ' + comma(r.p.bss) + '원 — 투찰 금액을 계산했습니다.' : r.none ? '이 입찰은 분석 대상이 아닙니다 (취소 · 정정된 공고이거나 적합도가 없음).' : r.p && r.p.bErr ? '기초금액을 조회하지 못했습니다: ' + r.p.bErr.t : '사정률을 분석했습니다. 기초금액은 나라장터에 아직 공개되지 않았습니다.', !!(r.quota || (r.p && r.p.bErr)));
       }, function (e) { RTONE = ''; render(); status(errText(e), true); });
       return;
     }
