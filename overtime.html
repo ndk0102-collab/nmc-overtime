@@ -1283,7 +1283,12 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     S.maxHolMin = r.maxHolidayMin || 720;
     S.backDays = r.backDays || 7;
     if (r.month) { S.months[r.month.ym] = r.month.entries; S.monthErr[r.month.ym] = false; }
-    if (S.me && S.employees.indexOf(S.me) < 0) { if (S.locked) S.noLink = true; S.me = null; store('nmc_ot_me', null); }
+    if (S.me && S.employees.indexOf(S.me) < 0) {
+      var au0 = window.NMCAuth && NMCAuth.get && NMCAuth.get();
+      if (S.locked && au0 && au0.role === '관리자') { S.locked = false; S.adminAcct = true; S.attOff = true; }   // 2026-12-09: 관리자 계정이 월급제 직원 이름(잔업 명단 밖)에 연결 → 입력할 직원을 고르는 관리자 화면
+      else if (S.locked) S.noLink = true;
+      S.me = null; store('nmc_ot_me', null);
+    }
     if (!S.date || !editable(S.date)) { S.date = S.today; S.minutes = 0; }
     if (!S.viewYm) S.viewYm = ymOf(S.today);
   }

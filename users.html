@@ -80,7 +80,7 @@ input,button,select,textarea{font:inherit;color:inherit}
 .u .em{font-size:13.5px;color:var(--muted);word-break:break-all;font-family:var(--f-num)}
 .u .meta{font-size:12.5px;color:var(--muted)}
 .u .act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
-.u select{min-height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:2px 6px;font-size:13.5px;max-width:150px}
+.u select{min-height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:2px 6px;font-size:13.5px;max-width:170px}
 @media (max-width:760px){.u{grid-template-columns:minmax(0,1fr)} .u .act{justify-content:flex-start}}
 .empty{color:var(--muted);font-size:14px;padding:10px 4px}
 .form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:8px;align-items:end}
@@ -122,7 +122,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
   <header class="top">
     <div>
       <h1><span>NMC</span>사용자 관리</h1>
-      <p class="sub">사용 신청 승인 · 권한(직원 / 관리자) · 잔업 이름 연결 · 차단 · 로그인 기록. 로그인은 승인된 이메일로 받은 확인 코드로만 합니다.</p>
+      <p class="sub">사용 신청 승인 · 권한(직원 / 관리자) · 직원 이름 연결 · 차단 · 로그인 기록. 로그인은 승인된 이메일로 받은 확인 코드로만 합니다.</p>
     </div>
     <nav class="nav" aria-label="화면 이동" data-nmc-slot data-nmc-hub="manage.html" data-nmc-hub-name="관리자">
       <a class="nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>메뉴</span></a><button type="button" id="logoutBtn">로그아웃</button>
@@ -133,13 +133,13 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
 
   <section class="panel" id="pReq">
     <h2>사용 신청 <small id="reqN"></small></h2>
-    <p class="hint">모르는 사람이면 승인하지 말고 거절하십시오. 승인할 때 권한과 잔업 이름(직원 본인 이름)을 정합니다. 승인하면 그 사람에게 안내 메일이 갑니다.</p>
+    <p class="hint">모르는 사람이면 승인하지 말고 거절하십시오. 승인할 때 권한과 직원 이름(본인 이름)을 고릅니다. 직원 이름 목록에는 생산직(잔업 앱 명단)과 월급제 직원(사무 · 관리, 급여 설정에 있는 사람)이 함께 있습니다. 승인하면 그 사람에게 안내 메일이 갑니다.</p>
     <div class="list" id="reqList"></div>
   </section>
 
   <section class="panel" id="pUsers">
     <h2>사용자 <small id="userN"></small></h2>
-    <p class="hint">권한 · 잔업 이름은 고르면 바로 저장됩니다. 홈의 <b>생산</b> · <b>품질관리</b>에는 '품질담당 지정'을 누른 직원만 들어갈 수 있습니다(관리자는 항상 · 잔업 이름 기준). 차단하면 그 사람의 모든 기기가 바로 로그아웃됩니다. '기기 로그아웃'은 계정은 두고 지금 들어가 있는 기기만 끝냅니다.</p>
+    <p class="hint">권한 · 직원 이름은 고르면 바로 저장됩니다. 월급제 직원 이름을 연결해도 잔업 앱 명단에는 들어가지 않으므로 급여 계산은 그대로입니다. 홈의 <b>생산</b> · <b>품질관리</b>에는 '품질담당 지정'을 누른 직원만 들어갈 수 있습니다(관리자는 항상 · 직원 이름 기준). 차단하면 그 사람의 모든 기기가 바로 로그아웃됩니다. '기기 로그아웃'은 계정은 두고 지금 들어가 있는 기기만 끝냅니다.</p>
     <div class="list" id="userList"></div>
   </section>
 
@@ -150,7 +150,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
       <label>이름<input id="aName" maxlength="30" required></label>
       <label>이메일<input id="aEmail" type="email" maxlength="254" required autocapitalize="off" spellcheck="false"></label>
       <label>권한<select id="aRole"><option>직원</option><option>관리자</option></select></label>
-      <label>잔업 이름<select id="aLink"></select></label>
+      <label>직원 이름<select id="aLink"></select></label>
       <button class="btn" type="submit" id="aBtn">등록</button>
     </form>
   </section>
@@ -181,7 +181,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function status(t, bad) { var s = $('status'); s.textContent = t || ''; s.className = 'status' + (bad ? ' bad' : ''); }
   var ERR = { auth: '로그인이 끝났습니다 (로그아웃 · 기기 로그아웃 · 권한 변경). 다시 로그인해 주십시오.', forbidden: '관리자 권한이 필요합니다.', bad_pw: '비밀번호가 일치하지 않습니다.', legacy_off: '공용 관리자 비밀번호는 꺼져 있습니다. 이메일로 로그인하십시오.',
-    bad_email: '이메일 모양이 맞지 않습니다.', bad_name: '이름을 입력하십시오.', bad_link: '잔업 이름 목록에 없는 이름입니다.', bad_role: '권한이 맞지 않습니다.', exists: '이미 등록된 이메일입니다.',
+    bad_email: '이메일 모양이 맞지 않습니다.', bad_name: '이름을 입력하십시오.', bad_link: '직원 이름 목록에 없는 이름입니다.', bad_role: '권한이 맞지 않습니다.', exists: '이미 등록된 이메일입니다.',
     self: '자기 계정은 여기서 차단 · 거절 · 권한 낮추기 · 지우기를 할 수 없습니다.', last_admin: '관리자가 한 명도 남지 않게 됩니다. 다른 관리자를 먼저 승인하십시오.',
     need_new_login: '공용 비밀번호로 들어온 상태에서는 끌 수 없습니다. 이메일 로그인(관리자 계정)으로 다시 들어와서 끄십시오.', no_admin: '새 로그인으로 들어온 적 있는 관리자가 없습니다. 관리자 본인을 먼저 승인하고 이메일로 로그인해 보십시오.',
     nocode_admin: '관리자 계정은 코드 생략을 켤 수 없습니다. 직원 계정만 됩니다.',
@@ -212,12 +212,16 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
   function tm(s) { var m = String(s || '').match(/^\d{4}-(\d{2})-(\d{2}) (\d{2}):(\d{2})/); return m ? Number(m[1]) + '.' + Number(m[2]) + ' ' + m[3] + ':' + m[4] : (s ? String(s) : '—'); }
   function stPill(s) { var c = { '신청': 'req', '승인': 'ok', '거절': 'no', '차단': 'block' }[s] || 'no'; return '<span class="pill ' + c + '">' + esc(s) + '</span>'; }
   function rolePill(r) { return '<span class="pill ' + (r === '관리자' ? 'admin' : 'staff') + '">' + esc(r) + '</span>'; }
+  /** 직원 이름 고르기: 생산직(잔업 앱 명단) · 월급제(사무 · 관리 — 급여 설정에만 있는 사람) 두 묶음 (2026-12-09) */
+  function nameOpts(cur, none) {
+    var names = (D && D.names) || [], staff = (D && D.staff) || [], h = '<option value="">' + esc(none) + '</option>';
+    var og = function (label, L) { return L.length ? '<optgroup label="' + esc(label) + '">' + L.map(function (n) { return '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</optgroup>' : ''; };
+    h += og('생산직 (잔업 앱 명단)', names) + og('월급제 (사무 · 관리)', staff);
+    if (cur && names.indexOf(cur) < 0 && staff.indexOf(cur) < 0) h += '<option selected>' + esc(cur) + '</option>';
+    return h;
+  }
   function linkSel(id, cur, act) {
-    var names = (D && D.names) || [];
-    var h = '<select data-act="' + act + '" data-id="' + esc(id) + '" aria-label="잔업 이름"><option value="">잔업 이름 없음</option>';
-    names.forEach(function (n) { h += '<option' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>'; });
-    if (cur && names.indexOf(cur) < 0) h += '<option selected>' + esc(cur) + '</option>';
-    return h + '</select>';
+    return '<select data-act="' + act + '" data-id="' + esc(id) + '" aria-label="직원 이름">' + nameOpts(cur, '직원 이름 없음') + '</select>';
   }
   function roleSel(id, cur, act) {
     return '<select data-act="' + act + '" data-id="' + esc(id) + '" aria-label="권한">' + ['직원', '관리자'].map(function (r) { return '<option' + (r === cur ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select>';
@@ -256,11 +260,10 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
       }
       acts += armBtn('remove', u.id, '지우기', '한 번 더 누르면 지움');
       return '<div class="u"><div><div class="nm">' + esc(u.name) + ' ' + stPill(u.st) + ' ' + rolePill(u.role) + (u.st === '승인' && qcOn(u) ? ' <span class="pill qc">품질담당</span>' : '') + (u.st === '승인' && u.nocode ? ' <span class="pill nocode">코드 생략</span>' : '') + '</div><div class="em">' + esc(u.email) + '</div></div>' +
-        '<div class="meta">잔업 이름: ' + esc(u.link || '없음') + (u.st === '승인' ? qcLine(u) : '') + (u.st === '승인' && u.nocode ? '<br><span class="ncl">로그인: 이메일만 넣으면 확인 코드 없이 들어감</span>' : '') + '<br>마지막 로그인 ' + esc(tm(u.last)) + (u.used ? ' · 사용 ' + esc(tm(u.used)) : '') + '<br>처리: ' + esc(u.by || '—') + '</div>' +
+        '<div class="meta">직원 이름: ' + esc(u.link || '없음') + (u.st === '승인' ? qcLine(u) : '') + (u.st === '승인' && u.nocode ? '<br><span class="ncl">로그인: 이메일만 넣으면 확인 코드 없이 들어감</span>' : '') + '<br>마지막 로그인 ' + esc(tm(u.last)) + (u.used ? ' · 사용 ' + esc(tm(u.used)) : '') + '<br>처리: ' + esc(u.by || '—') + '</div>' +
         '<div class="act">' + acts + '</div></div>';
     }).join('') : '<p class="empty">아직 승인된 사용자가 없습니다.</p>';
-    var names = D.names || [];
-    $('aLink').innerHTML = '<option value="">없음</option>' + names.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('');
+    $('aLink').innerHTML = nameOpts($('aLink').value || '', '없음');
     var S = D.set || {};
     $('setBox').innerHTML =
       '<div class="sw"><div><b>잔업 · 생산 입력 로그인</b> ' + (S.otLogin ? '<span class="pill on">필수</span>' : '<span class="pill warn">선택 (전환 기간)</span>') +
@@ -278,7 +281,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
   function qcOn(u) { return u.role !== '관리자' && !!u.link && Array.isArray(QS) && QS.indexOf(u.link) >= 0; }
   function qcLine(u) {
     if (u.role === '관리자') return '<br><span class="qcl">생산 · 품질관리: 관리자라 항상 들어감</span>';
-    if (!u.link) return '<br><span class="qcl no">품질담당: 잔업 이름을 먼저 연결해야 지정할 수 있습니다</span>';
+    if (!u.link) return '<br><span class="qcl no">품질담당: 직원 이름을 먼저 연결해야 지정할 수 있습니다</span>';
     if (!Array.isArray(QS)) return QS === false ? '<br><span class="qcl no">품질담당 목록을 불러오지 못했습니다</span>' : '<br><span class="qcl no">품질담당 확인 중…</span>';
     return qcOn(u) ? '<br><span class="qcl">생산 · 품질관리: 들어갈 수 있음 (품질담당)</span>' : '<br><span class="qcl no">생산 · 품질관리: 못 들어감 (품질담당 아님)</span>';
   }
@@ -337,7 +340,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
       var row = b.closest('.u'), r = row.querySelector('select[data-act="reqRole"]'), l = row.querySelector('select[data-act="reqLink"]');
       var u = (D.users || []).filter(function (x) { return x.id === id; })[0] || {};
       var noLink = (r ? r.value : u.role) !== '관리자' && !(l ? l.value : u.link);
-      act('approve', { id: id, role: r ? r.value : u.role, link: l ? l.value : u.link }, (u.name || '') + ' 님을 승인했습니다. 안내 메일을 보냈습니다.' + (noLink ? ' 잔업 이름이 연결되지 않아 아직 잔업을 넣을 수 없습니다 — 아래 사용자 줄에서 잔업 이름을 고르십시오.' : ''));
+      act('approve', { id: id, role: r ? r.value : u.role, link: l ? l.value : u.link }, (u.name || '') + ' 님을 승인했습니다. 안내 메일을 보냈습니다.' + (noLink ? ' 직원 이름이 연결되지 않아 아직 잔업을 넣을 수 없습니다 — 아래 사용자 줄에서 직원 이름을 고르십시오.' : ''));
     }
     else if (a === 'reject') { if (arm('reject:' + id)) act('reject', { id: id }, '거절했습니다.'); }
     else if (a === 'block') { if (arm('block:' + id)) act('block', { id: id }, '차단했습니다. 그 사람의 기기는 모두 로그아웃되었습니다.'); }
@@ -358,7 +361,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
     var s = ev.target.closest('select[data-act]'); if (!s) return;
     var a = s.getAttribute('data-act'), id = s.getAttribute('data-id');
     if (a === 'role') act('role', { id: id, role: s.value }, '권한을 바꿨습니다. 그 사람은 다시 로그인해야 합니다.');
-    else if (a === 'link') act('link', { id: id, link: s.value }, '잔업 이름을 연결했습니다.');
+    else if (a === 'link') act('link', { id: id, link: s.value }, '직원 이름을 연결했습니다.');
   });
   $('addForm').addEventListener('submit', function (ev) {
     ev.preventDefault();
