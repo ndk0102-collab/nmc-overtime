@@ -1438,6 +1438,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .pmcn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;word-break:break-all;font-size:10.5px;line-height:1.2;font-weight:800;letter-spacing:-.06em;color:#1D2B3A;margin-top:1px}
 .pmcn.need{color:#B54708}
 .pmcn.more{color:var(--muted);font-weight:700}
+/* v100 출고일 달력: 출고 관리 달력과 같은 색 */
+.pmleg{justify-content:center;margin:0 0 8px}
+.pmcn.plan,.pmcn.done,.pmcn.short,.pmcn.ovd{border-radius:4px;padding:0 3px;margin-top:2px}
+.pmcn.plan{background:#E3ECFA;color:#123E7A}
+.pmcn.done{background:#ECEFF3;color:#4B5563}
+.pmcn.done::before{content:'✓ ';color:#1B7A43}
+.pmcn.short{background:#FDE4E4;color:#7A1F1F}
+.pmcn.ovd{background:#FFEFD6;color:#874700}
+.pmoffc{padding:10px 16px}
 @media (max-width:699px){.pmcal{padding:12px 6px}.pmgrid{gap:3px}}
 @media (min-width:700px){.pmgrid .pmcd{min-height:96px;padding:5px 5px}.pmcn{display:block;white-space:nowrap;text-overflow:ellipsis;font-size:13.5px;line-height:1.35;letter-spacing:0}}
 .pmday{padding:14px 16px}
@@ -6224,7 +6233,7 @@ div.shbhd{cursor:default}
      "발주서관리에 들어가면 달력으로 있고 달력에 (거래처 이름들) 적혀있고 일자별로 적혀있고 누르면 그날에 대해서 자세하게 …
       발주서 원본은 그냥 한눈에 바로 보이도록 … 품목도 같이 보이도록 … 물표와 거래명세서 수정은 두고 달력에서 보기와 발주서 원본보기는 삭제 …
       발주서관리에서 할수있는일과 여기서 할수있는일을 구분하라 … 중복되는게 없고 간단하고 심플한거다"
-     역할 나눔 — 발주서 관리: 받은 발주서(받은 날 달력) · 원본 · 품목 · 물표 · 거래명세서 · 수정(거래처 · 현장 · 출고일 · 품목 · 단가 · 삭제)
+     역할 나눔 — 발주서 관리: 받은 발주서(v100부터 출고일 달력 — 출고 관리와 같은 날짜) · 원본 · 품목 · 물표 · 거래명세서 · 수정(거래처 · 현장 · 출고일 · 품목 · 단가 · 삭제)
                 출고 관리: 출고일 달력 · 그날 나가는 양 · 확정만 (거래처를 누르면 그 발주서로 옴) */
   function pmNorm(s) { return String(s == null ? '' : s).replace(/\(\s*주\s*\)|㈜|주식회사|\s+/g, '').toLowerCase(); }
   var PM_CHIP = { '확인 필요': ['bad', '확인 필요'], '기다림': ['wait', '판독 대기'], '읽는 중': ['wait', '판독 중'], '날짜 대기': ['qwait', '날짜 미정'], '취소': ['off', '등록 안 함'], '중복': ['off', '중복'] };
@@ -6330,49 +6339,93 @@ div.shbhd{cursor:default}
       [nr ? '판독 확인 ' + nr + '건' : '', nq ? '날짜 미정 ' + nq + '건' : ''].filter(String).join(' · ') + '</small></span><span class="pmnotego">보기 ›</span></button>';
   }
 
-  /* ── 받은 날 달력: 칸마다 그날 받은 발주서의 거래처 이름 (등록 안 함 · 중복은 빼고) ── */
+  /* ── 출고일 달력 (v100, 2026-12-10 17:07 지시 "발주서 관리에 등록하는 날짜로 하지말고 출고 기준으로 정리해라. 출고관리에 있는거랑 똑같이"):
+     칸 = 그날 나가는 발주서의 거래처 — 출고 관리 달력과 같은 기록(calDays) · 같은 날짜 · 같은 색(출고예정 · 출고 완료 · 재고 부족 · 미확정).
+     발주서 없이 등록된 출고도 그날 칸에 나옵니다(누르면 그 출고 묶음 상세). 여러 날에 나가는 발주서는 나가는 날마다 나옵니다.
+     출고일이 아직 없는 발주서(판독 확인 · 날짜 미정)는 위 '확인할 발주서', 등록 안 함 · 중복 · 출고 없는 발주서는 달력 아래 접힌 목록(받은 달 기준). */
   function pmOff(x) { return x.state === '취소' || x.state === '중복'; }
   function pmYmOf() { if (!S.pmYm) S.pmYm = S.today.slice(0, 7); return S.pmYm; }
-  /** 고른 날: 정하지 않았으면 오늘(오늘 받은 것이 없으면 이 달에서 가장 최근 받은 날) */
-  function pmSelDay(all) {
-    if (S.pmDay) return S.pmDay;
-    var ym = pmYmOf(), d = S.today;
-    if (ym !== S.today.slice(0, 7)) d = ym + '-01';
-    var has = all.filter(function (x) { return !pmOff(x) && pmDay(x) === S.today; }).length;
-    if (!has && ym === S.today.slice(0, 7)) { var last = all.filter(function (x) { var dd = pmDay(x); return !pmOff(x) && dd && dd.slice(0, 7) === ym && dd <= S.today; })[0]; if (last) d = pmDay(last); }
-    return d;
+  var PM_DST = { plan: ['ok', '출고예정'], done: ['ship', '출고 완료'], ovd: ['qwait', '미확정'], short: ['bad', '재고 부족'] };
+  /** 그 달 출고일마다 발주서(없으면 출고 묶음) → { wait, n, by: { 날짜: [{ o, ids, rows, st, kg, site }] } } */
+  function pmShip(ym) {
+    var cur = S.today.slice(0, 7), wait = false;
+    if (ym <= cur && !S.months[ym]) { ensureMonth(ym); wait = !S.mErr[ym]; }
+    var days = calDays(ym), idx = pmRecIdx(), by = {}, keys = {};
+    Object.keys(days).sort().forEach(function (d) {
+      var x = days[d], E = {}, order = [], list = [];
+      x.plan.concat(x.out).forEach(function (r) {
+        var po = r.id ? (idx[r.id] || '') : '', k = po || ('R|' + (r.cust || '') + '|' + (r.po || ''));
+        if (!E[k]) { E[k] = { po: po, ids: [], rows: [] }; order.push(k); }
+        if (r.id) E[k].ids.push(r.id);
+        E[k].rows.push(r);
+      });
+      order.forEach(function (k) {
+        var e = E[k], o = e.po ? pmById(e.po) : (e.ids.length ? pmPseudo('R:' + e.ids.join(',')) : null);
+        if (!o || pmOff(o)) return;
+        var done = e.rows.every(function (r) { return r.type === '출고'; });
+        var short = !done && e.rows.some(function (r) { return r.type === '출고예정' && r.short > 0; });
+        var ovd = !done && (d < S.today || e.rows.some(function (r) { return !!r.overdue; }));
+        list.push({ o: o, ids: e.ids, rows: e.rows, st: done ? 'done' : short ? 'short' : ovd ? 'ovd' : 'plan',
+          kg: e.rows.reduce(function (t, r) { return t + (Number(r.qty) || 0); }, 0), site: (e.rows[0] && e.rows[0].po) || '' });
+        keys[o.id] = 1;
+      });
+      list.sort(function (a, b) { return (a.st === 'done' ? 1 : 0) - (b.st === 'done' ? 1 : 0) || (b.st === 'short' ? 1 : 0) - (a.st === 'short' ? 1 : 0); });
+      if (list.length) by[d] = list;
+    });
+    return { wait: wait, by: by, n: Object.keys(keys).length };
   }
-  function pmCalHtml(all, sel) {
+  /** 고른 날: 정하지 않았으면 이번 달은 오늘, 다른 달은 그 달 첫 출고일(없으면 1일) */
+  function pmSelDay(sh) {
+    var ym = pmYmOf();
+    if (S.pmDay && S.pmDay.slice(0, 7) === ym) return S.pmDay;
+    if (ym === S.today.slice(0, 7)) return S.today;
+    return Object.keys(sh.by).sort()[0] || ym + '-01';
+  }
+  function pmCalHtml(sh, sel) {
     var ym = pmYmOf(), p = ym.split('-'), y = Number(p[0]), mo = Number(p[1]);
-    var first = new Date(y, mo - 1, 1).getDay(), n = new Date(y, mo, 0).getDate(), by = {};
-    all.forEach(function (x) { var d = pmDay(x); if (!d || d.slice(0, 7) !== ym || pmOff(x)) return; (by[d] = by[d] || []).push(x); });
-    var tot = Object.keys(by).reduce(function (s, d) { return s + by[d].length; }, 0), cur = ym === S.today.slice(0, 7);
-    var h = '<section class="card cal pmcal" aria-label="받은 발주서 달력"><div class="calhead"><button type="button" class="ghost sm" data-act="pmcalm" data-v="-1" aria-label="이전 달">◀</button>' +
-      '<h2>' + esc(fmtYm(ym)) + '</h2><button type="button" class="ghost sm" data-act="pmcalm" data-v="1"' + (cur ? ' disabled' : '') + ' aria-label="다음 달">▶</button></div>' +
-      '<p class="pmcalsub">받은 날 기준 · 이 달 받은 발주서 <b>' + tot + '건</b>' + (cur ? '' : ' · <button type="button" class="link" data-act="pmcalnow">이번 달로</button>') + '</p><div class="calgrid pmgrid">';
+    var first = new Date(y, mo - 1, 1).getDay(), n = new Date(y, mo, 0).getDate(), cur = ym === S.today.slice(0, 7);
+    var canPrev = !S.firstYm || ym > S.firstYm, canNext = ym < planMax().slice(0, 7);
+    var h = '<section class="card cal pmcal" aria-label="발주서 출고 달력"><div class="calhead"><button type="button" class="ghost sm" data-act="pmcalm" data-v="-1"' + (canPrev ? '' : ' disabled') + ' aria-label="이전 달">◀</button>' +
+      '<h2>' + esc(fmtYm(ym)) + '</h2><button type="button" class="ghost sm" data-act="pmcalm" data-v="1"' + (canNext ? '' : ' disabled') + ' aria-label="다음 달">▶</button></div>' +
+      '<p class="pmcalsub">출고일 기준 (출고 관리 달력과 같은 날짜) · 이 달 출고 <b>' + sh.n + '건</b>' + (cur ? '' : ' · <button type="button" class="link" data-act="pmcalnow">이번 달로</button>') + '</p>' +
+      '<div class="shleg pmleg"><span class="lg plan">출고예정</span><span class="lg done">출고 완료</span><span class="lg short">재고 부족</span><span class="lg ovd">미확정</span></div>' +
+      (sh.wait ? '<p class="hint">출고 완료 기록을 불러오는 중…</p>' : '') + '<div class="calgrid pmgrid">';
     ['일', '월', '화', '수', '목', '금', '토'].forEach(function (w, i) { h += '<span class="cw' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '" aria-hidden="true">' + w + '</span>'; });
     for (var i = 0; i < first; i++) h += '<span class="cd empty" aria-hidden="true"></span>';
     for (var dn = 1; dn <= n; dn++) {
-      var d = ym + '-' + pad(dn), xs = by[d] || [], wd = (first + dn - 1) % 7, show = xs.length > 3 ? xs.slice(0, 2) : xs;
-      var cls = 'cd pmcd' + (d === S.today ? ' today' : '') + (d === sel ? ' sel' : '') + (xs.length ? ' has' : '') + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '');
-      var lab = pmMd(d) + (xs.length ? ' · ' + xs.map(pmTitle).join(', ') : ' · 받은 발주서 없음');
+      var d = ym + '-' + pad(dn), es = sh.by[d] || [], wd = (first + dn - 1) % 7, show = es.length > 3 ? es.slice(0, 2) : es;
+      var cls = 'cd pmcd' + (d === S.today ? ' today' : '') + (d === sel ? ' sel' : '') + (es.length ? ' has' : '') + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '');
+      var lab = pmMd(d) + (es.length ? ' · ' + es.map(function (e) { return pmTitle(e.o) + ' ' + PM_DST[e.st][1]; }).join(', ') : ' · 출고 없음');
       h += '<button type="button" class="' + cls + '" data-act="pmcal" data-v="' + d + '" aria-label="' + esc(lab) + '" aria-pressed="' + (d === sel) + '">' +
         '<span class="dn"><span>' + dn + '</span>' + (d === S.today ? '<span class="tdy" aria-hidden="true">오늘</span>' : '') + '</span>' +
-        show.map(function (x) { return '<span class="pmcn' + (pmNeed(x) ? ' need' : '') + '">' + esc(pmTitle(x)) + '</span>'; }).join('') +
-        (xs.length > show.length ? '<span class="pmcn more">+' + (xs.length - show.length) + '곳</span>' : '') + '</button>';
+        show.map(function (e) { return '<span class="pmcn ' + e.st + '">' + esc(pmTitle(e.o)) + '</span>'; }).join('') +
+        (es.length > show.length ? '<span class="pmcn more">+' + (es.length - show.length) + '곳</span>' : '') + '</button>';
     }
     return h + '</div></section>';
   }
-  /** 고른 날 받은 발주서 (거래처 · 출고일 · 상태), 등록 안 한 것은 접어 둠 */
-  function pmDayHtml(all, d) {
-    var xs = all.filter(function (x) { return pmDay(x) === d; }), on = xs.filter(function (x) { return !pmOff(x); }), off = xs.filter(pmOff);
-    var r = pmRel(d);
+  /** 고른 날 나가는 발주서 한 줄: 거래처 · 현장 · 그날 kg · 그날 상태 (누르면 상세) */
+  function pmDayRowHtml(e) {
+    var x = e.o, cs = pmCusts(x), c = PM_DST[e.st] || PM_DST.plan;
+    var sub = [pmClean(e.site), fmt(e.kg) + ' kg', x.pseudo ? '발주서 없이 등록된 출고' : ''].filter(String).join(' · ');
+    return '<li><button type="button" class="pmrow st-' + c[0] + (S.poHi === x.id ? ' hi' : '') + '"' + (x.pseudo ? '' : ' id="po-' + esc(x.id) + '"') + ' data-act="pmopen" data-v="' + esc(x.id) + '">' +
+      '<span class="pmrt"><b class="pmrn">' + esc(pmTitle(x)) + (cs.length > 1 ? ' <small>외 ' + (cs.length - 1) + '곳</small>' : '') + '</b>' +
+      '<span class="pmrs">' + esc(sub) + '</span></span>' +
+      '<span class="pchip ' + c[0] + '">' + esc(c[1]) + '</span><span class="pmgo" aria-hidden="true">›</span></button></li>';
+  }
+  /** 고른 날 나가는 발주서 */
+  function pmDayHtml(sh, d) {
+    var es = sh.by[d] || [], r = pmRel(d);
     var h = '<section class="card pmday" id="pmday"><div class="dayhead"><h2>' + esc(pmMd(d)) + '</h2>' + (r ? '<span class="dtag">' + r + '</span>' : '') + '</div>' +
-      '<p class="pmdaysub">이 날 받은 발주서 <b>' + on.length + '건</b> · 거래처를 누르면 품목 · 원본</p>';
-    h += on.length ? '<ul class="pml">' + on.map(pmRowHtml).join('') + '</ul>' : '<p class="pmempty">이 날 받은 발주서가 없습니다.</p>';
-    if (off.length) h += '<button type="button" class="link pmoffb" data-act="pmoffx" aria-expanded="' + !!S.pmOffOpen + '">등록 안 한 발주서 ' + off.length + '건 ' + (S.pmOffOpen ? '접기 ▴' : '보기 ▾') + '</button>' +
-      (S.pmOffOpen ? '<ul class="pml mt8">' + off.map(pmRowHtml).join('') + '</ul>' : '');
+      '<p class="pmdaysub">이 날 출고 <b>' + es.length + '건</b> · 거래처를 누르면 품목 · 원본 · 물표 · 거래명세서</p>';
+    h += es.length ? '<ul class="pml">' + es.map(pmDayRowHtml).join('') + '</ul>' : '<p class="pmempty">' + (sh.wait ? '불러오는 중…' : '이 날 출고할 발주서가 없습니다.') + '</p>';
     return h + '</section>';
+  }
+  /** 출고일이 없는 발주서: 등록 안 함 · 중복 · 출고 없음 (이 달 받은 것, 받은 날별) — 접어 둠 */
+  function pmOffHtml(all) {
+    var ym = pmYmOf(), xs = all.filter(function (x) { var d = pmDay(x); return d && d.slice(0, 7) === ym && (pmOff(x) || (x.state === '넣음' && !(x.ids || []).length)); });
+    if (!xs.length) return '';
+    return '<section class="card pmoffc"><button type="button" class="link pmoffb" data-act="pmoffx" aria-expanded="' + !!S.pmOffOpen + '">출고 없는 발주서 (등록 안 함 · 중복 · 내용 없음) · ' + esc(fmtYm(ym)) + ' 받은 것 ' + xs.length + '건 ' + (S.pmOffOpen ? '접기 ▴' : '보기 ▾') + '</button>' +
+      (S.pmOffOpen ? '<div class="mt8">' + pmGroups(xs) + '</div>' : '') + '</section>';
   }
   function poHome() {
     if (S.pmOpen) { var dx = pmById(S.pmOpen); if (dx) return pmDetail(dx); if (S.poList) S.pmOpen = ''; }
@@ -6387,8 +6440,8 @@ div.shbhd{cursor:default}
     }
     if (S.pmLoose) return h + pmLooseView();   // v76
     if (S.pmStd) return h + pmStdView();
-    var sel = pmSelDay(all);
-    return h + pmChecksHtml(all) + pmCalHtml(all, sel) + pmDayHtml(all, sel);
+    var sh = pmShip(pmYmOf()), sel = pmSelDay(sh);   // v100: 출고일 기준 (출고 관리 달력과 같은 날짜)
+    return h + pmChecksHtml(all) + pmCalHtml(sh, sel) + pmDayHtml(sh, sel) + pmOffHtml(all);
   }
 
   /* ── 발주서 상세: 출고일 · 현장 → 품목(크게) → [물표] [거래명세서] [수정] → 발주서 원본(바로 보임) ── */
@@ -7431,7 +7484,7 @@ div.shbhd{cursor:default}
   }
   function formClose() {
     var V = S.poRev, from = V ? V.from : S.pane;
-    if (V && V.done) { S.pmOpen = ''; S.pmFrom = ''; S.pmYm = S.today.slice(0, 7); S.pmDay = S.today; }   // v74 · v75: 등록을 마쳤으면 달력(오늘 받은 발주서)
+    if (V && V.done) { var dd0 = V.done.plan && isYmd(V.done.plan.date) ? V.done.plan.date : S.today; S.pmOpen = ''; S.pmFrom = ''; S.pmYm = dd0.slice(0, 7); S.pmDay = dd0; }   // v100: 등록을 마쳤으면 그 출고일 칸 (출고일 기준 달력)
     S.poRev = null; S.outMode = 'cal'; S.pane = from === 'ship' ? 'ship' : 'po';
     render();
     window.scrollTo(0, 0);
@@ -10437,7 +10490,7 @@ div.shbhd{cursor:default}
       case 'pmopen': pmOpenD(v, ''); return;   // v75 발주서 상세
       case 'pmclose': pmCloseD(); return;
       case 'pmcal': S.pmDay = v; render(); setTimeout(function () { var pd = document.getElementById('pmday'); if (pd && pd.scrollIntoView) { try { pd.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { pd.scrollIntoView(); } } }, 30); return;
-      case 'pmcalm': { var nym = addMonths(pmYmOf(), Number(v) || 0); if (nym > S.today.slice(0, 7)) return; S.pmYm = nym; S.pmDay = ''; S.pmOffOpen = false; render(); return; }
+      case 'pmcalm': { var nym = addMonths(pmYmOf(), Number(v) || 0); if (nym > planMax().slice(0, 7) || (S.firstYm && nym < S.firstYm)) return; S.pmYm = nym; S.pmDay = ''; S.pmOffOpen = false; render(); return; }   // v100 출고일 기준: 다음 달 출고예정도 봄
       case 'pmcalnow': S.pmYm = S.today.slice(0, 7); S.pmDay = ''; render(); return;
       case 'pmoffx': S.pmOffOpen = !S.pmOffOpen; render(); return;
       case 'pmtodo': S.pmTodo = true; render(); window.scrollTo(0, 0); return;
