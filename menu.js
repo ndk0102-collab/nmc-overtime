@@ -112,11 +112,11 @@
 
   /* ── 메뉴 목록 ──
      k: 이름표 · n: 메뉴 이름 · d: 설명 · u: 여는 주소 · p: 지금 화면 맞추기(주소 · 화면 안 칸) · kw: 찾기 말 · w: 관리자 첫 화면에서 넓게(오늘 숫자) */
-  /** v121 부관리자 (2026-12-10 지시 "인사급여와 시스템관리는 못들어가도록"): 메뉴 · 관리자 첫 화면에서 인사·급여 · 시스템 관리를 뺌 (화면 · 서버도 막음) */
-  function subOnly() {
+  /** v122 (2026-12-10 지시 "인사급여와 시스템관리는 못들어가도록 … 보이기에는 똑같이"): 서버가 top=false 라고 한 관리자 계정은 메뉴 · 관리자 첫 화면에서 두 칸을 뺌 (화면 · 서버도 막음) */
+  function limited() {
     try {
       var a = window.NMCAuth && NMCAuth.get ? NMCAuth.get() : JSON.parse(localStorage.getItem('nmc_auth') || 'null');
-      return !!(a && a.role === '부관리자');
+      return !!(a && (a.role === '관리자' || a.role === '부관리자') && a.top === false);
     } catch (e) { return false; }
   }
   var TOP_ONLY = { hr: 1, sys: 1 };
@@ -182,11 +182,11 @@
       /* v96 (2026-12-02 지시 "회원가입하면 당사 승인 … 승인된 이메일로 로그인"): 사용 신청 승인 · 권한 · 잔업 이름 연결 · 차단 · 로그인 기록 */
       /* v107 (2026-12-05 지시 "관리프로그램에서 하는 모든인쇄는 어디에서 인쇄누르더라도 우리사무실인쇄기로"): 사무실 인쇄 추가 → 한 단추 대분류에서 두 메뉴로 */
       { k: 'sys', n: '시스템 관리', d: '사용자 관리 · 사무실 인쇄', c: '#334155', s: '#EEF1F5', items: [
-        { k: 'users', n: '사용자 관리', d: '사용 신청 승인 · 권한(직원/부관리자/관리자) · 직원 이름 연결 · 차단 · 로그인 기록', u: 'users.html', kw: '사용자 회원 가입 승인 로그인 권한 차단 이메일 계정 확인 코드 보안' },
+        { k: 'users', n: '사용자 관리', d: '사용 신청 승인 · 권한(직원/관리자) · 직원 이름 연결 · 차단 · 로그인 기록', u: 'users.html', kw: '사용자 회원 가입 승인 로그인 권한 차단 이메일 계정 확인 코드 보안' },
         { k: 'print', n: '사무실 인쇄', d: '모든 인쇄를 사무실 인쇄기로 — 사무실 인쇄 PC 지정 · 이 PC 인쇄 방식 · 인쇄 기록', u: 'print.html', kw: '인쇄 프린터 인쇄기 프린트 출력 사무실 인쇄 PC 시험 인쇄 바로가기 인쇄 기록' }
       ] }
     ];
-    return subOnly() ? G.filter(function (g) { return !TOP_ONLY[g.k]; }) : G;
+    return limited() ? G.filter(function (g) { return !TOP_ONLY[g.k]; }) : G;
   }
   function href(it) { return BASE + it.u; }
   function fileOf(u) { return String(u).split('?')[0]; }

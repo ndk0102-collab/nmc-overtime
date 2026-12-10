@@ -4,14 +4,13 @@
    - 관리자 열쇠는 예전 화면들이 쓰던 자리(sessionStorage 'nmc_pay_token')에도 넣어, 고치지 않은 관리자 화면도 그대로 열립니다.
    - 화면에 예전 비밀번호 칸(#loginForm)이 나타나면 그 위에 '이메일로 로그인' 단추를 붙입니다.
      공용 관리자 비밀번호가 꺼진 뒤(서버 설정)에는 비밀번호 칸을 숨깁니다.
-   - v121 (2026-12-10 지시 "인사급여와 시스템관리는 못들어가도록" — 최고 관리자 아래에 부관리자를 둠):
-     권한 셋 — 관리자(최고 관리자) · 부관리자 · 직원. 부관리자도 관리자 화면 열쇠를 쓰고(isAdmin), 인사·급여 · 시스템 관리 화면은 topOnly()로 가림 (서버도 막음).
+   - v122 (2026-12-10 지시 "인사급여와 시스템관리는 못들어가도록 … 보이기에는 똑같이"): 권한 글자는 직원 · 관리자 그대로.
+     서버가 계정마다 top(인사·급여 · 시스템 관리 사용 여부)을 알려 주고, top=false 인 관리자 계정은 그 두 메뉴가 보이지 않고 화면도 열리지 않음 (서버도 막음).
+     top 을 아직 모르면(예전 로그인) 예전처럼 다 보임 — 서버가 막고, 다음 확인(me) 때 맞춰짐.
    - 로그아웃 단추(#logoutBtn · #outBtn · [data-nmc-logout])를 누르면 이 기기의 열쇠도 지우고 서버 세션도 끝냅니다. */
 (function () {
   'use strict';
   var KEY = 'nmc_auth', OLD = 'nmc_pay_token', SRC = 'nmc_pay_src', ST = 'nmc_auth_state';
-  var TOP = '관리자', SUB = '부관리자';
-  function adm(r) { return r === TOP || r === SUB; }   // 관리자 화면 열쇠 (관리자 · 부관리자)
 
   function ls(k, v) {
     try {
@@ -40,6 +39,7 @@
     if (a && adm(a.role)) { if (!old || mine) { ss(OLD, a.t); ss(SRC, a.t); } }
     else if (mine) { ss(OLD, null); ss(SRC, null); }
   }
+  function adm(r) { return r === '관리자' || r === '부관리자'; }   // 관리자 화면 열쇠 ('부관리자' = 12/10 잠깐 쓴 글자)
   var A = read();
   syncOld(A);
 
@@ -87,21 +87,20 @@
     get: function () { return A; },
     token: function () { return A ? A.t : ''; },
     isAdmin: function () { return !!(A && adm(A.role)); },
-    isTop: function () { return !!(A && A.role === TOP); },   // 최고 관리자 (인사·급여 · 시스템 관리)
-    isSub: function () { return !!(A && A.role === SUB); },
-    /** 최고 관리자만 쓰는 화면(인사·급여 · 사용자 관리 · 사무실 인쇄): 부관리자 계정이면(또는 서버가 forbidden 이면 force) 화면을 가리고 true */
+    /** 인사·급여 · 시스템 관리를 쓰는 계정인가 (서버가 정함 — 모르면 true) */
+    isTop: function () { return !!(A && adm(A.role) && A.top !== false); },
+    /** 인사·급여 · 시스템 관리 화면: 쓰지 않는 계정이면(또는 서버가 forbidden 이면 force) 화면을 가리고 true */
     topOnly: function (what, force) {
-      if (!force && !(A && A.role === SUB)) return false;
+      if (!force && !(A && adm(A.role) && A.top === false)) return false;
       function show() {
         if (document.getElementById('nmcTopOnly')) return;
         var d = document.createElement('div');
         d.id = 'nmcTopOnly';
         d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'nmcTopOnlyH');
         d.setAttribute('style', 'position:fixed;inset:0;z-index:2147483600;background:#F4F6F8;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto');
-        d.innerHTML = '<div style="max-width:480px;background:#fff;border:1px solid #D9DEE5;border-radius:14px;padding:24px 22px;color:#1F2933;line-height:1.6;font-size:15px">' +
-          '<h2 id="nmcTopOnlyH" style="margin:0 0 8px;font-size:19px;line-height:1.4">' + esc(what || '이') + ' 화면은 최고 관리자만 들어갈 수 있습니다</h2>' +
-          '<p style="margin:0 0 16px;color:#4B5563">' + (A ? '지금 ' + esc(A.name) + ' (' + esc(A.role) + ') 계정입니다. ' : '') +
-          '부관리자는 <b>인사·급여</b>와 <b>시스템 관리</b>(사용자 관리 · 사무실 인쇄)를 쓸 수 없습니다. 재고 · 출고 · 거래명세서 · 재무 · 입찰 등 다른 관리자 화면은 그대로 씁니다.</p>' +
+        d.innerHTML = '<div style="max-width:440px;background:#fff;border:1px solid #D9DEE5;border-radius:14px;padding:24px 22px;color:#1F2933;line-height:1.6;font-size:15px">' +
+          '<h2 id="nmcTopOnlyH" style="margin:0 0 8px;font-size:19px;line-height:1.4">' + esc(what || '이') + ' 화면은 이 계정으로 열 수 없습니다</h2>' +
+          '<p style="margin:0 0 16px;color:#4B5563">관리자 첫 화면에서 다른 화면을 여십시오.</p>' +
           '<a href="manage.html" style="display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 20px;border-radius:10px;background:#1E5AA8;color:#fff;font-weight:800;text-decoration:none">관리자 첫 화면으로</a></div>';
         document.body.appendChild(d);
         document.documentElement.style.overflow = 'hidden';
@@ -111,7 +110,7 @@
       return true;
     },
     save: function (a) {
-      ls(KEY, JSON.stringify({ t: a.token, role: a.role, name: a.name, link: a.link || '', email: a.email, exp: Number(a.exp) || 0 }));
+      ls(KEY, JSON.stringify({ t: a.token, role: a.role, name: a.name, link: a.link || '', email: a.email, exp: Number(a.exp) || 0, top: typeof a.top === 'boolean' ? a.top : undefined }));
       A = read(); syncOld(A); return A;
     },
     clear: clear,
@@ -126,7 +125,7 @@
     check: function () {
       if (!A) return Promise.resolve(null);
       return post({ action: 'auth.call', fn: 'me', token: A.t }).then(function (d) {
-        A.role = d.role; A.name = d.name; A.link = d.link || ''; A.qc = d.qc === true || d.admin === true; if (Number(d.exp) > 0) A.exp = Number(d.exp); ls(KEY, JSON.stringify(A)); syncOld(A); return A;   // qc = 생산 · 품질관리 출입 (2026-12-03)
+        A.role = d.role; A.name = d.name; A.link = d.link || ''; A.qc = d.qc === true || d.admin === true; if (typeof d.top === 'boolean') A.top = d.top; if (Number(d.exp) > 0) A.exp = Number(d.exp); ls(KEY, JSON.stringify(A)); syncOld(A); return A;   // qc = 생산 · 품질관리 출입 (2026-12-03) · top (v122)
       }, function (e) { if (String(e && e.message) === 'auth') clear(); throw e; });
     },
     state: state,

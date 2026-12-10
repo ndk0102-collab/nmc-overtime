@@ -19,7 +19,7 @@ if ('serviceWorker' in navigator) {
 </script>
 <script src="payroll.js?v=v12"></script>
 <script src="nav.js"></script>
-<script src="auth.js?v=121"></script>
+<script src="auth.js?v=122"></script>
 <script src="print.js?v=1"></script>
 <script src="menu.js"></script>
 <!--PREVIEW_SERVER-->
@@ -521,7 +521,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
       var c = String(e && e.message);
       if (c === 'auth') throw e;
       if (c === 'pay_auth' || c === 'pay_unset') PAY_LOCK = c;   // 직원 급여 비밀번호 전: 설정값(또는 저장된 값)으로
-      else if (c === 'forbidden') PAY_LOCK = 'pay_top';   // v121 부관리자: 급여 자료는 최고 관리자만 — 설정값(또는 저장된 값)으로
+      else if (c === 'forbidden') PAY_LOCK = 'pay_top';   // v122 급여 자료를 열지 않는 계정 — 설정값(또는 저장된 값)으로, 비밀번호 칸 없이
       return null;
     });
   }
@@ -639,7 +639,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     b.hidden = !PAY_LOCK;
     if (!PAY_LOCK) return;
     var unset = PAY_LOCK === 'pay_unset' || PAY_LOCK === 'pay_top';
-    $('payBannerTxt').textContent = PAY_LOCK === 'pay_top' ? (PAY ? '인건비는 저장된 급여대장 값입니다.' : '인건비는 설정값을 적용했습니다.') + ' 급여 자료는 최고 관리자만 볼 수 있습니다.'
+    $('payBannerTxt').textContent = PAY_LOCK === 'pay_top' ? (PAY ? '인건비는 저장된 급여대장 값입니다.' : '인건비는 설정값을 적용했습니다.')
       : unset ? '인건비는 설정값을 적용했습니다.'
       : PAY ? '인건비는 저장된 급여대장 값입니다. 최신 급여대장을 반영하려면 비밀번호를 입력하십시오.'
       : '인건비는 설정값을 적용했습니다. 급여대장을 반영하려면 비밀번호를 입력하십시오.';

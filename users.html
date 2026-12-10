@@ -18,14 +18,13 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }
 </script>
-<script src="auth.js?v=121"></script>
+<script src="auth.js?v=122"></script>
 <script src="print.js?v=1"></script>
 <script src="nav.js"></script>
 <script src="menu.js"></script>
 <!--PREVIEW_SERVER-->
 <style>
-/* 사용자 관리 (v96, 2026-12-02): 사용 신청 승인 · 권한(직원/부관리자/관리자) · 잔업 이름 연결 · 차단 · 기기 로그아웃 · 로그인 기록 · 전환 스위치.
-   v121 (2026-12-10 지시: 최고 관리자 아래에 부관리자를 둠): 부관리자 = 인사·급여 · 시스템 관리 빼고 관리자. 이 화면은 최고 관리자만.
+/* 사용자 관리 (v96, 2026-12-02): 사용 신청 승인 · 권한(직원/관리자) · 잔업 이름 연결 · 차단 · 기기 로그아웃 · 로그인 기록 · 전환 스위치.
    이메일 주소는 서버(구글 시트 '사용자')에만 있고, 관리자 로그인 뒤에 받아 옵니다. */
 :root{
   --bg:#F2F4F3; --panel:#FFFFFF; --ink:#16201C; --muted:#5E6B66; --line:#D9DFDC; --soft:#E8EDEA;
@@ -68,9 +67,7 @@ input,button,select,textarea{font:inherit;color:inherit}
 .pill{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap}
 .pill.on{background:var(--good-soft);color:var(--good)} .pill.off{background:var(--soft);color:var(--muted)} .pill.warn{background:var(--warn-soft);color:#7A5200}
 .pill.req{background:var(--warn-soft);color:#7A5200} .pill.ok{background:var(--good-soft);color:var(--good)} .pill.no{background:var(--soft);color:var(--muted)} .pill.block{background:var(--bad-soft);color:var(--bad)}
-.pill.admin{background:#1B3A6B;color:#fff} .pill.sub{background:#DCE6F5;color:#1B3A6B;border:1px solid #9FB6DA} .pill.staff{background:var(--accent-soft);color:#174A8C}
-.roles{margin:8px 0 0;padding:10px 12px;border:1px solid var(--line, #D9DEE5);border-radius:10px;background:#F8FAFC;font-size:13.5px;line-height:1.6}
-.roles b{white-space:nowrap}
+.pill.admin{background:#1B3A6B;color:#fff} .pill.staff{background:var(--accent-soft);color:#174A8C}
 .pill.qc{background:#0F6E5A;color:#fff}   /* 품질담당 = 생산 · 품질관리 출입 (2026-12-03) */
 .pill.nocode{background:#7A5200;color:#fff}   /* 코드 생략 = 이메일만으로 로그인 (2026-12-07) */
 .u .ncl{font-weight:700;color:#7A5200}
@@ -125,7 +122,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
   <header class="top">
     <div>
       <h1><span>NMC</span>사용자 관리</h1>
-      <p class="sub">사용 신청 승인 · 권한(직원 / 부관리자 / 관리자) · 직원 이름 연결 · 차단 · 로그인 기록. 로그인은 승인된 이메일로 받은 확인 코드로만 합니다.</p>
+      <p class="sub">사용 신청 승인 · 권한(직원 / 관리자) · 직원 이름 연결 · 차단 · 로그인 기록. 로그인은 승인된 이메일로 받은 확인 코드로만 합니다.</p>
     </div>
     <nav class="nav" aria-label="화면 이동" data-nmc-slot data-nmc-hub="manage.html" data-nmc-hub-name="관리자">
       <a class="nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>메뉴</span></a><button type="button" id="logoutBtn">로그아웃</button>
@@ -143,7 +140,6 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
   <section class="panel" id="pUsers">
     <h2>사용자 <small id="userN"></small></h2>
     <p class="hint">권한 · 직원 이름은 고르면 바로 저장됩니다. 월급제 직원 이름을 연결해도 잔업 앱 명단에는 들어가지 않으므로 급여 계산은 그대로입니다. 홈의 <b>생산</b> · <b>품질관리</b>에는 '품질담당 지정'을 누른 직원만 들어갈 수 있습니다(관리자는 항상 · 직원 이름 기준). 차단하면 그 사람의 모든 기기가 바로 로그아웃됩니다. '기기 로그아웃'은 계정은 두고 지금 들어가 있는 기기만 끝냅니다.</p>
-    <p class="roles"><b>권한 3가지</b> — <span class="pill admin">관리자</span> 모든 화면 (최고 관리자) · <span class="pill sub">부관리자</span> 관리자 화면 중 <b>인사·급여</b>와 <b>시스템 관리</b>(사용자 관리 · 사무실 인쇄 PC 지정 · 품질담당 지정)를 뺀 모든 화면 · <span class="pill staff">직원</span> 잔업 입력 · 내 근태 (품질담당이면 생산 · 품질관리).<br>권한을 바꾸면 그 사람의 기기는 로그아웃되고, 다시 로그인하면 새 권한으로 들어갑니다.</p>
     <div class="list" id="userList"></div>
   </section>
 
@@ -153,7 +149,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
     <form class="form" id="addForm" autocomplete="off">
       <label>이름<input id="aName" maxlength="30" required></label>
       <label>이메일<input id="aEmail" type="email" maxlength="254" required autocapitalize="off" spellcheck="false"></label>
-      <label>권한<select id="aRole"><option>직원</option><option>부관리자</option><option>관리자</option></select></label>
+      <label>권한<select id="aRole"><option>직원</option><option>관리자</option></select></label>
       <label>직원 이름<select id="aLink"></select></label>
       <button class="btn" type="submit" id="aBtn">등록</button>
     </form>
@@ -188,7 +184,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
     bad_email: '이메일 모양이 맞지 않습니다.', bad_name: '이름을 입력하십시오.', bad_link: '직원 이름 목록에 없는 이름입니다.', bad_role: '권한이 맞지 않습니다.', exists: '이미 등록된 이메일입니다.',
     self: '자기 계정은 여기서 차단 · 거절 · 권한 낮추기 · 지우기를 할 수 없습니다.', last_admin: '관리자가 한 명도 남지 않게 됩니다. 다른 관리자를 먼저 승인하십시오.',
     need_new_login: '공용 비밀번호로 들어온 상태에서는 끌 수 없습니다. 이메일 로그인(관리자 계정)으로 다시 들어와서 끄십시오.', no_admin: '새 로그인으로 들어온 적 있는 관리자가 없습니다. 관리자 본인을 먼저 승인하고 이메일로 로그인해 보십시오.',
-    nocode_admin: '관리자 · 부관리자 계정은 코드 생략을 켤 수 없습니다. 직원 계정만 됩니다.',
+    nocode_admin: '관리자 계정은 코드 생략을 켤 수 없습니다. 직원 계정만 됩니다.',
     blocked: '차단된 사람입니다. 먼저 차단을 푸십시오.', not_found: '사용자를 찾지 못했습니다. 새로 고침 하십시오.', not_blocked: '차단된 사람이 아닙니다.', bad_site: '주소는 https:// 로 시작해야 합니다.',
     mail_quota: '오늘 보낼 수 있는 메일을 다 썼습니다.', net: '인터넷 연결을 확인해 주십시오.', timeout: '응답이 늦습니다. 잠시 후 다시 해 주십시오.' };
   function errText(e) { var c = String((e && e.message) || e || ''); return ERR[c] || ('처리하지 못했습니다: ' + c); }
@@ -205,7 +201,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
     Object.keys(extra || {}).forEach(function (k) { b[k] = extra[k]; });
     return post(b).catch(function (e) {
       var c = String(e && e.message);
-      if (c === 'forbidden' && window.NMCAuth && NMCAuth.topOnly) NMCAuth.topOnly('사용자 관리', true);   // v121 부관리자
+      if (c === 'forbidden' && window.NMCAuth && NMCAuth.topOnly && NMCAuth.isAdmin && NMCAuth.isAdmin()) NMCAuth.topOnly('사용자 관리', true);   // v122 이 계정으로 열 수 없는 화면
       else if (c === 'auth' || c === 'forbidden') logoutLocal(errText(e));
       throw e;
     });
@@ -220,8 +216,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
   function logoutLocal(msg) { setToken(''); $('app').hidden = true; $('loginView').hidden = false; $('loginErr').textContent = msg || ''; }
   function tm(s) { var m = String(s || '').match(/^\d{4}-(\d{2})-(\d{2}) (\d{2}):(\d{2})/); return m ? Number(m[1]) + '.' + Number(m[2]) + ' ' + m[3] + ':' + m[4] : (s ? String(s) : '—'); }
   function stPill(s) { var c = { '신청': 'req', '승인': 'ok', '거절': 'no', '차단': 'block' }[s] || 'no'; return '<span class="pill ' + c + '">' + esc(s) + '</span>'; }
-  function rolePill(r) { return '<span class="pill ' + (r === '관리자' ? 'admin' : r === '부관리자' ? 'sub' : 'staff') + '">' + esc(r) + '</span>'; }
-  function admRole(r) { return r === '관리자' || r === '부관리자'; }   // v121 관리자 화면에 들어가는 권한
+  function rolePill(r) { return '<span class="pill ' + (r === '관리자' ? 'admin' : 'staff') + '">' + esc(r) + '</span>'; }
   /** 직원 이름 고르기: 생산직(잔업 앱 명단) · 월급제(사무 · 관리 — 급여 설정에만 있는 사람) 두 묶음 (2026-12-09) */
   function nameOpts(cur, none) {
     var names = (D && D.names) || [], staff = (D && D.staff) || [], h = '<option value="">' + esc(none) + '</option>';
@@ -234,7 +229,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
     return '<select data-act="' + act + '" data-id="' + esc(id) + '" aria-label="직원 이름">' + nameOpts(cur, '직원 이름 없음') + '</select>';
   }
   function roleSel(id, cur, act) {
-    return '<select data-act="' + act + '" data-id="' + esc(id) + '" aria-label="권한">' + ['직원', '부관리자', '관리자'].map(function (r) { return '<option' + (r === cur ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select>';
+    return '<select data-act="' + act + '" data-id="' + esc(id) + '" aria-label="권한">' + ['직원', '관리자'].map(function (r) { return '<option' + (r === cur ? ' selected' : '') + '>' + r + '</option>'; }).join('') + '</select>';
   }
   function armBtn(act, id, label, armLabel) {
     var k = act + ':' + id, on = ARM[k] && ARM[k] > Date.now();
@@ -243,9 +238,9 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
   function render() {
     if (!D) return;
     var U = D.users || [], req = U.filter(function (u) { return u.st === '신청'; }), rest = U.filter(function (u) { return u.st !== '신청'; });
-    var ok = U.filter(function (u) { return u.st === '승인'; }), adm = ok.filter(function (u) { return u.role === '관리자'; }), sub = ok.filter(function (u) { return u.role === '부관리자'; });
+    var ok = U.filter(function (u) { return u.st === '승인'; }), adm = ok.filter(function (u) { return u.role === '관리자'; });
     $('kpis').innerHTML =
-      '<div class="kpi"><div class="k">승인된 사용자</div><div class="v">' + ok.length + '<small>명 (관리자 ' + adm.length + (sub.length ? ' · 부관리자 ' + sub.length : '') + ')</small></div></div>' +
+      '<div class="kpi"><div class="k">승인된 사용자</div><div class="v">' + ok.length + '<small>명 (관리자 ' + adm.length + ')</small></div></div>' +
       '<div class="kpi' + (req.length ? ' warn' : '') + '"><div class="k">승인 기다림</div><div class="v">' + req.length + '<small>건</small></div></div>' +
       '<div class="kpi"><div class="k">지금 로그인된 기기</div><div class="v">' + U.reduce(function (a, u) { return a + (u.devices || 0); }, 0) + '<small>대</small></div></div>' +
       '<div class="kpi"><div class="k">오늘 더 보낼 수 있는 메일</div><div class="v">' + (D.quota == null ? '—' : D.quota) + '<small>통</small></div></div>';
@@ -270,7 +265,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
       }
       acts += armBtn('remove', u.id, '지우기', '한 번 더 누르면 지움');
       return '<div class="u"><div><div class="nm">' + esc(u.name) + ' ' + stPill(u.st) + ' ' + rolePill(u.role) + (u.st === '승인' && qcOn(u) ? ' <span class="pill qc">품질담당</span>' : '') + (u.st === '승인' && u.nocode ? ' <span class="pill nocode">코드 생략</span>' : '') + '</div><div class="em">' + esc(u.email) + '</div></div>' +
-        '<div class="meta">직원 이름: ' + esc(u.link || '없음') + (u.st === '승인' ? qcLine(u) : '') + (u.st === '승인' && u.nocode ? '<br><span class="ncl">로그인: 이메일만 넣으면 확인 코드 없이 들어감</span>' : '') + '<br>마지막 로그인 ' + esc(tm(u.last)) + (u.used ? ' · 사용 ' + esc(tm(u.used)) : '') + '<br>처리: ' + esc(u.by || '—') + '</div>' +
+        '<div class="meta">직원 이름: ' + esc(u.link || '없음') + (u.st === '승인' ? qcLine(u) : '') + (u.full ? '<br><span class="qcl">인사·급여 · 시스템 관리 사용</span>' : '') + (u.st === '승인' && u.nocode ? '<br><span class="ncl">로그인: 이메일만 넣으면 확인 코드 없이 들어감</span>' : '') + '<br>마지막 로그인 ' + esc(tm(u.last)) + (u.used ? ' · 사용 ' + esc(tm(u.used)) : '') + '<br>처리: ' + esc(u.by || '—') + '</div>' +
         '<div class="act">' + acts + '</div></div>';
     }).join('') : '<p class="empty">아직 승인된 사용자가 없습니다.</p>';
     $('aLink').innerHTML = nameOpts($('aLink').value || '', '없음');
@@ -288,15 +283,15 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
         '<p>승인된 사용자는 한 번 로그인한 기기에서 계속 로그인 상태가 유지됩니다. 로그인이 끝나는 경우는 본인이 로그아웃할 때, 관리자가 그 사람 줄의 \'기기 로그아웃\' · 차단 · 거절 · 권한 변경 · 삭제를 할 때뿐입니다. 휴대폰 · 노트북을 잃어버리면 그 사람 줄의 \'기기 로그아웃\'을 바로 누르십시오.</p></div></div>';
   }
   /* ───────── 품질담당 (2026-12-03): 생산 · 품질관리에 들어갈 수 있는 직원 = 품질관리 서버의 담당자 목록(잔업 이름). 관리자는 항상 ───────── */
-  function qcOn(u) { return !admRole(u.role) && !!u.link && Array.isArray(QS) && QS.indexOf(u.link) >= 0; }
+  function qcOn(u) { return u.role !== '관리자' && !!u.link && Array.isArray(QS) && QS.indexOf(u.link) >= 0; }
   function qcLine(u) {
-    if (admRole(u.role)) return '<br><span class="qcl">생산 · 품질관리: ' + esc(u.role) + '라 항상 들어감</span>';
+    if (u.role === '관리자') return '<br><span class="qcl">생산 · 품질관리: 관리자라 항상 들어감</span>';
     if (!u.link) return '<br><span class="qcl no">품질담당: 직원 이름을 먼저 연결해야 지정할 수 있습니다</span>';
     if (!Array.isArray(QS)) return QS === false ? '<br><span class="qcl no">품질담당 목록을 불러오지 못했습니다</span>' : '<br><span class="qcl no">품질담당 확인 중…</span>';
     return qcOn(u) ? '<br><span class="qcl">생산 · 품질관리: 들어갈 수 있음 (품질담당)</span>' : '<br><span class="qcl no">생산 · 품질관리: 못 들어감 (품질담당 아님)</span>';
   }
   function qcBtn(u) {
-    if (admRole(u.role) || !u.link) return '';
+    if (u.role === '관리자' || !u.link) return '';
     if (QS === false) return '<button type="button" class="btn sm ghost" data-act="qcload">품질담당 다시 불러오기</button>';
     if (!Array.isArray(QS)) return '';
     var on = QS.indexOf(u.link) >= 0;
@@ -304,7 +299,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
   }
   /* 코드 생략 (2026-12-07 지시): 확인 코드 메일을 받지 못하는 직원 — 이메일만 넣으면 바로 로그인. 직원 계정만, 언제든 끌 수 있음 */
   function ncBtn(u) {
-    if (admRole(u.role)) return '';
+    if (u.role === '관리자') return '';
     return '<button type="button" class="btn sm ghost" data-act="nocode" data-id="' + esc(u.id) + '" data-on="' + (u.nocode ? '0' : '1') + '">' + (u.nocode ? '코드 생략 끄기' : '코드 생략 켜기') + '</button>';
   }
   function qcLoad() {
@@ -349,7 +344,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
     if (a === 'approve') {
       var row = b.closest('.u'), r = row.querySelector('select[data-act="reqRole"]'), l = row.querySelector('select[data-act="reqLink"]');
       var u = (D.users || []).filter(function (x) { return x.id === id; })[0] || {};
-      var noLink = !admRole(r ? r.value : u.role) && !(l ? l.value : u.link);
+      var noLink = (r ? r.value : u.role) !== '관리자' && !(l ? l.value : u.link);
       act('approve', { id: id, role: r ? r.value : u.role, link: l ? l.value : u.link }, (u.name || '') + ' 님을 승인했습니다. 안내 메일을 보냈습니다.' + (noLink ? ' 직원 이름이 연결되지 않아 아직 잔업을 넣을 수 없습니다 — 아래 사용자 줄에서 직원 이름을 고르십시오.' : ''));
     }
     else if (a === 'reject') { if (arm('reject:' + id)) act('reject', { id: id }, '거절했습니다.'); }
@@ -390,7 +385,7 @@ details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
   $('logoutBtn').addEventListener('click', function () { var t = token; setToken(''); if (t) post({ action: 'logout', token: t }).catch(function () {}); logoutLocal(''); });
 
   if (DEMO) window.__users = { get D() { return D; } };
-  if (window.NMCAuth && NMCAuth.topOnly && NMCAuth.topOnly('사용자 관리')) return;   // v121 부관리자: 시스템 관리는 최고 관리자만 (서버도 forbidden)
+  if (window.NMCAuth && NMCAuth.topOnly && NMCAuth.topOnly('사용자 관리')) return;   // v122 이 계정으로 열 수 없는 화면 (서버도 forbidden)
   if (token) load().catch(function (e) { if (!$('app').hidden) status(errText(e), true); });
   else $('loginView').hidden = false;
 })();

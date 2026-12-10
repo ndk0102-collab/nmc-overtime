@@ -259,7 +259,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
 .iconbtn.nmc-back { display: inline-flex; min-height: 36px; border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 6px 11px 6px 7px; font-size: inherit; font-weight: 700; }
 </style>
 <script src="nav.js"></script>
-<script src="auth.js?v=121"></script>
+<script src="auth.js?v=122"></script>
 <script src="print.js?v=1"></script>
 <script src="menu.js"></script>
 </head>
@@ -368,7 +368,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       busy(false);
       var c = String(e && e.message);
       if (c === 'auth') { logoutLocal(ERR.auth); return new Promise(function () {}); }   // 로그인 화면으로 바뀜 — 뒤 처리 없음
-      if (c === 'forbidden') { topOnly(true); return new Promise(function () {}); }   // v121 부관리자: 인사·급여는 최고 관리자만
+      if (c === 'forbidden') { topOnly(true); return new Promise(function () {}); }   // v122 이 계정으로 열 수 없는 화면
       if (c === 'pay_auth' || c === 'pay_unset') { payAsk(c === 'pay_unset' ? 'setup' : 'login', c === 'pay_auth' ? ERR.pay_auth : ''); return new Promise(function () {}); }
       alert(errText(e));
       throw e;
@@ -1974,7 +1974,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   /* 시험용 */
   window.__nmcAdmin = { state: function () { return S; }, slipsHtml: function () { return slipsPrintHtml(S.month.rows); }, ledgerHtml: function () { return ledgerPrintHtml(); }, otHtml: function () { return otPrintHtml(); } };
 
-  /* v121 부관리자 (2026-12-10 지시 "인사급여와 시스템관리는 못들어가도록"): 이 화면은 최고 관리자만 — 서버도 forbidden 으로 막음 */
+  /* v122 (2026-12-10 지시 "인사급여와 시스템관리는 못들어가도록 … 보이기에는 똑같이"): 서버가 top=false 라고 한 관리자 계정은 이 화면을 열지 않음 — 서버도 forbidden */
   function topOnly(force) { return !!(window.NMCAuth && NMCAuth.topOnly && NMCAuth.topOnly('인사·급여', force)); }
   if (topOnly(false)) return;
   if (S.token) payStart();   // v59: 관리자 열쇠가 있으면 직원 급여 비밀번호 상태부터
