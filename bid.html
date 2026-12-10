@@ -18,7 +18,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }
 </script>
-<script src="auth.js?v=97"></script>
+<script src="auth.js?v=121"></script>
 <script src="print.js?v=1"></script>
 <script src="nav.js"></script>
 <script src="menu.js"></script>
@@ -1246,7 +1246,7 @@ table.rtt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
      서버가 로그인 계정마다 레이더 열람 · 공고 열람 · 관심 처리 · 사정률 분석을 남김(fn 'seen' · 'activity'). 담당자 = 관리자 첫 화면 '구역 담당자 지정'의 입찰 칸.
      화면: 오늘 칸의 '담당자 확인' 요약 · 입찰 목록의 '담당 확인 / 담당 미확인' 칩 · 상세의 열어 본 계정 · 위쪽 '담당자 확인' 칸(사람별 · 14일 · 기록) ── */
   function W() { return D && D.watch; }
-  function accOk(w) { return !!(w && w.acc && w.acc.st === '승인' && w.acc.role === '관리자'); }
+  function accOk(w) { return !!(w && w.acc && w.acc.st === '승인' && (w.acc.role === '관리자' || w.acc.role === '부관리자')); }   // v121 부관리자도 입찰 레이더를 씀
   /** 'yyyy-MM-dd HH:mm' → '오늘 09:41' · '어제 17:20' · '12.07(월) 10:05' */
   function whenS(s) {
     s = String(s || ''); if (!s) return '—';
@@ -1292,7 +1292,7 @@ table.rtt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
       '<ol><li>화면 오른쪽 위 <b>메뉴</b> → <b>시스템 관리</b> → <b>사용자 관리</b>를 엽니다.</li><li>아래쪽 <b>직원 바로 등록</b> 칸에 이름 <b>' + esc(nm) + '</b>, ' + esc(nm) + '의 본인 이메일, 권한 <b>관리자</b>를 넣고 <b>등록</b>을 누릅니다. (이름을 다르게 쓰면 담당자와 연결되지 않습니다)</li>' +
       '<li>' + esc(josa(nm, '은', '는')) + ' 자기 PC에서 레이더 오른쪽 위 <b>로그아웃</b>을 누른 뒤, 로그인 화면에서 본인 이메일을 넣고 그 메일로 온 6자리 코드로 다시 들어옵니다.</li></ol></div>';
     if (w.acc.st !== '승인') return '<div class="wmsg">' + esc(nm) + ' 계정이 아직 <b>' + esc(w.acc.st) + '</b> 상태입니다. 메뉴 → 시스템 관리 → <b>사용자 관리</b>의 \'사용 신청\' 칸에서 <b>승인</b>을 누르고 권한을 <b>관리자</b>로 고르십시오.</div>';
-    if (w.acc.role !== '관리자') return '<div class="wmsg">' + esc(nm) + ' 계정의 권한이 <b>' + esc(w.acc.role) + '</b>이라 입찰 레이더를 열 수 없습니다. 메뉴 → 시스템 관리 → <b>사용자 관리</b>의 \'사용자\' 칸에서 ' + esc(nm) + ' 줄의 권한을 <b>관리자</b>로 바꾸십시오.</div>';
+    if (w.acc.role !== '관리자' && w.acc.role !== '부관리자') return '<div class="wmsg">' + esc(nm) + ' 계정의 권한이 <b>' + esc(w.acc.role) + '</b>이라 입찰 레이더를 열 수 없습니다. 메뉴 → 시스템 관리 → <b>사용자 관리</b>의 \'사용자\' 칸에서 ' + esc(nm) + ' 줄의 권한을 <b>관리자</b>로 바꾸십시오.</div>';
     return '';
   }
   /** 오늘 칸 요약 */
@@ -1324,7 +1324,7 @@ table.rtt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
     if (!WT) { if (!WTBUSY && !WTERR) loadWT(); return h + '<p class="empty">' + esc(WTERR || '불러오는 중…') + '</p>'; }
     var w = WT, msg = accMsg(w), since = String(w.since || '').slice(0, 10);
     h += '<div class="wv"><div class="card wcard' + (msg ? ' warn' : '') + '"><h3>입찰 담당자 <small>관리자 첫 화면 \'구역 담당자 지정\'의 입찰 칸</small></h3>' +
-      (msg || '<p class="desc" style="margin-bottom:0"><b style="color:var(--ink)">' + esc(w.owner) + '</b> — 계정 ' + esc(w.acc.nm) + ' (승인 · 관리자)' + (w.acc.last ? ' · 마지막 로그인 ' + esc(whenS(String(w.acc.last).slice(0, 16))) : '') + (w.me && w.me.owner ? ' · 지금 이 화면을 보는 계정이 담당자입니다' : '') + '</p>') + '</div>';
+      (msg || '<p class="desc" style="margin-bottom:0"><b style="color:var(--ink)">' + esc(w.owner) + '</b> — 계정 ' + esc(w.acc.nm) + ' (승인 · ' + esc(w.acc.role) + ')' + (w.acc.last ? ' · 마지막 로그인 ' + esc(whenS(String(w.acc.last).slice(0, 16))) : '') + (w.me && w.me.owner ? ' · 지금 이 화면을 보는 계정이 담당자입니다' : '') + '</p>') + '</div>';
     h += '<div class="card"><h3>계정별 <small>오늘 · 최근 7일</small></h3>' + (w.people.length ? '<div style="overflow-x:auto"><table class="rtt"><thead><tr><th>계정</th><th>마지막 활동</th><th>마지막 처리</th><th class="n">오늘 열람</th><th class="n">오늘 연 공고</th><th class="n">오늘 처리</th><th class="n">7일 중 활동한 날</th><th class="n">7일 연 공고</th><th class="n">7일 처리</th></tr></thead><tbody>' + w.people.map(function (p) {
       return '<tr' + (p.owner ? ' class="own"' : '') + '><td>' + esc(p.nm) + (p.owner ? ' <span class="pill ok">담당자</span>' : '') + '</td><td>' + esc(whenS(p.last.slice(0, 16))) + '</td><td>' + esc(p.lastWork ? whenS(p.lastWork.slice(0, 16)) : '—') + '</td><td class="n">' + p.today.open + '</td><td class="n">' + p.today.view + '</td><td class="n">' + p.today.work + '</td><td class="n">' + p.w7.days + '일</td><td class="n">' + p.w7.view + '</td><td class="n">' + p.w7.work + '</td></tr>';
     }).join('') + '</tbody></table></div>' : '<p class="empty">아직 기록이 없습니다.</p>') + '</div>';

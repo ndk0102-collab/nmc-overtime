@@ -20,7 +20,7 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <script src="nav.js"></script>
-<script src="auth.js?v=97"></script>
+<script src="auth.js?v=121"></script>
 <script src="print.js?v=1"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
@@ -863,6 +863,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     h += '<main class="wrap' + (main ? ' withnav' : '') + (main && S.tab === 'all' ? ' wide' : '') + '">';
     if (S.lang && S.askLogin && !S.locked) h += '<section class="card" style="border:2px solid #BFD3F0;background:#F5F9FF"><p style="margin:0 0 10px;font-weight:700;line-height:1.5">' + esc(tr('loginBanner')) + '</p><button type="button" class="primary" data-act="login">' + esc(tr('loginBtn')) + '</button></section>';   // v96
     if (!S.lang) h += viewLang();
+    else if (S.noLink && S.subAcct) h += '<div class="center"><p>부관리자 계정은 잔업을 넣지 않습니다 (월급제 이름 연결).</p><p class="muted">다른 직원의 잔업은 본인 계정이나 최고 관리자가 넣습니다. 관리 화면은 관리자 첫 화면에서 엽니다.</p><a class="primary" href="manage.html" style="text-decoration:none">관리자 첫 화면</a> <button type="button" class="ghost" data-act="logout">' + esc(tr('logout')) + '</button></div>';   // v121 부관리자
     else if (S.noLink) h += '<div class="center"><p>' + esc(tr('noLink')) + '</p><p class="muted">' + esc(tr('noLinkHint')) + '</p><button type="button" class="primary" data-act="recheck">' + esc(tr('recheck')) + '</button> <button type="button" class="ghost" data-act="logout">' + esc(tr('logout')) + '</button></div>';   // v96 · 2026-12-07 '다시 확인' 먼저 (로그아웃하면 코드를 다시 받아야 함)
     else if (!S.ready) h += S.fatal ? viewFatal() : viewLoading();
     else if (!S.me) h += viewNames();
@@ -1286,7 +1287,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     if (S.me && S.employees.indexOf(S.me) < 0) {
       var au0 = window.NMCAuth && NMCAuth.get && NMCAuth.get();
       if (S.locked && au0 && au0.role === '관리자') { S.locked = false; S.adminAcct = true; S.attOff = true; }   // 2026-12-09: 관리자 계정이 월급제 직원 이름(잔업 명단 밖)에 연결 → 입력할 직원을 고르는 관리자 화면
-      else if (S.locked) S.noLink = true;
+      else if (S.locked) { S.noLink = true; S.subAcct = !!(au0 && au0.role === '부관리자'); }   // v121 부관리자: 월급제 이름 연결 — 잔업 입력 없음
       S.me = null; store('nmc_ot_me', null);
     }
     if (!S.date || !editable(S.date)) { S.date = S.today; S.minutes = 0; }

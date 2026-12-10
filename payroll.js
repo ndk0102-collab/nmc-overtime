@@ -87,7 +87,8 @@
     base: 2156880, hourly: 10320, bonus: 0, dorm: 200000,
     np: true, hi: true, ltc: true, ei: true, insBase: 0,
     family: 1, kids: 0, taxRatio: 100, otExemptOk: true, otExemptUsed: 0,
-    bank: '', account: '', holder: '', memo: ''
+    bank: '', account: '', holder: '', memo: '',
+    left: ''   // v121 퇴사일 (2026-12-10 지시: 퇴사한 직원은 퇴사한 달까지 급여, 다음 달부터 뺌): 이 날까지 근무. 비면 재직 중
   };
 
   /* 국민연금 사업장 적용 제외 국적 (국민연금공단 국가별 적용 현황) — 우즈베키스탄은 E-9 협정 면제 */
@@ -262,21 +263,28 @@
 
   /** 그 달 평일(월~금) 수 · 주휴일(일요일) 수 — 생산직 기본급 · 주휴수당 시간 (급여대장 방식, 2026-11-22).
       공휴일이 평일이면 유급휴일이라 평일에 셉니다. 그 달에 입사했으면 입사일부터 셈하고,
-      주휴는 그 주(월~일)를 처음부터 다닌 주만(입사일 ≤ 그 주 월요일). 그 달 뒤 입사면 0. */
-  function monthDays(ym, joined) {
+      주휴는 그 주(월~일)를 처음부터 다닌 주만(입사일 ≤ 그 주 월요일). 그 달 뒤 입사면 0.
+      v121 퇴사일(left): 그 달에 퇴사했으면 퇴사일까지만 셈 — 주휴는 그 주 일요일까지 재직한 주만 (일요일 ≤ 퇴사일). 그 달 전에 퇴사했으면 0.
+      퇴사일이 그 달 말일이면 퇴사일이 없을 때와 같음. */
+  function monthDays(ym, joined, left) {
     var y = Number(String(ym).slice(0, 4)), m = Number(String(ym).slice(5, 7));
-    var last = new Date(Date.UTC(y, m, 0)).getUTCDate(), d0 = 1;
-    var J = parseJoined(joined);
-    if (J && J > ym + '-' + pad2(last)) return { weekdays: 0, sundays: 0, from: J };
+    var last = new Date(Date.UTC(y, m, 0)).getUTCDate(), d0 = 1, d1 = last;
+    var J = parseJoined(joined), L = parseJoined(left);
+    if (J && J > ym + '-' + pad2(last)) return { weekdays: 0, sundays: 0, from: J, to: '' };
+    if (L && L < ym + '-01') return { weekdays: 0, sundays: 0, from: '', to: L };
     if (J && J.slice(0, 7) === ym) d0 = Number(J.slice(8, 10));
+    if (L && L.slice(0, 7) === ym) d1 = Number(L.slice(8, 10));
     var wd = 0, sun = 0;
-    for (var d = d0; d <= last; d++) {
+    for (var d = d0; d <= d1; d++) {
       var w = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
       if (w >= 1 && w <= 5) wd++;
       else if (w === 0 && (d0 === 1 || d - 6 >= d0)) sun++;
     }
-    return { weekdays: wd, sundays: sun, from: d0 > 1 ? J : '' };
+    return { weekdays: wd, sundays: sun, from: d0 > 1 ? J : '', to: d1 < last ? L : '' };
   }
+  /** v121 퇴사일 'YYYY-MM-DD' (없으면 '') · 그 달이 퇴사한 달 다음 달 이후인가 */
+  function leftOf(e) { return parseJoined(e && e.left); }
+  function goneIn(e, ym) { var L = leftOf(e); return !!L && L.slice(0, 7) < String(ym || ''); }
   /* 입사한 달 근무분을 다음 달 급여에 합산 (2026-11-30 지시 "오늘 일한거는 12월 월급에 합산시켜서 1월10일날 주는걸로 해라").
      사람마다 「직원 설정 › 수정」에서 고르고, 급여설정 '메모' 칸 맨 앞의 CARRY_TAG 글자로 저장합니다(서버 칸은 늘리지 않음).
      생산직(그 달 시간 방식)만: 입사한 달 = 급여대장 · 명세서 · 이체에서 빼고(others · carryTo),
@@ -451,15 +459,15 @@
     var mh = null, basePay = e.base, juhuPay = 0, baseH = 0, juhuH = 0;
 
     if (ctx.monthHours && ctx.ym) {   // 급여대장 방식: 평일 수 × 8시간 + 주휴(일요일 수 × 8시간)
-      var md = monthDays(ctx.ym, e.joined), dh = cfg.dayHours > 0 ? cfg.dayHours : 8;
-      var cm = ctx.carry ? monthDays(ctx.carry.ym, e.joined) : null;   // 지난달 입사분 합산
+      var md = monthDays(ctx.ym, e.joined, e.left), dh = cfg.dayHours > 0 ? cfg.dayHours : 8;
+      var cm = ctx.carry ? monthDays(ctx.carry.ym, e.joined, e.left) : null;   // 지난달 입사분 합산
       var nWd = md.weekdays + (cm ? cm.weekdays : 0), nSun = md.sundays + (cm ? cm.sundays : 0), cmM = cm ? Number(ctx.carry.ym.slice(5, 7)) + '월 ' : '';
       baseH = nWd * dh; juhuH = nSun * dh;
       basePay = Math.round(baseHourly * baseH); juhuPay = Math.round(baseHourly * juhuH);
       mh = { rate: baseHourly, cap: basePay + juhuPay };
       pay.push({
         key: 'base', label: '기본급', en: 'Basic pay', amount: basePay,
-        how: '평일 ' + nWd + '일' + (cm ? '(' + mdTxt(ctx.carry.from) + ' 입사 · ' + cmM + cm.weekdays + '일 합산)' : '') + ' × ' + dh + '시간 = ' + baseH + '시간 × ' + fmtRate(baseHourly) + '원' + (md.from ? ' (' + mdTxt(md.from) + ' 입사)' : '')
+        how: '평일 ' + nWd + '일' + (cm ? '(' + mdTxt(ctx.carry.from) + ' 입사 · ' + cmM + cm.weekdays + '일 합산)' : '') + ' × ' + dh + '시간 = ' + baseH + '시간 × ' + fmtRate(baseHourly) + '원' + (md.from ? ' (' + mdTxt(md.from) + ' 입사)' : '') + (md.to ? ' (' + mdTxt(md.to) + ' 퇴사)' : '')
       });
       if (juhuH) pay.push({ key: 'juhu', label: '주휴수당', en: 'Weekly holiday pay', amount: juhuPay, how: '일요일 ' + nSun + '번' + (cm && cm.sundays ? '(' + cmM + cm.sundays + '번 합산)' : '') + ' × ' + dh + '시간 = ' + juhuH + '시간 × ' + fmtRate(baseHourly) + '원' });
       if (ctx.carry && !ctx.carry.recs) warn.push(cmM + '잔업 · 추가·공제를 불러오지 못해 ' + cmM + '근무분은 기본급 · 주휴만 합산했습니다 — 새로고침해 주십시오');
@@ -468,6 +476,10 @@
         key: 'base', label: '기본급', en: 'Basic pay', amount: e.base,
         how: e.base === Math.round(baseHourly * cfg.monthlyHours) ? cfg.monthlyHours + '시간 × ' + fmtRate(baseHourly) + '원' : '월 고정'
       });
+      var Lm = leftOf(e);   // v121 월급제 퇴사월: 월급은 일할 계산하지 않음 — 알림만
+      if (Lm && ctx.ym && Lm.slice(0, 7) === ctx.ym && Lm.slice(8, 10) !== String(new Date(Date.UTC(Number(ctx.ym.slice(0, 4)), Number(ctx.ym.slice(5, 7)), 0)).getUTCDate())) {
+        warn.push(mdTxt(Lm) + ' 퇴사 — 월급제 기본급은 일할 계산하지 않았습니다. 필요하면 추가·공제로 맞추십시오');
+      }
     }
     var otPay = Math.round(hourly * cfg.otRate * h.otMin / 60);
     var nightPay = Math.round(hourly * cfg.nightAdd * h.nightMin / 60);
@@ -602,7 +614,7 @@
     var names = [];
     function addName(n) { if (n && names.indexOf(n) < 0) names.push(n); }
     (d.employees || []).forEach(addName);
-    Object.keys(settings).forEach(function (n) { if (employee(settings[n]).active) addName(n); });
+    Object.keys(settings).forEach(function (n) { var L = leftOf(settings[n]); if (employee(settings[n]).active || (L && L.slice(0, 7) >= d.ym)) addName(n); });   // v121 퇴사한 달까지는 재직 표시와 상관없이
     Object.keys(recs).forEach(addName);
     Object.keys(adjs).forEach(addName);
     Object.keys(atts).forEach(addName);
@@ -619,7 +631,9 @@
     names.forEach(function (n) {
       var e = employee(settings[n] || { name: n });
       e.name = n;
-      if (!e.active && !recs[n] && !adjs[n] && !atts[n]) return;
+      // v121 퇴사일: 퇴사한 달까지는 (재직 표시와 상관없이) 넣고, 다음 달부터는 그 달 기록(잔업 · 추가·공제 · 근태)이 없으면 뺌
+      var noData = !recs[n] && !adjs[n] && !atts[n], Ln = leftOf(e);
+      if (noData && (goneIn(e, d.ym) || (!e.active && !Ln))) return;
       var salaried = workers.indexOf(n) < 0 && !!settings[n];
       if (salaried && !(e.base > 0) && !(exts[n] && Number(exts[n].allow) > 0) && !recs[n] && !adjs[n]) {
         others.push({ name: n, emp: e, salaried: true, noPay: true, leave: leaveOf(e, attAll[n] || [], asOf) });
@@ -726,6 +740,7 @@
     incomeTax: incomeTax, pensionBase: pensionBase, floor10: floor10, fmt: fmt, fmtRate: fmtRate, hrs: hrs,
     calcEmployee: calcEmployee, computeMonth: computeMonth, ledger: ledger, bankRows: bankRows, attOf: attOf, leaveOf: leaveOf, parseJoined: parseJoined, minTxt: minTxt, weekKey: weekKey,
     maskAccount: maskAccount, nextMonthDay: nextMonthDay, monthLabel: monthLabel, monthDays: monthDays, fixedAmt: fixedAmt,
-    CARRY_TAG: CARRY_TAG, carryOf: carryOf, memoText: memoText, memoWith: memoWith, carryPrev: carryPrev, ymShift: ymShift
+    CARRY_TAG: CARRY_TAG, carryOf: carryOf, memoText: memoText, memoWith: memoWith, carryPrev: carryPrev, ymShift: ymShift,
+    leftOf: leftOf, goneIn: goneIn
   };
 });

@@ -4,10 +4,14 @@
    - 관리자 열쇠는 예전 화면들이 쓰던 자리(sessionStorage 'nmc_pay_token')에도 넣어, 고치지 않은 관리자 화면도 그대로 열립니다.
    - 화면에 예전 비밀번호 칸(#loginForm)이 나타나면 그 위에 '이메일로 로그인' 단추를 붙입니다.
      공용 관리자 비밀번호가 꺼진 뒤(서버 설정)에는 비밀번호 칸을 숨깁니다.
+   - v121 (2026-12-10 지시 "인사급여와 시스템관리는 못들어가도록" — 최고 관리자 아래에 부관리자를 둠):
+     권한 셋 — 관리자(최고 관리자) · 부관리자 · 직원. 부관리자도 관리자 화면 열쇠를 쓰고(isAdmin), 인사·급여 · 시스템 관리 화면은 topOnly()로 가림 (서버도 막음).
    - 로그아웃 단추(#logoutBtn · #outBtn · [data-nmc-logout])를 누르면 이 기기의 열쇠도 지우고 서버 세션도 끝냅니다. */
 (function () {
   'use strict';
   var KEY = 'nmc_auth', OLD = 'nmc_pay_token', SRC = 'nmc_pay_src', ST = 'nmc_auth_state';
+  var TOP = '관리자', SUB = '부관리자';
+  function adm(r) { return r === TOP || r === SUB; }   // 관리자 화면 열쇠 (관리자 · 부관리자)
 
   function ls(k, v) {
     try {
@@ -33,7 +37,7 @@
   /* 예전 관리자 화면과 같이 쓰기: 관리자 열쇠를 예전 자리에 (이 열쇠가 넣었다는 표시와 함께) */
   function syncOld(a) {
     var old = ss(OLD) || '', mine = !!old && ss(SRC) === old;   // 예전 자리의 열쇠가 이 파일이 넣은 것인지 (공용 비밀번호로 받은 열쇠는 건드리지 않음)
-    if (a && a.role === '관리자') { if (!old || mine) { ss(OLD, a.t); ss(SRC, a.t); } }
+    if (a && adm(a.role)) { if (!old || mine) { ss(OLD, a.t); ss(SRC, a.t); } }
     else if (mine) { ss(OLD, null); ss(SRC, null); }
   }
   var A = read();
@@ -82,7 +86,30 @@
   var NMCAuth = {
     get: function () { return A; },
     token: function () { return A ? A.t : ''; },
-    isAdmin: function () { return !!(A && A.role === '관리자'); },
+    isAdmin: function () { return !!(A && adm(A.role)); },
+    isTop: function () { return !!(A && A.role === TOP); },   // 최고 관리자 (인사·급여 · 시스템 관리)
+    isSub: function () { return !!(A && A.role === SUB); },
+    /** 최고 관리자만 쓰는 화면(인사·급여 · 사용자 관리 · 사무실 인쇄): 부관리자 계정이면(또는 서버가 forbidden 이면 force) 화면을 가리고 true */
+    topOnly: function (what, force) {
+      if (!force && !(A && A.role === SUB)) return false;
+      function show() {
+        if (document.getElementById('nmcTopOnly')) return;
+        var d = document.createElement('div');
+        d.id = 'nmcTopOnly';
+        d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'nmcTopOnlyH');
+        d.setAttribute('style', 'position:fixed;inset:0;z-index:2147483600;background:#F4F6F8;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto');
+        d.innerHTML = '<div style="max-width:480px;background:#fff;border:1px solid #D9DEE5;border-radius:14px;padding:24px 22px;color:#1F2933;line-height:1.6;font-size:15px">' +
+          '<h2 id="nmcTopOnlyH" style="margin:0 0 8px;font-size:19px;line-height:1.4">' + esc(what || '이') + ' 화면은 최고 관리자만 들어갈 수 있습니다</h2>' +
+          '<p style="margin:0 0 16px;color:#4B5563">' + (A ? '지금 ' + esc(A.name) + ' (' + esc(A.role) + ') 계정입니다. ' : '') +
+          '부관리자는 <b>인사·급여</b>와 <b>시스템 관리</b>(사용자 관리 · 사무실 인쇄)를 쓸 수 없습니다. 재고 · 출고 · 거래명세서 · 재무 · 입찰 등 다른 관리자 화면은 그대로 씁니다.</p>' +
+          '<a href="manage.html" style="display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 20px;border-radius:10px;background:#1E5AA8;color:#fff;font-weight:800;text-decoration:none">관리자 첫 화면으로</a></div>';
+        document.body.appendChild(d);
+        document.documentElement.style.overflow = 'hidden';
+        var a = d.querySelector('a'); if (a) a.focus();
+      }
+      if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+      return true;
+    },
     save: function (a) {
       ls(KEY, JSON.stringify({ t: a.token, role: a.role, name: a.name, link: a.link || '', email: a.email, exp: Number(a.exp) || 0 }));
       A = read(); syncOld(A); return A;

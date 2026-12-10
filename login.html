@@ -18,7 +18,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }
 </script>
-<script src="auth.js?v=97"></script>
+<script src="auth.js?v=121"></script>
 <!--PREVIEW_SERVER-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&family=Noto+Sans+Thai:wght@500;700&family=Noto+Sans+Myanmar:wght@500;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
@@ -245,7 +245,7 @@ input.code{font-size:30px;font-weight:800;letter-spacing:.35em;text-align:center
     $('goBtn').textContent = t('cont'); $('otherBtn').textContent = t('other'); $('outBtn2').textContent = t('logout');
     if (email) $('sentMsg').textContent = t('sent', { e: email });
     var a = A && A.get();
-    if (a) $('tLogged').textContent = t('logged', { n: a.name, r: a.role === '관리자' ? t('admin') : t('staff') });
+    if (a) $('tLogged').textContent = t('logged', { n: a.name, r: a.role === '관리자' ? t('admin') : a.role === '부관리자' ? '부관리자' : t('staff') });
     tickResend();
   }
   function tickResend() {

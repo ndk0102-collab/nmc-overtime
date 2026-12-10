@@ -16,7 +16,7 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
 }
 </script>
-<script src="auth.js?v=97"></script>
+<script src="auth.js?v=121"></script>
 <script src="nav.js"></script>
 <script src="menu.js"></script>
 <!--PREVIEW_SERVER-->
@@ -551,6 +551,9 @@ details.panel[open] summary{margin-bottom:8px}
   $('dupDl2').addEventListener('click', function () { download('NMC-print-start.bat', bat(true)); });
   window.NMCPrintStation = { bat: bat, state: function () { return { key: !!KEY, cut: ST.cut, fail: ST.fail, n: ST.n, lastOk: ST.lastOk, busy: ST.busy }; } };
 
+  /* v121 부관리자 (2026-12-10 지시 "인사급여와 시스템관리는 못들어가도록"): 사무실 인쇄(시스템 관리)는 최고 관리자만 — 서버도 PC 지정을 막음.
+     이미 사무실 인쇄 PC로 지정된 PC(연결 키)는 로그인 계정과 상관없이 인쇄를 계속합니다 (가리지 않음). */
+  if (!KEY && window.NMCAuth && NMCAuth.topOnly && NMCAuth.topOnly('사무실 인쇄')) return;
   var setTouched = false;
   $('setBox').querySelector('summary').addEventListener('click', function () { setTouched = true; });
   $('setBox').open = !KEY && !((srvGet() || {}).key);
