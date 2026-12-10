@@ -172,7 +172,10 @@
         { k: 'auto', n: '자동 수집', d: '세금계산서 · 통장 · 카드 엑셀 반영', u: 'ledger.html?view=auto', p: { view: 'auto' }, kw: '통장 카드 엑셀' },
         { k: 'sum', n: '매출·매입 종합', d: '기간별 매출 · 매입 합계', u: 'ledger.html?view=sum', p: { view: 'sum' }, kw: '종합 합계' },
         { k: 'pnl', n: '손익계산서', d: '월별 손익계산서 · 월 매출 보고 · 매입 보고 · 월별 추이 (인쇄 · PDF · 엑셀)', u: 'pnl.html', kw: '손익 이익 원가 영업이익 매출 보고 매입 보고 월간 보고서 결산' },   // v95
-        { k: 'ana', n: '판매 분석', d: '색상 · 거래처별 판매 · 이익 · 추이', u: 'stock.html?view=all&tab=ana', p: { view: 'all', tab: 'ana' }, kw: '분석 추이' }
+        { k: 'ana', n: '판매 분석', d: '색상 · 거래처별 판매 · 이익 · 추이', u: 'stock.html?view=all&tab=ana', p: { view: 'all', tab: 'ana' }, kw: '분석 추이' },
+        /* v123 (2026-12-11 지시 "관리프로그램에 나만 쓸 수 있게 … 실시간으로"): 원가 · 가격 시뮬레이션 — 인사·급여처럼 지정 계정에만 보임 (top: 1 · 화면 · 서버도 막음) */
+        { k: 'cost', n: '원가·가격 시뮬레이션', d: '배합 원가 · 판매가 결정 · 석 달 현금 전망 · 원료 수급 · 월간 분석 기록', u: 'cost.html', top: 1,
+          kw: '원가 배합 재료비 단가 판매가 가격 공헌이익 손익분기 시뮬레이션 현금 전망 고무 수급 월간 분석 예측' }
       ] },
       /* 인사·급여 (2026-11-26 11:14 지시 "일반직원들은 들어가볼수없으므로 그냥 인사급여 해놓고 들어가면 상세한 카테고리 볼수있도록"):
          메뉴에는 한 칸만 — 잔업 기록 · 근태·연차 · 급여대장 등 세부 칸은 들어간 화면(admin.html) 위쪽 탭으로 봅니다. one = 대분류 전체가 한 단추 */
@@ -186,7 +189,13 @@
         { k: 'print', n: '사무실 인쇄', d: '모든 인쇄를 사무실 인쇄기로 — 사무실 인쇄 PC 지정 · 이 PC 인쇄 방식 · 인쇄 기록', u: 'print.html', kw: '인쇄 프린터 인쇄기 프린트 출력 사무실 인쇄 PC 시험 인쇄 바로가기 인쇄 기록' }
       ] }
     ];
-    return limited() ? G.filter(function (g) { return !TOP_ONLY[g.k]; }) : G;
+    if (!limited()) return G;
+    return G.filter(function (g) { return !TOP_ONLY[g.k]; }).map(function (g) {   // v123: 대분류 안의 지정 계정 전용 칸(top)도 뺌
+      if (!g.items.some(function (it) { return it.top; })) return g;
+      var c = {}; for (var k in g) c[k] = g[k];
+      c.items = g.items.filter(function (it) { return !it.top; });
+      return c;
+    });
   }
   function href(it) { return BASE + it.u; }
   function fileOf(u) { return String(u).split('?')[0]; }
