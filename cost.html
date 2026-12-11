@@ -846,13 +846,16 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     var rows = (LIVE.last || []).filter(function (r) { return (r[7] === 'raw' || r[7] === 'chem') && N(r[6]) > 0 && re.test(String(r[2])); });
     return rows.length ? rows[0] : null;
   }
-  function unitKg(u) { u = String(u == null ? '' : u).trim(); return !u || /^(kg|㎏|킬로그램)$/i.test(u); }
-  /** 설정 단가가 계산서의 어느 품목 최근 단가와도 다르면 true (kg 단위 품목만 봄) */
+  /** 계산서의 규격 칸으로 본 단가 단위: 리터 · 개 · 포처럼 kg이 아닌 단위가 분명하면 false (단가를 kg으로 바꿔 넣어야 함).
+      비었거나 kg이거나, 포장 규격으로 보이는 글(예: 숫자 + KG)은 kg 단가로 봄 */
+  function unitKg(u) { u = String(u == null ? '' : u).trim(); return !/^(l|ℓ|리터|ml|㎖|cc|ea|개|매|장|box|박스|포|포대|bag|통|캔|can|드럼|drum|말|톤|ton|m|㎡|m2|식|set|세트|롤|roll|대|조)$/i.test(u); }
+  function specTxt(u) { u = String(u == null ? '' : u).trim(); return u && unitKg(u) && !/^(kg|㎏|킬로그램)$/i.test(u) ? u : ''; }
+  /** 설정 단가가 계산서의 어느 품목 최근 단가와도 다르면 true. 가장 최근 줄이 kg 단가일 때만 견줌 */
   function invDiff(m, v) {
-    if (!v) return false;
-    var seen = false, same = false;
-    v.items.forEach(function (g) { if (!g.last || !unitKg(g.unit)) return; seen = true; if (Math.abs(g.last[3] - N(m.price)) < 0.5) same = true; });
-    return seen && !same;
+    if (!v || !v.last || !unitKg(v.last[5])) return false;
+    var same = false;
+    v.items.forEach(function (g) { if (g.last && unitKg(g.unit) && Math.abs(g.last[3] - N(m.price)) < 0.5) same = true; });
+    return !same;
   }
   function wp(v) { var r = Math.round(N(v) * 10) / 10; return r === Math.round(r) ? w(r) : w(r, 1); }   // 평균 단가: 소수 첫째 자리까지, 딱 떨어지면 정수로
   function applyBtn(i, v, label) { return ' <button class="btn ghost sm" type="button" data-apply="' + i + '" data-v="' + esc(String(v)) + '">' + label + '</button>'; }
@@ -894,7 +897,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
         var kg = unitKg(g.unit), u = kg ? '' : '/' + esc(g.unit), L = g.last, eq = L && Math.abs(L[3] - N(m.price)) < 0.5;
         n++;
         h += '<tr' + (gi === 0 ? ' class="grp"' : '') + '><td>' + (gi === 0 ? esc(m.n) + ' <small>' + w(m.price) + '원' + (N(m.loss) > 0 ? ' · 로스 ' + pct(m.loss, 0) : '') + '</small>' + (df ? ' <span class="pill e">설정과 다름</span>' : '') : '') + '</td>' +
-          '<td class="l">' + esc(g.name) + (kg ? '' : ' <span class="pill e">단위 ' + esc(g.unit) + '</span>') + '</td>' +
+          '<td class="l">' + esc(g.name) + (kg ? (specTxt(g.unit) ? ' <small>규격 ' + esc(specTxt(g.unit)) + '</small>' : '') : ' <span class="pill e">단위 ' + esc(g.unit) + '</span>') + '</td>' +
           '<td>' + (L ? '<b>' + w(L[3]) + '원</b>' + u + '<small style="display:block">' + esc(String(L[0]).slice(5)) + ' · ' + w(L[2]) + '</small>' : '<span class="pill e">단가 없음</span>') + '</td>' +
           '<td>' + (g.avg != null ? wp(g.avg) + '원' + u : '–') + '</td>' +
           '<td>' + (g.min != null ? (g.min === g.max ? w(g.min) : w(g.min) + ' ~ ' + w(g.max)) : '–') + '</td>' +
