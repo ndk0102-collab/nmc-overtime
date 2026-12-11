@@ -851,10 +851,17 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
   function unitKg(u) { u = String(u == null ? '' : u).trim(); return !/^(l|ℓ|리터|ml|㎖|cc|ea|개|매|장|box|박스|포|포대|bag|통|캔|can|드럼|drum|말|톤|ton|m|㎡|m2|식|set|세트|롤|roll|대|조)$/i.test(u); }
   function specTxt(u) { u = String(u == null ? '' : u).trim(); return u && unitKg(u) && !/^(kg|㎏|킬로그램)$/i.test(u) ? u : ''; }
   /** 설정 단가가 계산서의 어느 품목 최근 단가와도 다르면 true. 가장 최근 줄이 kg 단가일 때만 견줌 */
+  /* 설정 단가가 계산서와 다른가: 품목의 최근 단가 · 품목 평균 · 전체 평균 중 하나와 같으면 '같음'
+     (2026-12-11: 평균 단가를 넣어도 최근 단가와 다르다고 계속 뜨던 것 — 평균은 1원 안이면 같은 것으로 봄) */
   function invDiff(m, v) {
     if (!v || !v.last || !unitKg(v.last[5])) return false;
-    var same = false;
-    v.items.forEach(function (g) { if (g.last && unitKg(g.unit) && Math.abs(g.last[3] - N(m.price)) < 0.5) same = true; });
+    var p = N(m.price), same = false, allKg = true;
+    v.items.forEach(function (g) {
+      if (!unitKg(g.unit)) { allKg = false; return; }
+      if (g.last && Math.abs(g.last[3] - p) < 0.5) same = true;
+      if (g.avg != null && Math.abs(g.avg - p) < 1) same = true;
+    });
+    if (allKg && v.avg != null && Math.abs(v.avg - p) < 1) same = true;
     return !same;
   }
   function wp(v) { var r = Math.round(N(v) * 10) / 10; return r === Math.round(r) ? w(r) : w(r, 1); }   // 평균 단가: 소수 첫째 자리까지, 딱 떨어지면 정수로
@@ -910,7 +917,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
         var av = v.items.filter(function (g) { return g.avg != null; }).map(function (g) { return g.avg; }), lo = Math.min.apply(null, av), hi = Math.max.apply(null, av), wide = !(lo > 0) || hi / lo > 1.5;   // 값 차이가 큰 품목이 섞였으면(다른 물건일 수 있음) 전체 평균 단추는 내지 않음
         n++;
         h += '<tr class="sum"><td></td><td class="l">' + esc(m.n) + ' 전체</td><td></td><td>' + wp(v.avg) + '원</td><td></td><td>' + w(v.kg) + '</td><td>' + w(v.n) + '</td><td class="l">' +
-          (wide ? '<small>단가 차이가 큰 품목이 섞여 있음</small>' : Math.abs(v.avg - N(m.price)) >= 0.05 ? applyBtn(i, Math.round(v.avg * 10) / 10, '평균 ' + wp(v.avg) + '원') : '') + '</td></tr>';
+          (wide ? '<small>단가 차이가 큰 품목이 섞여 있음</small>' : Math.abs(v.avg - N(m.price)) >= 0.05 ? applyBtn(i, Math.round(v.avg * 10) / 10, '평균 ' + wp(v.avg) + '원') : '<small>설정과 같음</small>') + '</td></tr>';
       }
     });
     $('tInv').innerHTML = h + (n ? '' : '<tr><td colspan="8" class="l empty">' + (lines.length ? '찾는 말에 맞는 계산서 품목 줄이 없습니다.' : '읽을 수 있는 계산서 품목 줄이 없습니다 (국세청 전자세금계산서 메일로 들어온 매입 계산서만 읽습니다).') + '</td></tr>') + '</tbody>';
@@ -1024,7 +1031,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     $('asof').innerHTML = '실적 기준 ' + esc(LIVE.at || '') + (d ? ' · <span class="dirty">저장하지 않은 변경이 있습니다</span>' : '');
     var wn = (LIVE.warn || []);
     $('warn').innerHTML = (wn.length ? '<p class="note warn">' + wn.map(esc).join('<br>') + '</p>' : '') +
-      (INVDIFF.length ? '<p class="note warn" id="invWarn">설정 단가가 최근 계산서와 다른 원재료: ' + INVDIFF.slice(0, 4).join(' / ') + (INVDIFF.length > 4 ? ' 외 ' + (INVDIFF.length - 4) + '개' : '') + ' — <a href="#pRec">원재료 단가 · 배합표</a>의 \'계산서에 적힌 단가\' 표에서 확인할 수 있습니다.</p>' : '');
+      (INVDIFF.length ? '<p class="note warn" id="invWarn">설정 단가가 계산서(최근 단가 · 평균 단가)와 다른 원재료: ' + INVDIFF.slice(0, 4).join(' / ') + (INVDIFF.length > 4 ? ' 외 ' + (INVDIFF.length - 4) + '개' : '') + ' — <a href="#pRec">원재료 단가 · 배합표</a>의 \'계산서에 적힌 단가\' 표에서 확인할 수 있습니다.</p>' : '');
   }
 
   /* ───────── 입력 ───────── */
