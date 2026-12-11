@@ -1,4 +1,6 @@
 /* NMC 원가 · 가격 시뮬레이션 — 계산식 (v123, 2026-12-11 지시 "관리프로그램에 나만 쓸 수 있게 … 실시간으로 … 한 달에 한 번씩 예약 … 예상 시뮬레이션")
+   v125 (같은 날 지시 "12개월 평균 잡아서 한 달에 얼마 나갔는지로 … 평균 몇 톤 나가는지 몇 톤 하는지 얼마를 쓰는지"): 기준을 '평균 한 달'로 —
+   최근 끝난 달(최대 12개월)의 판매 · 생산 · 잔업 실적 평균으로 한 달 손익을 계산합니다. 석 달 현금 전망은 그대로 둡니다.
    화면(cost.html)과 서버(월간 분석용 자료)가 같은 식을 씁니다. 이 파일에는 회사 숫자가 없습니다 —
    배합 · 단가 · 지출 설정과 판매 · 매입 실적은 서버가 지정 계정에만 내려 줍니다.
 
@@ -12,12 +14,15 @@
    · 배치 = 투입 합계 + 되넣는 미분, 판매 가능량 = 배치 × 수율, kg당 재료비 = 재료비 ÷ 판매 가능량
    · kg당 공헌이익 = 판매가 − kg당 재료비
    · ㎡당 고객 부담 = ㎡당 칩 × 판매가 + ㎡당 칩 × 바인더 비율 × 바인더 단가
+   · 평균 한 달 = 최근 끝난 달(최대 12개월) 실적의 월평균 판매량 · 생산량 · 잔업 수당 (설정에 숫자를 넣으면 그 값)
    · 월 지출(원재료 제외) = 급여 + 잔업 + 회사 부담 + 전기 + 운영비 + 식당 + 이자 + 포장재(생산 kg) + 납품 물류(판매 kg)
-   · 손익분기 판매량 = 기준 판매량의 월 지출 ÷ kg당 평균 공헌이익
+   · 평균 한 달 남는 금액 = 판매 대금(판매 kg × 단가) − 원재료(생산 kg × kg당 재료비) − SBR 원료 − 월 지출
+   · NM칩 실판매 단가 = 판매가 − 최근 실적의 할인 폭 (실판매 평균을 직접 넣으면 그 값)
+   · 손익분기 판매량 = 평균 한 달의 월 지출 ÷ kg당 평균 공헌이익
    · 석 달 현금 = 판매 대금(이미 나간 실적 + 남은 계획 × 단가) − 원재료(생산 kg × kg당 재료비) − 월 지출 (− 대출 원금) */
 var NMCCost = (function () {
   'use strict';
-  var VERSION = 'model-1';
+  var VERSION = 'model-2';
   var CHIP = ['nm', 'gen', 'ks'];   // NM칩 묶음에 넣는 재고 묶음 (NM-CHIP · 일반 EPDM · KS)
 
   function N(v) { var n = Number(v); return isFinite(n) ? n : 0; }
@@ -69,6 +74,29 @@ var NMCCost = (function () {
     if (!ym) return 0;
     [ymAdd(ym, -1), ym].forEach(function (k) { var a = shipOf(live, k, g); if (a[1] > 0) { kg += a[0]; amt += a[1]; } });
     return kg > 0 ? Math.round(amt / kg * 10) / 10 : 0;
+  }
+
+  /** 최근 끝난 달(이번 달 제외, 기록이 있는 달만) 최대 12개월의 달별 실적과 월평균.
+      락칩처럼 중간에 나오기 시작한 제품은 처음 나온 달부터의 평균(lokSince)을 따로 냄 — 나오기 전 달을 0으로 넣지 않음 */
+  function yearAvg(live) {
+    var ym = String((live && live.ym) || ''), rows = [], ot = (live && live.labor && live.labor.ot) || {};
+    if (ym) for (var i = 12; i >= 1; i--) {
+      var k = ymAdd(ym, -i);
+      if (!hasMonth(live, k) && !(live.prod && own(live.prod, k))) continue;
+      var a = shipOf(live, k, 'nm'), l = shipOf(live, k, 'lok'), s = shipOf(live, k, 'sbr'), o = ot[k] || [0, 0];
+      rows.push({ ym: k, nm: a[0], nmAmt: a[1], nmNoPrice: a[2], lok: l[0], lokAmt: l[1], own: a[3] + l[3], sbr: s[0], sbrAmt: s[1],
+        pNm: prodOf(live, k, 'nm'), pLok: prodOf(live, k, 'lok'), otH: N(o[0]), ot: N(o[1]) });
+    }
+    var n = rows.length, keys = ['nm', 'nmAmt', 'nmNoPrice', 'lok', 'lokAmt', 'own', 'sbr', 'sbrAmt', 'pNm', 'pLok', 'otH', 'ot'], sum = {}, mean = {};
+    keys.forEach(function (k) { sum[k] = 0; });
+    rows.forEach(function (r) { keys.forEach(function (k) { sum[k] += r[k]; }); });
+    keys.forEach(function (k) { mean[k] = n ? sum[k] / n : 0; });
+    mean.chip = mean.nm + mean.lok; mean.prod = mean.pNm + mean.pLok;
+    mean.nmPrice = sum.nm - sum.nmNoPrice > 0 ? sum.nmAmt / (sum.nm - sum.nmNoPrice) : 0;
+    var f = -1, ls = { n: 0, from: '', kg: 0 };
+    rows.forEach(function (r, i) { if (f < 0 && (r.lok > 0 || r.pLok > 0)) f = i; });
+    if (f >= 0) { var s2 = 0; for (var j = f; j < n; j++) s2 += rows[j].lok; ls = { n: n - f, from: rows[f].ym, kg: s2 / (n - f) }; }
+    return { n: n, from: n ? rows[0].ym : '', to: n ? rows[n - 1].ym : '', rows: rows, mean: mean, lokSince: ls };
   }
 
   /* ── 배합 ── */
@@ -200,10 +228,16 @@ var NMCCost = (function () {
     var rNow = (R[use.nmNow] && R[use.nmNow].g === 'nm') ? R[use.nmNow] : rNm;
     var P = set.price || {}, F = clone(set.fixed || {}) || {}, V = set.vari || {}, ref = set.ref || {};
     if (F.principal == null || F.principal === '') F.principal = live.pnl && live.pnl.principal != null ? N(live.pnl.principal) : 0;
+    var A = yearAvg(live), otAuto = F.ot == null || F.ot === '';
+    if (otAuto) F.ot = Math.round(A.mean.ot);                                   // 잔업 수당: 비워 두면 실적 평균
+    /* NM칩 실판매 단가: 최근에 가장 많이 받은 단가(대표 단가)보다 실판매 평균이 낮은 폭(낮은 단가 거래분)만큼 판매가에서 뺌 —
+       판매가를 바꾸면 실판매도 같이 움직임. 대표 단가는 서버가 출고 기록에서 구해 줌(없으면 평균 단가를 10원 단위로 본 값) */
     var liveAvg = avgPrice(live, 'nm');
-    var realNm = N(P.nmReal) > 0 ? N(P.nmReal) : (liveAvg > 0 ? liveAvg : N(P.nm));
+    var lref = N(live.nmList) > 0 ? N(live.nmList) : Math.round(Math.max(liveAvg, A.mean.nmPrice) / 10) * 10;
+    var gap = liveAvg > 0 && lref > 0 ? Math.max(-0.1 * lref, Math.min(0.1 * lref, lref - liveAvg)) : 0;
+    var realNm = N(P.nmReal) > 0 ? N(P.nmReal) : Math.max(0, N(P.nm) - gap);
     return { set: set, live: live, reports: reports || [], M: M, R: R, order: order, rNm: rNm, rLok: rLok, rNow: rNow, P: P, F: F, V: V, ref: ref,
-      realNm: realNm, liveAvg: liveAvg, scarce: String(use.scarce || '') };
+      realNm: realNm, liveAvg: liveAvg, gap: gap, lref: lref, avg: A, otAuto: otAuto, scarce: String(use.scarce || '') };
   }
 
   function compute(set, live, reports) {
@@ -225,25 +259,45 @@ var NMCCost = (function () {
       return { n: String(c.n || ''), price: N(c.price), m2: N(c.m2), binder: N(c.binder), cust: N(c.m2) * N(c.price) + N(c.m2) * N(c.binder) * B };
     });
     var oNm = ctx.rNm ? out.rec[ctx.rNm.k] : null, oLok = ctx.rLok ? out.rec[ctx.rLok.k] : null;
-    out.price = { nm: N(P.nm), lok: N(P.lok), nmReal: ctx.realNm, liveAvg: ctx.liveAvg, binder: B, sbr: N(P.sbr), steel: N(P.steel) };
+    out.price = { nm: N(P.nm), lok: N(P.lok), nmReal: ctx.realNm, liveAvg: ctx.liveAvg, gap: ctx.gap, listNow: ctx.lref, realSet: N(P.nmReal) > 0, binder: B, sbr: N(P.sbr), steel: N(P.steel) };
     if (oLok && oLok.m2.kg > 0) {
       var lb = oLok.m2.kg * oLok.m2.binder * B;
       out.price.lokEqComp = out.comp.length ? (out.comp[0].cust - lb) / oLok.m2.kg : 0;   // 락칩 ㎡당 = 타사(첫 줄)
       out.price.lokEqNm = oNm ? (oNm.m2.cust - lb) / oLok.m2.kg : 0;                      // 락칩 ㎡당 = 자사 NM칩
     }
 
-    /* 월 지출 (기준 판매량) · 손익분기 */
-    var vol = N(ref.vol), lokVol = Math.min(vol, N(ref.lok)), nmVol = vol - lokVol;
-    var wage = N(F.wage) + N(F.ot), sp = { vol: vol, lokVol: lokVol, nmVol: nmVol, wage: N(F.wage), ot: N(F.ot), burden: wage * N(F.burden), elec: N(F.elec), ops: N(F.ops), meal: N(F.meal),
-      interest: N(F.interest), pack: N(V.pack) * vol, logi: N(V.logi) * vol, principal: N(F.principal) };
+    /* 평균 한 달: 최근 끝난 달(최대 12개월) 실적 평균이 기준 — 판매량 · 생산량은 설정에 숫자를 넣으면 그 값 */
+    var A = ctx.avg, am = A.mean;
+    var vAuto = !(N(ref.vol) > 0), vol = vAuto ? am.chip : N(ref.vol);
+    var lAuto = ref.lok == null || ref.lok === '', lokVol = Math.min(vol, lAuto ? A.lokSince.kg : N(ref.lok)), nmVol = vol - lokVol;
+    var sAuto = !(N(ref.sbr) > 0), sbrVol = sAuto ? am.sbr : N(ref.sbr);
+    var pAuto = !(N(ref.prod) > 0), prodVol = pAuto ? Math.max(0, am.prod + (vol - am.chip)) : N(ref.prod);   // 판매량을 바꾸면 생산량도 그만큼 따라감
+    var pLokM = Math.min(prodVol, lokVol), pNmM = prodVol - pLokM;
+    var wage = N(F.wage) + N(F.ot), sp = { vol: vol, lokVol: lokVol, nmVol: nmVol, prodVol: prodVol, wage: N(F.wage), ot: N(F.ot), burden: wage * N(F.burden), elec: N(F.elec), ops: N(F.ops), meal: N(F.meal),
+      interest: N(F.interest), pack: N(V.pack) * prodVol, logi: N(V.logi) * vol, principal: N(F.principal) };
     sp.total = sp.wage + sp.ot + sp.burden + sp.elec + sp.ops + sp.meal + sp.interest + sp.pack + sp.logi;
     out.spend = sp;
+    var perNm = oNm ? oNm.per : 0, perLok = oLok ? oLok.per : 0;
+    var mo = { n: A.n, from: A.from, to: A.to, auto: { vol: vAuto, lok: lAuto, sbr: sAuto, prod: pAuto, ot: ctx.otAuto },
+      vol: vol, nmVol: nmVol, lokVol: lokVol, sbrVol: sbrVol, prodVol: prodVol, pNm: pNmM, pLok: pLokM,
+      nmRev: nmVol * ctx.realNm, lokRev: lokVol * N(P.lok), sbrRev: sbrVol * (N(P.sbr) + N(P.steel)),
+      matNm: pNmM * perNm, matLok: pLokM * perLok, sbrRaw: N(F.sbrRaw), spend: sp.total, principal: sp.principal, rub: {} };
+    mo.inflow = mo.nmRev + mo.lokRev + mo.sbrRev; mo.mat = mo.matNm + mo.matLok;
+    mo.out = mo.mat + mo.sbrRaw + sp.total; mo.left = mo.inflow - mo.out; mo.leftP = mo.left - sp.principal; mo.year = mo.left * 12; mo.yearP = mo.leftP * 12;
+    [[ctx.rNm, pNmM], [ctx.rLok, pLokM]].forEach(function (x) {      // 평균 한 달 생산에 드는 고무 [건조 kg, 매입 kg]
+      if (!x[0] || !(x[1] > 0)) return;
+      var rf = rubberFor(x[0], M, x[1]);
+      Object.keys(rf.r).forEach(function (k) { mo.rub[k] = mo.rub[k] || [0, 0]; mo.rub[k][0] += rf.r[k][0]; mo.rub[k][1] += rf.r[k][1]; });
+    });
+    out.month = mo; out.avg = A;
+
+    /* 손익분기 · 영업이익률 */
     var cmNm = oNm ? oNm.cm : 0, cmLok = oLok ? oLok.cm : 0, cmTot = nmVol * cmNm + lokVol * cmLok, cmAvg = vol > 0 ? cmTot / vol : 0;
-    var sbrNet = N(F.sbrNet), share = N(ref.chipShare), target = N(ref.target);
+    var sbrNet = mo.sbrRev - mo.sbrRaw, share = N(ref.chipShare), target = N(ref.target);
     var f = vol > 0 ? share * (sp.total - sp.interest) / vol : 0;
-    var pAvg = vol > 0 ? (nmVol * ctx.realNm + lokVol * N(P.lok)) / vol : 0, matAvg = vol > 0 ? (nmVol * (oNm ? oNm.per : 0) + lokVol * (oLok ? oLok.per : 0)) / vol : 0;
+    var pAvg = vol > 0 ? (nmVol * ctx.realNm + lokVol * N(P.lok)) / vol : 0, matAvg = vol > 0 ? (nmVol * perNm + lokVol * perLok) / vol : 0;
     var den = pAvg * (1 - target) - matAvg;
-    out.be = { cmNm: cmNm, cmLok: cmLok, cmTot: cmTot, cmAvg: cmAvg, sbrNet: sbrNet, left: cmTot + sbrNet - sp.total, leftP: cmTot + sbrNet - sp.total - sp.principal,
+    out.be = { cmNm: cmNm, cmLok: cmLok, cmTot: cmTot, cmAvg: cmAvg, sbrNet: sbrNet, left: mo.left, leftP: mo.leftP,
       be: cmAvg > 0 ? sp.total / cmAvg : 0, beSbr: cmAvg > 0 ? Math.max(0, sp.total - sbrNet) / cmAvg : 0, beP: cmAvg > 0 ? Math.max(0, sp.total + sp.principal - sbrNet) / cmAvg : 0,
       share: share, target: target, f: f,
       opNm: ctx.realNm > 0 && oNm ? (ctx.realNm - oNm.per - f) / ctx.realNm : 0, opLok: N(P.lok) > 0 && oLok ? (N(P.lok) - oLok.per - f) / N(P.lok) : 0,
@@ -295,5 +349,5 @@ var NMCCost = (function () {
     return out;
   }
 
-  return { VERSION: VERSION, compute: compute, batch: batch, matMap: matMap, rubberFor: rubberFor, ymAdd: ymAdd, shipOf: shipOf, prodOf: prodOf, stockOf: stockOf, dueOf: dueOf, avgShip: avgShip, avgPrice: avgPrice };
+  return { VERSION: VERSION, compute: compute, batch: batch, matMap: matMap, rubberFor: rubberFor, ymAdd: ymAdd, shipOf: shipOf, prodOf: prodOf, stockOf: stockOf, dueOf: dueOf, avgShip: avgShip, avgPrice: avgPrice, yearAvg: yearAvg };
 })();
