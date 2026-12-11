@@ -21,7 +21,7 @@ if ('serviceWorker' in navigator) {
 <script src="auth.js?v=122"></script>
 <script src="nav.js"></script>
 <script src="menu.js"></script>
-<script src="costmodel.js?v=2"></script>
+<script src="costmodel.js?v=3"></script>
 <!--PREVIEW_SERVER-->
 <style>
 /* 원가 · 가격 시뮬레이션 (v123, 2026-12-11 지시 "관리프로그램에 나만 쓸 수 있게 … 실시간으로"):
@@ -129,6 +129,7 @@ table.t input.kw{min-width:96px;width:120px;font-size:13px}
 .rep h3{margin:0 0 2px;font-size:16px}
 .rep .meta{font-size:12.5px;color:var(--muted);margin-bottom:6px}
 .rep p{margin:6px 0} .rep ul{margin:6px 0;padding-left:20px} .rep h4{margin:12px 0 4px;font-size:14.5px}
+.rep table.rt{min-width:440px;margin:4px 0 8px} .rep table.rt th{color:var(--ink);white-space:normal} .rep table.rt td{white-space:normal}
 details.more>summary{cursor:pointer;font-weight:800;color:var(--accent);margin-top:8px}
 .empty{color:var(--muted);font-size:14px;padding:8px 2px}
 .login{max-width:440px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
@@ -166,6 +167,54 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .ctl input#nmRealIn{width:150px}
 table.t td.how{color:var(--muted);font-size:13px}
 @media (max-width:760px){table.t.in input[type=text]{width:92px;min-width:80px} table.t.in input[type=number]{width:70px} table.t td:first-child{min-width:104px}}
+/* v126 — 나란히 견주기 (보고용 비교표) */
+table.t.cmp th{font-size:14px;color:var(--ink);white-space:normal;vertical-align:bottom;min-width:104px}
+table.t.cmp th small{display:block}
+table.t.cmp th.nowc,table.t.cmp td.nowc{background:var(--fin-soft)}
+table.t.cmp td{font-size:14.5px}
+table.t.cmp td small{display:block}
+table.t.cmp tr.key td{background:transparent;font-size:16px}
+table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
+@media (max-width:760px){
+  table.t.cmp{min-width:0!important;table-layout:fixed}
+  table.t.cmp th{min-width:0;font-size:12.5px;padding:6px 3px}
+  table.t.cmp td{font-size:12.5px;padding:6px 3px;white-space:normal;overflow-wrap:anywhere}
+  table.t.cmp td:first-child,table.t.cmp th:first-child{width:27%;min-width:0;font-size:12.5px}
+  table.t.cmp tr.key td{font-size:13.5px}
+  table.t.cmp td small,table.t.cmp th small{font-size:11px}
+}
+.rptHead{display:none}
+@page{size:A4;margin:12mm}
+@media print{
+  body.rpt{font-size:12px;padding:0}
+  body.rpt .wrap{display:block}
+  body.rpt .wrap>*{display:none!important}
+  body.rpt .wrap>header.top,body.rpt .wrap>#pCmp,body.rpt .wrap>#pAvg{display:block!important}
+  body.rpt .wrap>#kpis{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px;margin:8px 0 6px}
+  body.rpt #pAvg>*{display:none!important}
+  body.rpt #pAvg>h2,body.rpt #pAvg>.rp{display:block!important}
+  body.rpt .panel{break-inside:auto;padding:4px 0;margin:0}
+  body.rpt .tw,body.rpt tr{break-inside:avoid}
+  body.rpt h2,body.rpt h3{break-after:avoid}
+  body.rpt #pAvg{break-before:page}
+  body.rpt .rp+.rp{break-before:page}
+  body.rpt header.top h1{font-size:19px;margin:0}
+  body.rpt h2{font-size:15px;margin:0 0 2px} body.rpt h3{font-size:13px;margin:8px 0 2px}
+  body.rpt .hint{font-size:10.5px;margin:2px 0}
+  body.rpt table.t{min-width:0!important;font-size:11.5px}
+  body.rpt table.t td,body.rpt table.t th{padding:4px 6px}
+  body.rpt table.t tr.key td{font-size:12.5px}
+  body.rpt #tYear th{white-space:normal;vertical-align:bottom;font-size:11px}
+  body.rpt #tYear th small,body.rpt #tYear td small{display:block}
+  body.rpt #tYear td.bc{min-width:84px}
+  body.rpt table.t.cmp td,body.rpt table.t.cmp th{font-size:12px;padding:2px 6px;line-height:1.35}
+  body.rpt table.t.cmp tr.key td{font-size:13.5px}
+  body.rpt table.t.cmp td small,body.rpt table.t.cmp th small{font-size:10px;line-height:1.25}
+  body.rpt .kpi{padding:5px 9px;border-radius:8px} body.rpt .kpi .v{font-size:15px;margin-top:0} body.rpt .kpi .k{font-size:11px} body.rpt .kpi .d{font-size:10px;margin-top:0}
+  body.rpt .np{display:none!important}
+  body.rpt .rptHead{display:block;font-size:11.5px;color:#333;margin:2px 0 0}
+  body.rpt .sub{display:none}
+}
 @media print{.bar,.nav,.tabs,.btn,.x{display:none!important} body{background:#fff;padding:0} .panel{border:0;padding:8px 0;break-inside:avoid}}
 </style>
 </head>
@@ -185,6 +234,7 @@ table.t td.how{color:var(--muted);font-size:13px}
   <header class="top">
     <div>
       <h1><span>NMC</span>원가 · 가격 시뮬레이션</h1>
+      <p class="rptHead" id="rptHead"></p>
       <p class="sub">지난 실적의 월 평균(판매 · 생산 · 지출)으로 한 달 손익을 계산하고, 판매가와 고무 투입량을 바꿔 가며 견줍니다. 실적은 화면을 열 때마다 시트 기록에서 새로 집계합니다.</p>
     </div>
     <nav class="nav" aria-label="화면 이동" data-nmc-slot data-nmc-hub="manage.html" data-nmc-hub-name="관리자">
@@ -198,13 +248,23 @@ table.t td.how{color:var(--muted);font-size:13px}
     <button class="btn ghost" type="button" id="reloadBtn">실적 새로 고침</button>
     <span class="grow" id="asof"></span>
     <nav class="tabs" aria-label="칸 이동">
-      <a href="#pAvg">평균 한 달</a><a href="#pDecide">배합 · ㎡ 비교</a><a href="#pSim">석 달 전망</a><a href="#pSpend">지출 설정</a><a href="#pRec">원재료 · 배합표</a><a href="#pRub">원료 수급</a><a href="#pLive">이번 달 · 매입</a><a href="#pRep">월간 분석</a>
+      <a href="#pCmp">나란히 견주기</a><a href="#pAvg">평균 한 달</a><a href="#pDecide">배합 · ㎡ 비교</a><a href="#pSim">석 달 전망</a><a href="#pSpend">지출 설정</a><a href="#pRec">원재료 · 배합표</a><a href="#pRub">원료 수급</a><a href="#pLive">이번 달 · 매입</a><a href="#pRep">월간 분석</a>
     </nav>
   </div>
   <p class="status" id="status" role="status"></p>
   <div id="warn"></div>
 
   <section class="kpis" id="kpis" aria-label="평균 한 달 요약"></section>
+
+  <section class="panel" id="pCmp">
+    <h2>나란히 견주기 <small id="cmpSpan"></small> <button class="btn ghost sm" type="button" id="cmpPrint" style="margin-left:auto">보고용 인쇄</button></h2>
+    <p class="hint" id="cmpHint"></p>
+    <h3 style="margin-top:6px">락칩 판매가를 얼마로 하면 <small style="font-weight:600;color:var(--muted)" id="cmpLokSub"></small></h3>
+    <div class="tw"><table class="t cmp" id="tCmpLok" style="min-width:560px"></table></div>
+    <h3>NM칩에 고무를 몇 kg 넣으면 <small style="font-weight:600;color:var(--muted)" id="cmpNmSub"></small></h3>
+    <div class="tw"><table class="t cmp" id="tCmpNm" style="min-width:520px"></table></div>
+    <p class="hint" style="margin:8px 0 0">판매량이 지금 평균과 같다고 본 숫자입니다. 가격이나 배합을 바꾸면 판매량이 달라질 수 있으므로 '본전' 줄을 함께 보십시오.<span class="np"> 배합 안과 판매가는 아래 '정하는 값'에서 바꿉니다.</span></p>
+  </section>
 
   <section class="panel" id="pAvg">
     <h2>평균 한 달 <small id="avgSpan"></small></h2>
@@ -218,17 +278,21 @@ table.t td.how{color:var(--muted);font-size:13px}
     <div class="ctl" id="volCtl"></div>
     <div id="avgDelta"></div>
 
+    <div class="rp">
     <h3>평균 한 달 손익 <small style="font-weight:600;color:var(--muted)">들어오는 금액 − 나가는 금액</small></h3>
     <div class="tw"><table class="t" id="tMonth" style="min-width:600px"></table></div>
     <p class="hint" style="margin:8px 0 0">넣지 않은 항목: 시공 매출과 시공 자재, 부가가치세 · 법인세, 설비 투자, 감가상각. 원재료는 생산한 만큼 쓰는 것으로 봅니다.</p>
+    </div>
 
     <h3>하나만 바꾸면 <small style="font-weight:600;color:var(--muted)">평균 한 달 남는 금액의 변화</small></h3>
     <div class="tw"><table class="t" id="tWhat" style="min-width:420px"></table></div>
     <p class="hint" style="margin:8px 0 0">판매량은 그대로라고 본 원가 쪽 숫자입니다. 고무량에 따라 달라지는 비중 · ㎡당 칩 소요 · 품질은 위 표의 '㎡당 칩' 칸과 아래 ㎡ 비교에서 따로 보십시오.</p>
 
+    <div class="rp">
     <h3>달마다 실적 <small style="font-weight:600;color:var(--muted)" id="yearSpan"></small></h3>
     <div class="tw"><table class="t" id="tYear" style="min-width:700px"></table></div>
     <p class="hint" id="avgNote" style="margin:8px 0 0"></p>
+    </div>
   </section>
 
   <section class="panel" id="pDecide">
@@ -514,7 +578,7 @@ table.t td.how{color:var(--muted);font-size:13px}
     if (key !== OUT0_KEY) { try { OUT0 = M.compute(JSON.parse(SAVED), LIVE, REPS); } catch (e) { OUT0 = null; } OUT0_KEY = key; }
   }
   /** 설정 하나를 바꿨을 때 평균 한 달 남는 금액의 차이 */
-  function variant(mod) { var s2 = JSON.parse(JSON.stringify(S)); if (mod(s2) === false) return null; return M.compute(s2, LIVE, REPS).month.left - OUT.month.left; }
+  function variant(mod) { var s2 = JSON.parse(JSON.stringify(S)); if (mod(s2) === false) return null; return M.compute(s2, LIVE, REPS, true).month.left - OUT.month.left; }
   /** 배합의 고무 투입: 글 · 합계 */
   function rubOf(r) {
     var parts = [], sum = 0;
@@ -534,6 +598,56 @@ table.t td.how{color:var(--muted);font-size:13px}
     k.push(['월 평균 남는 금액', manS(mo.left) + '<small>원</small>', '연 ' + manS(mo.year) + ' · 원금 상환 후 월 ' + manS(mo.leftP), cls(mo.left)]);
     k.push(['손익분기 판매량', ton(be.beSbr) + '<small>톤/월</small>', (mo.vol > 0 ? '평균 판매량의 ' + pct(be.beSbr / mo.vol, 0) + ' · ' : '') + 'SBR · 분철 보탬 없이 ' + ton(be.be) + '톤', '']);
     $('kpis').innerHTML = k.map(function (x) { return '<div class="kpi ' + x[3] + '"><div class="k">' + x[0] + '</div><div class="v">' + x[1] + '</div><div class="d">' + x[2] + '</div></div>'; }).join('');
+  }
+
+  /** 나란히 견주기 — 보고받는 사람이 바로 "이 값이면 이렇고 저 값이면 이렇다"를 볼 수 있게 (평균 한 달 기준) */
+  function paintCmp() {
+    var lb = lokBase(), C = M.compare(S, LIVE, REPS, { lokPrices: [lb - 100, lb - 50, lb, lb + 50, N(S.price.lok)] }), A = OUT.avg, mo = OUT.month;
+    $('cmpSpan').textContent = A.n ? '평균 한 달 기준 (' + ymFull(A.from) + ' ~ ' + ymFull(A.to) + ' 실적 평균)' : '';
+    $('cmpHint').textContent = '지금 값: 회사 전체로 한 달 ' + manS(C.left) + '원이 남습니다 (판매 칼라칩 ' + ton(mo.vol) + '톤 · SBR 고무분말 ' + ton(mo.sbrVol) + '톤, 감가상각 · 세금 · 원금 상환 전).';
+    $('rptHead').textContent = 'NMC 원가 · 가격 비교 — ' + (LIVE.today || '') + ' 기준 · ' + (A.n ? ymFull(A.from) + ' ~ ' + ymFull(A.to) + ' 실적의 월 평균 (' + A.n + '개월)' : '');
+    function nowc(x) { return x.now ? ' class="nowc"' : ''; }
+    function sgn(v, unit) { return Math.round(v) === 0 ? '같음' : (v > 0 ? '+' : '−') + w(Math.abs(v)) + (unit || ''); }
+    function row(label, cells, c) { return '<tr' + (c ? ' class="' + c + '"' : '') + '><td>' + label + '</td>' + cells.join('') + '</tr>'; }
+    function dcell(x, v, txt) { return '<td class="' + (x.now ? 'nowc ' : '') + cls(v) + '">' + txt + '</td>'; }
+
+    /* 락칩 판매가 */
+    var L = C.lok, h = '';
+    $('cmpLokSub').textContent = '락칩 월 ' + ton(C.lokVol) + '톤 판매 기준';
+    if (L.length) {
+      h = '<thead><tr><th></th>' + L.map(function (x) { return '<th' + nowc(x) + '>' + w(x.price) + '원' + (x.now ? ' <span class="pill u">지금</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        row('락칩 한 달 매출', L.map(function (x) { return '<td' + nowc(x) + '>' + man(x.rev) + '</td>'; })) +
+        row('락칩 1kg당 남는 금액 <small>판매가 − 재료비</small>', L.map(function (x) { return '<td' + nowc(x) + '>' + w(x.cm) + '원</td>'; })) +
+        row('회사 전체 한 달 남는 금액', L.map(function (x) { return dcell(x, x.left, manS(x.left)); }), 'key') +
+        row('지금보다 <small>한 달 · 한 해</small>', L.map(function (x) { return x.now ? '<td class="nowc">–</td>' : dcell(x, x.d, manS(x.d) + '<small>한 해 ' + manS(x.d * 12) + '</small>'); })) +
+        row('본전 <small>지금과 같은 금액이 남으려면</small>', L.map(function (x) {
+          if (x.now || !(x.evenKg > 0)) return '<td' + nowc(x) + '>–</td>';
+          var pc = C.lokVol > 0 ? ' (' + pct(x.evenKg / C.lokVol, 0) + ')' : '';
+          return '<td>' + (x.d < 0 ? '한 달 ' + ton(x.evenKg) + '톤' + pc + '<small>더 팔아야 함</small>' : '한 달 ' + ton(x.evenKg) + '톤' + pc + '<small>덜 팔려도 됨</small>') + '</td>';
+        })) +
+        row('고객이 ㎡당 내는 금액 <small>칩 + 바인더</small>', L.map(function (x) { return '<td' + nowc(x) + '>' + w(x.m2) + '원</td>'; })) +
+        (L[0].dNm != null ? row('자사 NM칩과 견주면 <small>㎡당 ' + w(C.nmM2) + '원</small>', L.map(function (x) { return '<td class="' + (x.now ? 'nowc ' : '') + (x.dNm < -0.5 ? 'neg' : '') + '">' + sgn(x.dNm, '원') + (Math.round(x.dNm) ? '<small>락칩이 ' + (x.dNm > 0 ? '비쌈' : '쌈') + '</small>' : '') + '</td>'; })) : '') +
+        (L[0].dComp != null ? row(esc(C.comp) + '과 견주면 <small>㎡당 ' + w(C.compM2) + '원</small>', L.map(function (x) { return '<td' + nowc(x) + '>' + sgn(x.dComp, '원') + (Math.round(x.dComp) ? '<small>락칩이 ' + (x.dComp > 0 ? '비쌈' : '쌈') + '</small>' : '') + '</td>'; })) : '') + '</tbody>';
+    }
+    $('tCmpLok').innerHTML = h || '<tbody><tr><td class="l empty">락칩 배합이 없습니다.</td></tr></tbody>';
+
+    /* NM칩 배합 안 */
+    var Nn = C.nm;
+    $('cmpNmSub').textContent = 'NM칩 월 ' + ton(C.pNm) + '톤 생산 · ' + ton(C.nmVol) + '톤 판매 기준';
+    h = '<thead><tr><th></th>' + Nn.map(function (x) { return '<th' + nowc(x) + '>' + esc(x.n) + (x.now ? ' <span class="pill u">지금</span>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      row('고무 투입량 <small>배치당</small>', Nn.map(function (x) { var r = S.recipes.filter(function (y) { return y.k === x.k; })[0], ro = r ? rubOf(r) : { sum: 0, txt: '' }; return '<td' + nowc(x) + '>' + kgTxt(ro.sum) + 'kg<small>' + ro.txt + '</small></td>'; })) +
+      row('kg당 재료비', Nn.map(function (x) { return '<td' + nowc(x) + '>' + w(x.per, 1) + '원</td>'; })) +
+      row('NM칩 1kg당 남는 금액 <small>실판매 − 재료비</small>', Nn.map(function (x) { return '<td' + nowc(x) + '>' + w(x.cm) + '원</td>'; })) +
+      row('회사 전체 한 달 남는 금액', Nn.map(function (x) { return dcell(x, x.left, manS(x.left)); }), 'key') +
+      row('지금보다 <small>한 달 · 한 해</small>', Nn.map(function (x) { return x.now ? '<td class="nowc">–</td>' : dcell(x, x.d, manS(x.d) + '<small>한 해 ' + manS(x.d * 12) + '</small>'); })) +
+      row('본전 <small>이 차이가 없어지는 NM칩 판매량 변화</small>', Nn.map(function (x) {
+        if (x.now || !(x.evenKg > 0) || Math.abs(x.d) < 5000) return '<td' + nowc(x) + '>–</td>';
+        var pc = C.nmVol > 0 ? ' (' + pct(x.evenKg / C.nmVol) + ')' : '';
+        return '<td>한 달 ' + ton(x.evenKg) + '톤' + pc + '<small>' + (x.d > 0 ? '덜 팔리면 이득이 없어짐' : '더 팔아야 같아짐') + '</small></td>';
+      })) +
+      row('한 달 고무 소요 <small>칼라칩 전체 · 매입 기준 (톤)</small>', Nn.map(function (x) { return '<td' + nowc(x) + '>' + rubTxt(x.rub) + '</td>'; })) +
+      row('㎡당 칩 소요 · 고객 부담 <small>칩 + 바인더</small>', Nn.map(function (x) { return '<td' + nowc(x) + '>' + w(x.m2kg, 1) + 'kg · ' + w(x.m2) + '원' + (x.now || !Math.round(x.dM2) ? '' : '<small>지금보다 ' + sgn(x.dM2, '원') + '</small>') + '</td>'; })) + '</tbody>';
+    $('tCmpNm').innerHTML = Nn.length ? h : '<tbody><tr><td class="l empty">NM칩 배합이 없습니다.</td></tr></tbody>';
   }
 
   /** 평균 한 달: 정하는 값의 결과 칸 · 손익표 · 하나만 바꾸면 · 달마다 실적 · 접힌 칸의 한 줄 요약 */
@@ -644,7 +758,7 @@ table.t td.how{color:var(--muted);font-size:13px}
       var dPer = nmO.per - r.per, dB = r.cmBatch - nmO.cmBatch, lose = r.cm > 0 ? 1 - nmO.cm / r.cm : 0, dCust = r.m2.cust - nmO.m2.cust, dMo = variant(function (s2) { s2.use.nm = k; });
       notes.push(['', '<b>' + esc(r.n) + '(으)로 바꾸면</b> (지금 ' + esc(nmO.n) + ' 대비) — kg당 재료비 ' + (dPer >= 0 ? '−' : '+') + w(Math.abs(dPer), 1) + '원, 배치당 공헌이익 ' + (dB >= 0 ? '+' : '−') + w(Math.abs(dB)) + '원, 고객 ㎡당 부담 ' + (dCust >= 0 ? '+' : '−') + w(Math.abs(dCust)) + '원' +
         (scN && nmO.m2.scarce > 0 ? ', ㎡당 ' + esc(scN) + ' ' + (r.m2.scarce - nmO.m2.scarce >= 0 ? '+' : '') + pct(r.m2.scarce / nmO.m2.scarce - 1) : '') + '. ' +
-        (dMo != null ? '평균 한 달 남는 금액 ' + manS(dMo) + '원. ' : '') + (dPer > 0 && lose > 0 ? '이 재료비 이득은 NM칩 판매량이 ' + pct(lose) + ' 줄면 사라집니다.' : '')]);
+        (dMo != null ? '평균 한 달 남는 금액 ' + manS(dMo) + '원 (위 나란히 견주기 표와 같은 숫자).' : '')]);
     });
     $('decideNotes').innerHTML = notes.map(function (n) { return '<p class="note ' + n[0] + '">' + n[1] + '</p>'; }).join('');
     var q = $('lokQuick');
@@ -787,13 +901,27 @@ table.t td.how{color:var(--muted);font-size:13px}
     $('tBuy').innerHTML = h + (bm.length ? '' : '<tr><td class="l empty">장부에 매입 기록이 없습니다.</td></tr>') + '</tbody>';
   }
 
+  /** 기록 글: '# 제목' · '- 항목' · '| 칸 | 칸 |' 표(첫 줄이 머리글 — 나란히 견주는 표) */
   function bodyHtml(t) {
-    var out = [], ul = [];
-    function flush() { if (ul.length) { out.push('<ul>' + ul.join('') + '</ul>'); ul = []; } }
+    var out = [], ul = [], tb = [];
+    function flush() {
+      if (ul.length) { out.push('<ul>' + ul.join('') + '</ul>'); ul = []; }
+      if (tb.length) {
+        out.push('<div class="tw"><table class="t rt"><thead><tr>' + tb[0].map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          tb.slice(1).map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>');
+        tb = [];
+      }
+    }
     String(t || '').split(/\r?\n/).forEach(function (ln) {
       var s = ln.trim();
       if (!s) { flush(); return; }
-      if (/^[-·•]\s+/.test(s)) { ul.push('<li>' + esc(s.replace(/^[-·•]\s+/, '')) + '</li>'); return; }
+      if (/^\|.*\|$/.test(s)) {
+        if (ul.length) flush();
+        var cells = s.slice(1, -1).split('|').map(function (c) { return c.trim(); });
+        if (!cells.every(function (c) { return /^:?-{2,}:?$/.test(c); })) tb.push(cells);   // |---|---| 구분 줄은 건너뜀
+        return;
+      }
+      if (/^[-·•]\s+/.test(s)) { if (tb.length) flush(); ul.push('<li>' + esc(s.replace(/^[-·•]\s+/, '')) + '</li>'); return; }
       flush();
       if (/^#{1,3}\s+/.test(s)) out.push('<h4>' + esc(s.replace(/^#{1,3}\s+/, '')) + '</h4>');
       else out.push('<p>' + esc(s) + '</p>');
@@ -822,7 +950,7 @@ table.t td.how{color:var(--muted);font-size:13px}
 
   function paint() {
     calc();
-    paintKpi(); paintAvg(); paintDecide(); paintSim(); paintSpend(); paintMats(); paintRecs(); paintRub(); paintLive(); paintReps();
+    paintKpi(); paintCmp(); paintAvg(); paintDecide(); paintSim(); paintSpend(); paintMats(); paintRecs(); paintRub(); paintLive(); paintReps();
     var d = dirty();
     $('saveBtn').disabled = !d || busy; $('undoBtn').disabled = !d || busy;
     $('asof').innerHTML = '실적 기준 ' + esc(LIVE.at || '') + (d ? ' · <span class="dirty">저장하지 않은 변경이 있습니다</span>' : '');
@@ -982,6 +1110,12 @@ table.t td.how{color:var(--muted);font-size:13px}
     if (!Array.isArray(S.comp)) S.comp = [];
     if (S.comp.length >= 6) { status('비교 제품은 6개까지 둘 수 있습니다.', true); return; }
     S.comp.push({ n: '타사 제품', price: 0, m2: 0, binder: 0 }); rebuildKeep();
+  });
+  $('cmpPrint').addEventListener('click', function () {   // 요약 · 나란히 견주기 · 평균 한 달 손익 · 달마다 실적만 인쇄
+    document.body.classList.add('rpt');
+    var done = function () { document.body.classList.remove('rpt'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(function () { try { window.print(); } catch (e) { done(); } }, 50);
   });
   /* 접어 둔 칸: 위쪽 이동 단추나 화면 안의 연결을 누르면 펼침 */
   function openPanel(hash) { var d = hash && hash.charAt(0) === '#' ? document.getElementById(hash.slice(1)) : null; if (d && d.tagName === 'DETAILS') d.open = true; }

@@ -22,7 +22,7 @@
    · 석 달 현금 = 판매 대금(이미 나간 실적 + 남은 계획 × 단가) − 원재료(생산 kg × kg당 재료비) − 월 지출 (− 대출 원금) */
 var NMCCost = (function () {
   'use strict';
-  var VERSION = 'model-2';
+  var VERSION = 'model-3';
   var CHIP = ['nm', 'gen', 'ks'];   // NM칩 묶음에 넣는 재고 묶음 (NM-CHIP · 일반 EPDM · KS)
 
   function N(v) { var n = Number(v); return isFinite(n) ? n : 0; }
@@ -240,7 +240,8 @@ var NMCCost = (function () {
       realNm: realNm, liveAvg: liveAvg, gap: gap, lref: lref, avg: A, otAuto: otAuto, scarce: String(use.scarce || '') };
   }
 
-  function compute(set, live, reports) {
+  /** lite = 평균 한 달까지만 (석 달 전망 · 가정 변화 · 원료 표는 건너뜀 — 여러 안을 견줄 때) */
+  function compute(set, live, reports, lite) {
     var ctx = context(set, live, reports), M = ctx.M, P = ctx.P, F = ctx.F, V = ctx.V, ref = ctx.ref, B = N(P.binder);
     var out = { ver: VERSION, mats: M, rec: {}, order: ctx.order, use: { nm: ctx.rNm ? ctx.rNm.k : '', lok: ctx.rLok ? ctx.rLok.k : '', nmNow: ctx.rNow ? ctx.rNow.k : '' } };
 
@@ -304,6 +305,8 @@ var NMCCost = (function () {
       needNm: oNm && target < 1 ? (oNm.per + f) / (1 - target) : 0, needLok: oLok && target < 1 ? (oLok.per + f) / (1 - target) : 0,
       volTarget: den > 0 ? share * (sp.total - sp.interest) / den : 0 };
 
+    if (lite) return out;
+
     /* 석 달 */
     var pl = plan(ctx), base = simulate(ctx, pl.m);
     out.sim = { months: base.months, tot: base.tot, repAt: pl.repAt, plan: pl.m };
@@ -322,6 +325,33 @@ var NMCCost = (function () {
     out.now = { ym: live.ym || '', today: live.today || '', nm: shipOf(live, live.ym, 'nm'), lok: shipOf(live, live.ym, 'lok'), sbr: shipOf(live, live.ym, 'sbr'),
       nmDue: dueOf(live, live.ym, 'nm'), lokDue: dueOf(live, live.ym, 'lok'), nmAvg3: avgShip(live, 'nm', 3), lokAvg3: avgShip(live, 'lok', 3), sbrAvg3: avgShip(live, 'sbr', 3),
       nmStock: stockOf(live, 'nm'), lokStock: stockOf(live, 'lok'), pNm: prodOf(live, live.ym, 'nm'), pLok: prodOf(live, live.ym, 'lok') };
+    return out;
+  }
+
+  /** 보고용 비교 (2026-12-11 지시: 보고받는 사람도 판매가 · 배합 안마다의 결과를 바로 견줄 수 있게):
+      락칩 판매가를 바꿨을 때와 NM칩 배합 안마다의 평균 한 달 결과를 나란히. 판매량은 지금 평균과 같다고 보고,
+      그 대신 '본전'(지금과 같은 금액이 남는 판매량 변화)을 함께 냄.
+      opt.lokPrices = 견줄 락칩 판매가 (없으면 지금 값 −100 · −50 · 지금 · +50) */
+  function compare(set, live, reports, opt) {
+    var base = compute(set, live, reports, true), mo = base.month, P = base.price, V = (set && set.vari) || {}, vc = N(V.pack) + N(V.logi);
+    var oNm = base.rec[base.use.nm] || null, c0 = base.comp.length ? base.comp[0] : null;
+    var out = { lok: [], nm: [], left: mo.left, lokNow: P.lok, lokVol: mo.lokVol, nmVol: mo.nmVol, pNm: mo.pNm, comp: c0 ? c0.n : '', nmM2: oNm ? oNm.m2.cust : 0, compM2: c0 ? c0.cust : 0 };
+    var prices = (opt && Array.isArray(opt.lokPrices) && opt.lokPrices.length ? opt.lokPrices : [P.lok - 100, P.lok - 50, P.lok, P.lok + 50]).map(N);
+    prices.push(P.lok);
+    prices = prices.filter(function (p, i) { return p > 0 && prices.indexOf(p) === i; }).sort(function (a, b) { return a - b; }).slice(0, 6);
+    if (base.use.lok) prices.forEach(function (p) {
+      var s2 = clone(set); s2.price = s2.price || {}; s2.price.lok = p;
+      var o = compute(s2, live, reports, true), r = o.rec[o.use.lok], d = o.month.left - mo.left, unit = r ? p - r.per - vc : 0;   // unit = 락칩 1kg을 더 팔 때 남는 금액 (재료비 · 포장 · 물류를 뺀 것)
+      out.lok.push({ price: p, now: p === P.lok, rev: o.month.lokRev, cm: r ? r.cm : 0, left: o.month.left, d: d, m2: r ? r.m2.cust : 0,
+        dNm: r && oNm ? r.m2.cust - oNm.m2.cust : null, dComp: r && c0 ? r.m2.cust - c0.cust : null, evenKg: unit > 0 ? Math.abs(d) / unit : 0 });
+    });
+    base.order.forEach(function (k) {
+      if (base.rec[k].g !== 'nm') return;
+      var s2 = clone(set); s2.use = s2.use || {}; s2.use.nm = k;
+      var o = compute(s2, live, reports, true), r = o.rec[k], d = o.month.left - mo.left, unit = r.real - r.per - vc;
+      out.nm.push({ k: k, n: r.n, now: k === base.use.nm, rubDry: r.rubDry, per: r.per, cm: r.cm, left: o.month.left, d: d, rub: o.month.rub, m2kg: r.m2.kg, m2: r.m2.cust,
+        dM2: oNm ? r.m2.cust - oNm.m2.cust : 0, evenKg: unit > 0 ? Math.abs(d) / unit : 0 });   // evenKg = 이 안의 이득(손해)이 사라지는 NM칩 판매량 변화
+    });
     return out;
   }
 
@@ -349,5 +379,5 @@ var NMCCost = (function () {
     return out;
   }
 
-  return { VERSION: VERSION, compute: compute, batch: batch, matMap: matMap, rubberFor: rubberFor, ymAdd: ymAdd, shipOf: shipOf, prodOf: prodOf, stockOf: stockOf, dueOf: dueOf, avgShip: avgShip, avgPrice: avgPrice, yearAvg: yearAvg };
+  return { VERSION: VERSION, compute: compute, batch: batch, matMap: matMap, rubberFor: rubberFor, ymAdd: ymAdd, shipOf: shipOf, prodOf: prodOf, stockOf: stockOf, dueOf: dueOf, avgShip: avgShip, avgPrice: avgPrice, yearAvg: yearAvg, compare: compare };
 })();
