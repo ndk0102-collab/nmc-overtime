@@ -67,6 +67,8 @@ input,button,select,textarea{font:inherit;color:inherit}
 .status{font-size:14px;margin:0;min-height:1.2em}
 .status.bad{color:var(--bad);font-weight:700}
 .status:empty{display:none}
+.wrap.wait>.bar,.wrap.wait>.kpis,.wrap.wait>.panel{display:none}
+.wrap.wait>.status{font-size:16px;font-weight:700;padding:18px 4px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
 .kpi .k{font-size:12.5px;color:var(--muted);font-weight:700}
@@ -730,8 +732,11 @@ details.more>summary{cursor:pointer;font-weight:800;color:var(--accent);margin-t
 
   /* ───────── 불러오기 · 저장 ───────── */
   function load(msg) {
-    status(msg || '실적을 집계하는 중입니다…');
+    $('loginView').hidden = true; $('app').hidden = false;   // 집계하는 동안(몇 초) 빈 화면 대신 제목과 진행 글
+    if (!S) $('app').classList.add('wait');
+    status(msg || '실적을 집계하는 중입니다… (5~10초)');
     return call('get').then(function (d) {
+      $('app').classList.remove('wait');
       LIVE = d.live || {}; REPS = Array.isArray(d.reports) ? d.reports : [];
       if (!S || !dirty()) { S = d.set; SAVED = JSON.stringify(S); }
       $('loginView').hidden = true; $('app').hidden = false;
