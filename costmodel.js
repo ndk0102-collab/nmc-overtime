@@ -22,7 +22,7 @@
    · 석 달 현금 = 판매 대금(이미 나간 실적 + 남은 계획 × 단가) − 원재료(생산 kg × kg당 재료비) − 월 지출 (− 대출 원금) */
 var NMCCost = (function () {
   'use strict';
-  var VERSION = 'model-3';
+  var VERSION = 'model-4';
   var CHIP = ['nm', 'gen', 'ks'];   // NM칩 묶음에 넣는 재고 묶음 (NM-CHIP · 일반 EPDM · KS)
 
   function N(v) { var n = Number(v); return isFinite(n) ? n : 0; }
@@ -306,6 +306,7 @@ var NMCCost = (function () {
       volTarget: den > 0 ? share * (sp.total - sp.interest) / den : 0 };
 
     if (lite) return out;
+    out.inv = invPrices(set, live);   // 계산서 품목 줄에서 본 원재료 단가 (설정 단가 대조용)
 
     /* 석 달 */
     var pl = plan(ctx), base = simulate(ctx, pl.m);
@@ -325,6 +326,50 @@ var NMCCost = (function () {
     out.now = { ym: live.ym || '', today: live.today || '', nm: shipOf(live, live.ym, 'nm'), lok: shipOf(live, live.ym, 'lok'), sbr: shipOf(live, live.ym, 'sbr'),
       nmDue: dueOf(live, live.ym, 'nm'), lokDue: dueOf(live, live.ym, 'lok'), nmAvg3: avgShip(live, 'nm', 3), lokAvg3: avgShip(live, 'lok', 3), sbrAvg3: avgShip(live, 'sbr', 3),
       nmStock: stockOf(live, 'nm'), lokStock: stockOf(live, 'lok'), pNm: prodOf(live, live.ym, 'nm'), pLok: prodOf(live, live.ym, 'lok') };
+    return out;
+  }
+
+  /** 찾는 말('|'로 여러 말) → 정규식. 없거나 틀리면 null */
+  function kwRe(kw) {
+    var k = String(kw == null ? '' : kw).trim();
+    if (!k) return null;
+    try { return new RegExp(k.replace(/[.*+?^${}()[\]\\]/g, '\\$&'), 'i'); } catch (e) { return null; }
+  }
+  /** 계산서 품목 줄(live.lines = [[날짜, 거래처, 품목, 단위, 수량, 단가, 공급가액, 번호]] · 최근 것부터)을 원재료의 찾는 말로 묶어
+      계산서에 적힌 품목 이름마다 단가를 정리 (장부는 계산서 한 장이 한 줄이라 여러 품목이 섞인 계산서의 단가를 알 수 없음).
+      → { 원재료 키: { n, kg, amt, avg, last, items: [{ name, unit, n, kg, amt, avg, min, max, last: [날짜, 거래처, 수량, 단가], from, to }] } }
+      평균 = 단가가 적힌 줄의 공급가액 합 ÷ 수량 합 (반품 · 취소 줄은 빼는 쪽으로 함께). last = 수량 · 단가가 모두 0보다 큰 가장 최근 줄(같은 날이면 수량이 많은 줄) */
+  function invPrices(set, live) {
+    var out = {}, lines = (live && Array.isArray(live.lines)) ? live.lines : [];
+    ((set && set.mats) || []).forEach(function (m) {
+      var re = kwRe(m.kw);
+      if (!re) return;
+      var by = {}, order = [], tot = { n: 0, kg: 0, amt: 0, last: null };
+      lines.forEach(function (l) {
+        if (!Array.isArray(l)) return;
+        var name = String(l[2] == null ? '' : l[2]);
+        if (!re.test(name)) return;
+        var g = by['$' + name];
+        if (!g) { g = by['$' + name] = { name: name, unit: String(l[3] == null ? '' : l[3]), n: 0, kg: 0, amt: 0, avg: null, min: null, max: null, last: null, from: String(l[0]), to: String(l[0]) }; order.push(g); }
+        var d = String(l[0]), q = l[4], p = l[5];
+        g.n++; tot.n++;
+        if (d < g.from) g.from = d;
+        if (d > g.to) g.to = d;
+        if (q == null || p == null || !(N(p) > 0) || N(q) === 0) return;
+        var a = l[6] != null ? N(l[6]) : N(q) * N(p);
+        g.kg += N(q); g.amt += a; tot.kg += N(q); tot.amt += a;
+        if (N(q) > 0) {
+          if (g.min == null || N(p) < g.min) g.min = N(p);
+          if (g.max == null || N(p) > g.max) g.max = N(p);
+          if (!g.last || d > g.last[0] || (d === g.last[0] && N(q) > g.last[2])) g.last = [d, String(l[1] == null ? '' : l[1]), N(q), N(p)];   // 같은 날이면 수량이 많은 줄
+          if (!tot.last || d > tot.last[0] || (d === tot.last[0] && N(q) > tot.last[2])) tot.last = [d, String(l[1] == null ? '' : l[1]), N(q), N(p), name, g.unit];
+        }
+      });
+      if (!order.length) return;
+      order.forEach(function (g) { g.avg = g.kg > 0 ? g.amt / g.kg : null; });
+      order.sort(function (a, b) { return a.to < b.to ? 1 : a.to > b.to ? -1 : b.kg - a.kg; });   // 최근 품목이 앞, 같은 날이면 수량이 많은 품목
+      out[m.k] = { n: tot.n, kg: tot.kg, amt: tot.amt, avg: tot.kg > 0 ? tot.amt / tot.kg : null, last: tot.last, items: order };
+    });
     return out;
   }
 
@@ -379,5 +424,5 @@ var NMCCost = (function () {
     return out;
   }
 
-  return { VERSION: VERSION, compute: compute, batch: batch, matMap: matMap, rubberFor: rubberFor, ymAdd: ymAdd, shipOf: shipOf, prodOf: prodOf, stockOf: stockOf, dueOf: dueOf, avgShip: avgShip, avgPrice: avgPrice, yearAvg: yearAvg, compare: compare };
+  return { VERSION: VERSION, compute: compute, batch: batch, matMap: matMap, rubberFor: rubberFor, ymAdd: ymAdd, shipOf: shipOf, prodOf: prodOf, stockOf: stockOf, dueOf: dueOf, avgShip: avgShip, avgPrice: avgPrice, yearAvg: yearAvg, compare: compare, kwRe: kwRe, invPrices: invPrices };
 })();

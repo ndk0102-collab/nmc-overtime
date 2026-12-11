@@ -21,7 +21,7 @@ if ('serviceWorker' in navigator) {
 <script src="auth.js?v=122"></script>
 <script src="nav.js"></script>
 <script src="menu.js"></script>
-<script src="costmodel.js?v=3"></script>
+<script src="costmodel.js?v=4"></script>
 <!--PREVIEW_SERVER-->
 <style>
 /* 원가 · 가격 시뮬레이션 (v123, 2026-12-11 지시 "관리프로그램에 나만 쓸 수 있게 … 실시간으로"):
@@ -97,6 +97,7 @@ table.t td:first-child{font-family:var(--f-body);font-weight:700;white-space:nor
 table.t td small,table.t th small{font-family:var(--f-body);color:var(--muted);font-weight:600;font-size:12px}
 table.t tr.sec td{background:var(--soft);font-family:var(--f-body);font-weight:800;font-size:12.5px;color:var(--muted);text-align:left;padding:5px 8px}
 table.t tr.sum td{font-weight:800;border-top:1px solid var(--line)}
+table.t tr.grp td{border-top:1px solid var(--line)}
 table.t tr.key td{font-weight:800;font-size:15px;background:var(--fin-soft)}
 table.t tr.use td:first-child::after{content:"적용";display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;background:var(--accent);color:#fff;font-size:11.5px;font-weight:800;vertical-align:1px}
 table.t td.neg{color:var(--bad)} table.t td.pos{color:var(--good)}
@@ -336,9 +337,12 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     <summary><h2>원재료 단가 · 배합표</h2><span class="sum" id="sumRec"></span></summary>
     <div class="fb">
       <h3 style="margin-top:6px">원재료 단가</h3>
-      <p class="hint">실단가 = 매입 단가 ÷ (1 − 로스율). 수분 작업처럼 넣기 전에 줄어드는 원료는 로스율을 넣습니다. '최근 매입'은 장부(세금계산서)에서 찾은 줄입니다. '고무'에 표시한 원료가 위 고무 투입량 표의 칸이 됩니다.</p>
+      <p class="hint">실단가 = 매입 단가 ÷ (1 − 로스율). 수분 작업처럼 넣기 전에 줄어드는 원료는 로스율을 넣습니다. '최근 매입'은 세금계산서의 품목 줄(수량 · 단가)에서 찾은 것입니다. '고무'에 표시한 원료가 위 고무 투입량 표의 칸이 됩니다.</p>
       <div class="tw"><table class="t" id="tMat"></table></div>
       <div class="ctl" style="margin-top:8px"><button class="btn ghost sm" type="button" id="matAdd">원재료 추가</button></div>
+      <h3 id="invH">계산서에 적힌 단가 <small style="font-weight:600;color:var(--muted)" id="invSpan"></small></h3>
+      <p class="hint" id="invHint"></p>
+      <div class="tw"><table class="t" id="tInv" style="min-width:760px"></table></div>
       <div id="recs"></div>
     </div>
   </details>
@@ -349,7 +353,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
       <div id="rubNote"></div>
       <h3>NM칩 생산량별 고무 소요 <small style="font-weight:600;color:var(--muted)">매입 기준 = 로스 전</small></h3>
       <div class="tw"><table class="t" id="tRub"></table></div>
-      <h3>최근 고무 입고 <small style="font-weight:600;color:var(--muted)">장부(세금계산서)</small></h3>
+      <h3>최근 고무 입고 <small style="font-weight:600;color:var(--muted)">세금계산서 품목 줄</small></h3>
       <div class="tw"><table class="t" id="tRubIn" style="min-width:480px"></table></div>
     </div>
   </details>
@@ -381,6 +385,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
   var TOKEN_KEY = 'nmc_pay_token', NAME = '원가 · 가격 시뮬레이션';
   var token = '';
   try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+  var INVDIFF = [];
   var S = null, SAVED = '', LIVE = null, REPS = [], OUT = null, OUT0 = null, OUT0_KEY = '', busy = false, pendingRebuild = false;
   var M = window.NMCCost;
   var $ = function (id) { return document.getElementById(id); };
@@ -536,10 +541,10 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
   }
 
   function buildMats() {
-    var h = '<thead><tr><th>원재료</th><th>매입 단가 <small>원/kg</small></th><th>로스율 <small>%</small></th><th>실단가</th><th>고무</th><th style="text-align:left">장부에서 찾는 말</th><th style="text-align:left">최근 매입 <small>장부</small></th><th></th></tr></thead><tbody>';
+    var h = '<thead><tr><th>원재료</th><th>매입 단가 <small>원/kg</small></th><th>로스율 <small>%</small></th><th>실단가</th><th>고무</th><th style="text-align:left">계산서에서 찾는 말</th><th style="text-align:left">최근 매입 <small>계산서</small></th><th></th></tr></thead><tbody>';
     S.mats.forEach(function (m, i) {
       h += '<tr><td><input type="text" data-t="mats.' + i + '.n" maxlength="30" value="' + esc(m.n) + '" aria-label="원재료 이름"></td><td>' + inp('mats.' + i + '.price', 1, 'any') + '</td><td>' + inp('mats.' + i + '.loss', 0.01, '0.5') + '</td>' +
-        '<td id="me_' + i + '"></td><td><input type="checkbox" data-c="mats.' + i + '.rub"' + (m.rub ? ' checked' : '') + ' aria-label="고무 원료"></td><td class="l"><input type="text" class="kw" data-t="mats.' + i + '.kw" maxlength="60" value="' + esc(m.kw) + '" aria-label="장부에서 찾는 말" placeholder="품목 이름"></td><td class="l" id="ml_' + i + '"></td>' +
+        '<td id="me_' + i + '"></td><td><input type="checkbox" data-c="mats.' + i + '.rub"' + (m.rub ? ' checked' : '') + ' aria-label="고무 원료"></td><td class="l"><input type="text" class="kw" data-t="mats.' + i + '.kw" maxlength="60" value="' + esc(m.kw) + '" aria-label="계산서에서 찾는 말" placeholder="품목 이름"></td><td class="l" id="ml_' + i + '"></td>' +
         '<td><button class="x" type="button" data-matdel="' + i + '" title="원재료 지우기" aria-label="' + esc(m.n) + ' 지우기">×</button></td></tr>';
     });
     $('tMat').innerHTML = h + '</tbody>';
@@ -834,26 +839,83 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     return c ? s / c : 0;
   }
 
-  function kwRe(m) { var k = String(m.kw || '').trim(); if (!k) return null; try { return new RegExp(k.replace(/[.*+?^${}()[\]\\]/g, function (c) { return c === '|' ? c : '\\' + c; }), 'i'); } catch (e) { return null; } }
+  function kwRe(m) { return M.kwRe(m.kw); }
   /** 원재료의 최근 매입 줄 (장부 내용에 찾는 말이 들어 있는 줄) */
   function lastOf(m) {
     var re = kwRe(m); if (!re) return null;
     var rows = (LIVE.last || []).filter(function (r) { return (r[7] === 'raw' || r[7] === 'chem') && N(r[6]) > 0 && re.test(String(r[2])); });
     return rows.length ? rows[0] : null;
   }
+  function unitKg(u) { u = String(u == null ? '' : u).trim(); return !u || /^(kg|㎏|킬로그램)$/i.test(u); }
+  /** 설정 단가가 계산서의 어느 품목 최근 단가와도 다르면 true (kg 단위 품목만 봄) */
+  function invDiff(m, v) {
+    if (!v) return false;
+    var seen = false, same = false;
+    v.items.forEach(function (g) { if (!g.last || !unitKg(g.unit)) return; seen = true; if (Math.abs(g.last[3] - N(m.price)) < 0.5) same = true; });
+    return seen && !same;
+  }
+  function wp(v) { var r = Math.round(N(v) * 10) / 10; return r === Math.round(r) ? w(r) : w(r, 1); }   // 평균 단가: 소수 첫째 자리까지, 딱 떨어지면 정수로
+  function applyBtn(i, v, label) { return ' <button class="btn ghost sm" type="button" data-apply="' + i + '" data-v="' + esc(String(v)) + '">' + label + '</button>'; }
   function paintMats() {
+    var INV = OUT.inv || {};
     S.mats.forEach(function (m, i) {
       var o = OUT.mats[m.k];
       O('me_' + i, o ? w(o.eff, 1) : '');
-      var r = lastOf(m), t = '';
-      if (r) {
-        var multi = /외\s*\d+\s*건/.test(String(r[2]));
-        t = esc(String(r[0]).slice(5)) + ' ' + esc(r[1]) + ' · ' + esc(r[2]) + ' · ';
-        if (N(r[3]) > 0 && N(r[5]) > 0) t += w(r[3]) + ' × <b>' + w(r[5]) + '원</b> <span class="pill m">실측</span>' + (Math.abs(N(r[5]) - N(m.price)) >= 0.5 && !multi ? ' <button class="btn ghost sm" type="button" data-apply="' + i + '" data-v="' + esc(String(N(r[5]))) + '">' + w(r[5]) + '원 적용</button>' : '');
-        else t += '공급가액 ' + w(r[6]) + '원 <span class="pill e">' + (multi ? '여러 품목 · 단가 없음' : '수량 없음') + '</span>';
+      var v = INV[m.k], t = '';
+      if (v && v.last) {   // 계산서 품목 줄 (수량 · 단가가 적힌 가장 최근 줄)
+        var L = v.last, kg = unitKg(L[5]);
+        t = esc(String(L[0]).slice(5)) + ' ' + esc(L[1]) + ' · ' + esc(L[4]) + ' · ' + w(L[2]) + ' × <b>' + w(L[3]) + '원</b>' + (kg ? '' : '/' + esc(L[5])) + ' <span class="pill m">실측</span>' +
+          (!kg ? ' <span class="pill e">단위 ' + esc(L[5]) + '</span>' : invDiff(m, v) ? ' <span class="pill e">설정과 다름</span>' : '') +
+          (v.items.length > 1 ? ' <small>· 품목 ' + v.items.length + '가지 (아래 표)</small>' : '');
+      } else if (v) {
+        t = '계산서 ' + w(v.n) + '줄 <span class="pill e">수량 · 단가 없음</span>';
+      } else {
+        var r = lastOf(m);
+        if (r) {   // 품목 줄이 없을 때만 장부 줄 (계산서 한 장이 한 줄)
+          var multi = /외\s*\d+\s*건/.test(String(r[2]));
+          t = esc(String(r[0]).slice(5)) + ' ' + esc(r[1]) + ' · ' + esc(r[2]) + ' · ';
+          if (N(r[3]) > 0 && N(r[5]) > 0) t += w(r[3]) + ' × <b>' + w(r[5]) + '원</b> <span class="pill m">실측</span>' + (Math.abs(N(r[5]) - N(m.price)) >= 0.5 && !multi ? applyBtn(i, N(r[5]), w(r[5]) + '원 적용') : '');
+          else t += '공급가액 ' + w(r[6]) + '원 <span class="pill e">' + (multi ? '여러 품목 · 단가 없음' : '수량 없음') + '</span>';
+        }
       }
       O('ml_' + i, t);
     });
+    paintInv();
+  }
+  /** 계산서에 적힌 단가 — 원재료마다, 계산서의 품목 이름마다 (등급 표시처럼 이름이 다르면 줄을 나눔) */
+  function paintInv() {
+    var INV = OUT.inv || {}, n = 0, diff = [], lines = LIVE.lines || [];
+    var h = '<thead><tr><th>원재료 <small>설정 단가</small></th><th style="text-align:left">계산서 품목</th><th>최근 단가 <small>날짜 · 수량</small></th><th>평균 단가 <small>수량 가중</small></th><th>최저 ~ 최고</th><th>수량 합계</th><th>줄 수 <small>기간</small></th><th style="text-align:left">설정에 넣기</th></tr></thead><tbody>';
+    S.mats.forEach(function (m, i) {
+      var v = INV[m.k]; if (!v) return;
+      var df = invDiff(m, v);
+      if (df) diff.push(esc(m.n) + ' ' + w(m.price) + '원 ↔ 계산서 ' + v.items.filter(function (g) { return g.last && unitKg(g.unit); }).map(function (g) { return esc(g.name) + ' ' + w(g.last[3]) + '원'; }).join(' · '));
+      v.items.forEach(function (g, gi) {
+        var kg = unitKg(g.unit), u = kg ? '' : '/' + esc(g.unit), L = g.last, eq = L && Math.abs(L[3] - N(m.price)) < 0.5;
+        n++;
+        h += '<tr' + (gi === 0 ? ' class="grp"' : '') + '><td>' + (gi === 0 ? esc(m.n) + ' <small>' + w(m.price) + '원' + (N(m.loss) > 0 ? ' · 로스 ' + pct(m.loss, 0) : '') + '</small>' + (df ? ' <span class="pill e">설정과 다름</span>' : '') : '') + '</td>' +
+          '<td class="l">' + esc(g.name) + (kg ? '' : ' <span class="pill e">단위 ' + esc(g.unit) + '</span>') + '</td>' +
+          '<td>' + (L ? '<b>' + w(L[3]) + '원</b>' + u + '<small style="display:block">' + esc(String(L[0]).slice(5)) + ' · ' + w(L[2]) + '</small>' : '<span class="pill e">단가 없음</span>') + '</td>' +
+          '<td>' + (g.avg != null ? wp(g.avg) + '원' + u : '–') + '</td>' +
+          '<td>' + (g.min != null ? (g.min === g.max ? w(g.min) : w(g.min) + ' ~ ' + w(g.max)) : '–') + '</td>' +
+          '<td>' + (g.kg ? w(g.kg) : '–') + '</td>' +
+          '<td>' + w(g.n) + '<small style="display:block">' + esc(String(g.from).slice(2)) + (g.to !== g.from ? ' ~ ' + esc(String(g.to).slice(2)) : '') + '</small></td>' +
+          '<td class="l">' + (kg && L ? (eq ? '<small>설정과 같음</small>' : applyBtn(i, L[3], '최근 ' + w(L[3]) + '원')) + (g.avg != null && g.n > 1 && Math.abs(g.avg - L[3]) >= 0.5 && Math.abs(g.avg - N(m.price)) >= 0.05 ? applyBtn(i, Math.round(g.avg * 10) / 10, '평균 ' + wp(g.avg) + '원') : '') : kg ? '' : '<small>kg 단가로 바꿔 넣어야 함</small>') + '</td></tr>';
+      });
+      var allKg = v.items.every(function (g) { return unitKg(g.unit); });
+      if (v.items.length > 1 && allKg && v.avg != null) {
+        var av = v.items.filter(function (g) { return g.avg != null; }).map(function (g) { return g.avg; }), lo = Math.min.apply(null, av), hi = Math.max.apply(null, av), wide = !(lo > 0) || hi / lo > 1.5;   // 값 차이가 큰 품목이 섞였으면(다른 물건일 수 있음) 전체 평균 단추는 내지 않음
+        n++;
+        h += '<tr class="sum"><td></td><td class="l">' + esc(m.n) + ' 전체</td><td></td><td>' + wp(v.avg) + '원</td><td></td><td>' + w(v.kg) + '</td><td>' + w(v.n) + '</td><td class="l">' +
+          (wide ? '<small>단가 차이가 큰 품목이 섞여 있음</small>' : Math.abs(v.avg - N(m.price)) >= 0.05 ? applyBtn(i, Math.round(v.avg * 10) / 10, '평균 ' + wp(v.avg) + '원') : '') + '</td></tr>';
+      }
+    });
+    $('tInv').innerHTML = h + (n ? '' : '<tr><td colspan="8" class="l empty">' + (lines.length ? '찾는 말에 맞는 계산서 품목 줄이 없습니다.' : '읽을 수 있는 계산서 품목 줄이 없습니다 (국세청 전자세금계산서 메일로 들어온 매입 계산서만 읽습니다).') + '</td></tr>') + '</tbody>';
+    var span = lines.length ? String(lines[lines.length - 1][0]) + ' ~ ' + String(lines[0][0]) : '';
+    $('invSpan').textContent = span ? '세금계산서 품목 줄 · ' + span : '';
+    $('invHint').textContent = "장부에는 계산서 한 장이 한 줄(첫 품목 이름 '… 외 N건'과 합계)로 들어가므로, 여기서는 계산서 안의 품목 줄마다 수량 · 단가를 따로 읽습니다. 이름이 다른 품목(예: 등급 표시가 다른 것)은 줄을 나눕니다. 평균 = 공급가액 합 ÷ 수량 합. 단추를 누르면 위 매입 단가 칸에 들어가고, '설정 저장'을 눌러야 저장됩니다.";
+    INVDIFF = diff;
+    if (diff.length) $('sumRec').innerHTML += ' · <span class="pill e">계산서와 다른 단가 ' + diff.length + '개</span>';
   }
   function paintRecs() {
     S.recipes.forEach(function (r, ri) {
@@ -878,10 +940,13 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     var mo = OUT.month, mrt = rubTxt(mo.rub);
     $('rubNote').innerHTML = (mrt === '–' ? '' : '<p class="note">평균 한 달 생산(칼라칩 ' + ton(mo.prodVol) + '톤)에 필요한 고무(매입 기준): <b>' + mrt + '</b>톤.</p>') + '<p class="note">석 달 계획(NM칩 생산 ' + ton(t.pNm) + '톤' + (t.pLok > 0 ? ' · 락칩 ' + ton(t.pLok) + '톤' : '') + ')에 필요한 고무(매입 기준): <b>' + rt + '</b>톤. 락칩 재고 ' + ton(OUT.now.lokStock) + '톤, NM칩 묶음 재고 ' + ton(OUT.now.nmStock) + '톤.</p>';
     var res = rubs.map(kwRe).filter(function (x) { return !!x; });
-    var rows = (LIVE.last || []).filter(function (r) { return r[7] === 'raw' && res.some(function (re) { return re.test(String(r[2])); }); }).slice(0, 10);
-    h = '<thead><tr><th>날짜</th><th style="text-align:left">거래처 · 내용</th><th>수량 <small>kg</small></th><th>단가</th><th>공급가액</th></tr></thead><tbody>';
-    rows.forEach(function (r) { h += '<tr><td>' + esc(r[0]) + '</td><td class="l">' + esc(r[1]) + ' · ' + esc(r[2]) + '</td><td>' + (N(r[3]) ? w(r[3]) : '–') + '</td><td>' + (N(r[5]) ? w(r[5]) : '–') + '</td><td>' + w(r[6]) + '</td></tr>'; });
-    $('tRubIn').innerHTML = h + (rows.length ? '' : '<tr><td colspan="5" class="l empty">최근 150일 장부에 고무 입고 줄이 없습니다.</td></tr>') + '</tbody>';
+    var hit = function (t) { return res.some(function (re) { return re.test(String(t)); }); };
+    var ln = (LIVE.lines || []).filter(function (l) { return hit(l[2]); }).slice(0, 30);   // 계산서 품목 줄 (수량 · 단가가 줄마다)
+    var rows = ln.length ? ln.map(function (l) { return [l[0], l[1], l[2], l[4], l[5], l[6], l[3]]; })
+      : (LIVE.last || []).filter(function (r) { return r[7] === 'raw' && hit(r[2]); }).slice(0, 10).map(function (r) { return [r[0], r[1], r[2], r[3], r[5], r[6], r[4]]; });
+    h = '<thead><tr><th>날짜</th><th style="text-align:left">거래처 · 품목</th><th>수량</th><th>단가</th><th>공급가액</th></tr></thead><tbody>';
+    rows.forEach(function (r) { h += '<tr><td>' + esc(r[0]) + '</td><td class="l">' + esc(r[1]) + ' · ' + esc(r[2]) + '</td><td>' + (N(r[3]) ? w(r[3]) + (unitKg(r[6]) ? '' : ' <small>' + esc(r[6]) + '</small>') : '–') + '</td><td>' + (N(r[4]) ? w(r[4]) : '–') + '</td><td>' + (r[5] != null ? w(r[5]) : '–') + '</td></tr>'; });
+    $('tRubIn').innerHTML = h + (rows.length ? '' : '<tr><td colspan="5" class="l empty">계산서에 고무 입고 줄이 없습니다.</td></tr>') + '</tbody>';
   }
 
   function paintLive() {
@@ -955,7 +1020,8 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     $('saveBtn').disabled = !d || busy; $('undoBtn').disabled = !d || busy;
     $('asof').innerHTML = '실적 기준 ' + esc(LIVE.at || '') + (d ? ' · <span class="dirty">저장하지 않은 변경이 있습니다</span>' : '');
     var wn = (LIVE.warn || []);
-    $('warn').innerHTML = wn.length ? '<p class="note warn">' + wn.map(esc).join('<br>') + '</p>' : '';
+    $('warn').innerHTML = (wn.length ? '<p class="note warn">' + wn.map(esc).join('<br>') + '</p>' : '') +
+      (INVDIFF.length ? '<p class="note warn" id="invWarn">설정 단가가 최근 계산서와 다른 원재료: ' + INVDIFF.slice(0, 4).join(' / ') + (INVDIFF.length > 4 ? ' 외 ' + (INVDIFF.length - 4) + '개' : '') + ' — <a href="#pRec">원재료 단가 · 배합표</a>의 \'계산서에 적힌 단가\' 표에서 확인할 수 있습니다.</p>' : '');
   }
 
   /* ───────── 입력 ───────── */
