@@ -553,7 +553,7 @@ body.pvon{overflow:hidden}
      sbr 고무분말도 1-4mm 로 전부다 수정해라"): 일반 EPDM · NM-CHIP · LOK-CHIP · SBR 고무분말의 규격은 1-4mm.
      단, SBR 고무분말 5-7mm는 5-7mm (2026-11-26 16:00 지시 "SBR5-7mm 규격은 5-7mm 이다"). EPDM BK는 크기 그대로(1-4mm · 5-7mm).
      이미 발행한 명세서도 찍을 때 · 고칠 때 비어 있는 규격과 예전 자동 규격(SBR '5-7mm 톤백' · '2-3mm 소포장')을 1-4mm로 바꿈.
-     SBR 포장(톤백 · 소포장)은 포장마다 단가가 달라 비고 칸으로 옮겨 남김. 손으로 적어 넣은 다른 규격은 그대로. */
+     SBR 포장(톤백 · 소포장 · 파렛트)은 포장마다 단가가 달라 비고 칸으로 옮겨 남김. 손으로 적어 넣은 다른 규격은 그대로. (파렛트 2026-12-11) */
   var SPEC_STD = '1-4mm', SPEC_CHIPS = ['일반 EPDM', 'NM-CHIP', 'LOK-CHIP'];
   function sbrName() { return (S.I && S.I.sbr) || 'SBR 고무분말'; }
   function stdSpecProd(p) { return SPEC_CHIPS.indexOf(p) >= 0 || (!!p && p === sbrName()); }
@@ -569,7 +569,7 @@ body.pvon{overflow:hidden}
     if (!l || l.k !== 's' || !stdSpecProd(l.prod)) return l;
     var sp = String(l.spec == null ? '' : l.spec).trim(), memo = String(l.memo == null ? '' : l.memo).trim(), pack = '', want = specStd(l.prod, l.color);
     if (l.prod === sbrName()) {
-      var m = /^(.*?)\s*(톤백|소포장)$/.exec(sp), size = m ? m[1].trim() : sp;
+      var m = /^(.*?)\s*(톤백|소포장|파렛트|파레트)$/.exec(sp), size = m ? m[1].trim() : sp;
       if (m) pack = m[2];
       if (size && size !== SPEC_STD && size !== want && size !== l.color && colorsOf(l.prod).indexOf(size) < 0) return l;   // 손으로 적은 규격
     } else if (sp) return l;
@@ -590,7 +590,7 @@ body.pvon{overflow:hidden}
     if (l.k !== 's') return '';
     var q = Number(l.qty);
     if (!(q > 0) || q % BAG) return '';
-    return isChip(l.prod) || /소포장/.test((l.spec || '') + ' ' + (l.memo || '')) ? q / BAG : '';   // SBR 소포장: 2026-11-24부터 비고 칸에
+    return isChip(l.prod) || /소포장|파렛트|파레트/.test((l.spec || '') + ' ' + (l.memo || '')) ? q / BAG : '';   // SBR 소포장 · 파렛트(25 kg 포): 2026-11-24부터 비고 칸에
   }
   function custOf(name) {
     var k = ckey(name);

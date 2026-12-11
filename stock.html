@@ -486,6 +486,8 @@ body.labmode .wrap{max-width:1480px}
 .ppick .pp.on{border-color:var(--accent);background:var(--accent-soft)}
 .ppick .pp.on b{color:var(--accent-strong)}
 .ppick.pk2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ppick.pk2.pk3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ppick.pk2.pk3 .pp b,.ppick.pk2.pk3 .pp small{word-break:keep-all}
 .cfpk{grid-column:1/-1}
 .cfpk .ppick{margin:4px 0 0}
 .dmain .dn2 small.dtb{color:var(--ink2);font-weight:600}
@@ -3197,7 +3199,7 @@ div.shbhd{cursor:default}
   }
   /** 메모 → 구분 · 나머지 · 포장. 맨 앞 [구분 1] · [놀이터1] 만 구분으로(그 밖 대괄호는 나머지에 둠) */
   function bxSplit(memo) {
-    var s = String(memo || '').replace(/\s*[\[【](톤백|소포장)[\]】]\s*/g, ' ').replace(/\s+/g, ' ').trim(), zone = '', tag = '';
+    var s = String(memo || '').replace(/\s*[\[【](톤백|소포장|파렛트|파레트)[\]】]\s*/g, ' ').replace(/\s+/g, ' ').trim(), zone = '', tag = '';
     var t = zoneTag(s);
     if (t && zoneParse(t).name) { tag = t; zone = t.slice(1, -1).trim().replace(/^구분\s*[:：]?\s*/, ''); s = s.slice(t.length).trim(); }
     return { zone: zone, rest: s, tag: tag };
@@ -3216,7 +3218,7 @@ div.shbhd{cursor:default}
   function bxZk(z) { return zoneParse(bxZoneTag(z)).key; }   // v100: 상자 줄의 구분 열쇠 (저장될 표시 기준)
   function bxMemoOf(l) {
     var m = (bxZoneTag(l.zone) + ' ' + l.rest).replace(/\s+/g, ' ').trim();
-    return packTag(m, isSbr(l.prod) ? (l.pack === 'small' ? 'small' : 'ton') : '').slice(0, 200);
+    return packTag(m, isSbr(l.prod) ? packNorm(l.pack) : '').slice(0, 200);
   }
   function bxLineOf(r) {
     var sp = bxSplit(r.memo), pack = isSbr(r.prod) ? packOf(r) : '';
@@ -3301,7 +3303,7 @@ div.shbhd{cursor:default}
   function bxWas(l) {
     if (!l.id || l.del || !bxChanged(l)) return '';
     var o = l.o;
-    return '<small class="bxwas">원래: ' + esc(o.prod + ' ' + o.color) + ' ' + fmt(o.qty) + ' kg' + (o.zone ? ' · 구분 ' + esc(o.zone) : '') + (o.pack ? ' · ' + (o.pack === 'small' ? '소포장' : '톤백') : '') + '</small>';
+    return '<small class="bxwas">원래: ' + esc(o.prod + ' ' + o.color) + ' ' + fmt(o.qty) + ' kg' + (o.zone ? ' · 구분 ' + esc(o.zone) : '') + (o.pack ? ' · ' + packName(o.pack) : '') + '</small>';
   }
   function bxHtml(x, num) {
     var B = S.boxEd, plan = isPlan(B.type), c = bxCount(), probs = bxProblems();
@@ -3318,7 +3320,8 @@ div.shbhd{cursor:default}
         '<div class="bxr1">' + sw(l.color, l.prod) + bxSelProd(i, l) + bxSelColor(i, l) + '</div>' +
         '<div class="bxr2"><label class="bxq"><input class="text bxnum" type="text" inputmode="numeric" autocomplete="off" data-bxl="qty" data-i="' + i + '" value="' + esc(l.qty) + '" aria-label="' + (i + 1) + '번째 행 kg"' + (l.del ? ' disabled' : '') + '><span>kg</span></label>' +
         (B.zones ? '<label class="bxz"><span>구분</span><input class="text" type="text" autocomplete="off" maxlength="12" data-bxl="zone" data-i="' + i + '" value="' + esc(l.zone) + '" placeholder="없음" aria-label="' + (i + 1) + '번째 행 구분"' + (l.del ? ' disabled' : '') + '></label>' : '') +
-        (isSbr(l.prod) ? '<select class="text bxpk" data-bxl="pack" data-i="' + i + '" aria-label="포장"' + (l.del ? ' disabled' : '') + '><option value="ton"' + (l.pack !== 'small' ? ' selected' : '') + '>톤백</option><option value="small"' + (l.pack === 'small' ? ' selected' : '') + '>소포장</option></select>' : '') +
+        (isSbr(l.prod) ? '<select class="text bxpk" data-bxl="pack" data-i="' + i + '" aria-label="포장"' + (l.del ? ' disabled' : '') + '><option value="ton"' + (packNorm(l.pack) === 'ton' ? ' selected' : '') + '>톤백</option><option value="small"' + (l.pack === 'small' ? ' selected' : '') + '>소포장</option>' +
+          '<option value="pal"' + (l.pack === 'pal' ? ' selected' : '') + '>파렛트</option></select>' : '') +
         '<button type="button" class="ghost sm bxdel" data-act="bxdel" data-v="' + i + '">' + (l.del ? '복구' : l.id ? '삭제' : '삭제') + '</button></div>' +
         (l.del ? '<small class="bxwas">저장하면 이 행을 삭제합니다</small>' : bxWas(l)) + '</li>';
     });
@@ -3735,7 +3738,7 @@ div.shbhd{cursor:default}
     return null;
   }
   function zoneParse(memo) {
-    var s = String(memo || '').replace(/[\[【](톤백|소포장)[\]】]/g, ' ').replace(/[①-⑳]/g, function (c) { return ' ' + (c.charCodeAt(0) - 0x245F); });
+    var s = String(memo || '').replace(/[\[【](톤백|소포장|파렛트|파레트)[\]】]/g, ' ').replace(/[①-⑳]/g, function (c) { return ' ' + (c.charCodeAt(0) - 0x245F); });
     var re = /[\[【]([^\]】]{1,20})[\]】]/g, m, z, e;
     while ((m = re.exec(s))) {
       var c = m[1].replace(/\s+/g, ' ').trim();
@@ -3751,25 +3754,29 @@ div.shbhd{cursor:default}
   function zkRow(r) { return !r ? '' : r.memo != null ? zoneParse(r.memo).key : zkZone(r.zone); }
   function znRow(r) { return !r ? '' : r.memo != null ? zoneParse(r.memo).name : String(r.zone || '').replace(/\s+/g, ''); }
   /* 메모 맨 앞의 구분 표시 그대로([놀이터1] 등) — 물표에서 새 줄을 넣을 때 같은 구분으로 */
-  function zoneTag(memo) { var m = String(memo || '').match(/^\s*([\[【][^\]】]{1,20}[\]】])/); return m && !/^[\[【](톤백|소포장)[\]】]$/.test(m[1]) ? m[1] : ''; }
+  function zoneTag(memo) { var m = String(memo || '').match(/^\s*([\[【][^\]】]{1,20}[\]】])/); return m && !/^[\[【](톤백|소포장|파렛트|파레트)[\]】]$/.test(m[1]) ? m[1] : ''; }
   /* SBR 고무분말 포장 (2026-11-18 지시: "5-7mm 가 발주가 들어오면 이거는 톤백단위로 나가는경우가대부분이고 가끔 소포장주문이 들어온다.
      톤백단위는 800kg 가 포장단위 … 톤백단위로 나가는것들은 물표가 필요가없다. 소포장단위로 주문이 들어오는것은 물표가 필요하다.
      SBR 5-7mm 와 2-3 mm 의 소포장은 기본 32개가 톤백에 담기므로 물표에는 최대 32개까지만 … SBR이 15개 넘을경우는 톤백으로 포장하며
      그 이하는 칼라칩과 같이 파레트 적재가능")
      · 메모의 [톤백] · [소포장] 표시로 압니다. 표시가 없으면 톤백.
      · 톤백 = 800 kg(나머지는 짜투리 톤백), 물표 없음 — 확정은 출고 달력에서 그대로.
-     · 소포장 = 25 kg 포. 15포까지는 칼라칩 파렛트에 같이 싣고, 넘으면 톤백 포장(한 개 최대 32포, 꽉 찬 것부터)으로 따로 물표. */
+     · 소포장 = 25 kg 포. 15포까지는 칼라칩 파렛트에 같이 싣고, 넘으면 톤백 포장(한 개 최대 32포, 꽉 찬 것부터)으로 따로 물표.
+     · 파렛트 = 25 kg 포를 파렛트에 쌓음, 물표 있음 (2026-12-11 지시: "5-7mm 하고 2-3mm 톤백포장을 하지만 파레트 포장할때도 있다. 그걸 넣어줘라").
+       칼라칩처럼 파렛트에 싣고(한 장 최대 포는 물표의 값), 톤백 포장(32포)으로 묶지 않음. 메모 표시 [파렛트] — 읽을 때는 [파레트]도. */
   var TB_KG = 800, TB_BAGS = 32, TB_MIX = 15;
   function isSbr(prod) { return prod === 'SBR 고무분말'; }   // 제품 이름 (2026-11-18 지시: "SBR 고무분말이라고 써라")
   function packOf(r) {
     if (!r || !isSbr(r.prod)) return '';
-    var m = /[\[【](톤백|소포장)[\]】]/.exec(r.memo || '');
-    return m && m[1] === '소포장' ? 'small' : 'ton';
+    var m = /[\[【](톤백|소포장|파렛트|파레트)[\]】]/.exec(r.memo || '');
+    return !m ? 'ton' : m[1] === '소포장' ? 'small' : m[1] === '톤백' ? 'ton' : 'pal';
   }
-  function packTag(memo, pack) {   // 메모의 포장 표시 바꾸기: 맨 앞 구분 표시([놀이터1]) 뒤에 [톤백] · [소포장]
-    var s = String(memo || '').replace(/\s*[\[【](톤백|소포장)[\]】]\s*/g, ' ').replace(/\s+/g, ' ').trim();
-    if (pack !== 'ton' && pack !== 'small') return s;
-    var tag = pack === 'small' ? '[소포장]' : '[톤백]', m = s.match(/^([\[【][^\]】]{1,20}[\]】])\s*/);
+  function packNorm(p) { return p === 'small' || p === 'pal' ? p : 'ton'; }   // SBR 포장 값: 'small' · 'pal' · 그 밖은 'ton'
+  function packName(p) { return p === 'small' ? '소포장' : p === 'pal' ? '파렛트' : '톤백'; }
+  function packTag(memo, pack) {   // 메모의 포장 표시 바꾸기: 맨 앞 구분 표시([놀이터1]) 뒤에 [톤백] · [소포장] · [파렛트]
+    var s = String(memo || '').replace(/\s*[\[【](톤백|소포장|파렛트|파레트)[\]】]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    if (pack !== 'ton' && pack !== 'small' && pack !== 'pal') return s;
+    var tag = pack === 'small' ? '[소포장]' : pack === 'pal' ? '[파렛트]' : '[톤백]', m = s.match(/^([\[【][^\]】]{1,20}[\]】])\s*/);
     return (m ? m[1] + ' ' + tag + ' ' + s.slice(m[0].length) : tag + ' ' + s).trim().slice(0, 200);
   }
   function tbCount(kg) { return Math.ceil(kg / TB_KG); }
@@ -3786,6 +3793,9 @@ div.shbhd{cursor:default}
     for (var i = 0; i < full && i < 4; i++) a.push(TB_BAGS);
     return fmt(n) + '포 · 톤백 포장 ' + (full + (rest ? 1 : 0)) + '개(' + (full > 4 ? TB_BAGS + '×' + full + (rest ? ' + ' + rest : '') : a.concat(rest ? [rest] : []).join('·')) + '포)';
   }
+  function palText(kg, bag) { return fmt(Math.ceil(kg / (bag || 25))) + '포 · 파렛트에 적재'; }   // 파렛트 포장 (2026-12-11)
+  /* SBR 한 줄의 포장 글: 톤백 3개(800·800·400) · 소포장 80포 · 톤백 포장 3개(32·32·16) · 파렛트 60포 · 파렛트에 적재 */
+  function packLine(pk, kg) { return pk === 'small' ? '소포장 ' + tbSmallText(kg, labBag()) : pk === 'pal' ? '파렛트 ' + palText(kg, labBag()) : tbText(kg); }
   /* 구분 이름 보이기: 숫자만이면 놀이터 (2026-11-16 지시 "1이라고 되어 있으면 놀이터 1", 17:48 다시: "1 2 3 이라고 왔으면 놀이터 1 놀이터 2라고 표기")
      1 · 1번 · 놀이터1 → 놀이터 1. 그 밖의 이름(유아 · A구역 …)은 적힌 그대로 */
   function zoneShow(z) {
@@ -3817,6 +3827,7 @@ div.shbhd{cursor:default}
       var k = l.prod + '|' + l.color;
       if (!g.map[k]) { g.map[k] = { key: k, prod: l.prod, color: l.color, kg: 0, ids: [], tag: zoneTag(l.memo), ord: ord[k] == null ? 9999 + g.lines.length : ord[k] }; g.lines.push(g.map[k]); }
       g.map[k].kg += l.qty;
+      if (packOf(l) === 'pal') g.map[k].pal = true;   // SBR 파렛트 포장 (2026-12-11)
       g.map[k].ids.push(l.id);
     });
     zs.forEach(function (g) { g.lines.sort(function (a, b) { return a.ord - b.ord; }); });
@@ -3838,8 +3849,9 @@ div.shbhd{cursor:default}
   function labUnits(kg, bag) { var w = Math.floor(kg / bag), r = kg - w * bag; return { units: w + (r > 0 ? 1 : 0), part: r }; }
   function labPack(lines, cap, bag, aff) {
     // SBR 소포장이 15포를 넘으면 톤백 포장(한 개 최대 32포, 꽉 찬 것부터)으로 칼라칩과 따로. 15포까지는 칼라칩 파렛트에 같이 (2026-11-18)
+    // SBR 파렛트 포장은 포 수와 상관없이 칼라칩처럼 파렛트에 (2026-12-11)
     var tb = [], rest = [];
-    lines.forEach(function (l) { (isSbr(l.prod) && Math.ceil(l.kg / bag) > TB_MIX ? tb : rest).push(l); });
+    lines.forEach(function (l) { (isSbr(l.prod) && !l.pal && Math.ceil(l.kg / bag) > TB_MIX ? tb : rest).push(l); });
     var out = rest.length ? labPackChips(rest, cap, bag, aff) : [];
     tb.forEach(function (l) {
       for (var left = l.kg; left > 0; left -= TB_BAGS * bag) {
@@ -4195,7 +4207,7 @@ div.shbhd{cursor:default}
   /* 지금 주문: 구분·제품·색마다 kg */
   function labCur() {
     var zs = labZones(), map = {};
-    zs.forEach(function (g) { g.lines.forEach(function (l) { map[g.key + '#' + l.key] = { zk: g.key, z: g.zone, k: l.key, prod: l.prod, color: l.color, kg: l.kg, ord: l.ord, ids: l.ids || [] }; }); });
+    zs.forEach(function (g) { g.lines.forEach(function (l) { map[g.key + '#' + l.key] = { zk: g.key, z: g.zone, k: l.key, prod: l.prod, color: l.color, kg: l.kg, ord: l.ord, ids: l.ids || [], pal: !!l.pal }; }); });
     return { zs: zs, map: map };
   }
   /* 처음 계산(쪼개지 않는 나누기)으로 만든 물표 */
@@ -4257,7 +4269,7 @@ div.shbhd{cursor:default}
     var bag = labBag();
     lay.pals.forEach(function (p) { p.rows = p.rows.filter(function (r) { return r.zk + '#' + r.k !== id; }); });
     lay.pals = lay.pals.filter(function (p) { return p.rows.length; });
-    if (Math.ceil(m.kg / bag) <= TB_MIX) { labPlace(lay, m, m.kg); return; }
+    if (m.pal || Math.ceil(m.kg / bag) <= TB_MIX) { labPlace(lay, m, m.kg); return; }   // 파렛트 포장은 칼라칩처럼 (2026-12-11)
     for (var left = m.kg; left > 0; left -= TB_BAGS * bag) lay.pals.push({ zk: m.zk, z: m.z, cust: null, ztx: null, tb: true, rows: [{ k: m.k, zk: m.zk, kg: Math.min(left, TB_BAGS * bag) }] });
   }
   /* 같은 색은 한 장에 (2026-11-17 17:48 지시: "같은색상은 다른파레트에 쌓지마라. 같은색상은 같은색상끼리 다 싸라 … 40포면 40포 다 한꺼번에 한파레트에")
@@ -5812,12 +5824,12 @@ div.shbhd{cursor:default}
     return zs;
   }
   /* SBR 톤백 줄(물표 없음)의 톤백 개수 (2026-11-18) */
-  function poTbN(lines) { return lines.reduce(function (s, l) { return s + (l.prod && isSbr(l.prod) && l.pack !== 'small' ? tbCount(l.kg || 0) : 0); }, 0); }
+  function poTbN(lines) { return lines.reduce(function (s, l) { return s + (l.prod && isSbr(l.prod) && packNorm(l.pack) === 'ton' ? tbCount(l.kg || 0) : 0); }, 0); }
   function poTbTxt(lines) { var n = poTbN(lines); return n ? ' · 톤백 ' + n + '개(물표 없음)' : ''; }
   function poPallets(lines) {
     var cap = labCap(), bag = labBag();
     return lines.filter(function (l) { return l.prod && l.kg > 0; }).length ? poZones(lines).reduce(function (s, g) {
-      return s + labPack(g.lines.filter(function (x) { return x.l.prod && !(isSbr(x.l.prod) && x.l.pack !== 'small'); }).map(function (x) { return { kg: x.l.kg, prod: x.l.prod, color: x.l.color }; }), cap, bag).length;
+      return s + labPack(g.lines.filter(function (x) { return x.l.prod && !(isSbr(x.l.prod) && packNorm(x.l.pack) === 'ton'); }).map(function (x) { return { kg: x.l.kg, prod: x.l.prod, color: x.l.color, pal: x.l.pack === 'pal' }; }), cap, bag).length;
     }, 0) : 0;
   }
   function poZoneName(z) { return z ? zoneShow(z) : '구분 없음'; }   // 1 · 놀이터1 → 놀이터 1 (label_views.js zoneShow)
@@ -6450,7 +6462,7 @@ div.shbhd{cursor:default}
     lines.forEach(function (l) { var k = l.prod + '|' + l.color + '|' + (l.pk || ''); if (!by[k]) { by[k] = { prod: l.prod, color: l.color, qty: 0, pk: l.pk || '' }; order.push(k); } by[k].qty += Number(l.qty) || 0; });
     var a = order.map(function (k) { return by[k]; });
     return '<div class="pmdi"><p class="pmdih"><b>' + (title || '품목') + ' ' + a.length + '건</b><span>' + grpKgH(a) + '</span></p><table class="pmdit"><tbody>' + a.map(function (o) {
-      var bag = isSbr(o.prod) ? (o.pk === 'small' ? '소포장 ' + tbSmallText(o.qty, labBag()) : tbText(o.qty)) : PROD3.indexOf(o.prod) >= 0 && o.qty % 25 === 0 ? (o.qty / 25) + '포' : '';
+      var bag = isSbr(o.prod) ? packLine(o.pk, o.qty) : PROD3.indexOf(o.prod) >= 0 && o.qty % 25 === 0 ? (o.qty / 25) + '포' : '';
       return '<tr><td class="pmdic"><span class="sw" style="background:' + labTint(o.prod, o.color) + '"></span></td><td class="pmdin"><b>' + esc(o.color) + '</b><small>' + esc(PROD3_NAME[o.prod] || o.prod) + '</small></td>' +
         '<td class="pmdiq"><b>' + fmt(o.qty) + '</b> kg' + (bag ? '<small>' + esc(bag) + '</small>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
   }
@@ -6501,7 +6513,7 @@ div.shbhd{cursor:default}
     if (!done && st !== '날짜 대기' && x.result) h += '<p class="pmdres' + (c[0] === 'bad' ? ' bad' : '') + '">' + esc(poResTxt(x.result)) + '</p>';
     h += '</section>';
     var lines = recs.length ? recs.map(function (r) { return { prod: r.prod, color: r.color, qty: r.qty, pk: isSale(r.type) ? packOf(r) : '' }; })
-      : w && w.lines ? w.lines.map(function (l) { return { prod: l.prod, color: l.color, qty: Number(l.kg) || 0, pk: isSbr(l.prod) ? (l.pack === 'small' ? 'small' : 'ton') : '' }; }) : [];
+      : w && w.lines ? w.lines.map(function (l) { return { prod: l.prod, color: l.color, qty: Number(l.kg) || 0, pk: isSbr(l.prod) ? packNorm(l.pack) : '' }; }) : [];
     var body;
     if (ed) body = bxHtml(null, 1) + pmEditMore(x);
     else {
@@ -6619,7 +6631,7 @@ div.shbhd{cursor:default}
   function pmFormHtml(x, recs) {
     var w = x.wait || null, lines;
     if (recs.length) lines = recs.map(function (r) { return { prod: r.prod, color: r.color, qty: Number(r.qty) || 0, zone: zoneOf(r.memo), pk: isSale(r.type) ? packOf(r) : '' }; });
-    else lines = w && w.lines ? w.lines.map(function (l) { return { prod: l.prod, color: l.color, qty: Number(l.kg) || 0, zone: l.zone || '', pk: isSbr(l.prod) ? (l.pack === 'small' ? 'small' : 'ton') : '' }; }) : [];
+    else lines = w && w.lines ? w.lines.map(function (l) { return { prod: l.prod, color: l.color, qty: Number(l.kg) || 0, zone: l.zone || '', pk: isSbr(l.prod) ? packNorm(l.pack) : '' }; }) : [];
     var ds = uniqOf(recs.map(function (r) { return r.date; })).filter(isYmd).sort();
     var via = pmVia(x) || '직접 입력', cust = pmCusts(x).join(', ') || '—', site = pmSite(x), addr = x.addr || (w && w.addr) || '';
     var zs = uniqOf(lines.map(function (l) { return l.zone; }).filter(String)), hasZ = zs.length > 0;
@@ -6635,7 +6647,7 @@ div.shbhd{cursor:default}
       if (hasZ) h += '<tr class="pfz"><td colspan="3">' + esc(z ? zoneShow(z) : '구분 없음') + ' <small>' + ls.length + '건</small></td></tr>';
       ls.forEach(function (l) {
         n++;
-        var bag = isSbr(l.prod) ? (l.pk === 'small' ? '소포장 ' + fmt(Math.ceil(l.qty / 25)) + '포' : '톤백 ' + tbCount(l.qty) + '개') : PROD3.indexOf(l.prod) >= 0 && l.qty % 25 === 0 ? fmt(l.qty / 25) + '포' : '';
+        var bag = isSbr(l.prod) ? (l.pk === 'small' || l.pk === 'pal' ? packName(l.pk) + ' ' + fmt(Math.ceil(l.qty / 25)) + '포' : '톤백 ' + tbCount(l.qty) + '개') : PROD3.indexOf(l.prod) >= 0 && l.qty % 25 === 0 ? fmt(l.qty / 25) + '포' : '';
         h += '<tr><td class="pfn">' + n + '</td><td class="pfit"><span class="sw" style="background:' + labTint(l.prod, l.color) + '"></span><b>' + esc(l.color) + '</b><small>' + esc(PROD3_NAME[l.prod] || l.prod) + '</small></td>' +
           '<td class="pfq"><b>' + fmt(l.qty) + '</b>' + (bag ? '<small>' + esc(bag) + '</small>' : '') + '</td></tr>';
       });
@@ -6708,15 +6720,15 @@ div.shbhd{cursor:default}
   }
 
   /* ── 쇼핑처럼 담기: 제품 단추 → 색 · 규격 타일(지금 재고) → 수량 → 담기 ── */
-  function shopStep(prod, pack) { return isSbr(prod) ? (pack === 'small' ? 25 : TB_KG) : /분철/.test(prod) ? 100 : 25; }
+  function shopStep(prod, pack) { return isSbr(prod) ? (packNorm(pack) !== 'ton' ? 25 : TB_KG) : /분철/.test(prod) ? 100 : 25; }
   function shopPresets(prod, pack) {
-    if (isSbr(prod)) return pack === 'small' ? [[25, '+1포'], [250, '+10포'], [500, '+20포'], [1000, '+40포']] : [[800, '+1톤백'], [4000, '+5톤백'], [8000, '+10톤백']];
+    if (isSbr(prod)) return packNorm(pack) !== 'ton' ? [[25, '+1포'], [250, '+10포'], [500, '+20포'], [1000, '+40포']] : [[800, '+1톤백'], [4000, '+5톤백'], [8000, '+10톤백']];
     if (/분철/.test(prod)) return [[100, '+100'], [1000, '+1,000'], [5000, '+5,000']];
     return [[25, '+1포'], [250, '+10포'], [500, '+20포'], [1000, '+40포']];
   }
   function shopUnits(prod, pack, kg) {
     if (!(kg > 0)) return '수량을 고르거나 쳐 넣으십시오';
-    if (isSbr(prod)) return pack === 'small' ? fmt(Math.ceil(kg / 25)) + '포 (25 kg)' : tbText(kg);
+    if (isSbr(prod)) return packNorm(pack) !== 'ton' ? fmt(Math.ceil(kg / 25)) + '포 (25 kg)' + (pack === 'pal' ? ' · 파렛트' : '') : tbText(kg);
     if (/분철/.test(prod)) return fmt(kg) + ' kg';
     return kg % 25 === 0 ? fmt(kg / 25) + '포 (25 kg)' : '25 kg 단위가 아닙니다';
   }
@@ -6739,7 +6751,8 @@ div.shbhd{cursor:default}
       var k2 = A.prod + '|' + A.color, sb = isSbr(A.prod), step = shopStep(A.prod, A.pack), kg = Number(A.kg) || 0;
       h += '<div class="shopq" id="shopq"><div class="shopqh"><span class="shopsw" style="background:' + labTint(A.prod, A.color) + '"></span><b>' + esc((PROD3_NAME[A.prod] || A.prod) + ' ' + A.color) + '</b>' +
         '<button type="button" class="shopx" data-act="shopx" aria-label="수량 칸 닫기">×</button><small>지금 재고 ' + fmt(Math.max(0, stockOf(k2))) + ' kg' + (inCart[k2] ? ' · 이미 담은 양 ' + fmt(inCart[k2]) + ' kg' : '') + '</small></div>';
-      if (sb) h += '<div class="chips shoppk">' + chip('톤백 (800 kg)', A.pack !== 'small', 'shoppk', 'ton') + chip('소포장 (25 kg 포)', A.pack === 'small', 'shoppk', 'small') + '</div>';
+      if (sb) h += '<div class="chips shoppk">' + chip('톤백 (800 kg)', packNorm(A.pack) === 'ton', 'shoppk', 'ton') + chip('소포장 (25 kg 포)', A.pack === 'small', 'shoppk', 'small') +
+        chip('파렛트 (25 kg 포)', A.pack === 'pal', 'shoppk', 'pal') + '</div>';
       h += '<div class="shopn"><button type="button" class="shopm" data-act="shopq" data-v="-' + step + '" aria-label="' + fmt(step) + ' kg 빼기"' + (kg > 0 ? '' : ' disabled') + '>−</button>' +
         '<label class="shopkg"><input id="shop-kg" type="text" inputmode="numeric" autocomplete="off" data-in="fmshopkg" value="' + (kg ? fmt(kg) : '') + '" placeholder="0" aria-label="수량 (kg)"><span>kg</span></label>' +
         '<button type="button" class="shopm" data-act="shopq" data-v="' + step + '" aria-label="' + fmt(step) + ' kg 더하기">+</button></div>' +
@@ -6764,7 +6777,7 @@ div.shbhd{cursor:default}
     var kg = Number(A.kg) || 0;
     if (!(kg > 0)) { toast('수량을 고르십시오'); return; }
     var sb = isSbr(A.prod), name = (PROD3_NAME[A.prod] || A.prod) + ' ' + A.color;
-    piPut(V, [{ zone: '', prod: A.prod, color: A.color, stated: true, kg: kg, units: 0, unit: '', nos: [], text: '', price: null, pack: sb ? (A.pack === 'small' ? 'small' : 'ton') : '', note: '', how: 'pick', regen: [] }]);
+    piPut(V, [{ zone: '', prod: A.prod, color: A.color, stated: true, kg: kg, units: 0, unit: '', nos: [], text: '', price: null, pack: sb ? packNorm(A.pack) : '', note: '', how: 'pick', regen: [] }]);
     A.color = ''; A.kg = 0; V.entErr = '';
     formSim();
     render();
@@ -6928,7 +6941,7 @@ div.shbhd{cursor:default}
     if (sp) t = t.replace(sp.raw, ' ');
     var cm = PI_COLOR_RE.exec(t), color = cm ? PI_COLOR[cm[0]] : '';
     if (cm) t = t.replace(cm[0], ' ');
-    var q = piQty(t), small = /소포장|소\s*포/.test(t0);
+    var q = piQty(t), small = /소포장|소\s*포/.test(t0), pal = /파렛트|파레트|팔레트|팔렛트|빠레트|빠렛트|pallet/i.test(t0);
     if (!q) return { bad: '수량이 없습니다' };
     var kg = q.kg;
     if (!(kg > 0) || kg > 999999) return { bad: '수량을 확인해 주십시오' };
@@ -6949,7 +6962,7 @@ div.shbhd{cursor:default}
       }
       if (!S.byKey[prod + '|' + z]) return { bad: prod + ' ' + z + '은(는) 재고품목에 없습니다' };
       o.prod = prod; o.color = z;
-      if (isSbr(prod)) o.pack = small || q.unit === 'bag' ? 'small' : 'ton';
+      if (isSbr(prod)) o.pack = pal ? 'pal' : small || q.unit === 'bag' ? 'small' : 'ton';
       return { line: o };
     }
     if (!color) return { bad: anyProd ? '색상을 써 주십시오' : '제품 · 색상을 알 수 없습니다' };
@@ -7355,7 +7368,7 @@ div.shbhd{cursor:default}
     var h = '<div class="stack fm"><section class="card fmdone" role="status"><p class="fmok">' + ICON.check + '<b>' + (wait ? '날짜 미정 대기 목록에 보관했습니다' : past ? '지난 날짜 출고로 등록했습니다' : D.auto ? '발주서를 판독해 바로 등록했습니다' : sh ? '출고를 등록했습니다' : '발주서를 등록했습니다') + '</b></p>' +
       '<p class="fmbig">' + (p.date && !wait ? esc(fmtDate(p.date)) + ' · ' : '') + esc(p.cust || '') + (p.site ? ' · ' + esc(p.site) : '') + '</p>' +
       '<p>' + ls.length + '건 · ' + grpKgH(ls, function (l) { return Number(l.kg) || 0; }) + (wait ? '' : ' · 물표 ' + poPallets(ls) + '장' + poTbTxt(ls)) + '</p>' +
-      '<ul class="fmdl">' + ls.map(function (l) { return '<li><span class="sw" style="background:' + labTint(l.prod, l.color) + '"></span>' + (l.zone ? '<small class="pz">' + esc(poZoneName(l.zone)) + '</small>' : '') + esc((PROD3_NAME[l.prod] || l.prod) + ' ' + l.color) + '<b>' + fmt(l.kg) + ' kg</b>' + (isSbr(l.prod) ? '<small>' + (l.pack === 'small' ? '소포장' : '톤백') + '</small>' : '') + '</li>'; }).join('') + '</ul>';
+      '<ul class="fmdl">' + ls.map(function (l) { return '<li><span class="sw" style="background:' + labTint(l.prod, l.color) + '"></span>' + (l.zone ? '<small class="pz">' + esc(poZoneName(l.zone)) + '</small>' : '') + esc((PROD3_NAME[l.prod] || l.prod) + ' ' + l.color) + '<b>' + fmt(l.kg) + ' kg</b>' + (isSbr(l.prod) ? '<small>' + packName(l.pack) + '</small>' : '') + '</li>'; }).join('') + '</ul>';
     if (D.notes && D.notes.length) h += '<ul class="poiss info">' + D.notes.map(function (t) { return '<li>' + esc(poIssTxt(t)) + '</li>'; }).join('') + '</ul>';
     if (!wait && !past && D.sim) h += poCalcHtml(D.sim, ls);
     if (!wait && ids.length) {
@@ -7468,7 +7481,7 @@ div.shbhd{cursor:default}
     var p = V.plan, by = {}, order = [];
     p.lines.forEach(function (l) {   // 같은 제품 · 색은 한 줄로 (서버 apiSave는 같은 품목 두 줄을 받지 않음)
       var k = l.prod + '|' + l.color;
-      if (!by[k]) { by[k] = { prod: l.prod, color: l.color, qty: 0, price: '', pack: isSbr(l.prod) ? (l.pack === 'small' ? 'small' : 'ton') : '' }; order.push(k); }
+      if (!by[k]) { by[k] = { prod: l.prod, color: l.color, qty: 0, price: '', pack: isSbr(l.prod) ? packNorm(l.pack) : '' }; order.push(k); }
       by[k].qty += l.kg;
     });
     var lines = order.map(function (k) { return by[k]; }), tot = lines.reduce(function (s, l) { return s + l.qty; }, 0);
@@ -7622,14 +7635,15 @@ div.shbhd{cursor:default}
   /* 같은 색이라도 일반 EPDM · NM-CHIP · 락칩을 줄마다 따로 고름 — 섞임 검사 · 알림 없음 (2026-12-03 17:49 지시) */
   function uniqOf(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
   function iga(w) { var c = String(w || '').charCodeAt(String(w || '').length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; }   // 받침 있으면 '이'
-  /* SBR 포장 고르기: [톤백 · 물표 없음] [소포장 · 물표] — o = { cur: 'ton'|'small', kg, act, i } (2026-11-18) */
+  /* SBR 포장 고르기: [톤백 · 물표 없음] [소포장 · 물표] [파렛트 · 물표] — o = { cur: 'ton'|'small'|'pal', kg, act, i } (2026-11-18 · 파렛트 2026-12-11) */
   function packPick(o) {
     var b = function (v, name, sub) {
       var on = o.cur === v;
       return '<button type="button" class="pp' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" data-act="' + o.act + '"' + (o.i != null ? ' data-i="' + esc(String(o.i)) + '"' : '') +
         ' data-v="' + v + '"><b>' + name + '</b><small>' + esc(sub) + '</small></button>';
     };
-    return '<div class="ppick pk2" role="radiogroup" aria-label="포장">' + b('ton', '톤백 · 물표 없음', tbText(o.kg)) + b('small', '소포장 · 물표', tbSmallText(o.kg, 25)) + '</div>';
+    return '<div class="ppick pk2 pk3" role="radiogroup" aria-label="포장">' + b('ton', '톤백 · 물표 없음', tbText(o.kg)) + b('small', '소포장 · 물표', tbSmallText(o.kg, 25)) +
+      b('pal', '파렛트 · 물표', palText(o.kg, 25)) + '</div>';
   }
   /* o = { prods, cur(고른 제품), color, date, kg, act, i, skip, own: {prod, before}(고치는 줄의 지금 제품과 그날 재고) } */
   function prodPick(o) {
@@ -7679,7 +7693,7 @@ div.shbhd{cursor:default}
     h += '</div><div class="pl2"><label class="pokgw"><input id="pokg-' + i + '" class="pokg' + (l.kg > 0 ? '' : ' need') + '" type="text" inputmode="numeric" autocomplete="off" data-in="pokg" data-i="' + i + '" value="' + (l.kg > 0 ? fmt(l.kg) : '') + '" placeholder="수량" aria-label="' + esc(l.color) + ' 수량 (kg)"> kg</label>' +
       (l.kg > 0 && l.unit === 'bag' ? ' · ' + fmt(l.units) + '포' : l.kg > 0 && l.unit === 'ton' ? ' · ' + l.units + '톤' : l.kg > 0 && l.unit === 'tonbag' ? ' · ' + fmt(l.units) + '톤백' : '') + (l.note ? ' · ' + esc(l.note) : '') +
       (l.text && l.text !== l.color ? '<small class="potext">' + (V.kind === 'new' ? '문자' : '발주서') + ': ' + esc(String(l.text).slice(0, 40)) + '</small>' : '') + '</div>';
-    if (isSbr(l.prod)) h += packPick({ cur: l.pack === 'small' ? 'small' : 'ton', kg: l.kg, act: 'popack', i: i });   // SBR 톤백 · 소포장 (2026-11-18)
+    if (isSbr(l.prod)) h += packPick({ cur: packNorm(l.pack), kg: l.kg, act: 'popack', i: i });   // SBR 톤백 · 소포장 · 파렛트 (2026-11-18 · 12-11)
     if (cands.length > 1 || regen) {
       var skip = {};
       if (V.plan.mode === 'replace') (V.plan.remove || []).forEach(function (id) { skip[id] = true; });
@@ -8325,7 +8339,7 @@ div.shbhd{cursor:default}
   function shRowEd(rows, r, zs) {
     var pk = isSale(r.type) ? packOf(r) : '', os = shOpts(rows, r);
     var h = '<li class="shr' + (r.short > 0 && !r._pend ? ' bad' : '') + (r._pend ? ' pend' : '') + '"><div class="shrm">' + sw(r.color, r.prod) + '<span class="shbn">' + ptxt(r.prod) + ' ' + esc(r.color) + '</span>' +
-      (pk ? '<small class="shpk">' + (pk === 'ton' ? '톤백' : '소포장') + '</small>' : '') + (r._pend ? '<small class="shpend">저장 중…</small>' : '') +
+      (pk ? '<small class="shpk">' + packName(pk) + '</small>' : '') + (r._pend ? '<small class="shpend">저장 중…</small>' : '') +
       '<label class="shkgl"><input class="shkg" type="text" inputmode="numeric" autocomplete="off" data-ch="shqty" data-v="' + esc(r.id) + '" value="' + fmt(r.qty) + '" aria-label="' + esc(r.color + ' 무게(kg)') + '"><span>kg</span></label>' + shZoneSel(r, zs) + '</div>';
     if (os) h += '<div class="shpp">' + os.map(function (o) {
       var day = Math.max(o.day, 0);
@@ -8379,7 +8393,7 @@ div.shbhd{cursor:default}
   }
   /* 구분을 z로 바꾼 메모 (포장 표시 그대로) */
   function shMemoZ(r, z, rows) {
-    var sp = bxSplit(r.memo), pk = isSbr(r.prod) ? (packOf(r) === 'small' ? 'small' : 'ton') : '';
+    var sp = bxSplit(r.memo), pk = isSbr(r.prod) ? packOf(r) : '';
     return packTag((shTagOf(z, rows) + ' ' + sp.rest).replace(/\s+/g, ' ').trim(), pk).slice(0, 200);
   }
   /* 누른 변경: 화면에 먼저 반영하고 저장 대기열에 (ch = { 번호: { prod, memo } }) */
@@ -8567,7 +8581,7 @@ div.shbhd{cursor:default}
     var plan = isPlan(r.type), sub = '';
     var pk = isSale(r.type) ? packOf(r) : '', memo = hideMemo ? '' : rowMemo(r);   // SBR 포장 (2026-11-18)
     if (memo) sub += esc(memo);
-    if (pk) sub += (sub ? '</small><small class="dtb">' : '') + (pk === 'ton' ? esc(tbText(r.qty)) + ' · 물표 없음' : '소포장 ' + esc(tbSmallText(r.qty, labBag())));
+    if (pk) sub += (sub ? '</small><small class="dtb">' : '') + (pk === 'ton' ? esc(tbText(r.qty)) + ' · 물표 없음' : esc(packLine(pk, r.qty)));
     var right = '<b>' + (r.type === '생산예정' ? '+' : '') + fmt(r.qty) + ' kg</b>';
     if (S.money && isSale(r.type) && !isOwn(r.cust)) right += hasPrice(r) ? '<small class="dmo">' + fmt(r.price) + '원/kg · <b>' + wonX(r.qty * Number(r.price)) + '</b></small>' : '<small class="dmo no">단가 없음</small>';
     if (r.type === '출고예정') right += r.short > 0 ? '<small class="bad">부족 ' + fmt(r.short) + ' kg</small>' : '<small class="ok">남음 ' + fmt(Math.max(r.after, 0)) + ' kg</small>';
@@ -8973,7 +8987,7 @@ div.shbhd{cursor:default}
   }
 
   /* 직접 넣기의 SBR 포장 — 수량 칸(S.qty)이 새로 비워지면 함께 처음(톤백)으로 (2026-11-18) */
-  function inPackOf(k) { return S.inPackFor === S.qty && S.inPack && S.inPack[k] === 'small' ? 'small' : 'ton'; }
+  function inPackOf(k) { return S.inPackFor === S.qty && S.inPack && S.inPack[k] ? packNorm(S.inPack[k]) : 'ton'; }
   function inPackSet(k, v) { if (S.inPackFor !== S.qty) { S.inPack = {}; S.inPackFor = S.qty; } S.inPack[k] = v; }
   function sheetReview() {
     var t = S.inType, sale = isSale(t), date = curDate(), ls = validLines(), tot = 0, over = 0, worse = 0;
@@ -10313,7 +10327,7 @@ div.shbhd{cursor:default}
       h += '<label class="label" for="ed-price">단가 (원/kg, 선택)</label><input id="ed-price" class="text" type="text" inputmode="numeric" autocomplete="off" data-ed="price" value="' + esc(d.price) + '" placeholder="비우면 기준 단가(기본 단가)로 넣음">';
     }
     if (isSale(d.type) && isSbr(d.prod)) h += '<span class="label">포장</span>' + packPick({ cur: packOf({ prod: d.prod, memo: d.memo }), kg: Number(String(d.qty).replace(/[,\s]/g, '')) || 0, act: 'edpack' }) +
-      '<p class="hint">톤백은 물표 없이 출고되며, 출고일에 ‘확정’만 누르면 재고에서 차감됩니다. 소포장은 물표가 출력됩니다(15포까지는 칼라칩 파렛트에 혼적, 초과 시 톤백 포장 32포 단위).</p>';
+      '<p class="hint">톤백은 물표 없이 출고되며, 출고일에 ‘확정’만 누르면 재고에서 차감됩니다. 소포장은 물표가 출력됩니다(15포까지는 칼라칩 파렛트에 혼적, 초과 시 톤백 포장 32포 단위). 파렛트는 25 kg 포를 파렛트에 쌓아 칼라칩처럼 물표가 출력됩니다.</p>';
     h += '<label class="label" for="ed-memo">메모</label><input id="ed-memo" class="text" type="text" maxlength="200" data-ed="memo" value="' + esc(d.memo) + '">';
     h += '</div><div class="two mt16"><button type="button" class="ghost" data-act="close">취소</button>' +
       '<button type="button" class="primary" data-act="edsave"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '저장 중…' : '저장') + '</button></div>';
@@ -10512,7 +10526,7 @@ div.shbhd{cursor:default}
       case 'shopq': if (S.poRev && S.poRev.shop) { fmSync(); var A3 = S.poRev.shop; A3.kg = Math.max(0, (Number(A3.kg) || 0) + (Number(v) || 0)); render(); } return;
       case 'shopq0': if (S.poRev && S.poRev.shop) { S.poRev.shop.kg = 0; render(); } return;
       case 'shopx': if (S.poRev && S.poRev.shop) { S.poRev.shop.color = ''; S.poRev.shop.kg = 0; render(); } return;
-      case 'shoppk': if (S.poRev && S.poRev.shop) { S.poRev.shop.pack = v === 'small' ? 'small' : 'ton'; render(); } return;
+      case 'shoppk': if (S.poRev && S.poRev.shop) { S.poRev.shop.pack = packNorm(v); render(); } return;
       case 'shopadd': shopAdd(); return;
       case 'fmwritet': ev.preventDefault(); if (S.poRev) { fmSync(); S.poRev.writeOpen = !S.poRev.writeOpen; render(); if (S.poRev.writeOpen) { var fe1 = document.getElementById('fm-entry'); if (fe1) fe1.focus(); } } return;
       case 'fmvia': if (S.poRev) { fmSync(); S.poRev.via = S.poRev.via === v ? '' : v; render(); } return;
@@ -10598,7 +10612,7 @@ div.shbhd{cursor:default}
         var nl = { zone: '', prod: A0.prod, color: A0.color, stated: true, kg: kgA, units: 0, unit: '', nos: [], text: '직접 입력', price: null, pack: isSbr(A0.prod) ? 'ton' : '', note: '', how: 'pick' };
         poUnits(nl); S.poRev.plan.lines.push(nl); S.poRev.add = null; poResim();
       } return;
-      case 'popack': if (S.poRev && (v === 'ton' || v === 'small')) { var pkl = S.poRev.plan.lines[Number(el.getAttribute('data-i'))]; if (pkl) { pkl.pack = v; render(); } } return;
+      case 'popack': if (S.poRev && (v === 'ton' || v === 'small' || v === 'pal')) { var pkl = S.poRev.plan.lines[Number(el.getAttribute('data-i'))]; if (pkl) { pkl.pack = v; render(); } } return;
       case 'poqadd': S.poLast = null; formStart({ kind: 'new', from: 'po' }); if (S.poRev) { S.poRev.noDate = true; render(); } return;   // v73
       case 'poqopen': poWaitOpen(v); return;
       case 'poqsave': poWaitSave(); return;
@@ -10743,8 +10757,8 @@ div.shbhd{cursor:default}
       case 'edit': openEdit(v); return;
       case 'edtype': S.sheet.draft.type = v; renderSheet(); return;
       case 'edprod': if (S.sheet && S.sheet.kind === 'edit' && v) { S.sheet.draft.prod = v; renderSheet(); } return;
-      case 'edpack': if (S.sheet && S.sheet.kind === 'edit' && (v === 'ton' || v === 'small')) { S.sheet.draft.memo = packTag(S.sheet.draft.memo, v); renderSheet(); } return;
-      case 'inpack': if (v === 'ton' || v === 'small') { inPackSet(el.getAttribute('data-i'), v); renderSheet(); } return;
+      case 'edpack': if (S.sheet && S.sheet.kind === 'edit' && (v === 'ton' || v === 'small' || v === 'pal')) { S.sheet.draft.memo = packTag(S.sheet.draft.memo, v); renderSheet(); } return;
+      case 'inpack': if (v === 'ton' || v === 'small' || v === 'pal') { inPackSet(el.getAttribute('data-i'), v); renderSheet(); } return;
       case 'edsave': editSave(); return;
       case 'eddel': editDelete(); return;
       case 'mprev': if (S.ym > S.firstYm) { S.ym = addMonths(S.ym, -1); S.custOpen = null; render(); } return;

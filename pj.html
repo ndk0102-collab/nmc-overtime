@@ -1270,7 +1270,7 @@ select.inp{padding-right:30px}
     h += '<p>아래와 같이 발주합니다.</p><table><thead><tr><th class="c">No</th><th>품목</th><th class="r">수량</th><th>포장</th><th class="r">단가 (원/kg)</th><th class="r">공급가액</th><th>비고</th></tr></thead><tbody>' +
       o.lines.map(function (l, i) {
         var amt = l.price != null ? Math.round(l.kg * l.price) : null;
-        var pack = mine ? (grpOf(l.item) === SBR ? (l.pack === 'small' ? '소포장' : '톤백') : fmt(Math.ceil(l.kg / bag)) + '포') : '';
+        var pack = mine ? (grpOf(l.item) === SBR ? (l.pack === 'small' ? '소포장' : l.pack === 'pal' ? '파렛트' : '톤백') : fmt(Math.ceil(l.kg / bag)) + '포') : '';
         return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(l.n) + '</td><td class="r">' + kgT(l.kg) + '</td><td>' + esc(pack) + '</td><td class="r">' + (l.price != null ? fq(l.price) : '') + '</td>' +
           '<td class="r">' + (amt != null ? fmt(amt) : '') + '</td><td>' + esc(l.note || '') + '</td></tr>';
       }).join('') + '</tbody></table>';
@@ -1568,7 +1568,8 @@ select.inp{padding-right:30px}
       '<label class="fld wf"><span>메모 <small>발주서 비고</small></span><input class="inp" data-x="memo" maxlength="200" value="' + esc(X.f.memo) + '"></label></div>';
     h += '<div class="tw" style="margin-top:10px"><table class="olines"><thead><tr><th>' + (mine ? '품목' : '자재 이름') + '</th><th class="r">kg</th>' + (mine ? '<th>포장</th>' : '') + '<th class="r">단가 (원/kg)</th><th>비고</th><th></th></tr></thead><tbody>' + X.lines.map(function (l, i) {
       var c1 = mine ? '<select class="inp sm" data-o="item" data-i="' + i + '"><option value="">품목 선택</option>' + itemOpts(l.item) + '</select>' : '<input class="inp sm" data-o="n" data-i="' + i + '" maxlength="40" value="' + esc(l.n) + '">';
-      var pk = mine ? '<td>' + (grpOf(l.item) === SBR ? '<select class="inp sm" data-o="pack" data-i="' + i + '"><option value="ton"' + (l.pack !== 'small' ? ' selected' : '') + '>톤백</option><option value="small"' + (l.pack === 'small' ? ' selected' : '') + '>소포장</option></select>' : '포대') + '</td>' : '';
+      var pk = mine ? '<td>' + (grpOf(l.item) === SBR ? '<select class="inp sm" data-o="pack" data-i="' + i + '"><option value="ton"' + (l.pack !== 'small' && l.pack !== 'pal' ? ' selected' : '') + '>톤백</option><option value="small"' + (l.pack === 'small' ? ' selected' : '') + '>소포장</option>' +
+        '<option value="pal"' + (l.pack === 'pal' ? ' selected' : '') + '>파렛트</option></select>' : '포대') + '</td>' : '';
       return '<tr><td>' + c1 + '</td><td><input class="inp sm r" inputmode="decimal" data-o="kg" data-i="' + i + '" value="' + esc(l.kg) + '"></td>' + pk +
         '<td><input class="inp sm r" inputmode="decimal" data-o="price" data-i="' + i + '" value="' + esc(l.price) + '" placeholder="-"></td>' +
         '<td><input class="inp sm" data-o="note" data-i="' + i + '" maxlength="60" value="' + esc(l.note) + '"></td>' +
