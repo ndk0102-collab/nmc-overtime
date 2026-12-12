@@ -29,6 +29,7 @@ if ('serviceWorker' in navigator) {
    v125 (같은 날 지시): ① 고무를 몇 kg 넣을지는 직접 정함 — 배합 안마다 고무 원료 투입량을 넣는 표 (정해 둔 보기에서 고르지 않음)
    ② 근거 없는 타사 비교는 두지 않음 — 비교 제품은 직접 넣고 지움 ③ 기준은 최근 12개월 실적 평균의 '평균 한 달'
    (몇 톤 나가는지 · 몇 톤 생산하는지 · 얼마를 쓰는지) ④ 보기 쉽게 — 첫 화면은 평균 한 달, 나머지 칸은 접어 둠.
+   v132 (2026-12-12 지시 "너무 복잡하다 … 내가 보낸 엑셀자료 이렇게 간단히"): 첫 화면 = 원가 계산표(엑셀 모양). 위 내용은 '상세 분석' 단추로 엶.
    이 파일에는 회사 숫자가 없습니다 — 배합 · 단가 · 지출 설정과 실적은 로그인 뒤 서버에서 받습니다. 계산식은 costmodel.js */
 :root{
   --bg:#F2F4F3; --panel:#FFFFFF; --ink:#16201C; --muted:#5E6B66; --line:#D9DFDC; --soft:#E8EDEA;
@@ -216,6 +217,45 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
   body.rpt .rptHead{display:block;font-size:11.5px;color:#333;margin:2px 0 0}
   body.rpt .sub{display:none}
 }
+/* v132 — 원가 계산표 (엑셀 모양, 첫 화면) · 화면 전환 */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;min-height:40px;padding:0 14px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;color:var(--muted)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--fin);color:#fff}
+.wrap[data-view="sheet"] .dv{display:none!important}
+.wrap[data-view="detail"] #pSheet{display:none!important}
+.wrap[data-view="sheet"]{max-width:1780px}
+.shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(336px,1fr));gap:14px;margin-top:16px;align-items:start}
+.shc{border:1px solid var(--line);border-radius:12px;padding:10px 10px 6px;background:#fff;min-width:0;scroll-margin-top:72px}
+.shh{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.shh input{flex:1;min-width:0;min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-weight:800;font-size:15.5px;background:var(--fin-soft)}
+table.t.st,table.t.sres{min-width:0;font-size:13.5px;table-layout:fixed}
+table.t.st td,table.t.st th,table.t.sres td{padding:3px 4px}
+table.t.st td:first-child,table.t.sres td:first-child{min-width:0}
+table.t.st th{font-size:12px}
+table.t.st input[type=text]{width:100%;min-width:0;min-height:32px;font-size:13.5px;padding:0 5px}
+table.t.st input[type=number]{width:100%;min-width:0;min-height:32px;font-size:13.5px;padding:0 4px;-moz-appearance:textfield;appearance:textfield}
+table.t.st input[type=number]::-webkit-inner-spin-button,table.t.st input[type=number]::-webkit-outer-spin-button,table.t.sres input[type=number]::-webkit-inner-spin-button,table.t.sres input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+table.t.sres input[type=number]{-moz-appearance:textfield;appearance:textfield}
+table.t.st tr.addr td{border-bottom:0;padding-top:6px}
+table.t.sres{margin-top:6px}
+table.t.sres td:first-child{width:56%;white-space:normal}
+table.t.sres td{white-space:normal;overflow-wrap:anywhere}
+table.t.sres input[type=number]{width:100%;max-width:132px;min-height:32px;font-size:13.5px}
+table.t.sres input.pc{width:58px;min-height:30px;font-size:13px;display:inline-block}
+table.t input.auto::placeholder{color:var(--accent);opacity:1;font-weight:700}
+table.t input.auto:placeholder-shown{border-color:#BBD2EC;background:#F6FAFE}
+.tg{display:inline-block;margin-left:4px;padding:0 6px;border-radius:999px;font-size:11px;font-weight:800;font-family:var(--f-body);vertical-align:1px;white-space:nowrap}
+.tg.a{background:var(--accent-soft);color:#174A8C} .tg.u{background:var(--warn-soft);color:#7A5200}
+table.t.sres tr.key td{font-size:14.5px}
+table.t.sres td+td small{display:block;font-size:11.5px;line-height:1.3}
+#tShSum td+td small{display:block}
+table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+#tShBase td.l small,#tShBase td:first-child small.rf{display:block;font-weight:500}
+#tShBase input[type=number]{width:96px}
+#tShBase td.tgt{text-align:left;font-family:var(--f-body);font-weight:700;color:var(--muted);white-space:normal;font-size:13px}
+#tShBase tr.sum td{background:var(--soft)}
+@media (max-width:760px){.seg button{padding:0 10px;font-size:13.5px} .shgrid{grid-template-columns:minmax(0,1fr)} #tShSum td{font-size:11px;padding:6px 2px} #tShSum td+td small{display:none} table.t.st input[type=number]{padding:0 3px;font-size:13px}}
 @media print{.bar,.nav,.tabs,.btn,.x{display:none!important} body{background:#fff;padding:0} .panel{border:0;padding:8px 0;break-inside:avoid}}
 </style>
 </head>
@@ -231,12 +271,12 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
   <p class="err" id="loginErr" role="alert"></p>
 </div>
 
-<div class="wrap" id="app" hidden>
+<div class="wrap" id="app" data-view="sheet" hidden>
   <header class="top">
     <div>
       <h1><span>NMC</span>원가 · 가격 시뮬레이션</h1>
       <p class="rptHead" id="rptHead"></p>
-      <p class="sub">지난 실적의 월 평균(판매 · 생산 · 지출)으로 한 달 손익을 계산하고, 판매가와 고무 투입량을 바꿔 가며 견줍니다. 실적은 화면을 열 때마다 시트 기록에서 새로 집계합니다.</p>
+      <p class="sub">제품마다 배합 · 판매가를 넣으면 1배치 마진과 한 달 손익을 바로 계산합니다. 전기세 · 인건비 · 고정비 같은 공통 비용은 최근 실적 평균으로 계산해 넣습니다. 실적은 화면을 열 때마다 시트 기록에서 새로 집계합니다.</p>
     </div>
     <nav class="nav" aria-label="화면 이동" data-nmc-slot data-nmc-hub="manage.html" data-nmc-hub-name="관리자">
       <a class="nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>메뉴</span></a><button type="button" id="logoutBtn">로그아웃</button>
@@ -244,20 +284,32 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
   </header>
 
   <div class="bar" id="bar">
+    <div class="seg" role="group" aria-label="화면 고르기"><button type="button" data-view-btn="sheet" aria-pressed="true">원가 계산표</button><button type="button" data-view-btn="detail" aria-pressed="false">상세 분석</button></div>
     <button class="btn" type="button" id="saveBtn" disabled>설정 저장</button>
     <button class="btn ghost" type="button" id="undoBtn" disabled>저장한 값으로 되돌리기</button>
     <button class="btn ghost" type="button" id="reloadBtn">실적 새로 고침</button>
     <span class="grow" id="asof"></span>
-    <nav class="tabs" aria-label="칸 이동">
+    <nav class="tabs dv" aria-label="칸 이동">
       <a href="#pCmp">나란히 견주기</a><a href="#pAvg">평균 한 달</a><a href="#pDecide">배합 · ㎡ 비교</a><a href="#pSim">석 달 전망</a><a href="#pSpend">지출 설정</a><a href="#pRec">원재료 · 배합표</a><a href="#pRub">원료 수급</a><a href="#pLive">이번 달 · 매입</a><a href="#pRep">월간 분석</a>
     </nav>
   </div>
   <p class="status" id="status" role="status"></p>
   <div id="warn"></div>
 
-  <section class="kpis" id="kpis" aria-label="평균 한 달 요약"></section>
+  <section class="panel" id="pSheet">
+    <h2>원가 계산표 <small id="shSpan"></small></h2>
+    <p class="hint">엑셀 원가표와 같은 계산입니다. 칸의 숫자를 바꾸면 바로 다시 계산되며, 남겨 두려면 위의 '설정 저장'을 누르십시오. 1배치 비용 다섯 줄과 고정비의 <b style="color:var(--accent)">파란 숫자</b>는 아래 '공통 비용'(최근 실적 평균)으로 계산한 값입니다 — 칸에 숫자를 넣으면 그 값을 쓰고, 칸을 비우면 다시 평균으로 돌아갑니다.</p>
+    <h3 style="margin-top:6px">제품별 요약 <small style="font-weight:600;color:var(--muted)">제품 이름을 누르면 그 칸으로 이동합니다</small></h3>
+    <div class="tw"><table class="t cmp" id="tShSum" style="min-width:620px"></table></div>
+    <div class="shgrid" id="shCols"></div>
+    <h3 style="margin-top:20px">공통 비용 <small style="font-weight:600;color:var(--muted)" id="shBaseSpan"></small></h3>
+    <p class="hint" id="shBaseHint"></p>
+    <div class="tw"><table class="t" id="tShBase" style="min-width:700px"></table></div>
+  </section>
 
-  <section class="panel" id="pCmp">
+  <section class="kpis dv" id="kpis" aria-label="평균 한 달 요약"></section>
+
+  <section class="panel dv" id="pCmp">
     <h2>나란히 견주기 <small id="cmpSpan"></small> <button class="btn ghost sm" type="button" id="cmpPrint" style="margin-left:auto">보고용 인쇄</button></h2>
     <p class="hint" id="cmpHint"></p>
     <h3 style="margin-top:6px">락칩 판매가를 얼마로 하면 <small style="font-weight:600;color:var(--muted)" id="cmpLokSub"></small></h3>
@@ -267,7 +319,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     <p class="hint" style="margin:8px 0 0">판매량이 지금 평균과 같다고 본 숫자입니다. 가격이나 배합을 바꾸면 판매량이 달라질 수 있으므로 '본전' 줄을 함께 보십시오.<span class="np"> 배합 안과 판매가는 아래 '정하는 값'에서 바꿉니다.</span></p>
   </section>
 
-  <section class="panel" id="pAvg">
+  <section class="panel dv" id="pAvg">
     <h2>평균 한 달 <small id="avgSpan"></small></h2>
     <p class="hint">한 달에 평균 몇 톤이 나가고, 몇 톤을 생산하고, 얼마를 쓰는지를 지난 실적에서 구해 한 달 손익으로 계산합니다. 아래 값을 바꾸면 바로 다시 계산됩니다.</p>
 
@@ -296,7 +348,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     </div>
   </section>
 
-  <section class="panel" id="pDecide">
+  <section class="panel dv" id="pDecide">
     <h2>배합 · ㎡ 비교 <small>배합 안마다 kg · 배치 · ㎡ 기준으로 견줍니다</small></h2>
     <h3 style="margin-top:8px">kg · 배치 기준</h3>
     <div class="tw"><table class="t" id="tKg"></table></div>
@@ -308,7 +360,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     <div class="ctl" style="margin:8px 0 0"><button class="btn ghost sm" type="button" id="compAdd">비교 제품 추가</button></div>
   </section>
 
-  <details class="panel fold" id="pSim">
+  <details class="panel fold dv" id="pSim">
     <summary><h2>석 달 현금 전망 <small id="simSrc"></small></h2><span class="sum" id="sumSim"></span></summary>
     <div class="fb">
       <p class="hint">판매 · 생산 계획(톤)과 잔업 수당을 고치면 바로 다시 계산됩니다. 진행 중인 달은 이미 나간 실적 금액에 남은 계획 물량 × 단가를 더합니다. 원재료는 생산한 달에 지출하는 것으로 봅니다.</p>
@@ -320,7 +372,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     </div>
   </details>
 
-  <details class="panel fold" id="pSpend">
+  <details class="panel fold dv" id="pSpend">
     <summary><h2>지출 설정 · 손익분기</h2><span class="sum" id="sumSpend"></span></summary>
     <div class="fb">
       <div class="grid2">
@@ -333,7 +385,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     </div>
   </details>
 
-  <details class="panel fold" id="pRec">
+  <details class="panel fold dv" id="pRec">
     <summary><h2>원재료 단가 · 배합표</h2><span class="sum" id="sumRec"></span></summary>
     <div class="fb">
       <h3 style="margin-top:6px">원재료 단가</h3>
@@ -347,7 +399,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     </div>
   </details>
 
-  <details class="panel fold" id="pRub">
+  <details class="panel fold dv" id="pRub">
     <summary><h2>원료 수급</h2><span class="sum" id="sumRub"></span></summary>
     <div class="fb">
       <div id="rubNote"></div>
@@ -358,7 +410,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     </div>
   </details>
 
-  <details class="panel fold" id="pLive">
+  <details class="panel fold dv" id="pLive">
     <summary><h2>이번 달 · 세금계산서 매입</h2><span class="sum" id="sumLive"></span></summary>
     <div class="fb">
       <div id="liveNow"></div>
@@ -367,7 +419,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     </div>
   </details>
 
-  <details class="panel fold" id="pRep">
+  <details class="panel fold dv" id="pRep">
     <summary><h2>월간 분석 기록 <small>매월 11일 아침에 한 건씩 기록됩니다</small></h2><span class="sum" id="sumRep"></span></summary>
     <div class="fb">
       <div id="reps"></div>
@@ -574,7 +626,208 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     $('recs').innerHTML = h;
   }
 
-  function buildAll() { buildMix(); buildDecide(); buildComp(); buildSpend(); buildMats(); buildRecs(); calc(); buildSim(); paint(); }
+  /* ───────── v132 원가 계산표 (엑셀 모양 — 첫 화면) ─────────
+     2026-12-12 12:01 지시: "원가가격 시뮬레이터 저거 너무 복잡하다. 이거 내가 보낸 엑셀자료 이렇게 간단히 만들고 거기에 따른 나머지 고정비라던지
+     전기세라던지 인건비라던지 … 니가 그냥 다 계산해서 평균 이정도 나오는 데이터를 기반으로 여기에 넣어놔라. 그랬을때 어떻게 변화되는지 내가 그걸 보고싶은거니까"
+     칸(제품)마다 엑셀과 같은 순서: 배합 줄(품목 · kg · 단가 · 금액) → 판매 가능량 · kg당 재료비 → 1배치(판매금액 − 재료비 − 전기세 · 인건비 · 포장재 ·
+     운송 · 기타잡비 = 마진) → 한 달(kg당 이익 · 고정비 · 손익분기 · 이달매출 · 이달수익) → ㎡당 비교(남명 · 타사).
+     1배치 비용 다섯 줄과 고정비는 비워 두면 '공통 비용'으로 계산: 최근 끝난 달(최대 12개월) 실적 평균의 월 지출 × 칼라칩 배분율 ÷ 월 생산량 = 1kg당,
+     × 그 칸의 판매 가능량 = 1배치. 고정비 = 칼라칩 배분 합계(이자 포함, 1배치 마진에는 이자 없음). 숫자를 넣으면 그 값(칸을 비우면 다시 평균).
+     배합 · 단가 · 판매가는 서버 설정에만 있고 이 파일에는 없습니다. */
+  var VIEW = /^#(detail$|p(?!Sheet))/.test(location.hash) ? 'detail' : 'sheet';
+  var OHK = [['elec', '전기세'], ['labor', '인건비'], ['pack', '파레트 · 비닐 · 포대'], ['fork', '지게차 · 운송'], ['misc', '기타잡비']];
+  function shOk() { return !!(S && S.sheet && Array.isArray(S.sheet.cols)); }
+  /** 공통 비용: 월 지출(회사 전체) → 칼라칩 배분 → 1kg당 */
+  function shBase() {
+    var sp = OUT.spend, sh = N(S.ref.chipShare), prod = N(sp.prodVol), b = { share: sh, prod: prod, vol: N(sp.vol) };
+    b.mLabor = N(sp.wage) + N(sp.ot) + N(sp.burden); b.mMisc = N(sp.ops) + N(sp.meal);
+    b.labor = b.mLabor * sh; b.elec = N(sp.elec) * sh; b.misc = b.mMisc * sh; b.intr = N(sp.interest) * sh; b.pack = N(sp.pack); b.fork = N(sp.logi);
+    b.kg = { elec: prod > 0 ? b.elec / prod : 0, labor: prod > 0 ? b.labor / prod : 0, pack: N(S.vari.pack), fork: N(S.vari.logi), misc: prod > 0 ? b.misc / prod : 0 };
+    b.kgIntr = prod > 0 ? b.intr / prod : 0;
+    b.fixed = b.labor + b.elec + b.misc + b.intr + b.pack + b.fork;
+    return b;
+  }
+  /** 한 칸(제품) 계산 — 엑셀 원가표와 같은 식 */
+  function shCol(c, B) {
+    var kg = 0, mat = 0, amt = [];
+    (c.items || []).forEach(function (it) { var a = N(it[1]) * N(it[2]); kg += N(it[1]); mat += a; amt.push(a); });
+    var sell = kg * (1 - N(c.loss)), per = sell > 0 ? mat / sell : 0, price = N(c.price), rev = sell * price, oh = {}, auto = {}, ohSum = 0;
+    OHK.forEach(function (o) { var k = o[0], a = N(B.kg[k]) * sell, v = c.oh && c.oh[k] != null ? N(c.oh[k]) : a; auto[k] = a; oh[k] = v; ohSum += v; });
+    var cost = mat + ohSum, margin = rev - cost, pk = price - per, fixed = c.fixed != null ? N(c.fixed) : B.fixed, qty = N(c.qty), m = c.m2 || {};
+    var r = { kg: kg, mat: mat, amt: amt, sell: sell, per: per, price: price, rev: rev, oh: oh, auto: auto, ohSum: ohSum, cost: cost, margin: margin,
+      mPct: rev > 0 ? margin / rev : 0, mKg: sell > 0 ? margin / sell : 0, pk: pk, fixed: fixed, be: pk > 0 ? fixed / pk : null, qty: qty, mRev: qty * price, mProfit: qty * pk - fixed,
+      nmChip: N(m.kg) * price, nmBinder: N(m.kg) * N(m.b) * N(m.bp), cChip: N(m.ckg) * N(m.cp), cBinder: N(m.ckg) * N(m.cb) * N(m.bp) };
+    r.nm2 = r.nmChip + r.nmBinder; r.c2 = r.cChip + r.cBinder; r.d2 = r.nm2 - r.c2;
+    return r;
+  }
+  function shName(c, i) { return String((c && c.n) || '').trim() || ('제품 ' + (i + 1)); }
+  var SHB = [   // 공통 비용 입력: [id, 이름, 경로, 배율, step, 단위, 덧붙임]
+    ['wage', '급여 <small>기본급 + 성과급</small>', 'fixed.wage', 10000, '10', '만 원', ''],
+    ['ot', '잔업 · 휴일 수당', 'fixed.ot', 10000, '10', '만 원', ' data-b="null" class="auto"'],
+    ['burden', '회사 부담 <small>4대보험 · 퇴직 적립 — 급여 대비</small>', 'fixed.burden', 0.01, '0.5', '%', ''],
+    ['elec', '전기', 'fixed.elec', 10000, '10', '만 원', ''],
+    ['ops', '운영비 <small>수선 · 소모품 · 수수료 · 연료</small>', 'fixed.ops', 10000, '10', '만 원', ''],
+    ['meal', '구내식당', 'fixed.meal', 10000, '10', '만 원', ''],
+    ['pack', '포장재 <small>칼라칩 생산 1kg당</small>', 'vari.pack', 1, '1', '원/kg', ''],
+    ['logi', '납품 물류 · 운송 <small>칼라칩 판매 1kg당</small>', 'vari.logi', 1, '1', '원/kg', ''],
+    ['interest', '은행 이자', 'fixed.interest', 10000, '10', '만 원', ''],
+    ['share', '칼라칩 배분율 <small>회사 지출 중 칼라칩이 맡는 비율</small>', 'ref.chipShare', 0.01, '1', '%', ''],
+    ['prod', '기준 생산량 <small>칼라칩 · 월</small>', 'ref.prod', 1000, '1', '톤', ' data-b="null" class="auto"'],
+    ['vol', '기준 판매량 <small>칼라칩 · 월</small>', 'ref.vol', 1000, '1', '톤', ' data-b="null" class="auto"']];
+  function buildSheet() {
+    if (!shOk()) {
+      $('shCols').innerHTML = '<p class="note warn">서버가 아직 원가 계산표를 지원하지 않습니다. 서버 새 버전 배포 뒤에 다시 열어 주십시오. 그동안은 \'상세 분석\'을 쓰실 수 있습니다.</p>';
+      $('tShSum').innerHTML = ''; $('tShBase').innerHTML = ''; return;
+    }
+    var h = '', one = S.sheet.cols.length <= 1;
+    S.sheet.cols.forEach(function (c, i) {
+      var P = 'sheet.cols.' + i + '.', nm = esc(shName(c, i));
+      h += '<div class="shc" id="shc_' + i + '"><div class="shh"><input type="text" data-sht="' + P + 'n" maxlength="30" value="' + esc(c.n) + '" aria-label="제품 이름">' +
+        '<button class="btn ghost sm" type="button" data-shcopy="' + i + '" title="이 칸을 복사해 바로 옆에 새 칸으로 만듭니다">복사</button>' +
+        (one ? '' : '<button class="btn red sm" type="button" data-shdel="' + i + '" aria-label="' + nm + ' 칸 삭제">삭제</button>') + '</div>' +
+        '<table class="t st"><colgroup><col style="width:32%"><col style="width:19%"><col style="width:20%"><col style="width:22%"><col style="width:7%"></colgroup>' +
+        '<thead><tr><th>품목</th><th>kg</th><th>단가</th><th>금액</th><th></th></tr></thead><tbody>';
+      (c.items || []).forEach(function (it, j) {
+        var Q = P + 'items.' + j + '.', lab = esc(String(it[0] || '품목'));
+        h += '<tr><td><input type="text" data-sht="' + Q + '0" maxlength="30" value="' + esc(it[0]) + '" aria-label="품목 이름"></td>' +
+          '<td>' + inp(Q + '1', 1, 'any', ' aria-label="' + lab + ' kg"') + '</td>' +
+          '<td>' + inp(Q + '2', 1, 'any', ' data-b="0" aria-label="' + lab + ' 단가"') + '</td>' +
+          '<td id="sha_' + i + '_' + j + '"></td><td><button class="x" type="button" data-shidel="' + i + '.' + j + '" title="이 줄 빼기" aria-label="' + lab + ' 줄 빼기">×</button></td></tr>';
+      });
+      h += '<tr class="addr"><td colspan="5"><button class="btn ghost sm" type="button" data-shiadd="' + i + '">줄 추가</button></td></tr></tbody></table>' +
+        '<table class="t sres"><tbody>' +
+        '<tr class="sum"><td>합계</td><td id="shk_' + i + '"></td></tr>' +
+        '<tr><td>파쇄 시 미분 ' + inp(P + 'loss', 0.01, '0.5', ' class="pc" aria-label="파쇄 시 미분 비율 (%)"') + ' %</td><td id="shl_' + i + '"></td></tr>' +
+        '<tr><td>판매 가능량</td><td id="shy_' + i + '"></td></tr>' +
+        '<tr class="key"><td>kg당 재료비</td><td id="shp_' + i + '"></td></tr>' +
+        '<tr class="sec"><td colspan="2">1배치 기준</td></tr>' +
+        '<tr><td>판매가 <small>원/kg</small></td><td>' + inp(P + 'price', 1, '10', ' aria-label="' + nm + ' 판매가 (원/kg)"') + '</td></tr>' +
+        '<tr><td>1배치 판매금액</td><td id="shr_' + i + '"></td></tr>' +
+        '<tr><td>재료비</td><td id="shm_' + i + '"></td></tr>' +
+        OHK.map(function (o) { return '<tr><td>' + o[1] + ' <span class="tg" id="sht_' + i + '_' + o[0] + '"></span></td><td>' + inp(P + 'oh.' + o[0], 1, 'any', ' data-b="null" class="auto" aria-label="' + nm + ' ' + o[1] + ' (1배치)"') + '</td></tr>'; }).join('') +
+        '<tr class="sum"><td>합계</td><td id="shtot_' + i + '"></td></tr>' +
+        '<tr class="key"><td>마진</td><td id="shmg_' + i + '"></td></tr>' +
+        '<tr class="sec"><td colspan="2">한 달 기준</td></tr>' +
+        '<tr><td>kg당 이익 <small>판매가 − 재료비</small></td><td id="shpk_' + i + '"></td></tr>' +
+        '<tr><td>고정비 <small>만 원/월</small> <span class="tg" id="shtf_' + i + '"></span></td><td>' + inp(P + 'fixed', 10000, 'any', ' data-b="null" class="auto" aria-label="' + nm + ' 고정비 (만 원/월)"') + '</td></tr>' +
+        '<tr><td>손익분기 <small>kg/월</small></td><td id="shbe_' + i + '"></td></tr>' +
+        '<tr><td>이달판매량 <small>kg</small></td><td>' + inp(P + 'qty', 1, 'any', ' aria-label="' + nm + ' 이달판매량 (kg)"') + '</td></tr>' +
+        '<tr><td>이달매출</td><td id="shmr_' + i + '"></td></tr>' +
+        '<tr class="key"><td>이달수익</td><td id="shmp_' + i + '"></td></tr>' +
+        '<tr class="sec"><td colspan="2">㎡당 비교 <small>칩 + 바인더</small></td></tr>' +
+        '<tr><td>바인더 가격 <small>원/kg</small></td><td>' + inp(P + 'm2.bp', 1, '10', ' aria-label="' + nm + ' 바인더 가격"') + '</td></tr>' +
+        '<tr><td>남명 칩 소요량 <small>kg/㎡</small></td><td>' + inp(P + 'm2.kg', 1, '0.1', ' aria-label="' + nm + ' 남명 칩 소요량"') + '</td></tr>' +
+        '<tr><td>남명 바인더 함량 <small>%</small></td><td>' + inp(P + 'm2.b', 0.01, '0.5', ' aria-label="' + nm + ' 남명 바인더 함량 (%)"') + '</td></tr>' +
+        '<tr><td>남명 ㎡당 <small id="shn2d_' + i + '"></small></td><td id="shn2_' + i + '"></td></tr>' +
+        '<tr><td>타사 칩 가격 <small>원/kg</small></td><td>' + inp(P + 'm2.cp', 1, '10', ' aria-label="' + nm + ' 타사 칩 가격"') + '</td></tr>' +
+        '<tr><td>타사 칩 소요량 <small>kg/㎡</small></td><td>' + inp(P + 'm2.ckg', 1, '0.1', ' aria-label="' + nm + ' 타사 칩 소요량"') + '</td></tr>' +
+        '<tr><td>타사 바인더 함량 <small>%</small></td><td>' + inp(P + 'm2.cb', 0.01, '0.5', ' aria-label="' + nm + ' 타사 바인더 함량 (%)"') + '</td></tr>' +
+        '<tr><td>타사 ㎡당 <small id="shc2d_' + i + '"></small></td><td id="shc2_' + i + '"></td></tr>' +
+        '<tr class="key"><td>남명 − 타사 <small>㎡당</small></td><td id="shd2_' + i + '"></td></tr>' +
+        '</tbody></table></div>';
+    });
+    $('shCols').innerHTML = h;
+    var b = '<thead><tr><th>항목</th><th>입력</th><th>한 달 <small>회사 전체</small></th><th>칼라칩 배분</th><th>1kg당</th><th style="text-align:left">들어가는 칸</th></tr></thead><tbody>';
+    function inRow(x) { return '<tr><td>' + x[1] + '<small class="rf" id="shbr_' + x[0] + '"></small></td><td>' + inp(x[2], x[3], x[4], x[6] + ' aria-label="' + esc(x[1].replace(/<[^>]+>/g, '').trim()) + '"') + ' <small>' + x[5] + '</small></td>'; }
+    function sumRow(k, label, tgt) { return '<tr class="sum"><td>' + label + '</td><td></td><td id="shbm_' + k + '"></td><td id="shbc_' + k + '"></td><td id="shbk_' + k + '"></td><td class="tgt">' + tgt + '</td></tr>'; }
+    var X = {}; SHB.forEach(function (x) { X[x[0]] = x; });
+    b += inRow(X.wage) + '<td id="shbm_wage"></td><td></td><td></td><td></td></tr>' + inRow(X.ot) + '<td id="shbm_ot"></td><td></td><td></td><td></td></tr>' +
+      inRow(X.burden) + '<td id="shbm_burden"></td><td></td><td></td><td></td></tr>' + sumRow('labor', '인건비 소계', '인건비') +
+      inRow(X.elec) + '<td id="shbm_elec"></td><td id="shbc_elec"></td><td id="shbk_elec"></td><td class="tgt">전기세</td></tr>' +
+      inRow(X.ops) + '<td id="shbm_ops"></td><td></td><td></td><td></td></tr>' + inRow(X.meal) + '<td id="shbm_meal"></td><td></td><td></td><td></td></tr>' + sumRow('misc', '운영비 · 식당 소계', '기타잡비') +
+      inRow(X.pack) + '<td id="shbm_pack"></td><td id="shbc_pack"></td><td id="shbk_pack"></td><td class="tgt">파레트 · 비닐 · 포대</td></tr>' +
+      inRow(X.logi) + '<td id="shbm_logi"></td><td id="shbc_logi"></td><td id="shbk_logi"></td><td class="tgt">지게차 · 운송</td></tr>' +
+      inRow(X.interest) + '<td id="shbm_interest"></td><td id="shbc_interest"></td><td id="shbk_interest"></td><td class="tgt">고정비에만 (1배치 마진에는 넣지 않음)</td></tr>' +
+      sumRow('fixed', '고정비 합계 <small>칼라칩 배분 · 월</small>', '고정비') +
+      '<tr class="sec"><td colspan="6">배분 기준</td></tr>' +
+      inRow(X.share) + '<td colspan="4" class="tgt" id="shbm_share"></td></tr>' + inRow(X.prod) + '<td colspan="4" class="tgt" id="shbm_prod"></td></tr>' + inRow(X.vol) + '<td colspan="4" class="tgt" id="shbm_vol"></td></tr>';
+    $('tShBase').innerHTML = b + '</tbody>';
+  }
+  function paintSheet() {
+    if (!shOk()) return;
+    var B = shBase(), mo = OUT.month, R = S.sheet.cols.map(function (c) { return shCol(c, B); });
+    var span = mo.n ? '기준: ' + ymFull(mo.from) + ' ~ ' + ymFull(mo.to) + ' 실적 평균 (' + mo.n + '개월)' : '실적 없음';
+    O('shSpan', esc(span)); O('shBaseSpan', esc(span));
+    function cellNeg(id, html, v) { O(id, html, v < 0 ? 'neg' : ''); }
+    S.sheet.cols.forEach(function (c, i) {
+      var r = R[i];
+      (c.items || []).forEach(function (it, j) { O('sha_' + i + '_' + j, N(r.amt[j]) ? w(r.amt[j]) : ''); });
+      O('shk_' + i, w(r.kg, 2) + ' kg<small>재료비 ' + w(r.mat) + '원</small>');
+      O('shl_' + i, (r.kg - r.sell > 0 ? '−' : '') + w(r.kg - r.sell, 2) + ' kg');
+      O('shy_' + i, w(r.sell, 2) + ' kg');
+      O('shp_' + i, w(r.per, 1) + '원');
+      O('shr_' + i, w(r.rev) + '원'); O('shm_' + i, w(r.mat) + '원');
+      OHK.forEach(function (o) {
+        var k = o[0], man1 = c.oh && c.oh[k] != null, el = document.querySelector('[data-p="sheet.cols.' + i + '.oh.' + k + '"]');
+        if (el) { el.placeholder = w(r.auto[k]); el.title = '실적 평균으로 계산한 값 ' + w(r.auto[k]) + '원 — 숫자를 넣으면 그 값을 쓰고, 비우면 다시 평균'; }
+        O('sht_' + i + '_' + k, man1 ? '직접 입력' : '평균', 'tg ' + (man1 ? 'u' : 'a'));
+      });
+      O('shtot_' + i, w(r.cost) + '원');
+      cellNeg('shmg_' + i, w(r.margin) + '원 <small>마진율 ' + pct(r.mPct) + ' · kg당 ' + w(r.mKg) + '원</small>', r.margin);
+      O('shpk_' + i, w(r.pk, 1) + '원');
+      var fe = document.querySelector('[data-p="sheet.cols.' + i + '.fixed"]');
+      if (fe) { fe.placeholder = w(B.fixed / 1e4); fe.title = '공통 비용 합계 ' + man(B.fixed) + ' — 숫자(만 원)를 넣으면 그 값을 쓰고, 비우면 다시 평균'; }
+      O('shtf_' + i, c.fixed != null ? '직접 입력' : '평균', 'tg ' + (c.fixed != null ? 'u' : 'a'));
+      O('shbe_' + i, r.be == null ? '–<small>kg당 이익이 0 이하</small>' : w(r.be) + ' kg<small>' + ton(r.be) + '톤</small>');
+      O('shmr_' + i, man(r.mRev));
+      cellNeg('shmp_' + i, man(r.mProfit), r.mProfit);
+      O('shn2d_' + i, '칩 ' + w(r.nmChip) + ' + 바인더 ' + w(r.nmBinder)); O('shn2_' + i, w(r.nm2) + '원');
+      O('shc2d_' + i, '칩 ' + w(r.cChip) + ' + 바인더 ' + w(r.cBinder)); O('shc2_' + i, w(r.c2) + '원');
+      O('shd2_' + i, (r.d2 > 0 ? '+' : '') + w(r.d2) + '원', r.d2 > 0 ? 'neg' : r.d2 < 0 ? 'pos' : '');
+    });
+    /* 제품별 요약 */
+    var cols = S.sheet.cols, h = '<thead><tr><th>항목</th>' + cols.map(function (c, i) { return '<th><a href="#shc_' + i + '">' + esc(shName(c, i)) + '</a></th>'; }).join('') + '</tr></thead><tbody>';
+    function row(label, f, cl) { return '<tr' + (cl ? ' class="' + cl + '"' : '') + '><td>' + label + '</td>' + R.map(function (r, i) { var x = f(r, i); return '<td' + (x[1] ? ' class="' + x[1] + '"' : '') + '>' + x[0] + '</td>'; }).join('') + '</tr>'; }
+    h += row('판매가 <small>원/kg</small>', function (r) { return [w(r.price)]; }) +
+      row('kg당 재료비 <small>원</small>', function (r) { return [w(r.per)]; }) +
+      row('1배치 마진율', function (r) { return [pct(r.mPct) + '<small>' + w(r.margin) + '원</small>', r.margin < 0 ? 'neg' : '']; }) +
+      row('kg당 이익 <small>원 · 판매가 − 재료비</small>', function (r) { return [w(r.pk)]; }) +
+      row('손익분기 <small>톤/월</small>', function (r) { return [r.be == null ? '–' : ton(r.be)]; }) +
+      row('이달판매량 <small>톤</small>', function (r) { return [ton(r.qty)]; }) +
+      row('이달수익 <small>만 원</small>', function (r) { var v = Math.round(r.mProfit / 1e4); return [w(v), v < 0 ? 'neg' : v > 0 ? 'pos' : '']; }, 'key') +
+      row('㎡당 남명 − 타사 <small>원</small>', function (r) { return [(r.d2 > 0 ? '+' : '') + w(r.d2), r.d2 > 0 ? 'neg' : r.d2 < 0 ? 'pos' : '']; });
+    $('tShSum').innerHTML = h + '</tbody>';
+    $('tShSum').style.minWidth = Math.max(420, 140 + cols.length * 96) + 'px';
+    /* 공통 비용 */
+    var sp = OUT.spend, lb = LIVE.labor, am = OUT.avg && OUT.avg.mean ? OUT.avg.mean : {}, nAvg = mo.n || 0;
+    O('shbm_wage', man(sp.wage)); O('shbm_ot', man(sp.ot)); O('shbm_burden', man(sp.burden)); O('shbm_elec', man(sp.elec)); O('shbm_ops', man(sp.ops)); O('shbm_meal', man(sp.meal));
+    O('shbm_labor', man(B.mLabor)); O('shbc_labor', man(B.labor)); O('shbk_labor', w(B.kg.labor, 1) + '원');
+    O('shbc_elec', man(B.elec)); O('shbk_elec', w(B.kg.elec, 1) + '원');
+    O('shbm_misc', man(B.mMisc)); O('shbc_misc', man(B.misc)); O('shbk_misc', w(B.kg.misc, 1) + '원');
+    O('shbm_pack', man(B.pack) + ' <small>생산 ' + ton(B.prod) + '톤 기준</small>'); O('shbc_pack', man(B.pack) + ' <small>배분 없음</small>'); O('shbk_pack', w(B.kg.pack, 1) + '원');
+    O('shbm_logi', man(B.fork) + ' <small>판매 ' + ton(B.vol) + '톤 기준</small>'); O('shbc_logi', man(B.fork) + ' <small>배분 없음</small>'); O('shbk_logi', w(B.kg.fork, 1) + '원');
+    O('shbm_interest', man(sp.interest)); O('shbc_interest', man(B.intr)); O('shbk_interest', w(B.kgIntr, 1) + '원');
+    O('shbc_fixed', man(B.fixed)); O('shbk_fixed', w(B.prod > 0 ? B.fixed / B.prod : 0, 1) + '원 <small>생산 1kg당</small>');
+    O('shbm_share', '회사 전체 지출(급여 · 잔업 · 회사 부담 · 전기 · 운영비 · 식당 · 이자)에 곱합니다. 포장재 · 운송은 칼라칩 kg 기준이라 곱하지 않습니다. <span class="pill e">추정</span>');
+    O('shbm_prod', (S.ref.prod == null ? '비어 있음 — ' : '비우면 ') + '최근 ' + nAvg + '개월 평균 ' + ton(am.prod) + '톤 <span class="pill m">실측</span> · 1kg당 금액 = 칼라칩 배분 ÷ 생산량');
+    O('shbm_vol', (S.ref.vol == null ? '비어 있음 — ' : '비우면 ') + '최근 ' + nAvg + '개월 평균 ' + ton(am.chip) + '톤 <span class="pill m">실측</span> · 납품 물류 금액에 씀');
+    function ref2(id, t) { var e = $('shbr_' + id); if (e) e.innerHTML = t; }
+    var b3 = buyAvg(['pack'], 3), t3 = buyAvg(['trans'], 3), r3 = buyAvg(['repair', 'fee', 'etc'], 3);
+    ref2('wage', lb ? '참고: 급여 설정 재직 ' + w(lb.n) + '명 기본급 + 성과급 ' + man(lb.base + lb.bonus) + ' <span class="pill m">실측</span>' : '설정값');
+    ref2('ot', nAvg ? (S.fixed.ot == null ? '비어 있음 — ' : '비우면 ') + '잔업 기록 최근 ' + nAvg + '개월 평균 ' + man(am.ot) + ' (월 ' + w(am.otH) + '시간 × 통상시급 × 1.5) <span class="pill e">추정</span>' : '잔업 기록 평균');
+    var ote = document.querySelector('#tShBase [data-p="fixed.ot"]'); if (ote) ote.placeholder = w(N(am.ot) / 1e4);
+    var pe = document.querySelector('#tShBase [data-p="ref.prod"]'); if (pe) pe.placeholder = w(N(am.prod) / 1000, 1);
+    var ve = document.querySelector('#tShBase [data-p="ref.vol"]'); if (ve) ve.placeholder = w(N(am.chip) / 1000, 1);
+    ref2('burden', '설정값 <span class="pill e">추정</span>');
+    ref2('elec', '설정값');
+    ref2('ops', r3 ? '참고: 최근 3개월 세금계산서(수선 · 수수료 · 기타) 월 ' + man(r3) + ' <span class="pill m">실측</span>' : '설정값');
+    ref2('meal', '설정값');
+    ref2('pack', b3 ? '참고: 최근 3개월 포장재 매입 월 ' + man(b3) + ' <span class="pill m">실측</span>' : '설정값');
+    ref2('logi', t3 ? '참고: 최근 3개월 운송 · 연료 매입 월 ' + man(t3) + ' <span class="pill m">실측</span>' : '설정값');
+    ref2('interest', '설정값 <span class="pill e">추정</span>');
+    ref2('share', '폐타이어 라인 · 시공과 나눈 비율');
+    $('shBaseHint').innerHTML = '1kg당 금액 = 칼라칩 배분 ÷ 기준 생산량(월 ' + ton(B.prod) + '톤). 1배치 비용 = 1kg당 금액 × 그 칸의 판매 가능량. ' +
+      '고정비 = 칼라칩 배분 합계 ' + man(B.fixed) + '(이자 포함). 여기 값은 \'상세 분석\'의 지출 설정과 같은 값이며, 한쪽에서 바꾸면 다른 쪽도 바뀝니다.';
+  }
+  function setView(v) {
+    VIEW = v === 'detail' ? 'detail' : 'sheet';
+    $('app').setAttribute('data-view', VIEW);
+    var bs = document.querySelectorAll('[data-view-btn]');
+    for (var k = 0; k < bs.length; k++) bs[k].setAttribute('aria-pressed', String(bs[k].getAttribute('data-view-btn') === VIEW));
+    if (S && OUT) paint();
+  }
+
+  function buildAll() { buildMix(); buildDecide(); buildComp(); buildSpend(); buildMats(); buildRecs(); buildSheet(); calc(); buildSim(); paint(); }
 
   /* ───────── 그리기: 결과 (값이 바뀔 때마다) ───────── */
   function calc() {
@@ -1025,13 +1278,14 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
 
   function paint() {
     calc();
-    paintKpi(); paintCmp(); paintAvg(); paintDecide(); paintSim(); paintSpend(); paintMats(); paintRecs(); paintRub(); paintLive(); paintReps();
+    if (VIEW === 'sheet') paintSheet();
+    else { paintKpi(); paintCmp(); paintAvg(); paintDecide(); paintSim(); paintSpend(); paintMats(); paintRecs(); paintRub(); paintLive(); paintReps(); }
     var d = dirty();
     $('saveBtn').disabled = !d || busy; $('undoBtn').disabled = !d || busy;
     $('asof').innerHTML = '실적 기준 ' + esc(LIVE.at || '') + (d ? ' · <span class="dirty">저장하지 않은 변경이 있습니다</span>' : '');
     var wn = (LIVE.warn || []);
     $('warn').innerHTML = (wn.length ? '<p class="note warn">' + wn.map(esc).join('<br>') + '</p>' : '') +
-      (INVDIFF.length ? '<p class="note warn" id="invWarn">설정 단가가 계산서(최근 단가 · 평균 단가)와 다른 원재료: ' + INVDIFF.slice(0, 4).join(' / ') + (INVDIFF.length > 4 ? ' 외 ' + (INVDIFF.length - 4) + '개' : '') + ' — <a href="#pRec">원재료 단가 · 배합표</a>의 \'계산서에 적힌 단가\' 표에서 확인할 수 있습니다.</p>' : '');
+      (VIEW === 'detail' && INVDIFF.length ? '<p class="note warn" id="invWarn">설정 단가가 계산서(최근 단가 · 평균 단가)와 다른 원재료: ' + INVDIFF.slice(0, 4).join(' / ') + (INVDIFF.length > 4 ? ' 외 ' + (INVDIFF.length - 4) + '개' : '') + ' — <a href="#pRec">원재료 단가 · 배합표</a>의 \'계산서에 적힌 단가\' 표에서 확인할 수 있습니다.</p>' : '');
   }
 
   /* ───────── 입력 ───────── */
@@ -1072,6 +1326,8 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
       planMonth(Number(a[0]))[a[1]] = Math.max(0, N(el.value)) * s2;
       paint(); return;
     }
+    var st = el.getAttribute('data-sht');
+    if (st) { setp(S, st, String(el.value).slice(0, 30)); paint(); return; }
     var tp = el.getAttribute('data-t');
     if (tp) { setp(S, tp, String(el.value).slice(0, Number(el.getAttribute('maxlength')) || 30)); if (ev.type === 'change') { rebuildKeep(); } else paint(); return; }
   }
@@ -1116,6 +1372,24 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
     var a;
     if ((a = el.getAttribute('data-lok')) != null) { S.price.lok = N(a); var ln = $('lokNum'), rg = $('lokRange'); if (ln) ln.value = a; if (rg) rg.value = a; paint(); return; }
     if ((a = el.getAttribute('data-compdel')) != null) { S.comp.splice(Number(a), 1); rebuildKeep(); return; }
+    if ((a = el.getAttribute('data-shcopy')) != null && shOk()) {
+      if (S.sheet.cols.length >= 12) { status('원가 계산표 칸은 12개까지 둘 수 있습니다.', true); return; }
+      var sc = JSON.parse(JSON.stringify(S.sheet.cols[Number(a)])); sc.n = (shName(sc, Number(a)) + ' 복사').slice(0, 30);
+      S.sheet.cols.splice(Number(a) + 1, 0, sc); rebuildKeep(); status("'" + sc.n + "' 칸을 만들었습니다. 저장하려면 '설정 저장'을 누르십시오."); return;
+    }
+    if ((a = el.getAttribute('data-shdel')) != null && shOk()) {
+      if (S.sheet.cols.length <= 1) return;
+      if (!armed(el, 'sh' + a, '한 번 더 누르면 삭제')) return;
+      S.sheet.cols.splice(Number(a), 1); rebuildKeep(); return;
+    }
+    if ((a = el.getAttribute('data-shiadd')) != null && shOk()) {
+      var sci = S.sheet.cols[Number(a)];
+      if (sci.items.length >= 30) { status('한 칸에 품목은 30줄까지 둘 수 있습니다.', true); return; }
+      sci.items.push(['', 0, 0]); rebuildKeep();
+      var nt = document.querySelector('[data-sht="sheet.cols.' + a + '.items.' + (sci.items.length - 1) + '.0"]'); if (nt) nt.focus();
+      return;
+    }
+    if ((a = el.getAttribute('data-shidel')) != null && shOk()) { var q = a.split('.'); S.sheet.cols[Number(q[0])].items.splice(Number(q[1]), 1); rebuildKeep(); return; }
     if ((a = el.getAttribute('data-apply')) != null) { S.mats[Number(a)].price = N(el.getAttribute('data-v')); rebuildKeep(); return; }
     if ((a = el.getAttribute('data-itemdel')) != null) { var p = a.split('.'); S.recipes[Number(p[0])].items.splice(Number(p[1]), 1); rebuildKeep(); return; }
     if ((a = el.getAttribute('data-reccopy')) != null) {
@@ -1166,6 +1440,10 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
   $('app').addEventListener('change', onChange);
   $('app').addEventListener('click', onClick);
   $('saveBtn').addEventListener('click', save);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-view-btn]'), function (b) {
+    b.addEventListener('click', function () { setView(b.getAttribute('data-view-btn')); try { history.replaceState(null, '', VIEW === 'detail' ? '#detail' : location.pathname + location.search); } catch (e) {} });
+  });
+  setView(VIEW);
   $('undoBtn').addEventListener('click', function () { if (!S || !dirty()) return; S = JSON.parse(SAVED); rebuildKeep(); status('저장한 값으로 되돌렸습니다.'); });
   $('reloadBtn').addEventListener('click', function () { load('실적을 다시 집계하는 중입니다…').catch(function (e) { status(errText(e), true); }); });
   $('planReset').addEventListener('click', function () { if (!S) return; S.plan = null; rebuildKeep(); });
@@ -1208,7 +1486,7 @@ table.t.cmp tr.key td.nowc{background:var(--fin-soft)}
   });
   $('logoutBtn').addEventListener('click', function () { var t = token; setToken(''); if (t) post({ action: 'logout', token: t }).catch(function () {}); logoutLocal(''); });
 
-  if (DEMO) window.__cost = { get S() { return S; }, get OUT() { return OUT; }, get LIVE() { return LIVE; } };
+  if (DEMO) window.__cost = { get S() { return S; }, get OUT() { return OUT; }, get LIVE() { return LIVE; }, get VIEW() { return VIEW; }, shBase: function () { return shBase(); }, shCol: function (c) { return shCol(c, shBase()); } };
   if (window.NMCAuth && NMCAuth.topOnly && NMCAuth.topOnly(NAME)) return;   // 이 계정으로 열 수 없는 화면 (서버도 forbidden)
   if (!M) { $('loginView').hidden = true; $('app').hidden = false; status('계산식 파일을 불러오지 못했습니다. 새로 고침 해 주십시오.', true); return; }
   if (token) load().catch(function (e) { if ($('loginView').hidden) { $('app').hidden = false; status(errText(e), true); } });
