@@ -333,6 +333,8 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
 .pc .pmsg.err{color:#C00000}
 .pc .pmsg.ok{color:#006000}
 .pc .pmsg.info{color:#003C8C}
+.pc .phs{position:absolute;left:7px;right:5px;top:580px;margin:0;padding:7px 9px;background:#EEF5FF;border:1px solid #7FA6D9;font:13px Gulim,"굴림",sans-serif;line-height:1.5;color:#123C6B;white-space:pre-wrap}
+.pc.ph .pmsg{top:672px}
 .pc .awb{position:absolute;left:7px;right:5px;top:580px;padding:8px 10px;background:#FFFBE0;border:1px solid #C9A200;font:13px Gulim,"굴림",sans-serif;line-height:1.5;z-index:2}
 .pc .awb p{margin:0 0 4px}
 .pc .awb .awt{font-weight:bold;color:#7A5200}
@@ -535,6 +537,67 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
   function remote() { return SC.st !== 'on' && RM.on; }
   function curW() { return SC.st === 'on' ? SC.w : RM.w; }
   function rmAge() { return RM.rx ? RM.lag + (Date.now() - RM.rx) / 1000 : 1e9; }
+  /* 2026-12-12 계근 도우미 (계량 PC): 지시계 단자(COM1)는 차량계량관리(계근값을 한국환경공단 올바로로 보내는 프로그램)가 쓰므로
+     이 화면은 단자를 열지 않고, 같은 PC의 계근 도우미(http://127.0.0.1:47215 — 차량계량관리 화면의 무게 숫자를 읽음)에서 무게를 받습니다.
+     단자를 열지 못했을 때(다른 프로그램이 씀) 저절로 도우미를 찾아 이어 붙고, 그 뒤로는 이 PC에서 도우미만 씁니다(C.src = 'pc').
+     이 PC에서는 관리 프로그램에 계량을 저장하지 않습니다 — 계량은 차량계량관리에서 (올바로 전송, 기록은 연동으로 5분 안에 들어옴). */
+  var PH = { on: false, url: 'http://127.0.0.1:47215/w', busy: false, next: 0, fail: 0, d: null, rx: 0 };
+  function phWant() { return C.src === 'pc' || (SC.st === 'err' && SC.err === 'busy' && C.src !== 'off'); }
+  function phTick() {
+    if (!phWant() || PH.busy || Date.now() < PH.next) return;
+    PH.busy = true;
+    var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 2500);
+    fetch(PH.url, ctl ? { cache: 'no-store', signal: ctl.signal } : { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      clearTimeout(to); PH.busy = false; PH.fail = 0;
+      if (!d || !d.ok) throw new Error('helper');
+      PH.d = d; PH.rx = Date.now();
+      if (!PH.on) {
+        PH.on = true;
+        if (C.src !== 'pc') { C.src = 'pc'; saveCfg(); }
+        clearInterval(SC.reqT); SC.reqT = null;
+        SC.st = 'on'; SC.err = ''; SC.port = null; SC.at = 0; SC.hist = []; SC.w = null; SC.stF = null;
+        toast('계근 도우미에 연결했습니다 — 차량계량관리 화면의 무게를 받습니다');
+        render();
+      }
+      phFeed(d);
+      PH.next = Date.now() + 250;
+    }).catch(function () {
+      clearTimeout(to); PH.busy = false; PH.fail++;
+      if (PH.on && PH.fail >= 4) { PH.on = false; PH.d = null; SC.st = 'off'; SC.w = null; SC.at = 0; render(); }
+      PH.next = Date.now() + (PH.on ? 700 : C.src === 'pc' ? 5000 : 15000);
+    });
+  }
+  function phFeed(d) {
+    var t = Date.now();
+    if ((d.st === 'stable' || d.st === 'move') && d.w != null) {
+      SC.at = t; SC.atB = t; SC.ol = false; SC.w = Number(d.w); SC.stF = d.st === 'stable';
+      SC.hist.push({ t: t, w: SC.w }); while (SC.hist.length && t - SC.hist[0].t > 5000) SC.hist.shift();
+    } else { SC.w = null; SC.stF = null; }
+    paintScale();
+  }
+  function phHint(st) {
+    var d = PH.d || {};
+    var s = { min: "차량계량관리 창이 작업표시줄로 내려가 있어 무게를 읽지 못합니다. 작업표시줄의 트럭 모양 아이콘을 눌러 창을 올려 두십시오 (다른 창 뒤에 있어도 됩니다).",
+      off: "차량계량관리가 꺼져 있습니다. 바탕화면의 '차량계량관리 Ver5.0'을 켜 주십시오.",
+      nolayout: "차량계량관리의 '차량계량' 화면이 열려 있지 않습니다. 차량계량관리 메뉴의 '차량계량 화면'을 열어 두십시오.",
+      calib: '계근 도우미가 무게 숫자 모양을 맞추는 중입니다 (저울이 0일 때 한 번 맞춥니다).',
+      garble: '계근 도우미가 무게 숫자를 읽지 못했습니다' + (d.why ? ' (' + d.why + ')' : '') + '.' }[d.st];
+    if (s) return s;
+    if (st === 'nodata') return '계근 도우미가 3초 넘게 무게를 읽지 못했습니다.';
+    return '차량계량관리 화면의 무게를 계근 도우미가 읽어 보여 줍니다. 계량은 차량계량관리에서 해 주십시오 (계근값이 올바로로 전송되는 프로그램). 기록은 연동으로 5분 안에 여기로 들어옵니다.';
+  }
+  function phStatusTxt() {
+    var j = (PH.d && PH.d.jsts) || {};
+    var m = j.mode === 'input' ? '입력 중' + (j.car ? ' · ' + j.car : '') + (j.co ? ' · ' + j.co : '') + (j.item ? ' · ' + j.item : '') + (j.w1 && j.w1 !== '0' ? ' · 1차 ' + j.w1 + ' kg' : '') :
+      j.mode === 'idle' ? '대기' : j.mode === 'busy' ? '다른 창이 열려 있음' : '';
+    return '계근 도우미 · 차량계량관리 ' + m + '\n' + phHint(scState());
+  }
+  function viaJsts() {   // 이 PC(도우미로 받는 계량 PC)에서는 관리 프로그램에 계량을 저장하지 않음
+    if (!PH.on) return false;
+    var m = '이 PC는 차량계량관리로 계량합니다 (계근값이 한국환경공단 올바로로 전송되는 프로그램). 계량은 차량계량관리에서 해 주십시오 — 기록은 연동으로 5분 안에 여기로 들어옵니다.';
+    if (isPc()) pcMsg(m, 'err'); else toast(m);
+    return true;
+  }
   var TAB = Math.random().toString(36).slice(2, 10), BC = null;   // ③ 같은 PC의 다른 창(탭)끼리
   try { BC = new BroadcastChannel('nmc-weigh'); } catch (e) { BC = null; }
   if (BC) BC.onmessage = function (ev) {
@@ -556,7 +619,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
     SC.take = go; BC.postMessage({ t: 'release', to: SC.other }); setTimeout(go, 3000);
   }
   function lvTick() {   // 계량 PC: 지시계 무게를 서버로 (다른 PC가 보는 중이면 자주, 아니면 가끔)
-    if (SC.st !== 'on' || !S.authed || !lvKey() || LV.busy) return;
+    if (SC.st !== 'on' || PH.on || !S.authed || !lvKey() || LV.busy) return;   // 도우미로 받는 무게는 아직 다른 PC로 보내지 않음 (2026-12-12)
     var st = scState(), w = SC.ol ? null : SC.w, now = Date.now(), k = st + '|' + w, heavy = w != null && w >= 100;
     var gap = LV.watch ? 500 : 3000, hb = LV.watch ? (heavy || st !== 'stable' ? 2000 : 6000) : 15000;
     if (!(k !== LV.last && now - LV.at >= gap) && now - LV.at < hb) return;
@@ -724,7 +787,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
   }
   function grantedPort(ps) { return ps.filter(function (x) { var i = x.getInfo ? x.getInfo() : {}; return C.vid != null && i.usbVendorId === C.vid && i.usbProductId === C.pid; })[0] || ps[0]; }
   function scAuto() {
-    if (!SUP || SC.port || C.role === 'recv' || C.direct !== true) return;   // 무게만 받는 PC는 지시계 연결을 하지 않음 · 2026-12-06 직접 연결을 확인한 PC만 저절로 다시 연결
+    if (!SUP || SC.port || PH.on || C.src === 'pc' || C.role === 'recv' || C.direct !== true) return;   // 무게만 받는 PC는 지시계 연결을 하지 않음 · 2026-12-06 직접 연결을 확인한 PC만 저절로 다시 연결
     navigator.serial.getPorts().then(function (ps) {
       if (!ps.length || SC.port) return;
       scOpen(grantedPort(ps));
@@ -741,7 +804,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
     }, function () { /* 고르지 않음 */ });
   }
   if (SUP && navigator.serial.addEventListener) navigator.serial.addEventListener('disconnect', function (ev) { if (ev.target === SC.port) { scClose(); toast('지시계 연결이 끊겼습니다'); } });
-  function tick() { if (SC.st === 'on') { paintScale(); autoTick(); lvTick(); } else { rmTick(); if (RM.on || C.role === 'recv') { paintScale(); autoTick(); } } if (isPc()) { awTick(); pcClock(); } }
+  function tick() { phTick(); if (SC.st === 'on') { paintScale(); autoTick(); lvTick(); } else { rmTick(); if (RM.on || C.role === 'recv') { paintScale(); autoTick(); } } if (isPc()) { awTick(); pcClock(); } }
   (function () {   // ① 작업자(Worker) 시계: 숨은 화면에서도 0.7초마다 (크롬이 화면 타이머를 늦춰도 작업자 시계는 그대로)
     var last = 0, go = function () { last = Date.now(); tick(); };
     try { var w = new Worker(URL.createObjectURL(new Blob(['setInterval(function(){postMessage(0)},700)'], { type: 'text/javascript' }))); w.onmessage = go; } catch (e) { /* 보조 시계만 */ }
@@ -755,7 +818,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
   var AU = { armed: true, since: 0 };
   function autoMin() { var n = Math.round(Number(String(C.autoMin == null ? '' : C.autoMin).replace(/,/g, ''))); return n >= 100 ? n : 1000; }
   function autoTick() {
-    if (!(C.auto || awOn()) || !live() || !S.authed || !S.d) { AU.since = 0; return; }
+    if (PH.on || !(C.auto || awOn()) || !live() || !S.authed || !S.d) { AU.since = 0; return; }
     var w = curW(), min = autoMin(), now = Date.now();
     if (w != null && scState() !== 'ol' && w < min / 2) { AU.armed = true; AU.since = 0; return; }
     if (!AU.armed || S.sheet || scState() !== 'stable' || !(w >= min)) { AU.since = 0; return; }
@@ -836,6 +899,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
       '<p class="hint" id="whint"></p></section>';
   }
   function toolsHtml() {
+    if (PH.on) return '';
     if (C.role === 'recv') return SUP ? '<button type="button" class="btn ghost sm" data-act="role-auto">이 PC에 지시계 연결하기</button>' : '';
     if (SUP && SC.st === 'err' && SC.err === 'tab') return '<button type="button" class="btn sm" data-act="sc-take">이 창으로 가져오기</button>';   // 같은 PC의 다른 창이 잡고 있음 (원격으로 받는 중이어도)
     if (!SUP || remote()) return '';   // 원격으로 받는 PC에는 지시계 단추를 두지 않음
@@ -845,6 +909,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
       (on && !/^(nodata|garble)$/.test(scState()) ? '' : '<button type="button" class="btn ghost sm" data-act="role-recv">이 PC는 무게만 받기</button>');
   }
   function hintTxt(st) {
+    if (PH.on) return phHint(st);
     if (SC.st === 'err' && SC.err === 'tab') return "이 PC의 다른 창(탭)에서 이미 지시계에 연결돼 있습니다. 그 창을 그대로 쓰시거나, '이 창으로 가져오기'를 누르면 이 창에서 연결합니다." + (remote() ? ' 지금 이 창의 무게는 그 창이 보낸 값을 서버를 거쳐 받은 것이라 몇 초 늦습니다.' : '');
     if (st === 'rstale') return '계량 PC에서 무게가 늦게 오고 있습니다 (' + Math.round(rmAge()) + '초 전 값). 계량 PC가 켜져 있고 그 PC의 계근대 계량 화면이 열려 있는지 확인해 주십시오. 그동안은 직접 입력으로 계량할 수 있습니다.';
     if (remote()) return '계량 PC 무게를 받는 중입니다 (서버를 거쳐 몇 초 늦게 보입니다). ' + ({ stable: C.auto ? '차가 올라와 무게가 멈추면 계량 창이 저절로 열립니다 (' + kg(autoMin()) + ' kg 이상).' : '무게가 멈췄습니다. 1차 · 2차 계량을 누르십시오.', move: '무게가 멈추면 계량할 수 있습니다.', ol: '과부하 — 지시계를 확인해 주십시오.', nodata: "계량 PC 화면은 단자에 연결돼 있지만 지시계에서 아무것도 들어오지 않습니다. 지시계 단자(COM1)가 아닌 단자에 연결됐을 수 있습니다. COM1은 계량 프로그램(차량계량관리)이 쓰고, 그 프로그램이 계근값을 한국환경공단(올바로)으로 보내므로 그 프로그램을 닫지 마십시오 — 계량은 계량 프로그램에서 해 주십시오.", garble: '계량 PC 화면이 지시계 값을 읽지 못하고 있습니다. 계량 PC의 계근대 계량 화면을 확인해 주십시오.' }[st] || '');
@@ -870,8 +935,8 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
     var st = scState(), el, on = live(), ok = okWeight(), w = curW(), rem = remote();
     if ((el = $('wnum'))) { el.textContent = on && w != null && st !== 'ol' ? kg(w) : '—'; el.className = 'wnum ' + st; }
     if ((el = $('wst'))) { el.textContent = ST_TXT[st]; el.className = 'wst ' + st; }
-    if ((el = $('wport'))) el.textContent = rem ? '계량 PC에서 받음 · ' + (rmAge() < 1.5 ? '방금' : Math.round(rmAge()) + '초 전') : on ? C.baud + 'bps · ' + C.data + (C.parity === 'none' ? 'N' : C.parity === 'even' ? 'E' : 'O') + C.stop + (LV.okAt ? ' · 다른 PC로 보냄 ' + (Date.now() - LV.okAt < 1500 ? '방금' : Math.round((Date.now() - LV.okAt) / 1000) + '초 전') : '') + (LV.watch ? ' · 다른 PC가 보는 중' : '') : '';
-    if ((el = $('wtools'))) { var k = SC.st + '|' + SUP + '|' + rem + '|' + C.role + '|' + SC.err + '|' + /^(nodata|garble)$/.test(st); if (el.getAttribute('data-k') !== k) { el.setAttribute('data-k', k); el.innerHTML = toolsHtml(); } }
+    if ((el = $('wport'))) el.textContent = PH.on ? '계근 도우미 · 차량계량관리 화면에서 읽음' : rem ? '계량 PC에서 받음 · ' + (rmAge() < 1.5 ? '방금' : Math.round(rmAge()) + '초 전') : on ? C.baud + 'bps · ' + C.data + (C.parity === 'none' ? 'N' : C.parity === 'even' ? 'E' : 'O') + C.stop + (LV.okAt ? ' · 다른 PC로 보냄 ' + (Date.now() - LV.okAt < 1500 ? '방금' : Math.round((Date.now() - LV.okAt) / 1000) + '초 전') : '') + (LV.watch ? ' · 다른 PC가 보는 중' : '') : '';
+    if ((el = $('wtools'))) { var k = PH.on + '|' + SC.st + '|' + SUP + '|' + rem + '|' + C.role + '|' + SC.err + '|' + /^(nodata|garble)$/.test(st); if (el.getAttribute('data-k') !== k) { el.setAttribute('data-k', k); el.innerHTML = toolsHtml(); } }
     if ((el = $('whint'))) el.textContent = hintTxt(st);
     if ((el = $('b1'))) { el.disabled = on && !ok; el.textContent = on ? (ok ? '1차 계량 · ' + kg(w) + ' kg' : '1차 계량') : '1차 계량 (직접 입력)'; }
     Array.prototype.forEach.call(document.querySelectorAll('#root [data-act="w2"]'), function (b) { b.disabled = on && !ok; });
@@ -1146,6 +1211,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
   }
   function capNow() { return okWeight() ? { w: curW(), t: clock(), rem: remote() } : null; }
   function openW1(manual, cap0, auto) {   // cap0 · auto: 차가 올라와 저절로 열 때 그 순간 읽은 무게
+    if (viaJsts()) return;
     if (!cap0 && !manual && live() && !okWeight()) { toast('무게가 멈춘 뒤 눌러 주십시오'); return; }
     var cap = cap0 || (!manual && live() ? capNow() : null);
     AU.armed = false;   // 이 차는 계량 창을 열었음 — 내려갈 때까지 저절로 다시 열지 않음
@@ -1180,6 +1246,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
     return { w: n, mode: '직접' };
   }
   function saveW1() {
+    if (viaJsts()) return;
     var sh = S.sheet, v = infoOf(sh.f), c = checkInfo(v), w = wOf(sh);
     if (!c && !w) c = 'bad_weight';
     if (c) { fail(new Error(c)); return; }
@@ -1188,6 +1255,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
     call('apiWeighIn', ['start', v]).then(function (x) { closeSheet(); toast('1차 계량 저장 · ' + x.rec.car + ' · ' + kg(x.rec.w1) + ' kg'); load(true); }, fail);
   }
   function saveW2() {
+    if (viaJsts()) return;
     var sh = S.sheet, w = wOf(sh);
     if (!w) { fail(new Error('bad_weight')); return; }
     if (w.w === sh.rec.w1) { fail(new Error('same_weight')); return; }
@@ -1284,10 +1352,12 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
     if (k === 'base') return [['b-car', '차량 목록 (공차중량)'], ['b-co', '거래처 목록'], ['b-item', '품명 목록']];
     if (k === 'env') {
       var a = [];
-      if (SUP && C.role !== 'recv') {
+      if (PH.on || C.src === 'pc') a.push(['ph-off', '계근 도우미 연결 끊기 (이 PC)']);
+      else if (C.role !== 'recv') a.push(['ph-on', '계근 도우미에서 무게 받기 (차량계량관리 화면)']);
+      if (SUP && C.role !== 'recv' && !PH.on) {
         a.push(SC.st === 'on' || SC.st === 'conn' ? ['sc-off', '계근대(지시계) 연결 끊기'] : ['sc-pick', '계근대(지시계) 연결']);
         a.push(['cfg', '통신 설정'], ['raw', '받은 글자 보기'], ['role-recv', '이 PC는 무게만 받기 (지시계 없는 PC)']);
-      } else if (SUP) a.push(['role-auto', '이 PC에 지시계 연결하기']);
+      } else if (SUP && !PH.on) a.push(['role-auto', '이 PC에 지시계 연결하기']);
       a.push(null, ['m-autow', (C.autoW === true ? '✓ ' : '') + '자동 계량 (등록 차량 자동 인식)'], ['cfg', '자동 계량 설정 (공차 오차 · 저장까지 초)'], ['m-auto', (C.auto ? '✓ ' : '') + '차가 올라오면 알림음 · 안내']);
       return a;
     }
@@ -1301,7 +1371,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
         '<button type="button" data-act="m-open" data-m="' + m[0] + '" aria-haspopup="menu" aria-expanded="false">' + m[1] + '</button>';
     }).join('') + '<span class="sp"></span><span class="mdi"><span aria-hidden="true">' + IC.mmin + '</span><span aria-hidden="true">' + IC.mres + '</span><button type="button" data-act="m-exit" title="끝내기 (관리 프로그램 첫 화면)" aria-label="끝내기">' + IC.mcls + '</button></span></nav><div class="mdl"></div>';
   }
-  var VER = 'Ver 2026.12.07';   // 상태줄 칸(195px)에 들어가는 길이
+  var VER = 'Ver 2026.12.12';   // 상태줄 칸(195px)에 들어가는 길이
   function sbHtml() {   // 아래 상태줄: 쓰던 프로그램과 같은 칸 (이름 · 전화 | 판 | 날짜 | 시각 | CAPS | INS | NUM | 회사)
     var co = (S.d && S.d.co) || {};
     return '<div class="sb"><span class="s1" id="sb1">NMC계량시스템' + (co.tel ? '  ☎:' + esc(co.tel) : '') + '</span><span class="s2">' + VER + '</span><span class="s3" id="sbDate"></span><span class="s4" id="sbClock"></span>' +
@@ -1337,7 +1407,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
         '<div id="pcFrm"></div>' +
         xb('pc-finish', '계량완료', IC.ok, 'plain ic6', 'pcB2', '', 'left:102px;top:530px;width:114px;height:40px') +
         xb('pc-clear', '취<i class="sp34"></i>소', IC.no, 'plain ic6', 'pcBc', '', 'left:260px;top:530px;width:114px;height:40px') +
-        '<div class="awb" id="pcAuto" role="alert" hidden></div><p class="pmsg" id="pcMsg" role="status" aria-live="polite"></p>' +
+        '<div class="awb" id="pcAuto" role="alert" hidden></div><p class="phs" id="pcPh" hidden></p><p class="pmsg" id="pcMsg" role="status" aria-live="polite"></p>' +
       '</div>' + sbHtml() + '<div class="mbpop" id="mbPop" role="menu" hidden></div><div class="fpop" id="fPop" hidden></div></div>';
   }
   function pcRender() {
@@ -1485,7 +1555,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
     return v;
   }
   function pcStart() {
-    if (PF.busy) return;
+    if (PF.busy || viaJsts()) return;
     if (PF.sel || PF.view) { pcMsg(PF.sel ? "이 차는 1차 계량을 마쳤습니다. '계량완료'로 2차 계량하거나, '취소'를 누른 뒤 새 차를 넣으십시오." : "'취소'를 누른 뒤 새 차를 넣으십시오.", 'err'); return; }
     var v = pcInfo(); if (!v) return;
     var w = pcWeight('w1'); if (!w) return;
@@ -1500,7 +1570,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
     }, pcFail);
   }
   function pcOnce() {
-    if (PF.busy) return;
+    if (PF.busy || viaJsts()) return;
     if (PF.sel || PF.view) { pcMsg("'취소'를 누른 뒤 새 차를 넣으십시오.", 'err'); return; }
     var v = pcInfo(); if (!v) return;
     var t = (S.d.cars || {})[v.car];
@@ -1513,7 +1583,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
     call('apiWeighIn', ['once', v]).then(function (x) { pcDone(x.rec, '1회 계량'); }, pcFail);
   }
   function pcFinish() {
-    if (PF.busy) return;
+    if (PF.busy || viaJsts()) return;
     var r = PF.sel ? recOf(PF.sel) : null;
     if (!r) { pcMsg(PF.view ? '이미 완료된 계량입니다.' : '위 1차 계량자료에서 2차 계량할 차를 먼저 고르십시오 (차량번호를 넣어도 됩니다).', 'err'); return; }
     var v = pcInfo(); if (!v) return;
@@ -1579,7 +1649,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
     var st = scState(), on = live(), w = curW(), el, rem = remote();
     var cls = !on ? 'off' : st === 'stable' ? 'stable' : st === 'move' ? 'move' : /^(err|ol|garble|rstale)$/.test(st) ? 'err' : 'off';
     if ((el = $('pcW'))) { var txt = on && w != null && st !== 'ol' ? kg(w) : '0'; if (el.textContent !== txt) { el.textContent = txt; fitW(el); } el.className = cls === 'move' ? 'move' : ''; }
-    if ((el = $('pcDot'))) { el.className = 'wdot ' + cls; el.title = '계근대 ' + ST_TXT[st] + (SC.st === 'on' ? ' · ' + C.baud + 'bps' : rem ? ' · 계량 PC에서 받음 (' + (rmAge() < 1.5 ? '방금' : Math.round(rmAge()) + '초 전') + ')' : '') + ' — ' + hintTxt(st); }
+    if ((el = $('pcDot'))) { el.className = 'wdot ' + cls; el.title = '계근대 ' + ST_TXT[st] + (PH.on ? ' · 계근 도우미(차량계량관리 화면)' : SC.st === 'on' ? ' · ' + C.baud + 'bps' : rem ? ' · 계량 PC에서 받음 (' + (rmAge() < 1.5 ? '방금' : Math.round(rmAge()) + '초 전') + ')' : '') + ' — ' + hintTxt(st); }
     var r = pcRec(), sel = !!(PF.sel && r), view = !!(PF.view && r), lw = on && w != null && st !== 'ol' ? kg(w) : '0';
     if (!C.man) {
       if (!sel && !view && !PF.cap && (el = $('pf_w1'))) { el.value = lw; el.className = 'tx gc w' + (on && w ? ' live ' + cls : ''); }
@@ -1590,9 +1660,10 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
       el.value = w2 != null && !isNaN(w2) && w2 > 0 ? kg(Math.abs(r.w1 - w2)) : '0';
     }
     var t = (S.d.cars || {})[String(PF.car || '').trim()];
-    if ((el = $('pcB1'))) el.disabled = PF.busy || sel || view;
-    if ((el = $('pcB0'))) { el.disabled = PF.busy || sel || view; el.title = t && t.tare ? '공차중량 ' + kg(t.tare) + ' kg (' + String(t.tareAt || '').slice(0, 16) + ' 계량)으로 한 번에 끝냅니다' : '지난 계량의 공차중량으로 한 번에 끝냅니다 (공차중량 기록이 있는 차량만)'; }
-    if ((el = $('pcB2'))) el.disabled = PF.busy || !sel;
+    if ((el = $('pcPh'))) { el.hidden = !PH.on; if (PH.on) { var pt = phStatusTxt(); if (el.textContent !== pt) el.textContent = pt; } var pcr = el.closest('.pc'); if (pcr) pcr.classList.toggle('ph', PH.on); }
+    if ((el = $('pcB1'))) el.disabled = PF.busy || sel || view || PH.on;
+    if ((el = $('pcB0'))) { el.disabled = PF.busy || sel || view || PH.on; el.title = t && t.tare ? '공차중량 ' + kg(t.tare) + ' kg (' + String(t.tareAt || '').slice(0, 16) + ' 계량)으로 한 번에 끝냅니다' : '지난 계량의 공차중량으로 한 번에 끝냅니다 (공차중량 기록이 있는 차량만)'; }
+    if ((el = $('pcB2'))) el.disabled = PF.busy || !sel || PH.on;
     if ((el = $('pcBc'))) el.disabled = PF.busy || !(PF.sel || PF.view || PF.cap || String(PF.car || PF.co || PF.memo || '').trim() || (PF.item && PF.item !== '폐타이어'));
     var any = G2.chk && Object.keys(G2.chk).length;
     if ((el = $('pcSave'))) el.disabled = !(G2.chk && Object.keys(G2.chk).length);   // 쓰던 프로그램처럼 체크한 줄이 있을 때만
@@ -2008,7 +2079,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
        · 맞는 차가 한 대뿐일 때만 자동이고, 저장 전 몇 초 동안 '다른 차'로 막을 수 있음. 그 밖에는 차량 단추 창 — 한 번 누르면 저장.
      짐을 실은 무게로는 어느 차인지 알 수 없습니다 (번호판 카메라 없이는) — 그래서 짐 실은 계량은 차량 단추 창. */
   var AW = { pend: null };
-  function awOn() { return C.autoW === true && SC.st === 'on' && isPc() && V.scr === 'main'; }
+  function awOn() { return C.autoW === true && SC.st === 'on' && !PH.on && isPc() && V.scr === 'main'; }
   function awTol() { var n = Math.round(Number(String(C.tol == null ? '' : C.tol).replace(/,/g, ''))); return n >= 20 && n <= 2000 ? n : 200; }
   function awSec() { var n = Math.round(Number(C.cd)); return n >= 0 && n <= 30 ? n : 5; }
   function awCands(w) {   // 이 무게로 볼 때 그럴듯한 차 (점수 3 = 빈 차 무게가 공차중량과 같음 · 2 = 방향이 맞음 · 1 = 1차 계량한 차)
@@ -2056,6 +2127,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
   function awTick() { if (!AW.pend) return; if (Date.now() >= AW.pend.until) awGo(); else awPaint(); }
   function awGo() { var p = AW.pend; if (!p) return; AW.pend = null; awPaint(); awSave(p.c, p.cap, '자동 계량'); }
   function awSave(c, cap, what) {
+    if (viaJsts()) return;
     pcBusy(true);
     if (c.type === 'finish') {
       var r = recOf(c.id);
@@ -2121,6 +2193,8 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
       case 'sc-pick': openSheet('scwarn'); return;
       case 'sc-ack': C.direct = true; saveCfg(); closeSheet(); scPick(); return;
       case 'sc-off': scClose(); return;
+      case 'ph-on': C.src = 'pc'; saveCfg(); PH.next = 0; scClose(true).then(function () { phTick(); }); toast('계근 도우미를 찾는 중입니다'); return;
+      case 'ph-off': C.src = 'off'; saveCfg(); PH.on = false; PH.d = null; SC.st = SUP ? 'off' : 'nosup'; SC.w = null; SC.at = 0; render(); toast('계근 도우미 연결을 끊었습니다'); return;
       case 'sc-take': scTake(); return;
       case 'role-recv': setRole('recv'); return;
       case 'role-auto': setRole(''); return;
