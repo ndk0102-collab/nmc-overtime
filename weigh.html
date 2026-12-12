@@ -541,12 +541,17 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
      이 화면은 단자를 열지 않고, 같은 PC의 계근 도우미(http://127.0.0.1:47215 — 차량계량관리 화면의 무게 숫자를 읽음)에서 무게를 받습니다.
      단자를 열지 못했을 때(다른 프로그램이 씀) 저절로 도우미를 찾아 이어 붙고, 그 뒤로는 이 PC에서 도우미만 씁니다(C.src = 'pc').
      이 PC에서는 관리 프로그램에 계량을 저장하지 않습니다 — 계량은 차량계량관리에서 (올바로 전송, 기록은 연동으로 5분 안에 들어옴). */
-  var PH = { on: false, url: 'http://127.0.0.1:47215/w', busy: false, next: 0, fail: 0, d: null, rx: 0 };
-  function phWant() { return C.src === 'pc' || (SC.st === 'err' && SC.err === 'busy' && C.src !== 'off'); }
+  var PH = { on: false, url: 'http://127.0.0.1:47215/w', busy: false, next: 0, fail: 0, d: null, rx: 0, granted: false };
+  if (SUP) navigator.serial.getPorts().then(function (ps) { PH.granted = ps.length > 0; }, function () {});   // 지시계 단자를 허락한 적 있는 PC = 계량 PC
+  function phWant() {   // 도우미를 찾을 PC: 계량 PC(지시계 단자를 허락한 적 있음 · 직접 연결 확인 · 단자 사용 중 오류)만 — 다른 PC에 허락 창이 뜨지 않도록
+    if (C.src === 'pc') return true;
+    if (C.src === 'off' || C.role === 'recv' || RM.on) return false;
+    return PH.granted || C.direct === true || (SC.st === 'err' && SC.err === 'busy');
+  }
   function phTick() {
     if (!phWant() || PH.busy || Date.now() < PH.next) return;
     PH.busy = true;
-    var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, 2500);
+    var ctl = window.AbortController ? new AbortController() : null, to = setTimeout(function () { if (ctl) ctl.abort(); }, PH.on ? 2500 : 30000);   // 처음에는 브라우저 허락 창(허용)을 누를 시간
     fetch(PH.url, ctl ? { cache: 'no-store', signal: ctl.signal } : { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       clearTimeout(to); PH.busy = false; PH.fail = 0;
       if (!d || !d.ok) throw new Error('helper');
