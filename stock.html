@@ -1472,6 +1472,27 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .pmdiq{text-align:right;white-space:nowrap;font-size:15px;color:var(--ink2)}
 .pmdiq b{font-size:21px;font-weight:800;color:var(--ink)}
 .pmdiq small{display:block;font-size:12.5px;color:var(--muted);font-weight:700}
+/* v131 (2026-12-12 10:43 지시) 발주서 상세: 품목마다 현재고 → 출고 후 (부족이면 빨강) */
+.pmdit tr.pmkr td{padding-bottom:6px}
+.pmdit tr.pmkd td{border-top:0;padding:0 4px 12px}
+.pmk{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:8px 11px;border-radius:8px;background:var(--soft);font-variant-numeric:tabular-nums}
+.pmk .pmkv{display:inline-flex;flex-direction:column;line-height:1.25}
+.pmk .pmkv small{font-size:12.5px;color:var(--muted);font-weight:700}
+.pmk .pmkv span{font-size:14.5px;color:var(--ink2);font-weight:700;white-space:nowrap}
+.pmk .pmkv b{font-size:18px;font-weight:800;color:var(--ink)}
+.pmk .pmka{font-size:18px;color:var(--muted);font-weight:700}
+.pmk .pmko b{color:var(--ok)}
+.pmk.neg{background:var(--bad-soft)}
+.pmk.neg .pmko b{color:var(--bad)}
+.pmk .pmkx{margin-left:auto;padding:3px 11px;border-radius:999px;background:var(--bad);color:#fff;font-size:14px;font-weight:800;white-space:nowrap}
+.pmkp{margin:5px 2px 0;font-size:13px;color:var(--ink2);font-weight:600;line-height:1.4;word-break:keep-all}
+.pmksum{margin:4px 0 6px;padding:8px 11px;border-radius:8px;font-size:15px;font-weight:700;line-height:1.4;word-break:keep-all}
+.pmksum.ok{background:#E3F1E8;color:var(--ok)}
+.pmksum.neg{background:var(--bad-soft);color:var(--bad)}
+.pmksum small{display:block;font-size:13px;font-weight:600;color:var(--ink2)}
+.pfi tr.pmkr td{border-bottom-style:hidden}
+.pfi tr.pmkd td{border-top-style:hidden;padding-top:0;padding-bottom:8px}
+@media print{.pmk,.pmkp,.pmksum,.pmdit tr.pmkd,.pfi tr.pmkd{display:none!important}}
 .pmdbody .pmda{margin-top:14px}
 .pmdab{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pmdab .primary,.pmdab .ghost{min-height:58px;font-size:17px;padding:0 6px;text-decoration:none}
@@ -6456,15 +6477,95 @@ div.shbhd{cursor:default}
     return h + pmChecksHtml(all) + pmCalHtml(sh, sel) + pmDayHtml(sh, sel) + pmOffHtml(all);
   }
 
+  /* ── 발주서 상세: 품목마다 재고 (2026-12-12 10:43 지시 "발주서관리에서 … 품목 3건이 나오고 분홍 적색 녹색 이렇게 나오는데
+        이거 이만큼 나가고 현재고량 나간뒤 재고량이 같이 뜨도록해라. 그래야 부족한지 안부족한지 한눈에 보지")
+     · 품목 줄 아래: 현재고(지금 창고) → 출고 후(이 출고까지 나간 뒤 남는 양). 0 밑이면 빨강 '부족'. 품목 위 한 줄: 재고 충분 / 재고 부족 몇 품목.
+     · 출고 후 = 예정 계산 줄(S.plan.lines, 서버와 같은 순서: 날짜 순 · 같은 날은 생산예정 먼저 · 지난 예정은 오늘)에서 이 발주서의 그 품목 마지막 줄까지.
+       먼저 잡힌 출고예정 · 생산예정이 있으면 그 양을 밑에 적어 셈이 맞게 함(현재고 − 먼저 잡힌 출고예정 + 생산예정 − 이번 출고 = 출고 후).
+       출고 달력의 '재고 부족'과 같은 기준.
+     · 이미 나간 출고(확정)는 재고에서 빠졌으므로 계산하지 않음. 날짜 미정(대기) 발주서는 오늘 나간다고 보고 계산.
+     · 같은 품목이 여러 줄이면(구분 · 포장이 다름) 그 품목 마지막 줄에 합쳐서 한 번. */
+  function pmStk(prod, color, ids, kgNow) {
+    var k = prod + '|' + color, L = (S.plan && S.plan.lines) || [], set = {}, last = -1, out = 0, pOut = 0, pIn = 0, oD = [], iD = [], now = kgNow != null, i, l;
+    if (now) {
+      for (i = 0; i < L.length; i++) if ((L[i].eff || L[i].date) <= S.today) last = i;
+      out = Number(kgNow) || 0;
+    } else {
+      (ids || []).forEach(function (id) { if (id) set[id] = 1; });
+      for (i = 0; i < L.length; i++) if (set[L[i].id] && L[i].type === '출고예정' && L[i].prod + '|' + L[i].color === k) last = i;
+      if (last < 0) return null;
+    }
+    for (i = 0; i <= last; i++) {
+      l = L[i];
+      if (l.prod + '|' + l.color !== k) continue;
+      if (!now && set[l.id] && l.type === '출고예정') out += Number(l.qty) || 0;
+      else if (isSale(l.type)) { pOut += Number(l.qty) || 0; oD.push(l.date); }
+      else { pIn += Number(signed(l)) || 0; iD.push(l.date); }
+    }
+    var cur = stockOf(k), span = function (a) { a = a.filter(isYmd).sort(); return !a.length ? '' : a[0] === a[a.length - 1] ? poMd(a[0]) : poMd(a[0]) + '~' + poMd(a[a.length - 1]); };
+    return { prod: prod, color: color, cur: cur, out: out, pOut: pOut, pIn: pIn, oD: span(oD), iD: span(iD), after: cur + pIn - pOut - out, now: now, done: 0 };
+  }
+  /** 상세의 품목 줄 → 품목(제품 · 색)마다 재고. noDate = 날짜 미정(대기) 발주서 */
+  function pmStkMap(lines, noDate) {
+    var by = {}, order = [], m = {};
+    lines.forEach(function (l) {
+      var q = Number(l.qty) || 0, k = l.prod + '|' + l.color;
+      if (!l.prod || !l.color || !(q > 0)) return;
+      if (!by[k]) { by[k] = { prod: l.prod, color: l.color, ids: [], kg: 0, done: 0 }; order.push(k); }
+      if (noDate) by[k].kg += q;
+      else if (l.type === '출고예정') { by[k].ids.push(l.id); by[k].kg += q; }
+      else if (l.type === '출고') by[k].done += q;
+    });
+    order.forEach(function (k) {
+      var o = by[k], s = noDate ? pmStk(o.prod, o.color, null, o.kg) : o.ids.length ? pmStk(o.prod, o.color, o.ids) : null;
+      if (s) { s.done = o.done; m[k] = s; }
+    });
+    return m;
+  }
+  /** 화면 줄 순서에서 품목마다 마지막 줄 → 그 품목 줄 수 (그 밖 0) */
+  function pmStkLast(rows) {
+    var cnt = {}, at = {};
+    rows.forEach(function (o, i) { var k = o.prod + '|' + o.color; cnt[k] = (cnt[k] || 0) + 1; at[k] = i; });
+    return rows.map(function (o, i) { var k = o.prod + '|' + o.color; return at[k] === i ? cnt[k] : 0; });
+  }
+  /** 품목 위 한 줄: 재고 충분 · 재고 부족 몇 품목(이름) */
+  function pmStkSum(stk) {
+    var ks = Object.keys(stk || {});
+    if (!ks.length) return '';
+    var bad = ks.filter(function (k) { return stk[k].after < 0; }), cs = bad.map(function (k) { return stk[k].color; });
+    var names = bad.map(function (k, i) {
+      var o = stk[k], chip = PROD3.indexOf(o.prod) >= 0;
+      return !chip ? o.prod + ' ' + o.color : cs.indexOf(o.color) !== i || cs.lastIndexOf(o.color) !== i ? o.color + '(' + (PROD3_NAME[o.prod] || o.prod) + ')' : o.color;
+    });
+    return '<p class="pmksum ' + (bad.length ? 'neg' : 'ok') + '">' + (bad.length ? '재고 부족 <b>' + bad.length + '품목</b> — ' + esc(names.join(' · ')) :
+      '재고 충분 — ' + (ks.length > 1 ? '<b>' + ks.length + '품목</b> 모두 ' : '') + '출고 가능') +
+      (stk[ks[0]].now ? '<small>날짜 미정 — 오늘 출고한다고 보고 계산했습니다.</small>' : '') + '</p>';
+  }
+  /** 품목 줄 아래: 현재고 → 출고 후 (0 밑이면 빨강 · 부족) + 먼저 잡힌 예정 · 같은 품목 여러 줄 · 이미 나간 양 */
+  function pmStkHtml(s, n) {
+    if (!s) return '';
+    var neg = s.after < 0, pre = [], note = [], w = s.now ? '오늘까지 잡힌 ' : '먼저 잡힌 ';
+    if (s.pOut) pre.push(w + '출고예정 -' + fmt(s.pOut) + ' kg' + (s.oD ? ' (' + s.oD + ')' : ''));
+    if (s.pIn) pre.push((pre.length ? '' : w) + '생산예정 ' + (s.pIn > 0 ? '+' : '') + fmt(s.pIn) + ' kg' + (s.iD ? ' (' + s.iD + ')' : ''));
+    if (pre.length) note.push(pre.join(' · ') + ' 반영');
+    if (n > 1) note.push('같은 품목 ' + n + '줄 합계 ' + fmt(s.out) + ' kg 기준');
+    if (s.done) note.push('출고 완료 ' + fmt(s.done) + ' kg은 이미 재고에서 빠짐');
+    return '<div class="pmk' + (neg ? ' neg' : '') + '"><span class="pmkv"><small>현재고</small><span><b>' + fmt(s.cur) + '</b> kg</span></span>' +
+      '<span class="pmka" aria-hidden="true">→</span><span class="pmkv pmko"><small>출고 후</small><span><b>' + fmt(s.after) + '</b> kg</span></span>' +
+      (neg ? '<span class="pmkx">부족</span>' : '') + '</div>' + (note.length ? '<p class="pmkp">' + esc(note.join(' · ')) + '</p>' : '');
+  }
+
   /* ── 발주서 상세: 출고일 · 현장 → 품목(크게) → [물표] [거래명세서] [수정] → 발주서 원본(바로 보임) ── */
-  function pmItemsHtml(lines, title) {
+  function pmItemsHtml(lines, title, stk) {
     var by = {}, order = [];
     lines.forEach(function (l) { var k = l.prod + '|' + l.color + '|' + (l.pk || ''); if (!by[k]) { by[k] = { prod: l.prod, color: l.color, qty: 0, pk: l.pk || '' }; order.push(k); } by[k].qty += Number(l.qty) || 0; });
-    var a = order.map(function (k) { return by[k]; });
-    return '<div class="pmdi"><p class="pmdih"><b>' + (title || '품목') + ' ' + a.length + '건</b><span>' + grpKgH(a) + '</span></p><table class="pmdit"><tbody>' + a.map(function (o) {
+    var a = order.map(function (k) { return by[k]; }), lastN = pmStkLast(a);
+    return '<div class="pmdi"><p class="pmdih"><b>' + (title || '품목') + ' ' + a.length + '건</b><span>' + grpKgH(a) + '</span></p>' + pmStkSum(stk) + '<table class="pmdit"><tbody>' + a.map(function (o, i) {
       var bag = isSbr(o.prod) ? packLine(o.pk, o.qty) : PROD3.indexOf(o.prod) >= 0 && o.qty % 25 === 0 ? (o.qty / 25) + '포' : '';
-      return '<tr><td class="pmdic"><span class="sw" style="background:' + labTint(o.prod, o.color) + '"></span></td><td class="pmdin"><b>' + esc(o.color) + '</b><small>' + esc(PROD3_NAME[o.prod] || o.prod) + '</small></td>' +
-        '<td class="pmdiq"><b>' + fmt(o.qty) + '</b> kg' + (bag ? '<small>' + esc(bag) + '</small>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      var st = lastN[i] && stk ? pmStkHtml(stk[o.prod + '|' + o.color], lastN[i]) : '';   // v131 현재고 → 출고 후
+      return '<tr' + (st ? ' class="pmkr"' : '') + '><td class="pmdic"><span class="sw" style="background:' + labTint(o.prod, o.color) + '"></span></td><td class="pmdin"><b>' + esc(o.color) + '</b><small>' + esc(PROD3_NAME[o.prod] || o.prod) + '</small></td>' +
+        '<td class="pmdiq"><b>' + fmt(o.qty) + '</b> kg' + (bag ? '<small>' + esc(bag) + '</small>' : '') + '</td></tr>' +
+        (st ? '<tr class="pmkd"><td></td><td colspan="2">' + st + '</td></tr>' : ''); }).join('') + '</tbody></table></div>';
   }
   function pmAsk(text, yes, yesAct, id, noAct) {
     return '<div class="pmdask" role="alert"><p>' + text + '</p><div class="two"><button type="button" class="danger" data-act="' + yesAct + '" data-v="' + esc(id) + '"' + (S.busy ? ' disabled' : '') + '>' + yes + '</button>' +
@@ -6512,12 +6613,12 @@ div.shbhd{cursor:default}
     if (x.pseudo) h += '<p class="pmdres bad">발주서가 없는 출고입니다 — 맨 아래 ‘발주서 붙이기’에서 발주서를 붙이십시오.</p>';   // v76
     if (!done && st !== '날짜 대기' && x.result) h += '<p class="pmdres' + (c[0] === 'bad' ? ' bad' : '') + '">' + esc(poResTxt(x.result)) + '</p>';
     h += '</section>';
-    var lines = recs.length ? recs.map(function (r) { return { prod: r.prod, color: r.color, qty: r.qty, pk: isSale(r.type) ? packOf(r) : '' }; })
+    var lines = recs.length ? recs.map(function (r) { return { id: r.id, type: r.type, prod: r.prod, color: r.color, qty: r.qty, pk: isSale(r.type) ? packOf(r) : '' }; })
       : w && w.lines ? w.lines.map(function (l) { return { prod: l.prod, color: l.color, qty: Number(l.kg) || 0, pk: isSbr(l.prod) ? packNorm(l.pack) : '' }; }) : [];
-    var body;
+    var stk = pmStkMap(lines, !recs.length && st === '날짜 대기'), body;   // v131 품목마다 현재고 → 출고 후
     if (ed) body = bxHtml(null, 1) + pmEditMore(x);
     else {
-      body = lines.length ? (pmOwn(x) ? pmFormHtml(x, recs) : pmItemsHtml(lines)) : done && ids.length ? '<p class="muted">' + (loading ? '품목을 불러오는 중…' : '품목 ' + ids.length + '건 — 출고 기록에서 찾지 못했습니다(지워졌을 수 있습니다).') + '</p>' : '';
+      body = lines.length ? (pmOwn(x) ? pmStkSum(stk) + pmFormHtml(x, recs, stk) : pmItemsHtml(lines, '', stk)) : done && ids.length ? '<p class="muted">' + (loading ? '품목을 불러오는 중…' : '품목 ' + ids.length + '건 — 출고 기록에서 찾지 못했습니다(지워졌을 수 있습니다).') + '</p>' : '';
       body += '<div class="pmda">' + pmActs(x, recs) + (done ? pmStmtHtml(x) : '') + '</div>';   // v76 거래명세서 줄
     }
     h += '<section class="card pmdbody">' + body + '</section>';
@@ -6628,7 +6729,7 @@ div.shbhd{cursor:default}
     }).join('') + (none ? '<p class="pmst none">이 발주서의 출고 ' + none + '줄은 거래명세서에 없음</p>' : '');
   }
   /** 자체 발주서 양식 (기록에서 그림 — 출고와 늘 같음) */
-  function pmFormHtml(x, recs) {
+  function pmFormHtml(x, recs, stk) {
     var w = x.wait || null, lines;
     if (recs.length) lines = recs.map(function (r) { return { prod: r.prod, color: r.color, qty: Number(r.qty) || 0, zone: zoneOf(r.memo), pk: isSale(r.type) ? packOf(r) : '' }; });
     else lines = w && w.lines ? w.lines.map(function (l) { return { prod: l.prod, color: l.color, qty: Number(l.kg) || 0, zone: l.zone || '', pk: isSbr(l.prod) ? packNorm(l.pack) : '' }; }) : [];
@@ -6642,14 +6743,18 @@ div.shbhd{cursor:default}
       kv('받은 날', esc(pmWhen(x.at))) + kv('받은 방법', esc(via)) + '</tbody></table>';
     h += '<table class="pfi"><thead><tr><th class="pfn">No</th><th>품목</th><th class="pfq">수량(kg) · 포장</th></tr></thead><tbody>';
     var n = 0, groups = hasZ ? zs.concat(lines.some(function (l) { return !l.zone; }) ? [''] : []) : [''];
-    groups.forEach(function (z) {
-      var ls = hasZ ? lines.filter(function (l) { return (l.zone || '') === z; }) : lines;
+    var seq = groups.map(function (z) { return { z: z, ls: hasZ ? lines.filter(function (l) { return (l.zone || '') === z; }) : lines }; });
+    var lastN = pmStkLast([].concat.apply([], seq.map(function (g) { return g.ls; }))), fi = 0;   // v131 품목마다 마지막 줄에 재고
+    seq.forEach(function (g) {
+      var z = g.z, ls = g.ls;
       if (hasZ) h += '<tr class="pfz"><td colspan="3">' + esc(z ? zoneShow(z) : '구분 없음') + ' <small>' + ls.length + '건</small></td></tr>';
       ls.forEach(function (l) {
         n++;
+        var ln = lastN[fi++], st = ln && stk ? pmStkHtml(stk[l.prod + '|' + l.color], ln) : '';
         var bag = isSbr(l.prod) ? (l.pk === 'small' || l.pk === 'pal' ? packName(l.pk) + ' ' + fmt(Math.ceil(l.qty / 25)) + '포' : '톤백 ' + tbCount(l.qty) + '개') : PROD3.indexOf(l.prod) >= 0 && l.qty % 25 === 0 ? fmt(l.qty / 25) + '포' : '';
-        h += '<tr><td class="pfn">' + n + '</td><td class="pfit"><span class="sw" style="background:' + labTint(l.prod, l.color) + '"></span><b>' + esc(l.color) + '</b><small>' + esc(PROD3_NAME[l.prod] || l.prod) + '</small></td>' +
-          '<td class="pfq"><b>' + fmt(l.qty) + '</b>' + (bag ? '<small>' + esc(bag) + '</small>' : '') + '</td></tr>';
+        h += '<tr' + (st ? ' class="pmkr"' : '') + '><td class="pfn">' + n + '</td><td class="pfit"><span class="sw" style="background:' + labTint(l.prod, l.color) + '"></span><b>' + esc(l.color) + '</b><small>' + esc(PROD3_NAME[l.prod] || l.prod) + '</small></td>' +
+          '<td class="pfq"><b>' + fmt(l.qty) + '</b>' + (bag ? '<small>' + esc(bag) + '</small>' : '') + '</td></tr>' +
+          (st ? '<tr class="pmkd"><td class="pfn"></td><td colspan="2">' + st + '</td></tr>' : '');
       });
     });
     h += '</tbody><tfoot><tr><td colspan="3">합계 ' + lines.length + '건 · ' + grpKgH(lines) + '</td></tr></tfoot></table>';
