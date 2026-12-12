@@ -22,7 +22,7 @@
    · 석 달 현금 = 판매 대금(이미 나간 실적 + 남은 계획 × 단가) − 원재료(생산 kg × kg당 재료비) − 월 지출 (− 대출 원금) */
 var NMCCost = (function () {
   'use strict';
-  var VERSION = 'model-4';
+  var VERSION = 'model-5';
   var CHIP = ['nm', 'gen', 'ks'];   // NM칩 묶음에 넣는 재고 묶음 (NM-CHIP · 일반 EPDM · KS)
 
   function N(v) { var n = Number(v); return isFinite(n) ? n : 0; }
@@ -230,6 +230,8 @@ var NMCCost = (function () {
     if (F.principal == null || F.principal === '') F.principal = live.pnl && live.pnl.principal != null ? N(live.pnl.principal) : 0;
     var A = yearAvg(live), otAuto = F.ot == null || F.ot === '';
     if (otAuto) F.ot = Math.round(A.mean.ot);                                   // 잔업 수당: 비워 두면 실적 평균
+    var wageAuto = F.wage == null || F.wage === '';
+    if (wageAuto) F.wage = live.labor ? Math.round(N(live.labor.base) + N(live.labor.bonus)) : 0;   // 급여: 비워 두면 급여 설정 재직자 기본급 + 성과급 (실측)
     /* NM칩 실판매 단가: 최근에 가장 많이 받은 단가(대표 단가)보다 실판매 평균이 낮은 폭(낮은 단가 거래분)만큼 판매가에서 뺌 —
        판매가를 바꾸면 실판매도 같이 움직임. 대표 단가는 서버가 출고 기록에서 구해 줌(없으면 평균 단가를 10원 단위로 본 값) */
     var liveAvg = avgPrice(live, 'nm');
@@ -237,7 +239,7 @@ var NMCCost = (function () {
     var gap = liveAvg > 0 && lref > 0 ? Math.max(-0.1 * lref, Math.min(0.1 * lref, lref - liveAvg)) : 0;
     var realNm = N(P.nmReal) > 0 ? N(P.nmReal) : Math.max(0, N(P.nm) - gap);
     return { set: set, live: live, reports: reports || [], M: M, R: R, order: order, rNm: rNm, rLok: rLok, rNow: rNow, P: P, F: F, V: V, ref: ref,
-      realNm: realNm, liveAvg: liveAvg, gap: gap, lref: lref, avg: A, otAuto: otAuto, scarce: String(use.scarce || '') };
+      realNm: realNm, liveAvg: liveAvg, gap: gap, lref: lref, avg: A, otAuto: otAuto, wageAuto: wageAuto, scarce: String(use.scarce || '') };
   }
 
   /** lite = 평균 한 달까지만 (석 달 전망 · 가정 변화 · 원료 표는 건너뜀 — 여러 안을 견줄 때) */
@@ -279,7 +281,7 @@ var NMCCost = (function () {
     sp.total = sp.wage + sp.ot + sp.burden + sp.elec + sp.ops + sp.meal + sp.interest + sp.pack + sp.logi;
     out.spend = sp;
     var perNm = oNm ? oNm.per : 0, perLok = oLok ? oLok.per : 0;
-    var mo = { n: A.n, from: A.from, to: A.to, auto: { vol: vAuto, lok: lAuto, sbr: sAuto, prod: pAuto, ot: ctx.otAuto },
+    var mo = { n: A.n, from: A.from, to: A.to, auto: { vol: vAuto, lok: lAuto, sbr: sAuto, prod: pAuto, ot: ctx.otAuto, wage: ctx.wageAuto },
       vol: vol, nmVol: nmVol, lokVol: lokVol, sbrVol: sbrVol, prodVol: prodVol, pNm: pNmM, pLok: pLokM,
       nmRev: nmVol * ctx.realNm, lokRev: lokVol * N(P.lok), sbrRev: sbrVol * (N(P.sbr) + N(P.steel)),
       matNm: pNmM * perNm, matLok: pLokM * perLok, sbrRaw: N(F.sbrRaw), spend: sp.total, principal: sp.principal, rub: {} };

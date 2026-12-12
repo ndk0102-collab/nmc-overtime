@@ -257,6 +257,9 @@ details.shdet>.fb2{padding:0 14px 14px}
 #tShInv input.kw2{width:60px}
 #tShInv input[type=number]{width:62px}
 #tShInv td.l{min-width:220px;font-size:13px}
+#tShInv td.rf{min-width:210px;font-size:12.5px;text-align:left}
+#tShInv td.rf input[type=number]{display:block;width:88px;margin-bottom:3px}
+#tShInv td.ap{min-width:132px}
 #tShInv td{white-space:normal}
 #tShInv td small{display:block;line-height:1.35}
 table.t input.auto:placeholder-shown{border-color:#BBD2EC;background:#F6FAFE}
@@ -313,7 +316,7 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
 
   <section class="panel" id="pSheet">
     <h2>원가 계산표 <small id="shSpan"></small></h2>
-    <p class="hint">엑셀 원가표와 같은 계산입니다. 칸의 숫자를 바꾸면 바로 다시 계산되며, 남겨 두려면 위의 '설정 저장'을 누르십시오. <b style="color:var(--accent)">파란 숫자</b>는 제가 자료로 넣은 값입니다 — 단가는 세금계산서 단가(맨 아래 '단가 근거'), 1배치 비용 다섯 줄과 고정비는 '공통 비용'(최근 실적 평균). 칸에 숫자를 넣으면 그 값을 쓰고, 칸을 비우면 다시 자료 값으로 돌아갑니다.</p>
+    <p class="hint">엑셀 원가표와 같은 계산입니다. 직접 정하시는 칸은 배합 kg · 파쇄 시 미분 % · 판매가 · ㎡당 비교 칸이고, <b style="color:var(--accent)">파란 숫자</b>는 제가 자료로 넣은 값입니다 — 단가는 세금계산서 또는 확인된 매입 원가(맨 아래 '단가 근거'에 품목마다 근거), 1배치 비용 · 고정비 · 이달판매량은 '공통 비용'(실적 평균). 파란 칸에 숫자를 넣으면 그 값을 쓰고, 비우면 다시 자료 값으로 돌아갑니다. 바꾼 값을 남기려면 위의 '설정 저장'을 누르십시오.</p>
     <h3 style="margin-top:6px">제품별 요약 <small style="font-weight:600;color:var(--muted)">제품 이름을 누르면 그 칸으로 이동합니다</small></h3>
     <div class="tw"><table class="t cmp" id="tShSum" style="min-width:620px"></table></div>
     <div class="shgrid" id="shCols"></div>
@@ -325,7 +328,7 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
       <div class="fb2">
         <p class="hint" id="shInvHint"></p>
         <div class="ctl" style="margin:4px 0 8px"><label>단가 기준<select data-sel="sheet.basis" id="shBasis"><option value="avg">계산서 평균 (수량 가중)</option><option value="last">가장 최근 매입일</option></select></label></div>
-        <div class="tw"><table class="t" id="tShInv" style="min-width:1080px"></table></div>
+        <div class="tw"><table class="t" id="tShInv" style="min-width:1320px"></table></div>
       </div>
     </details>
   </section>
@@ -604,7 +607,7 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
   function buildSpend() {
     function row(label, sub, path, scale, unit, step, extra) { return '<div class="row"><div><b>' + label + '</b><small id="ref_' + path.replace(/\./g, '_') + '">' + (sub || '') + '</small></div><div>' + inp(path, scale, step, extra) + '<span class="u">' + unit + '</span></div></div>'; }
     $('spendIn').innerHTML = '<h3 style="margin-top:4px">지출 설정</h3>' +
-      row('급여 (기본급 + 성과급)', '', 'fixed.wage', 10000, '만 원', '10') + row('잔업 · 휴일 수당 (월평균)', '', 'fixed.ot', 10000, '만 원', '10', ' data-b="null" placeholder="평균" id="otIn"') +
+      row('급여 (기본급 + 성과급)', '', 'fixed.wage', 10000, '만 원', '10', ' data-b="null" placeholder="실측" id="wageIn"') + row('잔업 · 휴일 수당 (월평균)', '', 'fixed.ot', 10000, '만 원', '10', ' data-b="null" placeholder="평균" id="otIn"') +
       row('회사 부담 비율', '4대보험 · 산재 · 퇴직 적립 — 급여 대비', 'fixed.burden', 0.01, '%', '0.5') + row('전기', '', 'fixed.elec', 10000, '만 원', '10') +
       row('운영비', '수선 · 소모품 · 수수료 · 연료', 'fixed.ops', 10000, '만 원', '10') + row('구내식당', '', 'fixed.meal', 10000, '만 원', '10') +
       row('은행 이자', '', 'fixed.interest', 10000, '만 원', '10') + row('대출 원금 상환', '비우면 손익계산서 설정값', 'fixed.principal', 10000, '만 원', '10', ' data-b="null" placeholder="설정값"') +
@@ -720,18 +723,24 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
     g.price = S.sheet.basis === 'last' ? (g.last ? g.last.price : null) : g.avg;
     return (SHC.by[key] = g);
   }
-  /** 줄의 단가: { p, src: 'inv' 계산서 | 'fb' 계산서 없음 → 단가 칸 값 | 'man' 직접 넣은 값 } */
+  /** 자료 단가 (links[5]) — 계산서 줄이 없을 때 쓰는 확인된 매입 원가. 없으면 null */
+  function shRef(l) { return l && l[5] != null && l[5] !== '' && isFinite(Number(l[5])) ? Number(l[5]) : null; }
+  function wp(v) { return w(v, Math.round(N(v)) === N(v) ? 0 : 1); }   // 자료 단가 표시: 정수면 소수점 없이
+  /** 줄의 단가: { p, src: 'inv' 계산서 | 'ref' 자료 단가(근거 note) | 'fb' 둘 다 없음 → 단가 칸 값 | 'man' 직접 넣은 값 } */
   function shPx(it) {
     if (!it[3]) return { p: N(it[2]), src: 'man' };
-    var l = shLinkOf(it[0]), g = l ? shInv(l) : null;
-    return g && g.price != null ? { p: g.price, src: 'inv', g: g } : { p: N(it[2]), src: 'fb' };
+    var l = shLinkOf(it[0]), g = l ? shInv(l) : null, rf = shRef(l);
+    if (g && g.price != null) return { p: g.price, src: 'inv', g: g };
+    if (rf != null) return { p: rf, src: 'ref', note: String(l[6] || '') };
+    if (l && l[6]) return { p: N(it[2]), src: 'ref', note: String(l[6]) };   // 근거만 있는 품목: 단가 칸 값을 그 근거로 씀
+    return { p: N(it[2]), src: 'fb' };
   }
   function shCol(c, B) {
     var kg = 0, mat = 0, amt = [], px = [];
     (c.items || []).forEach(function (it) { var x = shPx(it), a = N(it[1]) * x.p; kg += N(it[1]); mat += a; amt.push(a); px.push(x); });
     var sell = kg * (1 - N(c.loss)), per = sell > 0 ? mat / sell : 0, price = N(c.price), rev = sell * price, oh = {}, auto = {}, ohSum = 0;
     OHK.forEach(function (o) { var k = o[0], a = N(B.kg[k]) * sell, v = c.oh && c.oh[k] != null ? N(c.oh[k]) : a; auto[k] = a; oh[k] = v; ohSum += v; });
-    var cost = mat + ohSum, margin = rev - cost, pk = price - per, fixed = c.fixed != null ? N(c.fixed) : B.fixed, qty = N(c.qty), m = c.m2 || {};
+    var cost = mat + ohSum, margin = rev - cost, pk = price - per, fixed = c.fixed != null ? N(c.fixed) : B.fixed, qty = c.qty != null && c.qty !== '' ? N(c.qty) : N(B.vol), m = c.m2 || {};
     var r = { kg: kg, mat: mat, amt: amt, px: px, sell: sell, per: per, price: price, rev: rev, oh: oh, auto: auto, ohSum: ohSum, cost: cost, margin: margin,
       mPct: rev > 0 ? margin / rev : 0, mKg: sell > 0 ? margin / sell : 0, pk: pk, fixed: fixed, be: pk > 0 ? fixed / pk : null, qty: qty, mRev: qty * price, mProfit: qty * pk - fixed,
       nmChip: N(m.kg) * price, nmBinder: N(m.kg) * N(m.b) * N(m.bp), cChip: N(m.ckg) * N(m.cp), cBinder: N(m.ckg) * N(m.cb) * N(m.bp) };
@@ -740,7 +749,7 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
   }
   function shName(c, i) { return String((c && c.n) || '').trim() || ('제품 ' + (i + 1)); }
   var SHB = [   // 공통 비용 입력: [id, 이름, 경로, 배율, step, 단위, 덧붙임]
-    ['wage', '급여 <small>기본급 + 성과급</small>', 'fixed.wage', 10000, '10', '만 원', ''],
+    ['wage', '급여 <small>기본급 + 성과급</small>', 'fixed.wage', 10000, '10', '만 원', ' data-b="null" class="auto"'],
     ['ot', '잔업 · 휴일 수당', 'fixed.ot', 10000, '10', '만 원', ' data-b="null" class="auto"'],
     ['burden', '회사 부담 <small>4대보험 · 퇴직 적립 — 급여 대비</small>', 'fixed.burden', 0.01, '0.5', '%', ''],
     ['elec', '전기', 'fixed.elec', 10000, '10', '만 원', ''],
@@ -789,7 +798,7 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
         '<tr><td>kg당 이익 <small>판매가 − 재료비</small></td><td id="shpk_' + i + '"></td></tr>' +
         '<tr><td>고정비 <small>만 원/월</small> <span class="tg" id="shtf_' + i + '"></span></td><td>' + inp(P + 'fixed', 10000, 'any', ' data-b="null" class="auto" aria-label="' + nm + ' 고정비 (만 원/월)"') + '</td></tr>' +
         '<tr><td>손익분기 <small>kg/월</small></td><td id="shbe_' + i + '"></td></tr>' +
-        '<tr><td>이달판매량 <small>kg</small></td><td>' + inp(P + 'qty', 1, 'any', ' aria-label="' + nm + ' 이달판매량 (kg)"') + '</td></tr>' +
+        '<tr><td>이달판매량 <small>kg</small> <span class="tg" id="shtq_' + i + '"></span></td><td>' + inp(P + 'qty', 1, 'any', ' data-b="null" class="auto" aria-label="' + nm + ' 이달판매량 (kg)"') + '</td></tr>' +
         '<tr><td>이달매출</td><td id="shmr_' + i + '"></td></tr>' +
         '<tr class="key"><td>이달수익</td><td id="shmp_' + i + '"></td></tr>' +
         '<tr class="sec"><td colspan="2">㎡당 비교 <small>칩 + 바인더</small></td></tr>' +
@@ -828,21 +837,23 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
     SHNAMES = [];
     S.sheet.cols.forEach(function (c) { (c.items || []).forEach(function (it) { var n = String(it[0] == null ? '' : it[0]).trim(); if (n && !seen['$' + n]) { seen['$' + n] = 1; SHNAMES.push(n); } }); });
     var h = '<thead><tr><th>품목</th><th style="text-align:left">계산서에서 찾는 말 <small>| 로 여러 말</small></th><th>수분 <small>%</small></th><th style="text-align:left">건조품 표시</th><th>비중 <small>리터 계산서</small></th>' +
-      '<th style="text-align:left">계산서 품목 줄</th><th>평균 <small>원/kg</small></th><th style="text-align:left">최근 매입</th><th>적용 단가</th></tr></thead><tbody>';
+      '<th style="text-align:left">계산서 품목 줄</th><th>평균 <small>원/kg</small></th><th style="text-align:left">최근 매입</th><th style="text-align:left">자료 단가 <small>계산서 줄이 없을 때 · 원/kg · 근거</small></th><th>적용 단가</th></tr></thead><tbody>';
     SHNAMES.forEach(function (n, k) {
-      var l = shLinkOf(n) || [n, '', 0, '', 0], lab = ' aria-label="' + esc(n) + ' ';
+      var l = shLinkOf(n) || [n, '', 0, '', 0, null, ''], lab = ' aria-label="' + esc(n) + ' ', rf0 = shRef(l);
       h += '<tr><td>' + esc(n) + '</td>' +
         '<td><input type="text" data-shl="' + k + '.1" maxlength="60" value="' + esc(l[1]) + '" placeholder="없음"' + lab + '계산서에서 찾는 말"></td>' +
         '<td><input type="number" inputmode="decimal" min="0" max="50" step="0.5" data-shl="' + k + '.2" value="' + (N(l[2]) ? String(Math.round(N(l[2]) * 1000) / 10) : '') + '"' + lab + '수분 (%)"></td>' +
         '<td><input type="text" class="kw2" data-shl="' + k + '.3" maxlength="20" value="' + esc(l[3]) + '"' + lab + '건조품 표시 말"></td>' +
         '<td><input type="number" inputmode="decimal" min="0" max="3" step="0.01" data-shl="' + k + '.4" value="' + (N(l[4]) ? String(N(l[4])) : '') + '"' + lab + '비중"></td>' +
-        '<td class="l" id="shil_' + k + '"></td><td id="shia_' + k + '"></td><td class="l" id="shib_' + k + '"></td><td id="shic_' + k + '"></td></tr>';
+        '<td class="l" id="shil_' + k + '"></td><td id="shia_' + k + '"></td><td class="l" id="shib_' + k + '"></td>' +
+        '<td class="rf"><input type="number" inputmode="decimal" min="0" step="any" data-shl="' + k + '.5" value="' + (rf0 != null ? esc(String(rf0)) : '') + '"' + lab + '자료 단가 (원/kg)"><small id="shin_' + k + '"></small></td>' +
+        '<td class="ap" id="shic_' + k + '"></td></tr>';
     });
-    $('tShInv').innerHTML = h + (SHNAMES.length ? '' : '<tr><td colspan="9" class="l empty">품목이 없습니다.</td></tr>') + '</tbody>';
+    $('tShInv').innerHTML = h + (SHNAMES.length ? '' : '<tr><td colspan="10" class="l empty">품목이 없습니다.</td></tr>') + '</tbody>';
     var sb = $('shBasis'); if (sb) sb.value = S.sheet.basis === 'last' ? 'last' : 'avg';
   }
   function paintShLinks() {
-    var applied = [], basisTxt = S.sheet.basis === 'last' ? '최근 매입' : '평균', nLines = (LIVE.lines || []).length;
+    var applied = [], refd = [], basisTxt = S.sheet.basis === 'last' ? '최근 매입' : '평균', nLines = (LIVE.lines || []).length;
     SHNAMES.forEach(function (n, k) {
       var l = shLinkOf(n), g = l && l[1] ? shInv(l) : null, uses = 0, autoN = 0, fbs = [];
       S.sheet.cols.forEach(function (c) { (c.items || []).forEach(function (it) { if (String(it[0] == null ? '' : it[0]).trim() !== n) return; uses++; if (it[3]) { autoN++; if (N(it[2]) && fbs.indexOf(N(it[2])) < 0) fbs.push(N(it[2])); } }); });
@@ -858,14 +869,20 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
       }
       if (g && g.price != null && autoN) { ct = '<b style="color:var(--accent)">' + w(g.price, 1) + '원</b><small>' + basisTxt + ' · 계산표 ' + autoN + '줄' + (uses > autoN ? ' (직접 입력 ' + (uses - autoN) + '줄)' : '') + '</small>'; applied.push(esc(n) + ' ' + w(g.price)); }
       else if (!autoN) ct = '<small>직접 입력 ' + uses + '줄</small>';
-      else ct = (fbs.length ? fbs.map(function (v) { return w(v); }).join(' · ') + '원' : '–') + '<small>계산서 없음 · 단가 칸 값</small>';
-      O('shil_' + k, lt); O('shia_' + k, at); O('shib_' + k, bt); O('shic_' + k, ct);
+      else if (shRef(l) != null) { ct = '<b style="color:var(--accent)">' + wp(shRef(l)) + '원</b><small>자료 단가 · 계산표 ' + autoN + '줄' + (uses > autoN ? ' (직접 입력 ' + (uses - autoN) + '줄)' : '') + '</small>'; refd.push(esc(n) + ' ' + w(shRef(l))); }
+      else if (l && l[6]) ct = '<b style="color:var(--accent)">' + (fbs.length ? fbs.map(function (v) { return w(v); }).join(' · ') + '원' : '–') + '</b><small>단가 칸 값 그대로 · 계산표 ' + autoN + '줄</small>';
+      else ct = (fbs.length ? fbs.map(function (v) { return w(v); }).join(' · ') + '원' : '–') + '<small>계산서 · 자료 단가 없음 · 단가 칸 값</small>';
+      O('shil_' + k, lt); O('shia_' + k, at); O('shib_' + k, bt); O('shic_' + k, ct); O('shin_' + k, l && l[6] ? esc(String(l[6])) : '');
     });
-    O('shInvSum', applied.length ? '계산서 단가 ' + applied.length + '품목 — ' + applied.slice(0, 8).join(' · ') + (applied.length > 8 ? ' 외' : '') : '계산서 단가를 쓰는 품목 없음');
+    var sm = [];
+    if (applied.length) sm.push('계산서 단가 ' + applied.length + '품목 — ' + applied.slice(0, 6).join(' · ') + (applied.length > 6 ? ' 외' : ''));
+    if (refd.length) sm.push('자료 단가 ' + refd.length + '품목');
+    O('shInvSum', sm.length ? sm.join(' · ') : '계산서 · 자료 단가를 쓰는 품목 없음');
     var ln = LIVE.lines || [], span = ln.length ? ln.map(function (l) { return String(l[0]); }).sort() : [];
     O('shInvHint', '관리 프로그램이 읽은 매입 세금계산서(국세청 전자세금계산서 메일)의 품목 줄에서 찾습니다' + (span.length ? ' — 받은 줄 ' + w(span.length) + '개, ' + esc(span[0]) + ' ~ ' + esc(span[span.length - 1]) : '') + '. ' +
       '평균 = 수량 가중 평균(반품 포함). 같은 계산서의 운송비는 그 계산서 품목 금액 비율로 나눠 더합니다. 수분: 습윤 매입분은 그만큼 kg을 줄여 건조 kg 단가로 봅니다(건조품 표시 말이 이름에 있는 줄은 그대로). ' +
-      '비중: 계산서가 리터 단위일 때 kg으로 환산합니다. 계산표의 단가 칸에 숫자를 넣으면 그 줄은 그 값을 쓰고, 비우면 다시 계산서 단가를 씁니다.');
+      '비중: 계산서가 리터 단위일 때 kg으로 환산합니다. 맞는 계산서 줄이 없는 품목은 자료 단가(확인된 매입 원가 — 근거는 그 칸 아래)를 씁니다. ' +
+      '계산표의 단가 칸에 숫자를 넣으면 그 줄은 그 값을 쓰고, 비우면 다시 계산서(또는 자료) 단가를 씁니다.');
   }
   function paintSheet() {
     if (!shOk()) return;
@@ -880,11 +897,12 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
         O('sha_' + i + '_' + j, N(r.amt[j]) ? w(r.amt[j]) : '');
         var x = r.px[j], pe = document.querySelector('[data-shp="' + i + '.' + j + '"]');
         if (!pe) return;
-        var cl = x.src === 'inv' ? 'auto' : x.src === 'fb' ? 'fb' : '';
+        var cl = x.src === 'inv' || x.src === 'ref' ? 'auto' : x.src === 'fb' ? 'fb' : '';
         if (pe.className !== cl) pe.className = cl;
-        pe.placeholder = x.src === 'man' || !x.p ? '' : w(x.p);
+        pe.placeholder = x.src === 'man' ? '' : x.p || x.src === 'ref' ? w(x.p) : '';
         pe.title = x.src === 'inv' ? '세금계산서 ' + (S.sheet.basis === 'last' ? '최근 매입' : '평균') + ' ' + w(x.p, 1) + '원/kg — 숫자를 넣으면 그 값을 쓰고, 비우면 다시 계산서 단가' :
-          x.src === 'fb' ? '맞는 계산서 줄이 없어 엑셀 단가를 씀' : '직접 넣은 단가 — 비우면 계산서 단가';
+          x.src === 'ref' ? '자료 단가 ' + wp(x.p) + '원/kg — ' + x.note + ' (숫자를 넣으면 그 값을 쓰고, 비우면 다시 자료 단가)' :
+          x.src === 'fb' ? '계산서 · 자료 단가가 없어 엑셀 단가를 씀' : '직접 넣은 단가 — 비우면 자료 단가';
       });
       O('shk_' + i, w(r.kg, 2) + ' kg<small>재료비 ' + w(r.mat) + '원</small>');
       O('shl_' + i, (r.kg - r.sell > 0 ? '−' : '') + w(r.kg - r.sell, 2) + ' kg');
@@ -902,6 +920,9 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
       var fe = document.querySelector('[data-p="sheet.cols.' + i + '.fixed"]');
       if (fe) { fe.placeholder = w(B.fixed / 1e4); fe.title = '공통 비용 합계 ' + man(B.fixed) + ' — 숫자(만 원)를 넣으면 그 값을 쓰고, 비우면 다시 평균'; }
       O('shtf_' + i, c.fixed != null ? '직접 입력' : '평균', 'tg ' + (c.fixed != null ? 'u' : 'a'));
+      var qMan = c.qty != null && c.qty !== '', qe = document.querySelector('[data-p="sheet.cols.' + i + '.qty"]');
+      if (qe) { qe.placeholder = w(B.vol); qe.title = '기준 판매량(실적 평균) ' + w(B.vol) + 'kg — 숫자를 넣으면 그 값을 쓰고, 비우면 다시 평균'; }
+      O('shtq_' + i, qMan ? '직접 입력' : '평균', 'tg ' + (qMan ? 'u' : 'a'));
       O('shbe_' + i, r.be == null ? '–<small>kg당 이익이 0 이하</small>' : w(r.be) + ' kg<small>' + ton(r.be) + '톤</small>');
       O('shmr_' + i, man(r.mRev));
       cellNeg('shmp_' + i, man(r.mProfit), r.mProfit);
@@ -937,19 +958,23 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
     O('shbm_vol', (S.ref.vol == null ? '비어 있음 — ' : '비우면 ') + '최근 ' + nAvg + '개월 평균 ' + ton(am.chip) + '톤 <span class="pill m">실측</span> · 납품 물류 금액에 씀');
     function ref2(id, t) { var e = $('shbr_' + id); if (e) e.innerHTML = t; }
     var b3 = buyAvg(['pack'], 3), t3 = buyAvg(['trans'], 3), r3 = buyAvg(['repair', 'fee', 'etc'], 3);
-    ref2('wage', lb ? '참고: 급여 설정 재직 ' + w(lb.n) + '명 기본급 + 성과급 ' + man(lb.base + lb.bonus) + ' <span class="pill m">실측</span>' : '설정값');
+    var NT = (S.sheet && S.sheet.notes) || {};
+    function nt(k, extra) { return (NT[k] ? esc(String(NT[k])) : '설정값') + (extra ? ' · ' + extra : ''); }
+    var wAuto = S.fixed.wage == null || S.fixed.wage === '', wSum = lb ? N(lb.base) + N(lb.bonus) : 0;
+    ref2('wage', lb ? (wAuto ? '비어 있음 — ' : '비우면 ') + '급여 설정 재직 ' + w(lb.n) + '명 기본급 + 성과급 ' + man(wSum) + ' <span class="pill m">실측</span>' + (wAuto ? ' · 매달 따라감' : '') : '설정값');
+    var wge = document.querySelector('#tShBase [data-p="fixed.wage"]'); if (wge) wge.placeholder = lb ? w(wSum / 1e4) : '';
     ref2('ot', nAvg ? (S.fixed.ot == null ? '비어 있음 — ' : '비우면 ') + '잔업 기록 최근 ' + nAvg + '개월 평균 ' + man(am.ot) + ' (월 ' + w(am.otH) + '시간 × 통상시급 × 1.5) <span class="pill e">추정</span>' : '잔업 기록 평균');
     var ote = document.querySelector('#tShBase [data-p="fixed.ot"]'); if (ote) ote.placeholder = w(N(am.ot) / 1e4);
     var pe = document.querySelector('#tShBase [data-p="ref.prod"]'); if (pe) pe.placeholder = w(N(am.prod) / 1000, 1);
     var ve = document.querySelector('#tShBase [data-p="ref.vol"]'); if (ve) ve.placeholder = w(N(am.chip) / 1000, 1);
-    ref2('burden', '설정값 <span class="pill e">추정</span>');
-    ref2('elec', '설정값');
-    ref2('ops', r3 ? '참고: 최근 3개월 세금계산서(수선 · 수수료 · 기타) 월 ' + man(r3) + ' <span class="pill m">실측</span>' : '설정값');
-    ref2('meal', '설정값');
-    ref2('pack', b3 ? '참고: 최근 3개월 포장재 매입 월 ' + man(b3) + ' <span class="pill m">실측</span>' : '설정값');
-    ref2('logi', t3 ? '참고: 최근 3개월 운송 · 연료 매입 월 ' + man(t3) + ' <span class="pill m">실측</span>' : '설정값');
-    ref2('interest', '설정값 <span class="pill e">추정</span>');
-    ref2('share', '폐타이어 라인 · 시공과 나눈 비율');
+    ref2('burden', nt('burden'));
+    ref2('elec', nt('elec'));
+    ref2('ops', nt('ops', r3 ? '참고: 최근 3개월 세금계산서(수선 · 수수료 · 기타) 월 ' + man(r3) + ' <span class="pill m">실측</span>' : ''));
+    ref2('meal', nt('meal'));
+    ref2('pack', nt('pack', b3 ? '참고: 최근 3개월 포장재 매입 월 ' + man(b3) + ' <span class="pill m">실측</span>' : ''));
+    ref2('logi', nt('logi', t3 ? '참고: 최근 3개월 운송 · 연료 매입 월 ' + man(t3) + ' <span class="pill m">실측</span>' : ''));
+    ref2('interest', nt('interest'));
+    ref2('share', NT.share ? nt('share') : '폐타이어 라인 · 시공과 나눈 비율');
     $('shBaseHint').innerHTML = '1kg당 금액 = 칼라칩 배분 ÷ 기준 생산량(월 ' + ton(B.prod) + '톤). 1배치 비용 = 1kg당 금액 × 그 칸의 판매 가능량. ' +
       '고정비 = 칼라칩 배분 합계 ' + man(B.fixed) + '(이자 포함). 여기 값은 \'상세 분석\'의 지출 설정과 같은 값이며, 한쪽에서 바꾸면 다른 쪽도 바뀝니다.';
     paintShLinks();
@@ -1066,7 +1091,7 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
       line('NM칩 원재료', '생산 ' + ton(mo.pNm) + '톤 × ' + w(nmO ? nmO.per : 0, 1) + '원', man(mo.matNm), (mo.auto.prod ? '생산량 ' + nAvg + pill.m : '생산량' + pill.u) + ' · kg당 재료비는 위 고무 투입량과 배합표' + pill.c) +
       line('락칩 원재료', '생산 ' + ton(mo.pLok) + '톤 × ' + w(lokO ? lokO.per : 0, 1) + '원', man(mo.matLok), '판 만큼 생산하는 것으로 봄' + pill.c) +
       line('SBR 원료 <small>폐타이어 · 수집 운반</small>', '', man(mo.sbrRaw), set) +
-      line('급여 <small>기본급 + 성과급</small>', '', man(sp.wage), '지출 설정' + (lb ? ' · 지금 급여 설정 재직 ' + w(lb.n) + '명 합계 ' + man(N(lb.base) + N(lb.bonus)) : '') + pill.u) +
+      line('급여 <small>기본급 + 성과급</small>', '', man(sp.wage), mo.auto.wage ? '급여 설정 재직' + (lb ? ' ' + w(lb.n) + '명' : '') + ' 기본급 + 성과급' + pill.m : '지출 설정' + (lb ? ' · 지금 급여 설정 재직 ' + w(lb.n) + '명 합계 ' + man(N(lb.base) + N(lb.bonus)) : '') + pill.u) +
       line('잔업 · 휴일 수당', '', man(sp.ot), mo.auto.ot ? '잔업 기록 ' + nAvg + pill.e : set) +
       line('회사 부담 <small>4대보험 · 퇴직</small>', '급여 · 잔업의 ' + pct(N(S.fixed.burden)), man(sp.burden), set) +
       line('전기', '', man(sp.elec), set) + line('운영비 <small>수선 · 소모품 · 수수료 · 연료</small>', '', man(sp.ops), set) + line('구내식당', '', man(sp.meal), set) + line('은행 이자', '', man(sp.interest), set) +
@@ -1197,7 +1222,8 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
     if (lb) {
       var ks = Object.keys(lb.ot || {}).sort().filter(function (k) { return k < LIVE.ym; }).slice(-12), s = 0, hh = 0;
       ks.forEach(function (k) { s += N(lb.ot[k][1]); hh += N(lb.ot[k][0]); });
-      ref('fixed_wage', '급여 설정 재직 ' + w(lb.n) + '명 합계 ' + man(lb.base + lb.bonus) + ' <span class="pill m">실측</span>');
+      ref('fixed_wage', (S.fixed.wage == null || S.fixed.wage === '' ? '비어 있음 — ' : '비우면 ') + '급여 설정 재직 ' + w(lb.n) + '명 합계 ' + man(N(lb.base) + N(lb.bonus)) + ' <span class="pill m">실측</span>');
+      var wi = $('wageIn'); if (wi) wi.placeholder = w((N(lb.base) + N(lb.bonus)) / 1e4);
       ref('fixed_ot', (S.fixed.ot == null || S.fixed.ot === '' ? '비어 있음 — ' : '비우면 ') + (ks.length ? '잔업 기록 최근 ' + ks.length + '개월 평균 ' + man(s / ks.length) + ' (' + w(hh / ks.length) + '시간 × 통상시급 × 1.5) <span class="pill e">추정</span>' : '잔업 기록 평균'));
     }
     var b3 = buyAvg(['pack'], 3), t3 = buyAvg(['trans'], 3), r3 = buyAvg(['repair', 'fee', 'etc'], 3), ti3 = buyAvg(['tire'], 3);
@@ -1476,9 +1502,16 @@ table.t.cmp th a{color:inherit;text-decoration:underline;text-decoration-color:v
       if (nm3 == null) return;
       if (!Array.isArray(S.sheet.links)) S.sheet.links = [];
       var lk = shLinkOf(nm3);
-      if (!lk) { if (S.sheet.links.length >= 80) { status('찾는 말은 80품목까지 둘 수 있습니다.', true); return; } lk = [nm3, '', 0, '', 0]; S.sheet.links.push(lk); }
+      if (!lk) { if (S.sheet.links.length >= 80) { status('찾는 말은 80품목까지 둘 수 있습니다.', true); return; } lk = [nm3, '', 0, '', 0, null, '']; S.sheet.links.push(lk); }
       if (f3 === 1) lk[1] = raw3.slice(0, 60); else if (f3 === 3) lk[3] = raw3.slice(0, 20);
       else if (f3 === 2) lk[2] = Math.min(0.5, Math.max(0, N(raw3) / 100)); else if (f3 === 4) lk[4] = Math.min(3, Math.max(0, N(raw3)));
+      else if (f3 === 5) {   // 자료 단가: 숫자 = 직접 입력, 비움 = 저장된 자료 단가로 되돌림
+        if (raw3.trim() === '') {
+          var l0 = null;
+          try { var s0 = JSON.parse(SAVED); l0 = s0 && s0.sheet && Array.isArray(s0.sheet.links) ? s0.sheet.links.filter(function (x) { return x && x[0] === nm3; })[0] || null : null; } catch (e) { l0 = null; }
+          if (l0 && l0[6] !== '직접 입력') { lk[5] = l0[5] == null ? null : l0[5]; lk[6] = l0[6] || ''; } else { lk[5] = null; lk[6] = ''; }
+        } else { lk[5] = Math.min(1e7, Math.max(0, N(raw3))); lk[6] = '직접 입력'; }
+      }
       paint(); return;
     }
     var tp = el.getAttribute('data-t');
