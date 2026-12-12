@@ -953,6 +953,29 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
   .sc .mv{grid-column:2;grid-row:1}
   .sc .pl{grid-column:1 / -1}
 }
+/* v131 (2026-12-12 11:33 지시) 생산 입력 화면 달력: 재고 현황 달력(.sc)과 같은 칸 · 그날 생산 · 재고조정 기록 */
+.plsum{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--ink2);word-break:keep-all}
+.plsum b{color:var(--ink);font-variant-numeric:tabular-nums}
+.plsum .plg,.pldsum .plg{white-space:nowrap}
+.sc .sg.g2{border-left-color:#4F7A2B}
+.sc .sg.g2 .gl{color:#4F7A2B}
+.scleg .lg.g2::before{background:#4F7A2B}
+.pld .dhead h2{margin:0;font-size:19px;font-weight:800}
+.pld .dhead .rel{font-size:13px;font-weight:800;color:#fff;background:#B87800;border-radius:6px;padding:1px 7px;vertical-align:2px}
+.pldsum{margin:4px 0 0;font-size:14px;line-height:1.5;color:var(--ink2);word-break:keep-all}
+.pll{list-style:none;margin:8px 0 0;padding:0}
+.plr{display:grid;grid-template-columns:20px minmax(0,1fr) auto;align-items:center;gap:2px 10px;padding:10px 2px;border-top:1px solid var(--soft)}
+.plr .plsw{display:flex;justify-content:center}
+.plr .sw{margin:0;width:18px;height:18px;border-radius:5px}
+.pln{min-width:0}
+.pln b{display:block;font-size:16px;font-weight:800;line-height:1.3;word-break:keep-all}
+.pln small{display:block;font-size:13px;color:var(--muted);font-weight:600;line-height:1.4;word-break:keep-all}
+.plq{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.plq b{font-size:18px;font-weight:800}
+.plq small{display:block;font-size:12.5px;font-weight:800}
+.plr.mk .plq small{color:var(--ok)}
+.plr.aj .plq small{color:var(--warn)}
+.plr.aj .plq b{color:var(--warn)}
 /* v79 기간별 표 */
 .perwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .pertab{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums;margin-top:4px}
@@ -1811,7 +1834,7 @@ div.shbhd{cursor:default}
 
   var S = {
     ready: false, fatal: false, busy: false, gen: 0,
-    today: '', items: [], byKey: {}, prods: [], kind: {}, lineOf: {}, lines: [], money: false, admin: false, saved: [], outMode: 'cal', calYm: DAY0 ? DAY0.slice(0, 7) : '', calDay: DAY0, pick: null, po: false, poNeedDate: false, inZone: '', zoneOwn: false, poLast: null, poFiles: [], poNote: '', poBusy: '', poMsg: null, poList: null, poLoading: false, poErr: false, poMore: false, poOffOpen: false, poEdit: '', poEditNote: '', poFlash: false, poRev: null, poShow: null, poOpening: '', poUndoAsk: '',
+    today: '', items: [], byKey: {}, prods: [], kind: {}, lineOf: {}, lines: [], money: false, admin: false, saved: [], pl: { ym: '', day: '', first: '', by: {} }, outMode: 'cal', calYm: DAY0 ? DAY0.slice(0, 7) : '', calDay: DAY0, pick: null, po: false, poNeedDate: false, inZone: '', zoneOwn: false, poLast: null, poFiles: [], poNote: '', poBusy: '', poMsg: null, poList: null, poLoading: false, poErr: false, poMore: false, poOffOpen: false, poEdit: '', poEditNote: '', poFlash: false, poRev: null, poShow: null, poOpening: '', poUndoAsk: '',
     allAdd: '', allAddFrom: '', sumYm: '', sumType: '', anaPer: '',
     scYm: '', scDay: '', scDet: false, sumUnit: '', sumY: '', sumProd: false, sumMon: '',   // v79 달력 · 기간별
     pane: PANE0, pmq: '', pmMore: false, poN: 400, poCxAsk: '', poQDel: '', delAsk: '', labBack: '',   // v73 발주서 관리
@@ -5525,10 +5548,99 @@ div.shbhd{cursor:default}
     return h;
   }
 
+  /* ── 생산 입력 화면 달력 (v131, 2026-12-12 11:33 지시 "생산입력에 들어가면 달력만들어서 언제 날짜에 생산 입력한거 조정한거 다 뜨도록 해놔")
+     날짜 칸 = 그날 생산(▲) · 재고조정(±) kg. 칼라칩 · SBR 고무분말 등 묶음은 따로(합치지 않음 — 2026-11-19 규칙), 재고 현황 달력과 같은 모양.
+     날짜를 누르면 아래에 그날 기록: 제품 · 색상(규격) · kg · 입력 시각(다른 날 넣었으면 그 날짜도) · 메모.
+     자료 = 서버 apiProdLog(직원 길 — 품질담당자 · 관리자). 출고 · 반입 · 예정 · 단가 · 거래처는 오지 않습니다. 저장하면 그 달을 다시 받습니다. */
+  function plCur() { return S.today.slice(0, 7); }
+  function plYm() { if (!S.pl.ym || S.pl.ym > plCur()) S.pl.ym = plCur(); return S.pl.ym; }
+  function plMin() { return S.pl.first && S.pl.first < plCur() ? S.pl.first : addMonths(plCur(), -24); }
+  function plLoad(ym, force) {
+    var o = S.pl.by[ym];
+    if (o && (o.loading || (!force && o.rows))) return;
+    S.pl.by[ym] = { loading: true, rows: o ? o.rows : null };
+    call('apiProdLog', ym).then(function (r) {
+      S.pl.by[ym] = { rows: (r && r.rows) || [] };
+      if (r && r.first) S.pl.first = r.first;
+      render();
+    }, function () {
+      var old = S.pl.by[ym];
+      S.pl.by[ym] = { err: true, rows: old ? old.rows : null };
+      render();
+    });
+  }
+  /** 그 달 기록 → 날짜마다 { g: { 묶음: { made, adj, nAdj } }, list } · 묶음 순서(품목 시트 순서, 그 달에 있는 것만) */
+  function plDays(rows) {
+    var by = {}, gs = [], GL = grpList();
+    rows.forEach(function (r) {
+      var o = by[r.date] || (by[r.date] = { g: {}, list: [] }), g = grpOf(r.prod), x = o.g[g] || (o.g[g] = { made: 0, adj: 0, nAdj: 0 }), q = Number(r.qty) || 0;
+      if (r.type === '생산') x.made += q; else { x.adj += q; x.nAdj++; }
+      o.list.push(r);
+      if (gs.indexOf(g) < 0) gs.push(g);
+    });
+    gs.sort(function (a, b) { var i = GL.indexOf(a), j = GL.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j); });
+    return { by: by, gs: gs };
+  }
+  function plAdjH(x) { return '<em class="aj"><span class="w">조정</span>' + (x.adj > 0 ? '+' : x.adj < 0 ? '−' : '±') + scNum(Math.abs(x.adj)) + '</em>'; }
+  function plCell(d, o, gs) {
+    var dd = parseYmd(d), wd = dd.getDay(), when = d < S.today ? 'past' : d === S.today ? 'today' : 'fut';
+    var cls = 'sc ' + when + (wd === 0 ? ' sun' : wd === 6 ? ' sat' : '') + (d === S.pl.day ? ' sel' : '');
+    var inner = '<span class="dn">' + dd.getDate() + (when === 'today' ? '<span class="tdy">오늘</span>' : '') + '</span>', aria = [fmtDate(d)];
+    if (o) gs.forEach(function (g, gi) {
+      var x = o.g[g];
+      if (!x || !(x.made || x.nAdj)) return;
+      var mv = '', a = [];
+      if (x.made) { mv += scMv('up', '생산', '▲', x.made); a.push('생산 ' + fmt(x.made) + 'kg'); }
+      if (x.nAdj) { mv += plAdjH(x); a.push('재고조정 ' + sfmt(x.adj) + 'kg'); }
+      inner += '<span class="sg g' + gi + '"><i class="gl">' + esc(calShort(g)) + '</i><span class="mv">' + mv + '</span></span>';
+      aria.push(grpName(g) + ' ' + a.join(' '));
+    });
+    if (when === 'fut') return '<div class="' + cls + '" aria-hidden="true">' + inner + '</div>';
+    return '<button type="button" class="' + cls + '" data-act="plday" data-v="' + d + '" aria-pressed="' + (d === S.pl.day) + '" aria-label="' + esc(aria.join(' · ')) + '">' + inner + '</button>';
+  }
+  /** 묶음별 합계 글 (생산 kg · 재고조정 건수 · kg) — 묶음끼리 더하지 않음 */
+  function plSumTxt(list, gs) {
+    var made = list.filter(function (r) { return r.type === '생산'; }), adj = list.filter(function (r) { return r.type !== '생산'; }), t = [];
+    var kgs = function (rows, f) { return grpSums(rows).map(function (o) { return '<span class="plg">' + (gs.length > 1 ? esc(grpName(o.g)) + ' ' : '') + '<b>' + f(o.kg) + '</b> kg</span>'; }).join(' · '); };
+    if (made.length) t.push('생산 ' + made.length + '건 · ' + kgs(made, fmt));
+    if (adj.length) t.push('재고조정 ' + adj.length + '건 · ' + kgs(adj, sfmt));
+    return t.join('<br>');
+  }
+  function plRowH(r) {
+    var mk = r.type === '생산', at = String(r.at || ''), ad = at.slice(0, 10), tm = at.slice(11, 16);
+    var when = isYmd(ad) && ad !== r.date ? poMd(ad) + ' ' + tm : tm;
+    var sub = [when ? '입력 ' + when : '', r.memo || ''].filter(String).join(' · ');
+    return '<li class="plr ' + (mk ? 'mk' : 'aj') + '"><span class="plsw">' + sw(r.color, r.prod) + '</span><span class="pln"><b>' + esc(r.prod) + ' ' + esc(r.color) + '</b>' +
+      (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="plq"><b>' + (mk ? fmt(r.qty) : sfmt(r.qty)) + '</b> kg<small>' + (mk ? '생산' : '재고조정') + '</small></span></li>';
+  }
+  function plSection() {
+    var cur = plCur(), ym = plYm(), o = S.pl.by[ym];
+    if (!o) { plLoad(ym); o = S.pl.by[ym]; }
+    if (!S.pl.day) S.pl.day = S.today;
+    var h = '<section class="card sccard plcard" aria-label="생산 · 재고조정 기록 달력"><div class="calhead"><button type="button" class="ghost sm" data-act="plprev"' + (ym > plMin() ? '' : ' disabled') + ' aria-label="이전 달">◀</button>' +
+      '<h2>' + esc(fmtYm(ym)) + ' 생산 기록</h2><button type="button" class="ghost sm" data-act="plnext"' + (ym < cur ? '' : ' disabled') + ' aria-label="다음 달">▶</button></div>';
+    if (!o.rows) return h + (o.err ? '<p class="hint">기록을 불러오지 못했습니다.</p><button type="button" class="primary mt8" data-act="plretry">다시 불러오기</button>' : '<p class="hint">기록을 불러오는 중…</p>') + '</section>';
+    var D = plDays(o.rows), mo = Number(ym.slice(5, 7)) + '월';
+    h += '<p class="plsum">' + (o.rows.length ? '<b>' + esc(mo) + '</b> ' + plSumTxt(o.rows, D.gs) : esc(mo) + '에는 생산 · 재고조정 기록이 없습니다.') + (o.err ? ' <span class="bad">(새로 불러오지 못함)</span>' : '') + '</p>';
+    h += '<div class="scleg">' + D.gs.map(function (g, gi) { return '<span class="lg g' + gi + '">' + esc(grpName(g)) + '</span>'; }).join('') +
+      '<span class="lg2"><em class="up">▲</em>생산</span><span class="lg2"><em class="aj">±</em>재고조정</span><span class="lg2 unit"><span class="kg">단위 kg</span><span class="tn">단위 톤</span></span>' +
+      (ym !== cur || S.pl.day !== S.today ? '<button type="button" class="link" data-act="plnow">오늘로</button>' : '') + '</div>';
+    h += '<div class="calgrid scg">' + WD.map(function (w, i) { return '<div class="cw' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + w + '</div>'; }).join('');
+    var lead = parseYmd(ym + '-01').getDay(), n = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+    for (var i = 0; i < lead; i++) h += '<div class="sc empty" aria-hidden="true"></div>';
+    for (var dn = 1; dn <= n; dn++) { var d = ym + '-' + pad(dn); h += plCell(d, D.by[d], D.gs); }
+    h += '</div></section>';
+    if (S.pl.day.slice(0, 7) === ym) {
+      var x = D.by[S.pl.day], L = x ? x.list : [];
+      h += '<section class="card pld" id="pld"><div class="dhead"><h2>' + esc(fmtDateLong(S.pl.day)) + (S.pl.day === S.today ? ' <span class="rel">오늘</span>' : '') + '</h2></div>' +
+        (L.length ? '<p class="pldsum">' + plSumTxt(L, D.gs) + '</p><ul class="pll">' + L.map(plRowH).join('') + '</ul>' : '<p class="muted">이 날짜에는 생산 · 재고조정 기록이 없습니다.</p>') + '</section>';
+    }
+    return h;
+  }
   /* 생산 입력 (관리자 로그인 전: 링크가 있으면 누구나). 재고·기록·금액은 보이지 않습니다. */
   function viewProd() {
     S.inType = '생산';
-    var h = '<div class="stack">';
+    var h = '<div class="stack">' + plSection();   // v131 생산 · 재고조정 기록 달력
     h += '<section class="card"><div class="daterow"><h2 class="label">생산 날짜</h2><p class="bigdate">' + esc(fmtDate(S.inDate)) + '</p></div>' +
       dateChips('indate', S.inDate, 'in-date') + '</section>';
     h += '<section class="card"><h2 class="label">제품별 생산 (kg)</h2>' + prodTabs('inprod', S.inProd, true);
@@ -8987,6 +9099,7 @@ div.shbhd{cursor:default}
   }
   function savedLocked(type, n, tot, ls, r) {
     if (r && r.stock) { S.stock = r.stock; S.hasStock = true; }
+    if (type === '생산' && !S.admin) { var pd = curDate(); S.pl.ym = pd.slice(0, 7); S.pl.day = pd; plLoad(S.pl.ym, true); }   // v131 달력에 바로
     if (type === '생산') {
       var sk = sumKg(ls);
       S.saved.unshift({ date: curDate(), n: n, kg: sk.p, minus: sk.m, gk: grpKgT(grpLines(ls, function (l) { return l.qty > 0; })), gm: grpKgT(grpLines(ls, function (l) { return l.qty < 0; })), text: ls.slice(0, 6).map(function (l) { return l.it.prod + ' ' + l.it.color + ' ' + (l.qty < 0 ? '차감 ' + fmt(-l.qty) : fmt(l.qty)) + 'kg'; }).join(' · ') +
@@ -10773,6 +10886,11 @@ div.shbhd{cursor:default}
       case 'retry': start(); return;
       case 'intype': S.pick = null; S.inType = v; store('nmc_inv_type', v); render(); return;
       case 'indate': S.pick = null; S.inDate = v; render(); return;
+      case 'plday': S.pl.day = v; render(); return;   // v131 생산 입력 화면 달력
+      case 'plprev': if (plYm() > plMin()) { S.pl.ym = addMonths(plYm(), -1); plLoad(S.pl.ym); render(); } return;
+      case 'plnext': if (plYm() < plCur()) { S.pl.ym = addMonths(plYm(), 1); plLoad(S.pl.ym); render(); } return;
+      case 'plnow': S.pl.ym = plCur(); S.pl.day = S.today; plLoad(S.pl.ym); render(); return;
+      case 'plretry': plLoad(plYm(), true); render(); return;
       case 'inpdate': S.pick = null; S.inPDate = v; S.poNeedDate = false; S.poQueue = false; render(); return;
       case 'inpqueue': S.pick = null; S.poQueue = true; S.poNeedDate = false; render(); return;
       case 'calgrp': S.calGrp = v; store('nmc_inv_calgrp', v); render(); return;
