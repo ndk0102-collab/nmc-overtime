@@ -244,9 +244,13 @@ details.card.set[open]>summary{margin-bottom:8px}
     if (!b) { root.innerHTML = '<p class="wait">불러오는 중…</p>'; return; }
     var h = '';
     if (S.mode === 'device') h += '<p class="note">알림 등록 기기용 화면입니다. 알림 시각 · 기기 설정은 <a class="link" href="manage.html" style="min-height:0;padding:0">관리자 로그인</a> 후 변경할 수 있습니다.</p>';
-    var none = !b.out.length && !b.made.length && !b.pj.length && !b.docs.length && !b.late;
+    var rm = b.rm || { due: [], unsent: [], low: [] }, rl = (rm.due || []).filter(function (x) { return x.late; });   // v135 원자재 발주
+    var none = !b.out.length && !b.made.length && !b.pj.length && !b.docs.length && !b.late && !(rm.due || []).length && !(rm.unsent || []).length && !(rm.low || []).length;
     if (none) h += '<section class="card"><p class="allnone">오늘 예정된 출고 · 입고 및 처리 대기 공문이 없습니다.</p></section>';
     if (!none) h += tilesHtml(b);
+    if (rl.length) h += '<p class="late" style="background:#FDE9E7;border-color:#E8A39C;color:#B42318"><span>원자재 입고 지연 ' + rl.length + '건 — ' + esc(rl.slice(0, 2).map(function (x) { return x.sup + ' ' + x.first + '(' + md(x.due) + ' 예정)'; }).join(', ')) + '. 공급처에 확인하십시오.</span><a class="link" style="min-height:0;color:#B42318" href="buy.html">원자재 발주 →</a></p>';
+    if ((rm.unsent || []).length) h += '<p class="late"><span>보내지 않은 원자재 발주서 ' + rm.unsent.length + '건 — ' + esc(rm.unsent.slice(0, 3).map(function (x) { return x.sup; }).join(', ')) + '</span><a class="link" style="min-height:0;color:var(--warn)" href="buy.html">원자재 발주 →</a></p>';
+    if ((rm.low || []).length) h += '<p class="late"><span>발주가 필요한 원자재 ' + rm.low.length + '종 — ' + esc(rm.low.slice(0, 4).map(function (x) { return x.n; }).join(', ')) + '</span><a class="link" style="min-height:0;color:var(--warn)" href="buy.html?view=stock">원자재 재고 →</a></p>';
     if (b.late) h += '<p class="late"><span>미처리 출고예정 ' + b.late + '건(' + b.lateCust + '곳) — 출고 처리가 완료되지 않았습니다.</span><a class="link" style="min-height:0;color:var(--warn)" href="stock.html?view=out">출고 화면 →</a></p>';
     h += outHtml(b) + stwHtml(b) + inHtml(b) + docHtml(b);
     if (S.mode === 'admin') h += setHtml();
@@ -254,11 +258,11 @@ details.card.set[open]>summary{margin-bottom:8px}
   }
   /** 맨 위 큰 칸 3개 — 누르면 그 칸으로 */
   function tilesHtml(b) {
-    var late = b.docs.filter(function (d) { return d.d != null && d.d < 0; }).length, nin = b.made.length + b.pj.length;
+    var late = b.docs.filter(function (d) { return d.d != null && d.d < 0; }).length, rmD = (b.rm && b.rm.due) || [], nin = b.made.length + b.pj.length + rmD.length;
     var t = function (go, cls, big, lab, sub, red) { return '<button type="button" class="tile ' + cls + '" data-go="' + go + '"><b>' + big + '</b><span>' + lab + '</span>' + (sub ? '<small' + (red ? ' class="r"' : '') + '>' + esc(sub) + '</small>' : '') + '</button>'; };
     return '<nav class="tiles" id="tiles" aria-label="오늘 현황">' +
       t('sOut', 'out', b.out.length ? b.out.length + '곳' : '없음', '오늘 출고', b.outKg || '') +
-      t('sIn', 'in', nin ? nin + '건' : '없음', '오늘 입고', b.madeKg ? '생산 ' + b.madeKg : b.pj.length ? '공사 자재 ' + b.pj.length + '건' : '') +
+      t('sIn', 'in', nin ? nin + '건' : '없음', '오늘 입고', rmD.some(function (x) { return x.late; }) ? '원자재 입고 지연' : b.madeKg ? '생산 ' + b.madeKg : b.pj.length ? '공사 자재 ' + b.pj.length + '건' : rmD.length ? '원자재 ' + rmD.length + '건' : '', rmD.some(function (x) { return x.late; })) +
       t('sDoc', 'doc', b.docs.length ? b.docs.length + '건' : '없음', '공문 처리 대기', late ? '기한 경과 ' + late + '건' : b.docs.length ? '기한순' : '', late > 0) + '</nav>';
   }
   /** 자동 분류 문구 → 업무 용어 (v57: 2026-11-22 지시 "무조건 기업적인 단어만 사용하라") */
@@ -294,8 +298,15 @@ details.card.set[open]>summary{margin-bottom:8px}
     return h + '</ul></section>';
   }
   function inHtml(b) {
-    if (!b.made.length && !b.pj.length) return none('in', '입고', '오늘 생산예정 · 자재 입고 예정이 없습니다.');
-    var h = '<section class="card in" id="sIn"><h2>오늘 입고 <small>' + [b.made.length ? '생산예정 ' + esc(b.madeKg) : '', b.pj.length ? '공사 자재 ' + b.pj.length + '건' : ''].filter(String).join(' · ') + '</small></h2>';
+    var rmD = (b.rm && b.rm.due) || [];
+    if (!b.made.length && !b.pj.length && !rmD.length) return none('in', '입고', '오늘 생산예정 · 자재 입고 예정이 없습니다.');
+    var h = '<section class="card in" id="sIn"><h2>오늘 입고 <small>' + [rmD.length ? '원자재 ' + rmD.length + '건' : '', b.made.length ? '생산예정 ' + esc(b.madeKg) : '', b.pj.length ? '공사 자재 ' + b.pj.length + '건' : ''].filter(String).join(' · ') + '</small></h2>';
+    if (rmD.length) {   // v135 원자재 발주
+      h += '<h3>원자재 입고 예정 · 지연</h3><ul class="rows">' + rmD.map(function (x) {
+        return '<li class="row"><div class="rl"><b>' + (x.late ? '<span class="tag bad">입고 지연 ' + x.days + '일</span>' : '') + esc(x.sup) + ' · ' + esc(x.first) + (x.n > 1 ? ' 외 ' + (x.n - 1) + '품목' : '') + '</b>' +
+          '<small>' + esc(x.no) + ' · ' + md(x.date) + ' 발주 · 입고 예정 ' + md(x.due) + '</small></div></li>';
+      }).join('') + '</ul><a class="link" href="buy.html">원자재 발주 열기 →</a>';
+    }
     if (b.made.length) {
       h += '<h3>생산예정 (생산 입고)</h3><ul class="subs">' + b.made.map(function (l) { return '<li><span>' + esc(l[0] + ' ' + l[1]) + '</span><span>' + kg(l[2]) + '</span></li>'; }).join('') + '</ul>';
     }
