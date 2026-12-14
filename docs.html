@@ -577,6 +577,8 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
 .bfal{display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:12px 14px;border:2px solid #E9A23B;border-radius:12px;background:#FFF7EA;color:var(--ink);text-decoration:none;font-size:15.5px;line-height:1.45}
 .bfal b{color:#8A4F00}
 .bfal i{margin-left:auto;font-style:normal;font-size:24px;color:#8A4F00}
+.bfal.rv{border-color:#CDB8EE;background:#F8F4FE}
+.bfal.rv b,.bfal.rv i{color:#5B2E9E}
 .bfsec{margin:12px 0 0;border:1px solid var(--line);border-radius:14px;background:#fff}
 .bfsec>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-height:56px;padding:14px 16px;cursor:pointer;list-style:none}
 .bfsec>summary::-webkit-details-marker{display:none}
@@ -1202,6 +1204,8 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
     /* v135 원자재 발주: 입고 지연 · 보내지 않은 발주서 · 발주 필요 */
     var rm = (b && b.rm) || { due: [], unsent: [], low: [] }, rl = (rm.due || []).filter(function (x) { return x.late; });
     if (rl.length) h += '<a class="bfal" href="buy.html"><span><b>원자재 입고 지연 ' + rl.length + '건</b> — ' + esc(rl.slice(0, 2).map(function (x) { return x.sup + ' ' + x.first + (x.n > 1 ? ' 외' : '') + '(' + bmd(x.due) + ' 예정 · ' + x.days + '일 지남)'; }).join(', ')) + ' — 공급처 확인 · 받았으면 [입고 확인]</span><i aria-hidden="true">›</i></a>';
+    var rv = rm.rsv || [];   // v136 발주 예약 (오늘 · 앞으로 2일)
+    if (rv.length) h += '<a class="bfal rv" href="buy.html"><span><b>발주 예약 ' + rv.length + '건</b> — ' + esc(rv.slice(0, 3).map(function (x) { return (x.date === b.date ? '오늘' : bmd(x.date)) + ' ' + x.at + ' ' + x.sup + ' ' + x.first + (x.n > 1 ? ' 외' : '') + '(' + (x.wait ? (x.how === '메일' ? (x.pdf ? '메일 자동 발송' : '메일 첨부 없음') : '직접 발송 예정') : x.how === '메일' ? (x.sent ? '메일 요청함' : '메일 못 보냄 — 직접 발송') : '발주됨 · 직접 발송') + ')'; }).join(', ') + (rv.length > 3 ? ' 외 ' + (rv.length - 3) + '건' : '')) + '</span><i aria-hidden="true">›</i></a>';
     if ((rm.unsent || []).length) h += '<a class="bfal" href="buy.html"><span><b>보내지 않은 원자재 발주서 ' + rm.unsent.length + '건</b> — ' + esc(rm.unsent.slice(0, 3).map(function (x) { return x.sup; }).join(', ')) + ' — 공급처에 보내기</span><i aria-hidden="true">›</i></a>';
     if ((rm.low || []).length) h += '<a class="bfal" href="buy.html?view=stock"><span><b>발주가 필요한 원자재 ' + rm.low.length + '종</b> — ' + esc(rm.low.slice(0, 4).map(function (x) { return x.n + (x.st === 'short' ? '(작업지시서 대비 부족)' : x.daysLeft != null ? '(약 ' + Math.floor(x.daysLeft) + '일분)' : ''); }).join(', ')) + '</span><i aria-hidden="true">›</i></a>';
     return h;

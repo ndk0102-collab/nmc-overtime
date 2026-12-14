@@ -90,6 +90,7 @@ b,td,th,.num{font-variant-numeric:tabular-nums}
 .tag.order{background:#FFF1DC;color:#8A4B00}
 .tag.ok{background:var(--ok-soft);color:var(--ok)}
 .tag.idle,.tag.nobase{background:var(--gray-soft);color:var(--gray)}
+.tag.rsv{background:#EFE7FB;color:#5B2E9E}
 
 /* 맨 위 알림 */
 .alerts{display:grid;gap:10px;margin:0 0 12px}
@@ -101,6 +102,10 @@ b,td,th,.num{font-variant-numeric:tabular-nums}
 .al.amb h3{color:var(--warn)}
 .al.blue{border-color:#B9CDEB;background:#F5F9FF}
 .al.blue h3{color:var(--blue)}
+.al.pur{border-color:#CDB8EE;background:#F8F4FE}
+.al.pur h3{color:#5B2E9E}
+.rsvbox{border:1.5px solid #CDB8EE;background:#F8F4FE;border-radius:12px;padding:12px;margin:0 0 10px}
+.rsvbox .fld{margin:0 0 10px}
 .al ul{list-style:none;margin:0;padding:0}
 .al li{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid rgba(0,0,0,.06)}
 .al li:first-child{border-top:0}
@@ -132,6 +137,7 @@ b,td,th,.num{font-variant-numeric:tabular-nums}
 .ev.d{background:#fff;color:var(--vc2);border:1.5px dashed var(--vc)}
 .ev.d.late{background:var(--bad);color:#fff;border-color:var(--bad)}
 .ev.r{background:var(--ok-soft);color:var(--ok)}
+.ev.rv{background:#EFE7FB;color:#5B2E9E}
 .ev.v{background:var(--gray-soft);color:var(--gray);text-decoration:line-through}
 .ev.more{background:none;color:var(--muted);padding:0 5px}
 @media (max-width:700px){
@@ -196,7 +202,8 @@ details.more[open] > summary::before{content:'▾ '}
 .tbl{width:100%;border-collapse:collapse;font-size:14.5px}
 .tbl th,.tbl td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 .tbl th{font-size:12.5px;color:var(--muted);font-weight:800;white-space:nowrap}
-.tbl td.r,.tbl th.r{text-align:right}
+.tbl td.r,.tbl th.r{text-align:right;white-space:nowrap}
+.tbl td b{white-space:nowrap}
 .tbl tfoot td{font-weight:800;border-top:2px solid var(--ink2);border-bottom:0}
 .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 
@@ -410,7 +417,10 @@ select.inp{padding:0 8px}
     rm_recv_none: '받은 양을 한 가지 이상 넣어 주십시오.', rm_has_recv: '입고 기록이 있는 발주는 취소할 수 없습니다. 입고 기록을 먼저 지워 주십시오.',
     rm_dup: '같은 이름이 두 번 들어 있습니다.', rm_big: '기록이 너무 큽니다. 줄을 줄여 주십시오.', bad_email: '이메일 주소를 확인해 주십시오.',
     mail_bad: '첨부 PDF를 만들지 못했습니다. 다시 시도해 주십시오.', mail_size: '첨부 PDF 용량이 너무 큽니다.', pdf_lib: 'PDF 도구를 불러오지 못했습니다. 인터넷 연결을 확인해 주십시오.',
-    need_subj: '메일 제목을 입력해 주십시오.', clip: '복사하지 못했습니다. 아래 글을 길게 눌러 직접 복사해 주십시오.'
+    need_subj: '메일 제목을 입력해 주십시오.', clip: '복사하지 못했습니다. 아래 글을 길게 눌러 직접 복사해 주십시오.',
+    rm_rsv_past: '예약 발주일은 오늘이나 그 뒤로 넣어 주십시오.', rm_rsv_far: '발주 예약은 120일 안으로 넣어 주십시오.', bad_time: '보낼 시각을 확인해 주십시오.',
+    rm_rsv_state: '이미 발주한 건은 예약으로 바꿀 수 없습니다.', rm_rsv_wait: '예약된 발주입니다. 먼저 [지금 발주로 바꾸기]를 누르십시오.',
+    rm_rsv_pdf: '메일 예약에만 첨부 PDF를 넣을 수 있습니다. 화면을 새로 고쳐 주십시오.'
   };
   function errText(e) { var c = String((e && e.message) || e || ''); return ERR[c] || ('처리하지 못했습니다 (' + c + '). 잠시 후 다시 시도해 주십시오.'); }
   function isAuth(e) { return String(e && e.message) === 'auth'; }
@@ -530,11 +540,13 @@ select.inp{padding:0 8px}
   }
   function stTag(p) {
     if (p.st === '취소') return '<span class="tag void">취소</span>';
+    if (p.st === '예약') return '<span class="tag rsv">예약 ' + esc(mdw(p.date) + ' ' + (p.rsv ? p.rsv.at : '')) + '</span>';
     if (p.late) return '<span class="tag late">입고 지연 ' + esc(dueTxt(p.due)) + '</span>';
     return '<span class="tag ' + (p.st === '입고 완료' ? 'done' : p.st === '일부 입고' ? 'part' : 'on') + '">' + esc(p.st) + '</span>';
   }
   function sentTag(p) {
     if (p.st === '취소') return '';
+    if (p.st === '예약') return p.rsv && p.rsv.how === '메일' ? (p.rsv.pdf ? '<span class="tag rsv">메일 자동 발송</span>' : '<span class="tag unsent">메일 첨부 없음</span>') : '<span class="tag rsv">직접 보냄</span>';
     var s = p.sent && p.sent.length ? p.sent[p.sent.length - 1] : null;
     if (!s) return '<span class="tag unsent">보내기 전</span>';
     var m = s.how === '메일' && p.mail ? (p.mail.st === '보냄' ? ' · 발송됨' : p.mail.st === '실패' ? ' · 발송 실패' : ' · 발송 대기') : '';
@@ -552,10 +564,13 @@ select.inp{padding:0 8px}
     var open = openPos(), late = open.filter(function (p) { return p.late; }), dueToday = open.filter(function (p) { return !p.late && p.due === t; });
     var unsent = open.filter(function (p) { return !(p.sent && p.sent.length); });
     var low = I.stock.filter(function (x) { return x.st === 'short' || x.st === 'urgent'; });
+    var rsvs = rsvList(), noPdf = rsvs.filter(function (p) { return p.rsv && p.rsv.how === '메일' && !p.rsv.pdf; });
     h += '<div class="alerts">';
     if (late.length) h += alBox('red', '입고 지연 ' + late.length + '건', '입고 예정일이 지났는데 아직 다 받지 않았습니다. 공급처에 확인하고, 받았으면 [입고 확인]을 누르십시오.', late, true);
     if (dueToday.length) h += alBox('blue', '오늘 입고 예정 ' + dueToday.length + '건', '들어오면 수량을 확인하고 [입고 확인]을 누르십시오.', dueToday, true);
     if (unsent.length) h += alBox('amb', '보내지 않은 발주서 ' + unsent.length + '건', '공급처가 받아야 물건이 옵니다. 메일 · 팩스로 보내거나, 전화 · 카톡으로 했으면 [보냄 표시]를 누르십시오.', unsent, false);
+    if (noPdf.length) h += '<section class="al amb"><h3>첨부가 없는 메일 예약 ' + noPdf.length + '건</h3><p class="hint" style="margin:0 0 4px">이대로 예약 시각이 되면 메일이 나가지 않습니다. 발주서를 열어 [첨부 PDF 만들기]를 누르십시오.</p><ul>' +
+      noPdf.slice(0, 6).map(function (p) { return '<li><span class="tx"><b>' + esc(p.sup) + '</b> · ' + esc(linesTxt(p)) + '<small>' + esc(p.no) + ' · 예약 ' + mdw(p.date) + ' ' + esc(p.rsv.at) + '</small></span><span class="bt"><button type="button" class="btn sm" data-act="view" data-v="' + esc(p.no) + '">열기</button></span></li>'; }).join('') + '</ul></section>';
     if (low.length) {
       h += '<section class="al red"><h3>원자재 부족 위험 ' + low.length + '종</h3><ul>' + low.slice(0, 6).map(function (x) {
         return '<li><span class="tx"><b>' + esc(x.n) + '</b> <span class="tag ' + x.st + '">' + esc(stLabel(x)) + '</span><small>' + esc(stockLine(x)) + '</small></span>' +
@@ -563,9 +578,10 @@ select.inp{padding:0 8px}
       }).join('') + '</ul></section>';
     }
     h += '</div>';
-    h += '<div class="topbtns"><button type="button" class="btn big" data-act="new">＋ 발주서 작성</button><span class="sp"></span>' +
+    h += '<div class="topbtns"><button type="button" class="btn big" data-act="new">＋ 발주서 작성</button><button type="button" class="btn ghost" data-act="newrsv">발주 예약</button><span class="sp"></span>' +
       '<button type="button" class="btn ghost sm" data-act="tab" data-v="stock">원자재 재고 보기</button></div>';
     h += '<section class="card">' + calHtml() + (S.day ? dayHtml(S.day) : '') + '</section>';
+    if (rsvs.length) h += '<section class="card"><h2>발주 예약 ' + rsvs.length + '건<small>예약 시각에 발주 · 메일 예약은 자동 발송 · 누르면 발주서</small></h2><ul class="rows">' + rsvs.map(poRow).join('') + '</ul></section>';
     var rest = open.filter(function (p) { return !p.late && p.due !== t; }).sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
     h += '<section class="card"><h2>입고 대기<small>예정일순 · 누르면 발주서</small></h2>';
     if (!open.length) h += '<p class="empty">받을 원자재가 없습니다.</p>';
@@ -584,17 +600,22 @@ select.inp{padding:0 8px}
     }).join('') + (list.length > 8 ? '<li><span class="tx"><small>외 ' + (list.length - 8) + '건 — 아래 입고 대기 목록</small></span></li>' : '') + '</ul></section>';
   }
   function poRow(p) {
-    var amt = p.supply ? won(p.total) + (p.allPriced ? '' : ' +') : '단가 미정';
+    var amt = p.supply ? won(p.total) + (p.allPriced ? '' : ' +') : '단가 미정', rv = p.st === '예약' && p.rsv;
     return '<li><button type="button" class="row' + (p.late ? ' late' : '') + '" data-act="view" data-v="' + esc(p.no) + '"><span class="rl"><b>' + esc(p.sup) + '</b> ' + stTag(p) + ' ' + sentTag(p) +
-      '<small>' + esc(linesTxt(p, 3)) + '</small><small>' + esc(p.no) + ' · 발주 ' + mdw(p.date) + ' · 입고 예정 ' + mdw(p.due) + (p.done ? ' · 입고 완료 ' + mdw(p.done) : '') + '</small></span>' +
-      '<span class="rr"><b>' + esc(amt) + '</b><small>' + (p.st === '발주' || p.st === '일부 입고' ? esc(dueTxt(p.due)) : '') + '</small></span></button></li>';
+      '<small>' + esc(linesTxt(p, 3)) + '</small><small>' + esc(p.no) + ' · ' + (rv ? '예약 발주 ' + mdw(p.date) + ' ' + esc(p.rsv.at) : '발주 ' + mdw(p.date)) + ' · 입고 예정 ' + mdw(p.due) + (p.done ? ' · 입고 완료 ' + mdw(p.done) : '') + '</small></span>' +
+      '<span class="rr"><b>' + esc(amt) + '</b><small>' + (rv ? esc('발주 ' + dueTxt(p.date)) : p.st === '발주' || p.st === '일부 입고' ? esc(dueTxt(p.due)) : '') + '</small></span></button></li>';
   }
+  /** 발주 예약 (예약 시각 순) */
+  function rsvKey(p) { return p.date + ' ' + (p.rsv ? p.rsv.at : ''); }
+  function rsvList() { return ((S.I && S.I.pos) || []).filter(function (p) { return p.st === '예약'; }).sort(function (a, b) { return rsvKey(a) < rsvKey(b) ? -1 : rsvKey(a) > rsvKey(b) ? 1 : 0; }); }
+  function rsvHow(p) { return p.rsv && p.rsv.how === '메일' ? '메일 자동 발송' : '직접 보냄'; }
   /** 달력 칸마다: 발주(파랑) · 입고 예정(점선, 지나면 빨강) · 입고(초록 ✓) · 취소(회색) */
   function eventsByDay() {
     var E = {};
     var put = function (d, e) { if (!d) return; (E[d] = E[d] || []).push(e); };
     S.I.pos.forEach(function (p) {
       if (p.st === '취소') { put(p.date, { t: 'v', p: p }); return; }
+      if (p.st === '예약') { put(p.date, { t: 'rv', p: p }); put(p.due, { t: 'd', p: p }); return; }   // v136 발주 예약
       put(p.date, { t: 'o', p: p });
       if (p.st === '발주' || p.st === '일부 입고') put(p.due, { t: 'd', p: p });
       var seen = {};
@@ -602,18 +623,18 @@ select.inp{padding:0 8px}
     });
     return E;
   }
-  function evTxt(e) { return e.t === 'o' ? '발주 · ' + e.p.sup : e.t === 'd' ? '입고 예정 · ' + e.p.sup : e.t === 'r' ? '✓ 입고 · ' + e.p.sup : '취소 · ' + e.p.sup; }
+  function evTxt(e) { return e.t === 'o' ? '발주 · ' + e.p.sup : e.t === 'rv' ? '예약 · ' + e.p.sup : e.t === 'd' ? '입고 예정 · ' + e.p.sup : e.t === 'r' ? '✓ 입고 · ' + e.p.sup : '취소 · ' + e.p.sup; }
   function calHtml() {
     var ym = S.month, y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)), first = ym + '-01', t = today();
     var start = addD(first, -dObj(first).getUTCDay()), E = eventsByDay();
     var h = '<div class="calh"><button type="button" class="nv" data-act="mon" data-v="-1" aria-label="이전 달">‹</button><h2>' + y + '년 ' + m + '월</h2><button type="button" class="nv" data-act="mon" data-v="1" aria-label="다음 달">›</button></div>' +
-      '<p class="legend"><span><i style="background:#E6EFFB"></i>발주</span><span><i style="border:1.5px dashed #1B7A43;background:#fff"></i>입고 예정</span><span><i style="background:#B42318"></i>입고 지연</span><span><i style="background:#E4F3EA"></i>입고</span>' +
+      '<p class="legend"><span><i style="background:#E6EFFB"></i>발주</span><span><i style="background:#EFE7FB;border:1px solid #CDB8EE"></i>발주 예약</span><span><i style="border:1.5px dashed #1B7A43;background:#fff"></i>입고 예정</span><span><i style="background:#B42318"></i>입고 지연</span><span><i style="background:#E4F3EA"></i>입고</span>' +
       (ym !== t.slice(0, 7) ? '<button type="button" class="link" data-act="montoday" style="padding:0;font-size:13px">이번 달로</button>' : '') + '</p>';
     h += '<div class="cal" role="grid">' + WD.map(function (w, i) { return '<div class="wd' + (i === 0 ? ' su' : i === 6 ? ' sa' : '') + '">' + w + '</div>'; }).join('');
     for (var i = 0; i < 42; i++) {
       var d = addD(start, i);
       if (i >= 35 && d.slice(0, 7) !== ym) break;
-      var ev = (E[d] || []).slice().sort(function (a, b) { var o = { d: 0, r: 1, o: 2, v: 3 }; return o[a.t] - o[b.t]; }), dw = dObj(d).getUTCDay();
+      var ev = (E[d] || []).slice().sort(function (a, b) { var o = { d: 0, r: 1, rv: 2, o: 3, v: 4 }; return o[a.t] - o[b.t]; }), dw = dObj(d).getUTCDay();
       var cls = 'cday' + (d.slice(0, 7) !== ym ? ' out' : '') + (d === t ? ' today' : '') + (d === S.day ? ' sel' : '');
       var lab = Number(d.slice(8, 10)) + '일' + (ev.length ? ' — ' + ev.map(evTxt).join(', ') : '');
       h += '<button type="button" class="' + cls + '" data-act="day" data-v="' + d + '" aria-label="' + esc(lab) + '"><span class="dn' + (dw === 0 ? ' su' : dw === 6 ? ' sa' : '') + '">' + Number(d.slice(8, 10)) + '</span>' +
@@ -630,12 +651,13 @@ select.inp{padding:0 8px}
       var seen = {};
       h += '<ul class="rows">' + E.map(function (e) {
         var k = e.t + e.p.no; if (seen[k]) return ''; seen[k] = 1;
-        var what = e.t === 'o' ? '발주' : e.t === 'd' ? (e.p.late ? '입고 예정(지연)' : '입고 예정') : e.t === 'r' ? '입고' : '취소';
+        var what = e.t === 'o' ? '발주' : e.t === 'rv' ? '발주 예약 ' + (e.p.rsv ? e.p.rsv.at : '') : e.t === 'd' ? (e.p.late ? '입고 예정(지연)' : e.p.st === '예약' ? '입고 예정(예약)' : '입고 예정') : e.t === 'r' ? '입고' : '취소';
         return '<li><button type="button" class="row' + (e.t === 'd' && e.p.late ? ' late' : '') + '" data-act="view" data-v="' + esc(e.p.no) + '"><span class="rl"><b>' + esc(what) + ' · ' + esc(e.p.sup) + '</b> ' + stTag(e.p) +
           '<small>' + esc(linesTxt(e.p, 4)) + ' · ' + esc(e.p.no) + '</small></span><span class="rr"><small>' + (e.t === 'r' ? esc(rcvTxt(e.p, d)) : '') + '</small></span></button></li>';
       }).join('') + '</ul>';
     }
-    if (d >= today()) h += '<p style="margin:8px 0 0"><button type="button" class="btn sm ghost" data-act="new" data-d="' + d + '">이 날 입고 예정으로 발주서 작성</button></p>';
+    if (d >= today()) h += '<p style="margin:8px 0 0;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm ghost" data-act="new" data-d="' + d + '">이 날 입고 예정으로 발주서 작성</button>' +
+      (d > today() ? '<button type="button" class="btn sm ghost" data-act="newrsv" data-d="' + d + '">이 날 발주 예약</button>' : '') + '</p>';
     return h + '</div>';
   }
   function rcvTxt(p, d) {
@@ -686,8 +708,9 @@ select.inp{padding:0 8px}
         '<div class="v"><span>하루 평균 사용</span><b>' + (x.avg > 0 ? esc(kg(x.avg)) : '—') + '</b></div>' +
         '<div class="v"><span>남은 날</span><b>' + (x.daysLeft != null ? '약 ' + Math.floor(x.daysLeft) + '일' : '—') + '</b>' +
           (x.runOut ? '<span>' + mdw(x.runOut) + ' 바닥 예상' + (x.gapBefore ? ' · 입고 ' + mdw(x.gapBefore) + ' 전' : '') + '</span>' : '') + (x.orderBy && x.st === 'ok' ? '<span>' + mdw(x.orderBy) + '까지 발주</span>' : '') + '</div>' +
-        '<div class="v"><span>받을 양</span><b>' + (x.inc > 0 ? esc(kg(x.inc)) : '—') + '</b>' + (x.incoming && x.incoming.length ? '<span>' + esc(x.incoming.map(function (i) { return mdw(i.due) + (i.late ? ' 지연' : ''); }).join(', ')) + '</span>' : '') + '</div>' +
-        '<div class="act">' + (x.sug ? '<span class="tag order">권장 ' + esc(fmt(x.sug.q) + x.sug.u) + '</span>' : '') + '<button type="button" class="btn xs' + (['short', 'urgent', 'order'].indexOf(x.st) >= 0 ? ' red' : ' ghost') + '" data-act="neworder" data-v="' + esc(x.n) + '">발주</button></div></div>';
+        '<div class="v"><span>받을 양</span><b>' + (x.inc > 0 ? esc(kg(x.inc)) : '—') + '</b>' + (x.incoming && x.incoming.length ? '<span>' + esc(x.incoming.map(function (i) { return mdw(i.due) + (i.late ? ' 지연' : '') + (i.rsv ? ' (예약)' : ''); }).join(', ')) + '</span>' : '') + '</div>' +
+        '<div class="act">' + (x.sug ? '<span class="tag order">권장 ' + esc(fmt(x.sug.q) + x.sug.u) + '</span>' : '') + '<button type="button" class="btn xs' + (['short', 'urgent', 'order'].indexOf(x.st) >= 0 ? ' red' : ' ghost') + '" data-act="neworder" data-v="' + esc(x.n) + '">발주</button>' +
+          (x.orderBy && x.orderBy > today() ? '<button type="button" class="btn xs ghost" data-act="newrsv" data-v="' + esc(x.n) + '" data-d="' + esc(x.orderBy) + '" title="' + esc(mdw(x.orderBy)) + ' 발주 예약">예약</button>' : '') + '</div></div>';
     });
     h += '</div>';
     if (I.lots && I.lots.length) {
@@ -763,9 +786,10 @@ select.inp{padding:0 8px}
     var p = poOf(X.no);
     if (!p) return null;
     var I = S.I, s = supOf(p.sup), b = X.busy ? ' disabled' : '';
+    var rv = p.st === '예약' && p.rsv;
     var h = '<div class="sec"><h3>' + esc(p.sup) + ' ' + stTag(p) + ' ' + sentTag(p) + '</h3>' +
       '<div class="irow"><span>발주번호</span><b>' + esc(p.no) + '</b></div>' +
-      '<div class="irow"><span>발주일</span><span>' + dKo(p.date) + ' (' + wdOf(p.date) + ')' + (p.by ? ' · ' + esc(p.by) : '') + '</span></div>' +
+      '<div class="irow"><span>' + (rv ? '예약 발주일' : '발주일') + '</span><span>' + (rv ? '<b>' : '') + dKo(p.date) + ' (' + wdOf(p.date) + ')' + (rv ? ' ' + esc(p.rsv.at) + '</b> · ' + esc(rsvHow(p)) : '') + (p.by ? ' · ' + esc(p.by) : '') + '</span></div>' +
       '<div class="irow"><span>입고 예정일</span><span><b>' + dKo(p.due) + ' (' + wdOf(p.due) + ')</b>' + (p.st === '발주' || p.st === '일부 입고' ? ' · ' + esc(dueTxt(p.due)) : '') + '</span></div>' +
       (p.done ? '<div class="irow"><span>입고 완료</span><span>' + dKo(p.done) + (p.closed ? ' (덜 왔지만 마감)' : '') + '</span></div>' : '') +
       '<div class="irow"><span>납품 장소</span><span>' + esc(p.place || I.co.addr || '') + '</span></div>' +
@@ -780,10 +804,29 @@ select.inp{padding:0 8px}
           '<td class="r" style="color:' + (full ? 'var(--ok)' : l.got > 0 ? '#8A4B00' : 'var(--muted)') + ';font-weight:800">' + fmt(l.got) + ' ' + esc(l.u) + '</td>' +
           '<td class="r">' + (l.p == null ? '<span style="color:var(--bad)">미정</span>' : fmt(l.p, 2)) + '</td><td class="r">' + (l.p == null ? '—' : won(l.q * l.p)) + '</td></tr>';
       }).join('') + '</tbody><tfoot><tr><td colspan="5">합계 (부가세 10% 포함)' + (p.allPriced ? '' : ' — 단가 미정 원료 빼고') + '</td><td class="r">' + won(p.total) + '</td></tr></tfoot></table></div></div>';
+    /* 발주 예약 (v136) */
+    if (rv) {
+      var R = p.rsv, due = S.I.now && rsvKey(p) <= S.I.now;
+      h += '<div class="sec" id="secRsv"><div class="rsvbox"><h3 style="margin:0 0 6px;color:#5B2E9E">발주 예약 — ' + esc(dKo(p.date) + ' (' + wdOf(p.date) + ') ' + R.at) + '</h3>' +
+        (R.how === '메일' ?
+          '<p class="hint" style="margin:0 0 6px">이 시각에 발주로 바뀌고, 사무실 컴퓨터 메일 프로그램이 아래 주소로 발주서 PDF를 보냅니다. 컴퓨터가 꺼져 있으면 켜질 때 보냅니다.</p>' +
+          '<div class="irow"><span>받는 주소</span><span>' + esc(R.to || '—') + '</span></div>' +
+          '<div class="irow"><span>메일 제목</span><span>' + esc(R.subj || '(첨부 만들 때 정함)') + '</span></div>' +
+          '<div class="irow"><span>첨부 PDF</span><span>' + (R.pdf ? '준비됨' + (R.pdfAt ? ' · ' + esc(shortAt(R.pdfAt)) : '') : '<b style="color:var(--bad)">없음 — 이대로면 메일이 나가지 않습니다</b>') + '</span></div>' +
+          pcNote(S.I.mailPc) :
+          '<p class="hint" style="margin:0 0 6px">이 시각에 발주로 바뀌고 업무 현황 · 아침 알림에 \'보내지 않은 발주서\'로 뜹니다. 그때 팩스 · 전화 · 카톡으로 보내고 [보냄 표시]를 누르십시오.</p>') +
+        (due ? '<p class="fwarn" style="margin:6px 0 0">예약 시각이 지났습니다. 서버 확인(몇 분 간격) 때 발주로 바뀝니다.</p>' : '') +
+        '<div class="btns" style="margin-top:10px">' + (R.how === '메일' ? '<button type="button" class="btn sm' + (R.pdf ? ' ghost' : ' red') + '" data-act="rsvpdf"' + b + '>' + (R.pdf ? '첨부 PDF 다시 만들기' : '첨부 PDF 만들기') + '</button><button type="button" class="btn sm ghost" data-act="rsvmail"' + b + '>메일 내용 보기 · 고치기</button>' : '') +
+        '<button type="button" class="btn sm ghost' + (X.arm === 'rsvnow' ? ' arm' : '') + '" data-act="rsvnow"' + b + '>' + (X.arm === 'rsvnow' ? '한 번 더 누르면 오늘 발주로 바뀜' : '지금 발주로 바꾸기') + '</button>' +
+        '<button type="button" class="btn sm ghost" data-act="doc"' + b + '>발주서 보기</button><button type="button" class="btn sm ghost" data-act="print"' + b + '>발주서 인쇄</button></div>' +
+        (X.step ? '<p class="hint" style="margin:8px 0 0">' + esc(X.step === 'pdf' ? '발주서 PDF 만드는 중…' : '저장 중…') + '</p>' : '') + '</div></div>';
+    }
     /* 보내기 */
-    if (p.st !== '취소') {
+    if (p.st !== '취소' && !rv) {
       var last = p.sent && p.sent.length ? p.sent[p.sent.length - 1] : null;
       h += '<div class="sec" id="secSend"><h3>공급처에 보내기 ' + sentTag(p) + '</h3>' +
+        (p.rsv && p.rsv.done && !p.rsv.manual ? '<p class="hint" style="margin:0 0 8px">발주 예약으로 ' + esc(shortAt(p.rsv.done)) + '에 발주됨' + (p.rsv.late ? ' (예약일 ' + mdw(p.rsv.late) + ' → 늦게 실행)' : '') + (p.rsv.how === '메일' && !p.rsv.err ? ' · 메일 자동 발송' : '') + '</p>' : '') +
+        (p.rsv && p.rsv.err ? '<p class="fwarn" style="margin:0 0 8px">' + esc(p.rsv.err) + '</p>' : '') +
         (last ? '<p class="hint" style="margin:0 0 8px">' + (p.sent || []).map(function (s) { return esc(shortAt(s.at) + ' ' + s.how + (s.to ? ' (' + s.to + ')' : '') + (s.by ? ' · ' + s.by : '') + (s.memo ? ' · ' + s.memo : '')); }).join('<br>') +
           (p.mail ? '<br>메일: ' + esc(p.mail.st) + (p.mail.sentAt ? ' ' + shortAt(p.mail.sentAt) : '') + (p.mail.msg ? ' · ' + p.mail.msg : '') : '') + '</p>' :
           '<p class="fwarn" style="margin:0 0 8px">아직 공급처에 보낸 기록이 없습니다. 보내야 물건이 옵니다.</p>') +
@@ -797,7 +840,8 @@ select.inp{padding:0 8px}
         }).join('') + (last ? '<button type="button" class="chip sm" data-act="sentoff"' + b + '>마지막 기록 지우기</button>' : '') + '</div></div>';
     }
     /* 입고 */
-    h += '<div class="sec"><h3>입고 기록<small>입고 확인을 누르면 매입 장부(칼라칩 관련 · 원자재)에 들어갑니다</small></h3>';
+    if (!rv) h += '<div class="sec"><h3>입고 기록<small>입고 확인을 누르면 매입 장부(칼라칩 관련 · 원자재)에 들어갑니다</small></h3>';
+    else h += '<div class="sec" hidden>';
     if (!(p.rcv || []).length) h += '<p class="hint" style="margin:0">아직 받은 것이 없습니다.</p>';
     var byId = {}; p.lines.forEach(function (l) { byId[l.id] = l; });
     (p.rcv || []).forEach(function (rc) {
@@ -812,6 +856,8 @@ select.inp{padding:0 8px}
     h += '</div>';
     var foot = '';
     if (p.st === '취소') foot = '<span class="sp">취소된 발주입니다.</span><button type="button" class="btn sm ghost" data-act="unvoid"' + b + '>되살리기</button>';
+    else if (rv) foot = '<button type="button" class="btn sm danger' + (X.arm === 'void' ? ' arm' : '') + '" data-act="void"' + b + '>' + (X.arm === 'void' ? '한 번 더 누르면 예약 취소' : '예약 취소') + '</button>' +
+      '<span class="sp"></span><button type="button" class="btn" data-act="edit"' + b + '>예약 고치기</button>';
     else {
       foot = (p.rcv && p.rcv.length ? '' : '<button type="button" class="btn sm danger' + (X.arm === 'void' ? ' arm' : '') + '" data-act="void"' + b + '>' + (X.arm === 'void' ? '한 번 더 누르면 취소' : '발주 취소') + '</button>') +
         '<span class="sp"></span><button type="button" class="btn sm ghost" data-act="edit"' + b + '>수정</button>' +
@@ -824,10 +870,12 @@ select.inp{padding:0 8px}
   function formOf(no, o) {
     o = o || {};
     var p = no ? poOf(no) : null, t = today();
-    var f = p ? { no: p.no, date: p.date, sup: p.sup, due: p.due, place: p.place || '', memo: p.memo || '', dueSet: true,
+    var f = p ? { no: p.no, date: p.date, sup: p.sup, due: p.due, place: p.place || '', memo: p.memo || '', dueSet: !(p.st === '예약' && p.rsv && p.rsv.dueAuto),
+      rsv: p.st === '예약' && p.rsv ? { on: true, was: true, at: p.rsv.at, how: p.rsv.how, to: p.rsv.to || '', howSet: true, toSet: true } : null,
       lines: p.lines.map(function (l) { return { id: l.id, n: l.n, spec: l.spec, q: fmt(l.q), u: l.u, kgu: l.kgu, p: l.p == null ? '' : fmt(l.p, 2), note: l.note, src: '', got: l.got }; }) } :
-      { no: '', date: t, sup: '', due: '', place: '', memo: '', dueSet: false, lines: [] };
+      { no: '', date: t, sup: '', due: '', place: '', memo: '', dueSet: false, lines: [], rsv: { on: false, was: false, at: '09:00', how: '', to: '' } };
     if (!p && o.sup) f.sup = o.sup;
+    if (!p && o.rsv) { f.rsv.on = true; f.date = o.rsv > t ? o.rsv : addD(t, 1); }
     if (!p && o.due) { f.due = o.due; f.dueSet = true; }
     var X = { kind: 'form', f: f, all: false, busy: false, err: '' };
     if (!p && o.item) {
@@ -835,8 +883,16 @@ select.inp{padding:0 8px}
       if (it) { if (!f.sup) f.sup = it.sup || ''; addLine(X, it.n); }
     }
     if (!p && f.sup && !f.dueSet) f.due = addD(f.date, leadOf(f.sup));
+    if (f.rsv && !f.rsv.was) rsvHowDef(f);
     return X;
   }
+  /** 예약 보내는 방법 기본값: 공급처 이메일이 있으면 메일 */
+  function rsvHowDef(f) {
+    var s = f.sup ? supOf(f.sup) : null;
+    if (!f.rsv.howSet) f.rsv.how = s && s.email ? '메일' : '직접';
+    if (!f.rsv.toSet) f.rsv.to = s && s.email ? s.email : '';
+  }
+  var RSV_TIMES = ['07:00', '08:00', '08:30', '09:00', '09:30', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'];
   function addLine(X, n) {
     var f = X.f, it = itemOf(n);
     if (f.lines.some(function (l) { return nkey(l.n) === nkey(n); })) return;
@@ -875,16 +931,37 @@ select.inp{padding:0 8px}
         '<button type="button" class="x" data-act="fdel" data-v="' + i + '" aria-label="이 줄 빼기"' + b + '>✕</button></div>';
     }).join('') + '</div>';
     h += '<p class="sumbox" id="fsum">' + formSum(f) + '</p></div>';
+    /* 발주 시점 — 지금 발주 / 발주 예약 (v136) */
+    var lead = f.sup ? leadOf(f.sup) : 5, R = f.rsv, t0 = today();
+    if (R) {
+      h += '<div class="sec"><h3>발주 시점</h3><div class="chips" style="margin:0 0 8px">' +
+        '<button type="button" class="chip" data-act="frsv" data-v="off" aria-pressed="' + !R.on + '"' + b + '>지금 발주</button>' +
+        '<button type="button" class="chip" data-act="frsv" data-v="on" aria-pressed="' + R.on + '"' + b + '>발주 예약 (정한 날 · 시각에 발주)</button></div>';
+      if (R.on) {
+        var times = RSV_TIMES.indexOf(R.at) < 0 ? RSV_TIMES.concat([R.at]).sort() : RSV_TIMES;
+        h += '<div class="rsvbox"><div class="inrow" style="align-items:flex-start">' +
+          '<label class="fld" style="flex:1;min-width:180px"><span>예약 발주일</span><input class="inp" type="date" data-f="date" value="' + esc(f.date) + '" min="' + t0 + '" max="' + addD(t0, (S.I.rsvDays || 120)) + '"' + b + '></label>' +
+          '<label class="fld" style="flex:1;min-width:150px"><span>보낼 시각</span><select class="inp" data-rv="at"' + b + '>' + times.map(function (x) { return '<option' + (x === R.at ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label></div>' +
+          '<div class="chips" style="margin:-4px 0 10px">' + [[1, '내일'], [2, '모레'], [3, '3일 뒤'], [7, '1주 뒤']].map(function (k) { var d = addD(t0, k[0]); return '<button type="button" class="chip sm" data-act="frsvd" data-v="' + d + '" aria-pressed="' + (f.date === d) + '"' + b + '>' + k[1] + ' ' + mdw(d) + '</button>'; }).join('') + '</div>' +
+          '<span class="lab" style="display:block;font-weight:800;margin:0 0 6px">보내는 방법</span><div class="chips" style="margin:0 0 8px">' +
+          '<button type="button" class="chip sm" data-act="frsvhow" data-v="메일" aria-pressed="' + (R.how === '메일') + '"' + b + '>메일 자동 발송</button>' +
+          '<button type="button" class="chip sm" data-act="frsvhow" data-v="직접" aria-pressed="' + (R.how === '직접') + '"' + b + '>직접 보냄 (팩스 · 전화 · 카톡 — 알림만)</button></div>' +
+          (R.how === '메일' ? '<label class="fld"><span>받는 주소 <small>공급처 이메일</small></span><input class="inp" type="email" data-rv="to" inputmode="email" autocomplete="off" maxlength="120" value="' + esc(R.to) + '" placeholder="공급처 이메일"' + b + '></label>' +
+            '<p class="hint" style="margin:0">' + esc(mdw(f.date) + ' ' + R.at) + '에 발주로 바뀌고, 사무실 컴퓨터 메일 프로그램이 발주일이 ' + esc(mdw(f.date)) + '로 찍힌 발주서 PDF를 첨부해 보냅니다. 저장하면 PDF를 바로 만들어 둡니다.</p>' :
+            '<p class="hint" style="margin:0">' + esc(mdw(f.date) + ' ' + R.at) + '에 발주로 바뀌고 업무 현황 · 아침 알림에 \'보내지 않은 발주서\'로 뜹니다. 그때 보내고 [보냄 표시]를 누르십시오.</p>') + '</div>';
+      }
+      h += '</div>';
+    }
     /* 날짜 · 장소 */
-    var lead = f.sup ? leadOf(f.sup) : 5;
     h += '<div class="sec"><h3>날짜 · 납품</h3><div class="inrow" style="align-items:flex-start">' +
-      '<label class="fld" style="flex:1;min-width:180px"><span>발주일</span><input class="inp" type="date" data-f="date" value="' + esc(f.date) + '" max="' + today() + '"' + b + '></label>' +
+      (R && R.on ? '' : '<label class="fld" style="flex:1;min-width:180px"><span>발주일</span><input class="inp" type="date" data-f="date" value="' + esc(f.date) + '" max="' + today() + '"' + b + '></label>') +
       '<label class="fld" style="flex:1;min-width:180px"><span>입고 예정일 <small>' + (f.sup ? esc(f.sup) + ' 보통 ' + lead + '일' : '') + '</small></span><input class="inp" type="date" data-f="due" value="' + esc(f.due) + '" min="' + esc(f.date) + '"' + b + '></label></div>' +
       '<div class="chips" style="margin:-4px 0 12px">' + [1, 2, 3, 5, 7, 14].map(function (k) { var d = addD(f.date, k); return '<button type="button" class="chip sm" data-act="fdue" data-v="' + d + '" aria-pressed="' + (f.due === d) + '"' + b + '>' + k + '일 뒤 ' + mdw(d) + '</button>'; }).join('') + '</div>' +
       '<label class="fld"><span>납품 장소 <small>비우면 회사 주소</small></span><input class="inp" data-f="place" value="' + esc(f.place) + '" maxlength="80" placeholder="' + esc(I.co.addr || '') + '" autocomplete="off"' + b + '></label>' +
       '<label class="fld" style="margin:0"><span>메모 <small>발주서에 찍힘 (포장 · 운송 · 요청 사항)</small></span><textarea class="inp" data-f="memo" maxlength="300"' + b + '>' + esc(f.memo) + '</textarea></label></div>';
-    var foot = '<span class="sp" id="fsum2">' + formSum(f) + '</span><button type="button" class="btn" data-act="fsave"' + b + '>' + (X.busy ? '저장 중…' : f.no ? '수정 저장' : '발주서 저장') + '</button>';
-    return { title: f.no ? '발주서 수정 ' + esc(f.no) : '발주서 작성', body: h, foot: foot };
+    var on = R && R.on;
+    var foot = '<span class="sp" id="fsum2">' + (X.step ? esc(X.step === 'pdf' ? '발주서 PDF 만드는 중…' : '첨부 저장 중…') : formSum(f)) + '</span><button type="button" class="btn" data-act="fsave"' + b + '>' + (X.busy ? '저장 중…' : on ? (f.no ? '예약 고침 저장' : '발주 예약 저장') : f.no ? (R && R.was ? '지금 발주로 저장' : '수정 저장') : '발주서 저장') + '</button>';
+    return { title: on ? (f.no ? '발주 예약 고치기 ' + esc(f.no) : '발주 예약') : f.no ? '발주서 수정 ' + esc(f.no) : '발주서 작성', body: h, foot: foot };
   }
   function formSum(f) {
     var s = 0, miss = 0;
@@ -897,7 +974,19 @@ select.inp{padding:0 8px}
     var f = X.f;
     if (!tr(f.sup)) return { err: ERR.rm_sup };
     if (!f.lines.length) return { err: ERR.no_lines };
-    if (!okDate(f.date) || f.date > today()) return { err: '발주일을 확인해 주십시오.' };
+    var R = f.rsv, on = R && R.on, rsv = null;
+    if (on) {   // v136 발주 예약
+      if (!okDate(f.date) || f.date < today()) return { err: ERR.rm_rsv_past };
+      if (f.date > addD(today(), S.I.rsvDays || 120)) return { err: ERR.rm_rsv_far };
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(R.at || '')) return { err: ERR.bad_time };
+      if (R.how !== '메일' && R.how !== '직접') return { err: '보내는 방법을 골라 주십시오.' };
+      if (R.how === '메일' && (!MAIL_RE.test(tr(R.to)) || tr(R.to).length > 120)) return { err: ERR.bad_email };
+      if (f.date === today() && S.I.now && f.date + ' ' + R.at <= S.I.now) return { err: '보낼 시각이 이미 지났습니다. 시각을 뒤로 하거나 [지금 발주]로 저장하십시오.' };
+      rsv = { on: true, at: R.at, how: R.how, to: R.how === '메일' ? tr(R.to) : '' };
+    } else {
+      if (!okDate(f.date) || f.date > today()) return { err: '발주일을 확인해 주십시오.' };
+      if (R && R.was) rsv = { on: false };
+    }
     if (f.due && (!okDate(f.due) || f.due < f.date)) return { err: '입고 예정일은 발주일과 같거나 뒤여야 합니다.' };
     var out = [];
     for (var i = 0; i < f.lines.length; i++) {
@@ -907,7 +996,9 @@ select.inp{padding:0 8px}
       if (p != null && (isNaN(p) || p < 0)) return { err: l.n + ' 단가를 확인해 주십시오.' };
       out.push({ id: l.id || '', n: tr(l.n), spec: tr(l.spec), q: q, u: l.u, kgu: l.kgu, p: p == null ? '' : p, note: tr(l.note) });
     }
-    return { p: { no: f.no || '', date: f.date, sup: tr(f.sup), due: f.due || '', place: tr(f.place), memo: String(f.memo || ''), lines: out } };
+    var pp = { no: f.no || '', date: f.date, sup: tr(f.sup), due: f.due || '', place: tr(f.place), memo: String(f.memo || ''), lines: out };
+    if (rsv) { pp.rsv = rsv; pp.dueAuto = !f.dueSet; }
+    return { p: pp };
   }
 
   /* ── 입고 확인 ── */
@@ -949,15 +1040,35 @@ select.inp{padding:0 8px}
   }
 
   /* ── 메일 ── */
-  function mailOf(no) {
-    var p = poOf(no), s = supOf(p.sup), co = S.I.co;
-    var to = (s && s.email) || '';
+  function mailOf(no, rsv) {
+    var X = { kind: 'mail', no: no, m: mailText(poOf(no)), busy: false, step: '', err: '', rsv: !!rsv };
+    var p = poOf(no);
+    if (rsv && p && p.rsv) { if (p.rsv.to) X.m.to = p.rsv.to; if (p.rsv.subj) X.m.subj = p.rsv.subj; if (p.rsv.body) X.m.body = p.rsv.body; }
+    return X;
+  }
+  /** 발주서 메일 기본 받는 주소 · 제목 · 본문 */
+  function mailText(p) {
+    var s = supOf(p.sup), co = S.I.co;
+    var to = (p.rsv && p.rsv.to) || (s && s.email) || '';
     var lines = p.lines.map(function (l) { return '· ' + l.n + (l.spec ? ' ' + l.spec : '') + ' ' + fmt(l.q) + l.u; }).join('\n');
     var subj = '[발주서] ' + (co.name || '') + ' 발주서 ' + p.no + ' (' + p.sup + ')';
     var body = p.sup + ' ' + (s && s.mgr ? s.mgr + '님' : '담당자님') + '께,\n\n안녕하십니까. ' + (co.name || '') + (co.mgr ? ' ' + co.mgr : '') + '입니다.\n아래와 같이 발주하오니 첨부한 발주서를 확인해 주시기 바랍니다.\n\n' +
       '발주번호: ' + p.no + '\n' + lines + '\n입고 희망일: ' + dKo(p.due) + ' (' + wdOf(p.due) + ')\n납품 장소: ' + (p.place || co.addr || '') + '\n' + (p.memo ? '요청 사항: ' + p.memo + '\n' : '') +
       '\n납품 일정에 변동이 있으면 미리 연락 주시기 바랍니다.\n감사합니다.\n\n' + (co.name || '') + (co.mgr ? ' ' + co.mgr : '') + (co.mgrTel || co.tel ? ' · ' + (co.mgrTel || co.tel) : '') + (co.fax ? ' · 팩스 ' + co.fax : '');
-    return { kind: 'mail', no: no, m: { to: to, subj: subj, body: body }, busy: false, step: '', err: '' };
+    return { to: to, subj: subj, body: body };
+  }
+  /** 메일 예약의 첨부 PDF 만들기 → 서버 저장 (m = { to, subj, body }) */
+  function rsvPdfSave(no, m, X) {
+    var po = poOf(no);
+    if (X) { X.busy = true; X.err = ''; X.step = 'pdf'; renderSheet(); }
+    return poPdf(po).then(function (b64) {
+      if (X) { X.step = 'up'; renderSheet(); }
+      return call('apiRmRsvPdf', [{ no: no, to: tr(m.to), subj: tr(m.subj), body: String(m.body || ''), name: '발주서_' + po.sup + '_' + po.no, data: b64 }]);
+    }).then(function (d) {
+      if (X) { X.busy = false; X.step = ''; }
+      apply(d, false);
+      return d;
+    }, function (e) { if (X) { X.busy = false; X.step = ''; } throw e; });
   }
   function pcNote(pc) {
     if (!pc) return '';
@@ -978,8 +1089,10 @@ select.inp{padding:0 8px}
       '<label class="fld"><span>본문</span><textarea class="inp" data-m="body" rows="12" maxlength="2000" style="min-height:240px"' + b + '>' + esc(m.body) + '</textarea></label>' +
       '<p class="hint" style="margin:0">첨부: 발주서 PDF 1부 (A4). 보내기는 사무실 컴퓨터 메일 프로그램이 회사 메일로 합니다.</p></div>';
     var stepTxt = X.step === 'pdf' ? '발주서 PDF 만드는 중…' : X.step === 'up' ? '메일 요청 중…' : '';
-    var foot = '<span class="sp">' + esc(stepTxt) + '</span><button type="button" class="btn ghost sm" data-act="view" data-v="' + esc(p.no) + '"' + b + '>돌아가기</button><button type="button" class="btn blue" data-act="msend"' + b + '>메일 보내기</button>';
-    return { title: '발주서 메일 보내기', body: h, foot: foot };
+    if (X.rsv) stepTxt = X.step === 'pdf' ? '발주서 PDF 만드는 중…' : X.step === 'up' ? '저장 중…' : '';
+    var foot = '<span class="sp">' + esc(stepTxt) + '</span><button type="button" class="btn ghost sm" data-act="view" data-v="' + esc(p.no) + '"' + b + '>돌아가기</button><button type="button" class="btn blue" data-act="msend"' + b + '>' + (X.rsv ? '예약 메일 저장' : '메일 보내기') + '</button>';
+    if (X.rsv && p.rsv) h = '<p class="fwarn" style="margin:0 0 10px;background:#F8F4FE;border-color:#CDB8EE;color:#5B2E9E">예약 메일 — ' + esc(dKo(p.date) + ' (' + wdOf(p.date) + ') ' + p.rsv.at) + '에 자동 발송됩니다. 지금은 보내지 않습니다.</p>' + h.replace(pcNote(S.I.mailPc), '').replace('<p class="fwarn">이 발주서 메일이 이미 발송을 기다리고 있습니다. 같은 메일이 두 번 가지 않도록 확인하십시오.</p>', '');
+    return { title: X.rsv ? '예약 메일 내용' : '발주서 메일 보내기', body: h, foot: foot };
   }
 
   /* ── 재고 실사 · 조정 ── */
@@ -1036,10 +1149,12 @@ select.inp{padding:0 8px}
         '<p class="hint" style="display:flex;justify-content:space-between;margin:2px 0 0"><span>' + mdw(days[0][0]) + '</span><span>' + mdw(t) + '</span></p>' :
         '<p class="hint" style="margin:0">사용 기록이 없습니다.' + (x.cat === '안료' ? ' 품질관리 작업지시서 배합에 이 안료(배치당 kg)를 적으면 일일 기록대로 사용량이 계산됩니다.' : '') + '</p>') + '</div>';
     if (x.incoming && x.incoming.length) h += '<div class="sec"><h3>받을 양 (발주 중)</h3><ul class="rows">' + x.incoming.map(function (i) {
-      return '<li><button type="button" class="row' + (i.late ? ' late' : '') + '" data-act="view" data-v="' + esc(i.no) + '"><span class="rl"><b>' + esc(i.sup) + '</b> · ' + esc(fmt(i.q) + i.u) + '<small>' + esc(i.no) + ' · 입고 예정 ' + mdw(i.due) + (i.late ? ' (지연)' : '') + '</small></span></button></li>';
+      return '<li><button type="button" class="row' + (i.late ? ' late' : '') + '" data-act="view" data-v="' + esc(i.no) + '"><span class="rl"><b>' + esc(i.sup) + '</b> · ' + esc(fmt(i.q) + i.u) + (i.rsv ? ' <span class="tag rsv">예약 ' + esc(mdw(i.rsv)) + '</span>' : '') + '<small>' + esc(i.no) + ' · 입고 예정 ' + mdw(i.due) + (i.late ? ' (지연)' : '') + '</small></span></button></li>';
     }).join('') + '</ul></div>';
     if (x.lots && x.lots.length) h += '<div class="sec"><h3>작업지시서 필요량</h3><ul style="margin:0;padding-left:18px">' + x.lots.map(function (l) { return '<li>' + esc(l.no + ' ' + l.prod + ' ' + l.color) + ' · ' + mdw(l.start) + ' · ' + esc(kg(l.kg)) + '</li>'; }).join('') + '</ul></div>';
-    var foot = '<button type="button" class="btn sm ghost" data-act="count1" data-v="' + esc(x.n) + '">실사 · 조정</button><span class="sp"></span><button type="button" class="btn" data-act="neworder" data-v="' + esc(x.n) + '">발주서 작성</button>';
+    var foot = '<button type="button" class="btn sm ghost" data-act="count1" data-v="' + esc(x.n) + '">실사 · 조정</button><span class="sp"></span>' +
+      (x.orderBy && x.orderBy > today() ? '<button type="button" class="btn sm ghost" data-act="newrsv" data-v="' + esc(x.n) + '" data-d="' + esc(x.orderBy) + '">' + esc(mdw(x.orderBy)) + ' 발주 예약</button>' : '') +
+      '<button type="button" class="btn" data-act="neworder" data-v="' + esc(x.n) + '">발주서 작성</button>';
     return { title: esc(x.n), body: h, foot: foot };
   }
 
@@ -1180,6 +1295,7 @@ select.inp{padding:0 8px}
     if (act === 'view') { openSheet(viewOf(v)); return; }
     if (act === 'new') { var o = {}; var dd = el.getAttribute('data-d'); if (dd) o.due = dd; openSheet(formOf(null, o)); return; }
     if (act === 'neworder') { openSheet(formOf(null, { item: v })); return; }
+    if (act === 'newrsv') { var od = el.getAttribute('data-d'), ro = { rsv: od || addD(today(), 1) }; if (v) ro.item = v; openSheet(formOf(null, ro)); return; }
     if (act === 'recv') { openSheet(recvOf(v)); return; }
     if (act === 'mat') { openSheet({ kind: 'mat', n: v }); return; }
     if (act === 'count') { openSheet(countOf('실사')); return; }
@@ -1204,7 +1320,7 @@ select.inp{padding:0 8px}
       var p = poOf(X.no);
       if (!p) return;
       if (act === 'edit') { openSheet(formOf(p.no)); return; }
-      if (act === 'mail') { openSheet(mailOf(p.no)); return; }
+      if (act === 'mail') { openSheet(mailOf(p.no, false)); return; }
       if (act === 'doc') { openSheet({ kind: 'doc', no: p.no }); return; }
       if (act === 'print') { printPo(p.no); return; }
       if (act === 'copytxt') {
@@ -1217,7 +1333,20 @@ select.inp{padding:0 8px}
       if (act === 'sentoff') { run(X, 'apiRmSent', [p.no, { off: true }], '마지막 보낸 기록을 지웠습니다.'); return; }
       if (act === 'void') {
         if (X.arm !== 'void') { X.arm = 'void'; renderSheet(); return; }
-        X.arm = ''; run(X, 'apiRmCancel', [p.no], '발주를 취소했습니다.'); return;
+        X.arm = ''; run(X, 'apiRmCancel', [p.no], p.st === '예약' ? '발주 예약을 취소했습니다.' : '발주를 취소했습니다.'); return;
+      }
+      if (act === 'rsvnow') {   // v136 예약 → 지금 발주
+        if (X.arm !== 'rsvnow') { X.arm = 'rsvnow'; renderSheet(); return; }
+        X.arm = ''; run(X, 'apiRmRsvNow', [p.no], '오늘 발주로 바꿨습니다. 이제 공급처에 보내십시오.'); return;
+      }
+      if (act === 'rsvmail') { openSheet(mailOf(p.no, true)); return; }
+      if (act === 'rsvpdf') {
+        var mt = mailText(p);
+        if (p.rsv && p.rsv.subj) mt.subj = p.rsv.subj;
+        if (p.rsv && p.rsv.body) mt.body = p.rsv.body;
+        if (!MAIL_RE.test(tr(mt.to))) { openSheet(mailOf(p.no, true)); return; }
+        rsvPdfSave(p.no, mt, X).then(function () { renderSheet(); toast('첨부 PDF를 만들었습니다. 예약 시각에 자동 발송됩니다.'); }, function (e) { if (!isAuth(e)) { X.err = errText(e); renderSheet(); } });
+        return;
       }
       if (act === 'unvoid') { run(X, 'apiRmCancel', [p.no, false], '발주를 되살렸습니다.'); return; }
       if (act === 'recvedit') { openSheet(recvOf(p.no, v)); return; }
@@ -1230,17 +1359,44 @@ select.inp{padding:0 8px}
     /* 발주서 작성 */
     if (X.kind === 'form') {
       var f = X.f;
-      if (act === 'fsup') { f.sup = v; if (!f.dueSet) f.due = addD(f.date, leadOf(v)); renderSheet(); return; }
+      if (act === 'fsup') { f.sup = v; if (!f.dueSet) f.due = addD(f.date, leadOf(v)); if (f.rsv) rsvHowDef(f); renderSheet(); return; }
+      if (act === 'frsv') {   // v136 지금 발주 / 발주 예약
+        var on = v === 'on';
+        if (on === f.rsv.on) return;
+        f.rsv.on = on;
+        f.date = on ? (f.date > today() ? f.date : addD(today(), 1)) : today();
+        if (!f.dueSet && f.sup) f.due = addD(f.date, leadOf(f.sup));
+        if (on) rsvHowDef(f);
+        X.err = ''; renderSheet(); return;
+      }
+      if (act === 'frsvd') { f.date = v; if (!f.dueSet && f.sup) f.due = addD(f.date, leadOf(f.sup)); renderSheet(); return; }
+      if (act === 'frsvhow') { f.rsv.how = v; f.rsv.howSet = true; if (v === '메일' && !f.rsv.to) { var ss2 = supOf(f.sup); if (ss2 && ss2.email) f.rsv.to = ss2.email; } renderSheet(); return; }
       if (act === 'fall') { X.all = !X.all; renderSheet(); return; }
-      if (act === 'fadd') { if (f.lines.some(function (l) { return nkey(l.n) === nkey(v); })) { toast('이미 담긴 원료입니다.'); return; } addLine(X, v); if (!f.sup) { var it = itemOf(v); if (it && it.sup) { f.sup = it.sup; if (!f.dueSet) f.due = addD(f.date, leadOf(it.sup)); } } renderSheet(); return; }
+      if (act === 'fadd') { if (f.lines.some(function (l) { return nkey(l.n) === nkey(v); })) { toast('이미 담긴 원료입니다.'); return; } addLine(X, v); if (!f.sup) { var it = itemOf(v); if (it && it.sup) { f.sup = it.sup; if (!f.dueSet) f.due = addD(f.date, leadOf(it.sup)); if (f.rsv) rsvHowDef(f); } } renderSheet(); return; }
       if (act === 'fother') { f.lines.push({ id: '', n: '', spec: '', q: '', u: 'kg', kgu: 1, p: '', note: '', src: '', got: 0 }); renderSheet(); var ins = sheetEl.querySelectorAll('[data-k="n"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
       if (act === 'fdel') { var ln = f.lines[Number(v)]; if (ln && ln.got > 0) { X.err = ERR.rm_line_got; renderSheet(); return; } f.lines.splice(Number(v), 1); renderSheet(); return; }
       if (act === 'fdue') { f.due = v; f.dueSet = true; renderSheet(); return; }
       if (act === 'fsave') {
         var c = formCollect(X);
         if (c.err) { X.err = c.err; renderSheet(); return; }
-        var isNew = !f.no;
-        run(X, 'apiRmSave', [c.p], isNew ? '발주서를 저장했습니다. 이제 공급처에 보내십시오.' : '발주서를 고쳤습니다.', function (d) { S.sh = viewOf(d.saved || f.no); renderSheet(); if (S.tab === 'po') render(); navSync(); });
+        var isNew = !f.no, rv = c.p.rsv && c.p.rsv.on ? c.p.rsv : null;
+        if (rv) {   // v136 발주 예약 저장 → 메일 예약이면 번호가 찍힌 발주서 PDF를 바로 만들어 둠
+          var when = mdw(c.p.date) + ' ' + rv.at;
+          run(X, 'apiRmSave', [c.p], null, function (d) {
+            var no = d.saved || f.no, po = poOf(no);
+            var open = function () { S.sh = viewOf(no); renderSheet(); if (S.tab === 'po') render(); navSync(); };
+            if (rv.how !== '메일' || !po) { open(); toast('발주 예약을 저장했습니다. ' + when + '에 \'보낼 발주서\'로 알려 드립니다.'); return; }
+            var mt = mailText(po);
+            if (po.rsv && po.rsv.subj) mt.subj = po.rsv.subj;
+            if (po.rsv && po.rsv.body) mt.body = po.rsv.body;
+            mt.to = rv.to;
+            X.busy = true; X.step = 'pdf'; renderSheet();
+            rsvPdfSave(no, mt, null).then(function () { X.busy = false; X.step = ''; open(); toast('발주 예약을 저장했습니다. ' + when + '에 ' + po.sup + '로 메일이 자동 발송됩니다.'); },
+              function (e) { X.busy = false; X.step = ''; open(); if (!isAuth(e)) toast('예약은 저장했지만 첨부 PDF를 만들지 못했습니다. [첨부 PDF 만들기]를 누르십시오.'); });
+          });
+          return;
+        }
+        run(X, 'apiRmSave', [c.p], isNew ? '발주서를 저장했습니다. 이제 공급처에 보내십시오.' : c.p.rsv ? '오늘 발주로 바꿨습니다. 이제 공급처에 보내십시오.' : '발주서를 고쳤습니다.', function (d) { S.sh = viewOf(d.saved || f.no); renderSheet(); if (S.tab === 'po') render(); navSync(); });
         return;
       }
       return;
@@ -1267,6 +1423,11 @@ select.inp{padding:0 8px}
       var m = X.m, to = tr(m.to), subj = tr(m.subj);
       if (!MAIL_RE.test(to) || to.length > 120) { X.err = ERR.bad_email; renderSheet(); return; }
       if (!subj) { X.err = ERR.need_subj; renderSheet(); return; }
+      if (X.rsv) {   // v136 예약 메일: 지금 보내지 않고 내용 · 첨부만 저장
+        var rno = X.no;
+        rsvPdfSave(rno, m, X).then(function () { S.sh = viewOf(rno); renderSheet(); toast('예약 메일을 저장했습니다. 예약 시각에 자동 발송됩니다.'); }, function (e) { if (!isAuth(e)) { X.err = errText(e); renderSheet(); } });
+        return;
+      }
       var po = poOf(X.no);
       X.busy = true; X.err = ''; X.step = 'pdf'; renderSheet();
       poPdf(po).then(function (b64) {
@@ -1282,6 +1443,7 @@ select.inp{padding:0 8px}
       return;
     }
     if (X.kind === 'mail' && act === 'view') { openSheet(viewOf(v)); return; }
+    if (X.kind === 'mail') return;
     if (X.kind === 'count') {
       if (act === 'ctype') { X.f.type = v; renderSheet(); return; }
       if (act === 'cdel') {
@@ -1327,6 +1489,7 @@ select.inp{padding:0 8px}
         if (fk === 'sup' && !f.dueSet) f.due = addD(f.date, leadOf(el.value));
         return;
       }
+      if (el.hasAttribute('data-rv') && f.rsv) { var rk2 = el.getAttribute('data-rv'); f.rsv[rk2] = el.value; if (rk2 === 'to') f.rsv.toSet = true; return; }   // v136 예약 시각 · 받는 주소
       if (el.hasAttribute('data-l')) {
         var li = Number(el.getAttribute('data-l')), lk = el.getAttribute('data-k'), l = f.lines[li];
         if (!l) return;
@@ -1361,6 +1524,7 @@ select.inp{padding:0 8px}
     if (el.tagName === 'SELECT' && el.hasAttribute('data-si')) { S.setI[Number(el.getAttribute('data-si'))][el.getAttribute('data-k')] = el.value; return; }
     if (!X) return;
     if (X.kind === 'form' && el.getAttribute('data-f') === 'date') { if (!X.f.dueSet && X.f.sup) X.f.due = addD(X.f.date, leadOf(X.f.sup)); renderSheet(); return; }
+    if (X.kind === 'form' && el.getAttribute('data-rv') === 'at') { renderSheet(); return; }
     if (X.kind === 'form' && el.getAttribute('data-k') === 'u') { renderSheet(); return; }
     if (X.kind === 'form' && el.hasAttribute('data-l') && (el.getAttribute('data-k') === 'q' || el.getAttribute('data-k') === 'p')) {   // 27000 → 27,000
       var n = num(el.value), l = X.f.lines[Number(el.getAttribute('data-l'))];
