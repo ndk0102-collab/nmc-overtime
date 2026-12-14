@@ -89,6 +89,19 @@ button{font:inherit;color:inherit}
   .big b{font-size:23px}
   .big .bic{width:50px;height:50px}
 }
+/* 2026-12-15: 휴대폰에서 '관리자' 칸이 화면 아래로 밀려 안 보이던 문제 — 네 칸(잔업 입력 · 생산 · 품질관리 · 관리자)을 2×2로 놓아 첫 화면에 모두 보이게 */
+@media (max-width:879px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .big{position:relative;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;min-height:148px;padding:16px 14px 14px;border-radius:20px}
+  .big .bic{width:50px;height:50px;border-radius:14px}
+  .big b{font-size:23px}
+  .big small{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .big .chev{position:absolute;right:10px;top:16px;width:22px;height:22px}
+}
+@media (max-width:340px){
+  .big b{font-size:20px}
+  .big small{font-size:11.5px}
+}
 
 /* 앱 설치 안내 (2026-11-17 다시 넣음) */
 .inst{margin:0 0 14px;padding:16px;border:2px solid #BFD3F0;border-radius:20px;background:#F5F9FF}
@@ -111,6 +124,14 @@ button{font:inherit;color:inherit}
 .inst-steps li{margin:0 0 8px;padding:10px 12px;border-radius:12px;background:#fff;border:1px solid var(--line);font-size:15px;line-height:1.5}
 .inst-close{width:100%;min-height:50px;margin-top:8px;border:2px solid var(--line);border-radius:14px;background:#fff;font-size:16px;font-weight:800;cursor:pointer}
 .inst-btn:focus-visible,.inst-langs button:focus-visible,.inst-later:focus-visible,.instlink:focus-visible,.inst-close:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
+@media (max-width:879px){   /* 2026-12-15: 휴대폰에서 설치 안내를 조금 작게 — 네 칸이 첫 화면에 들어오도록 */
+  .inst{padding:12px 12px 8px}
+  .inst-head{font-size:16px;margin-bottom:10px}
+  .inst-btn{min-height:50px;font-size:17px}
+  .inst-langs{gap:5px;margin-top:10px}
+  .inst-langs button{min-height:32px;padding:0 10px;font-size:13px}
+  .inst-later{min-height:36px;margin-top:4px}
+}
 </style>
 </head>
 <body>

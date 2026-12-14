@@ -291,30 +291,46 @@ select.inp{padding:0 8px}
 
 /* ── 발주서 (A4) ── */
 .mailoff{position:fixed;left:-10000px;top:0;width:210mm;background:#fff}
-.pd{position:relative;width:210mm;min-height:297mm;padding:14mm 14mm 12mm;background:#fff;color:#111;font-family:var(--font);font-size:10pt;line-height:1.45;display:flex;flex-direction:column}
-.pd .pt{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1.2mm solid #1B4D2E;padding-bottom:2.5mm;margin-bottom:4mm}
-.pd .pt h1{margin:0;font-size:26pt;font-weight:800;letter-spacing:.9em;color:#1B4D2E;line-height:1}
-.pd .pt .en{font-size:9pt;letter-spacing:.3em;color:#6B7A70;font-weight:700}
-.pd .pt .no{text-align:right;font-size:9.5pt}
-.pd .pt .no b{font-size:12pt}
-.pd .par{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-bottom:4mm}
-.pd table.pb{width:100%;border-collapse:collapse;font-size:9.4pt}
-.pd table.pb th,.pd table.pb td{border:.25mm solid #9FB3A6;padding:1.6mm 2.2mm;text-align:left;vertical-align:middle}
-.pd table.pb th{width:22mm;background:#EEF5F0;color:#1B4D2E;font-weight:700;white-space:nowrap}
-.pd table.pb caption{caption-side:top;text-align:left;font-weight:800;color:#1B4D2E;padding:0 0 1.2mm;font-size:10pt}
-.pd .to{font-size:13pt;font-weight:800}
-.pd .lead{margin:0 0 3mm;font-size:10pt}
-.pd table.pit{width:100%;border-collapse:collapse;font-size:9.6pt}
-.pd table.pit th{background:#1B4D2E;color:#fff;font-weight:700;padding:1.8mm 1.6mm;border:.25mm solid #1B4D2E;text-align:center}
-.pd table.pit td{border:.25mm solid #B8C8BD;padding:0 2mm;height:8.2mm;vertical-align:middle}
+.pd{position:relative;box-sizing:border-box;width:210mm;height:296mm;overflow:hidden;padding:11mm 12mm 8mm;background:#fff;color:#111;font-family:var(--font);font-size:9.6pt;line-height:1.4;display:flex;flex-direction:column}   /* 2026-12-15 지시: 인쇄하면 A4 1장 */
+.pd .pt{display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;border-bottom:1.1mm solid #1B4D2E;padding-bottom:2.2mm;margin-bottom:3.5mm}
+.pd .pt h1{margin:0;font-size:25pt;font-weight:800;letter-spacing:.9em;color:#1B4D2E;line-height:1}
+.pd .pt .en{font-size:8.5pt;letter-spacing:.3em;color:#6B7A70;font-weight:700}
+.pd .pt .no{text-align:right;font-size:9.2pt;line-height:1.5}
+.pd .pt .no b{font-size:11.5pt}
+.pd .pt .ptl .no{text-align:left;margin-top:2.6mm}
+/* 결재란 (2026-12-15 지시: 담당 · 검토 · 사장 결재) — 인쇄 · 보기에만, 공급처에 메일로 보내는 PDF에는 없음 */
+.pd table.appr{border-collapse:collapse;flex-shrink:0;font-size:9pt}
+.pd table.appr th,.pd table.appr td{border:.3mm solid #1B4D2E;text-align:center;vertical-align:middle;padding:0}
+.pd table.appr th{width:21mm;height:6.4mm;background:#EEF5F0;color:#1B4D2E;font-weight:800;letter-spacing:.25em;padding-left:.25em}
+.pd table.appr th.v{width:7mm;letter-spacing:0;padding:0;line-height:1.7}
+.pd table.appr td{height:17mm}
+.pd .par{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-bottom:3mm;align-items:start}
+.pd table.pb{width:100%;border-collapse:collapse;font-size:9pt}
+.pd table.pb th,.pd table.pb td{border:.25mm solid #9FB3A6;padding:1.2mm 2.2mm;text-align:left;vertical-align:middle;line-height:1.35}
+.pd table.pb th{width:20mm;background:#EEF5F0;color:#1B4D2E;font-weight:700;white-space:nowrap}
+.pd table.pb caption{caption-side:top;text-align:left;font-weight:800;color:#1B4D2E;padding:0 0 1mm;font-size:9.6pt}
+.pd .to{font-size:12.5pt;font-weight:800}
+.pd .lead{margin:0 0 2.5mm;font-size:9.6pt}
+.pd table.pit{width:100%;border-collapse:collapse;font-size:9.4pt;table-layout:fixed}
+.pd table.pit th{background:#1B4D2E;color:#fff;font-weight:700;padding:1.5mm 1.4mm;border:.25mm solid #1B4D2E;text-align:center}
+.pd table.pit td{border:.25mm solid #B8C8BD;padding:0 1.8mm;height:7.4mm;vertical-align:middle;line-height:1.22;overflow-wrap:anywhere}
+.pd table.pit td.c,.pd table.pit td.r{white-space:nowrap}
 .pd table.pit td.c{text-align:center} .pd table.pit td.r{text-align:right}
-.pd table.pit tfoot td{background:#EEF5F0;font-weight:800;height:8.6mm}
-.pd table.pt2{width:100%;border-collapse:collapse;margin-top:4mm;font-size:9.6pt}
-.pd table.pt2 th,.pd table.pt2 td{border:.25mm solid #9FB3A6;padding:1.8mm 2.4mm;text-align:left}
-.pd table.pt2 th{width:26mm;background:#EEF5F0;color:#1B4D2E;font-weight:700}
-.pd .sign{margin-top:6mm;text-align:right;font-size:11pt}
-.pd .sign b{font-size:13pt;margin-left:3mm}
-.pd .pf{margin-top:auto;padding-top:3mm;border-top:.3mm solid #C9D6CD;font-size:8pt;color:#5B6B60;display:flex;justify-content:space-between;gap:4mm}
+.pd table.pit tfoot td{background:#EEF5F0;font-weight:800;height:7.4mm}
+.pd table.pt2{width:100%;border-collapse:collapse;margin-top:3mm;font-size:9.4pt}
+.pd table.pt2 th,.pd table.pt2 td{border:.25mm solid #9FB3A6;padding:1.5mm 2.4mm;text-align:left;line-height:1.4}
+.pd table.pt2 th{width:24mm;background:#EEF5F0;color:#1B4D2E;font-weight:700}
+.pd .memo{max-height:calc(1.4em * 12);line-height:1.4;overflow:hidden;white-space:pre-wrap}   /* 요청 사항: 다 보이게, 한 장을 넘칠 때만 pdFit이 줄 단위로 줄임 */
+.pd .sign{margin-top:4mm;text-align:right;font-size:10.5pt}
+.pd .sign b{font-size:12.5pt;margin-left:3mm}
+.pd .pf{margin-top:auto;padding-top:2.5mm;border-top:.3mm solid #C9D6CD;font-size:7.8pt;color:#5B6B60;display:flex;justify-content:space-between;gap:4mm}
+/* 원료 줄이 많으면 줄 높이 · 글자를 줄여 한 장에 (11~14줄 d1 · 15~20줄 d2) */
+.pd.d1 table.pit td,.pd.d1 table.pit tfoot td{height:6.3mm}.pd.d1 table.pit{font-size:9pt}
+.pd.d2 table.pit td,.pd.d2 table.pit tfoot td{height:5.3mm}.pd.d2 table.pit{font-size:8.5pt}.pd.d2 table.pit th{padding:1.1mm 1.2mm}
+.pd.d2 table.pb th,.pd.d2 table.pb td{padding:.9mm 2.2mm}.pd.d2 .memo{font-size:8.6pt}.pd.d2 table.pt2 th,.pd.d2 table.pt2 td{padding:1.1mm 2.4mm}
+/* 그래도 넘치면 화면이 한 단계씩 더 촘촘하게 (pdFit) */
+.pd.z1{font-size:9pt}.pd.z1 table.pb,.pd.z1 table.pit,.pd.z1 table.pt2{font-size:8.5pt}.pd.z1 table.appr td{height:14mm}.pd.z1 .pt h1{font-size:22pt}.pd.z1 .sign{margin-top:2.5mm}
+.pd.z2 table.pit td,.pd.z2 table.pit tfoot td{height:4.7mm}.pd.z3 table.pit td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pd.z2 table.pb th,.pd.z2 table.pb td{padding:.6mm 2mm}.pd.z2 .lead{margin-bottom:1.5mm}
 .pd.draft::after{content:'미리 보기';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-18deg);font-size:54pt;font-weight:800;letter-spacing:.3em;color:rgba(27,77,46,.06);pointer-events:none;white-space:nowrap}
 .pdwrap{overflow:auto;background:#C9D1CC;border-radius:12px;padding:10px}
 .pdscale{transform-origin:top left}
@@ -322,9 +338,10 @@ select.inp{padding:0 8px}
 #print{display:none}
 @media print{
   @page{size:A4 portrait;margin:0}
-  html,body{background:#fff!important}
+  html,body{background:#fff!important;margin:0!important;padding:0!important}
   body > *:not(#print){display:none!important}
   #print{display:block!important}
+  #print .pd{break-after:avoid;page-break-after:avoid;break-inside:avoid}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 </style>
@@ -1159,8 +1176,12 @@ select.inp{padding:0 8px}
   }
 
   /* ───────── 발주서 (A4) ───────── */
-  function docHtml(p, draft) {
-    var co = S.I.co, s = supOf(p.sup) || {}, rows = p.lines.slice(), MIN = 12;
+  /** 발주서 A4 한 장. o.appr === false 이면 결재란 없이 (공급처에 메일로 보내는 PDF) */
+  function docHtml(p, draft, o) {
+    o = o || {};
+    var appr = o.appr !== false;
+    var co = S.I.co, s = supOf(p.sup) || {}, rows = p.lines.slice(), MIN = 10;
+    var dens = rows.length <= 10 ? '' : rows.length <= 14 ? ' d1' : ' d2';
     var supply = 0, priced = 0;
     rows.forEach(function (l) { if (l.p != null && l.p !== '') { supply += Math.round(l.q * l.p); priced++; } });
     var all = priced === rows.length, tax = Math.floor(supply / 10);
@@ -1169,18 +1190,21 @@ select.inp{padding:0 8px}
         '<td class="r">' + (l.p == null || l.p === '' ? '협의' : esc(fmt(l.p, 2))) + '</td><td class="r">' + (l.p == null || l.p === '' ? '' : esc(fmt(Math.round(l.q * l.p), 0))) + '</td><td>' + esc(l.note || '') + '</td></tr>';
     }).join('');
     for (var k = rows.length; k < MIN; k++) body += '<tr><td class="c"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
-    return '<div class="pd' + (draft ? ' draft' : '') + '">' +
-      '<div class="pt"><div><h1>발 주 서</h1><div class="en">PURCHASE ORDER</div></div><div class="no">발주번호 <b>' + esc(p.no || '(저장 후 번호)') + '</b><br>발주일자 ' + esc(dKo(p.date)) + '</div></div>' +
+    var noTx = '발주번호 <b>' + esc(p.no || '(저장 후 번호)') + '</b><br>발주일자 ' + esc(dKo(p.date));
+    return '<div class="pd' + (draft ? ' draft' : '') + dens + '">' +
+      (appr ? '<div class="pt"><div class="ptl"><h1>발 주 서</h1><div class="en">PURCHASE ORDER</div><div class="no">' + noTx + '</div></div>' +
+        '<table class="appr" aria-label="결재"><tr><th class="v" rowspan="2">결<br>재</th><th>담당</th><th>검토</th><th>사장</th></tr><tr><td></td><td></td><td></td></tr></table></div>' :
+        '<div class="pt"><div><h1>발 주 서</h1><div class="en">PURCHASE ORDER</div></div><div class="no">' + noTx + '</div></div>') +
       '<div class="par"><table class="pb"><caption>수 신</caption><tr><th>상 호</th><td class="to">' + esc(p.sup) + ' 귀중</td></tr><tr><th>담 당</th><td>' + esc(s.mgr || '') + '</td></tr>' +
         '<tr><th>전 화</th><td>' + esc(s.tel || s.mobile || '') + '</td></tr><tr><th>팩 스</th><td>' + esc(s.fax || '') + '</td></tr></table>' +
       '<table class="pb"><caption>발 주 처</caption><tr><th>상 호</th><td><b>' + esc(co.name) + '</b></td></tr><tr><th>등록번호</th><td>' + esc(co.biz) + '</td></tr><tr><th>대 표 자</th><td>' + esc(co.ceo) + '</td></tr>' +
         '<tr><th>주 소</th><td>' + esc(co.addr) + '</td></tr><tr><th>전화 · 팩스</th><td>' + esc([co.tel, co.fax && '팩스 ' + co.fax].filter(Boolean).join(' · ')) + '</td></tr><tr><th>담 당</th><td>' + esc([co.mgr, co.mgrTel].filter(Boolean).join(' · ')) + '</td></tr></table></div>' +
       '<p class="lead">아래와 같이 발주하오니 입고 희망일까지 납품하여 주시기 바랍니다.</p>' +
-      '<table class="pit"><thead><tr><th style="width:9mm">No</th><th>품 목</th><th style="width:28mm">규 격</th><th style="width:22mm">수 량</th><th style="width:12mm">단위</th><th style="width:22mm">단가(원)</th><th style="width:27mm">금액(원)</th><th style="width:22mm">비 고</th></tr></thead>' +
+      '<table class="pit"><thead><tr><th style="width:9mm">No</th><th>품 목</th><th style="width:34mm">규 격</th><th style="width:21mm">수 량</th><th style="width:11mm">단위</th><th style="width:22mm">단가(원)</th><th style="width:26mm">금액(원)</th><th style="width:22mm">비 고</th></tr></thead>' +
       '<tbody>' + body + '</tbody><tfoot><tr><td colspan="6" class="c">공급가액 ' + (all ? '' : '(협의 품목 제외)') + '</td><td class="r">' + esc(fmt(supply, 0)) + '</td><td></td></tr>' +
       '<tr><td colspan="6" class="c">부 가 세</td><td class="r">' + esc(fmt(tax, 0)) + '</td><td></td></tr><tr><td colspan="6" class="c">합 계</td><td class="r">' + esc(fmt(supply + tax, 0)) + '</td><td></td></tr></tfoot></table>' +
       '<table class="pt2"><tr><th>입고 희망일</th><td><b>' + esc(dKo(p.due)) + ' (' + wdOf(p.due) + ')</b></td></tr><tr><th>납품 장소</th><td>' + esc(p.place || co.addr) + '</td></tr>' +
-        '<tr><th>요청 사항</th><td style="white-space:pre-wrap">' + esc(p.memo || '') + '</td></tr></table>' +
+        '<tr><th>요청 사항</th><td><div class="memo">' + esc(p.memo || '') + '</div></td></tr></table>' +
       '<p class="sign">' + esc(co.name) + '<b>' + esc(co.ceo ? '대표이사 ' + co.ceo : '') + '</b></p>' +
       '<div class="pf"><span>' + esc([co.name, co.addr].filter(Boolean).join(' · ')) + '</span><span>' + esc([co.tel && 'TEL ' + co.tel, co.fax && 'FAX ' + co.fax].filter(Boolean).join(' · ')) + '</span></div></div>';
   }
@@ -1190,17 +1214,45 @@ select.inp{padding:0 8px}
     return { title: '발주서 ' + esc(p.no), body: '<div class="pdwrap" id="pdwrap"><div class="pdscale" id="pdscale">' + docHtml(p, false) + '</div></div>',
       foot: '<button type="button" class="btn ghost sm" data-act="view" data-v="' + esc(p.no) + '">돌아가기</button><span class="sp"></span><button type="button" class="btn sm ghost" data-act="copytxt">글 복사</button><button type="button" class="btn sm" data-act="print">인쇄</button>' };
   }
+  /** A4 한 장을 넘치면 한 단계씩 촘촘하게 (2026-12-15 지시 "인쇄하면 1장에") */
+  function pdFit(root) {
+    var pd = root && root.querySelector('.pd');
+    if (!pd) return;
+    var over = function () { return pd.scrollHeight > pd.clientHeight + 1; };
+    ['z1', 'z2'].forEach(function (z) { if (over()) pd.classList.add(z); });
+    var memo = pd.querySelector('.memo'), lh = 0, n = 0;   // 그래도 넘치면 요청 사항을 아래 줄부터 줄이고, 마지막으로 긴 규격 · 비고를 한 줄로(…)
+    var cut = function (min) { while (memo && n > min && over()) { n--; memo.style.maxHeight = (n * lh) + 'px'; } };
+    if (memo) { lh = parseFloat(getComputedStyle(memo).lineHeight) || 16; n = Math.round(memo.clientHeight / lh); }
+    cut(3);
+    if (over()) {
+      pd.classList.add('z3');
+      if (memo) { memo.style.maxHeight = ''; n = Math.round(memo.clientHeight / lh); }   // 규격을 한 줄로 줄였으니 요청 사항은 다시 다 보이게
+      cut(2);
+    }
+  }
   function fitDoc() {
     var w = $('pdwrap'), s = $('pdscale');
     if (!w || !s) return;
+    pdFit(s);
     var mm = 3.7795, k = Math.min(1, (w.clientWidth - 20) / (210 * mm));
-    s.style.transform = 'scale(' + k + ')'; s.style.width = (210 * mm) + 'px'; s.style.height = (297 * mm * k) + 'px';
+    s.style.transform = 'scale(' + k + ')'; s.style.width = (210 * mm) + 'px'; s.style.height = (296 * mm * k) + 'px';
   }
   function printPo(no) {
     var p = poOf(no);
     if (!p) return;
-    printEl.innerHTML = docHtml(p, false);
-    setTimeout(function () { window.print(); }, 60);
+    fontsReady().then(function () {
+      printEl.innerHTML = fitDocHtml(p);
+      setTimeout(function () { window.print(); }, 60);
+    });
+  }
+  /** 화면 밖에서 재서 A4 한 장에 맞춘 발주서 HTML (인쇄용 · 결재란 있음) */
+  function fitDocHtml(p) {
+    var m = document.createElement('div');
+    m.className = 'mailoff'; m.innerHTML = docHtml(p, false); document.body.appendChild(m);
+    pdFit(m);
+    var h = m.innerHTML;
+    if (m.parentNode) m.parentNode.removeChild(m);
+    return h;
   }
   var PDF_LOADING = null;
   function loadPdfLib() {
@@ -1218,7 +1270,8 @@ select.inp{padding:0 8px}
   function poPdf(p) {
     return loadPdfLib().then(fontsReady).then(function () {
       var off = document.createElement('div');
-      off.className = 'mailoff'; off.innerHTML = docHtml(p, false); document.body.appendChild(off);
+      off.className = 'mailoff'; off.innerHTML = docHtml(p, false, { appr: false }); document.body.appendChild(off);   // 공급처용: 결재란 없음
+      pdFit(off);
       var done = function () { if (off.parentNode) off.parentNode.removeChild(off); };
       return window.html2pdf().set({ margin: 0, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2.5, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, logging: false },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true }, pagebreak: { mode: ['css'] } }).from(off.firstChild).outputPdf('datauristring')
@@ -1545,7 +1598,7 @@ select.inp{padding:0 8px}
   window.addEventListener('resize', fitDoc);
   window.addEventListener('beforeprint', function () {   // 브라우저 메뉴 · Ctrl+P: 지금 보는 발주서
     var X = S.sh;
-    if (X && X.no && poOf(X.no) && !printEl.innerHTML) printEl.innerHTML = docHtml(poOf(X.no), false);
+    if (X && X.no && poOf(X.no) && !printEl.innerHTML) printEl.innerHTML = fitDocHtml(poOf(X.no));
   });
   window.addEventListener('afterprint', function () { printEl.innerHTML = ''; });
 

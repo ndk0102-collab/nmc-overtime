@@ -4116,7 +4116,8 @@ div.shbhd{cursor:default}
       // 칩은 제품 이름을 크게(멀리서도 LOK-CHIP·NM-CHIP·일반 EPDM이 보이게), 색 번호(NM-04)는 그 밑에 작게
       if (sub) h += svgT(cx(1, 2), my + 10.5, main, { size: 8.5, bold: true, fill: ink, w: X[2] - X[1] - 6, cls: 'lab-code' }) + svgT(cx(1, 2), my - 4, labPName(sub), { size: 15, bold: true, fill: ink, w: X[2] - X[1] - 5, cls: 'lab-prod' });
       else h += svgT(cx(1, 2), my, it.code ? main : labPName(main), { size: it.code ? 11 : 13, bold: !it.code, fill: ink, w: X[2] - X[1] - 6, cls: 'lab-code' });
-      h += svgT(cx(2, 3), my, it.color, { size: 18, bold: true, w: X[3] - X[2] - 6, cls: 'lab-color' });
+      var colTx = x0.l.prod === 'LOK-CHIP' && it.sub ? 'LOK' + it.color : it.color;   // 2026-12-15 지시: LOK-CHIP은 색상 칸에 '연두'가 아니라 'LOK연두'
+      h += svgT(cx(2, 3), my, colTx, { size: 18, bold: true, w: X[3] - X[2] - 6, cls: 'lab-color' });
       h += svgT(cx(3, 4), my, labQty(x0.kg), { size: 18, bold: true, w: X[4] - X[3] - 6, cls: 'lab-qty' });
     }
     // 총수량(빨강) · 비고(거래처, 따로 싣는 구분 / 몇 번째/전체)
