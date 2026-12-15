@@ -268,7 +268,7 @@ select.inp{padding-right:30px}
 /* 회사 도장 (2026-11-21): '(인)' 한가운데에 찍음 · 아래 글자가 비치게 곱하기 (도장 그림은 관리자 로그인 뒤 서버에서만 받음) */
 .pb td.seal i .sl{position:absolute;left:50%;top:50%;width:13mm;height:13mm;max-width:none;transform:translate(-50%,-50%);mix-blend-mode:multiply;pointer-events:none}
 .pb td.seal i.on{right:6mm}   /* 도장이 공급자 칸 테두리 안에 들어오게 (인)을 조금 왼쪽으로 */
-.pb td.ad{white-space:normal;line-height:1.1;font-size:6.6pt}
+.pb td.addr{white-space:normal;line-height:1.1;font-size:6.6pt}
 .si{display:flex;align-items:stretch;margin-top:2mm;height:5.2mm;border:.25mm solid #9FB0C9}
 .si span{width:14.5mm;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#EDF2FA;color:#1B3A6B;font-size:6.5pt;font-weight:700}
 .si b{flex:1;min-width:0;display:flex;align-items:center;padding:0 2mm;font-size:7.8pt;font-weight:700;white-space:nowrap;overflow:hidden}
@@ -328,7 +328,7 @@ table.it{width:100%;margin-top:2.4mm;border-collapse:collapse;table-layout:fixed
 .pb.pc td{height:4.1mm;font-size:7.2pt;text-overflow:clip}
 .pb.pc td.b{font-size:8.4pt}
 .pb.pc td small{margin-left:1.8mm;font-size:.86em;font-weight:500;color:#5B6474}
-.pb.pc td.ad{font-size:6.3pt;white-space:nowrap;line-height:1.25}
+.pb.pc td.addr{font-size:6.3pt;white-space:nowrap;line-height:1.25}
 .pb.pc td.sc{width:14.4mm;padding:0;position:relative;overflow:visible}
 .pb.pc td.sc i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:6.8pt;color:#8A93A3}
 .pb.pc td.sc .sl{position:absolute;left:50%;top:50%;width:11.8mm;height:11.8mm;max-width:none;transform:translate(-50%,-50%);mix-blend-mode:multiply;pointer-events:none}
@@ -373,7 +373,7 @@ table.it{width:100%;margin-top:2.4mm;border-collapse:collapse;table-layout:fixed
 .pg.f .pb th{width:18mm;height:6mm;font-size:8pt}
 .pg.f .pb td{height:6mm;padding:0 2.6mm;font-size:9pt}
 .pg.f .pb td.b{font-size:10pt}
-.pg.f .pb td.ad{font-size:8pt}
+.pg.f .pb td.addr{font-size:8pt}
 .pg.f .pb td.seal i{font-size:8pt}
 .pg.f .pb td.seal i .sl{width:16mm;height:16mm}
 .pg.f .pb td.seal i.on{right:8mm}
@@ -1123,7 +1123,7 @@ body.pvon{overflow:hidden}
         (x.ceo ? '<small>대표 ' + esc(x.ceo) + '</small>' : '') + '</td>' +
         (sealRow ? '<td class="sc" rowspan="3"><i>(인)' + (seal ? '<img class="sl" src="' + seal + '" alt="">' : '') + '</i></td>' : '') + '</tr>' +
       '<tr><th>등록번호</th><td' + bzS + '>' + esc(x.biz || '') + (tel ? '<small>' + esc(tel) + '</small>' : '') + '</td></tr>' +
-      '<tr><th>주 소</th><td class="ad"' + fitCss(x.addr || '', w, 6.3, 5) + '>' + esc(x.addr || '') + '</td></tr></table></div>';
+      '<tr><th>주 소</th><td class="addr"' + fitCss(x.addr || '', w, 6.3, 5) + '>' + esc(x.addr || '') + '</td></tr></table></div>';
   }
   /** 납품장소 칸: 현장명 · 현장 주소 (v60, 2026-11-23 "현장 주소 정보도 다 발주서에있는 거 가지고와서") */
   function siteParts(st) {
@@ -1164,9 +1164,9 @@ body.pvon{overflow:hidden}
       '<p><span>No.</span>' + (st.no ? esc(st.no) : '<em>발행하면 매김</em>') + (!half && pn > 1 ? ' <em>(' + (pi + 1) + '/' + pn + ')</em>' : '') + '</p><p><span>거래일자</span>' + dateKo(st.date) + '</p>' +
       '<p class="am"><span>합계금액' + (st.vat === 'none' ? '' : ' (VAT 포함)') + '</span><b>₩' + (amt ? fmt(st.total) : '') + '</b></p></div></div>';
     if (half) h += '<div class="pt">' + partyCompact('공급자', co, sealSrc(st), true, 58.8) + partyCompact('공급받는자', { name: st.cust, ceo: cu.ceo, biz: cu.biz, addr: cu.addr, tel: cu.tel }, '', false, 73.2) + '</div>';
-    else h += '<div class="pt">' + partyHtml('공급자', [['등록번호', co.biz], ['상 호', co.name, 'b'], ['대 표 자', co.ceo, 'seal'], ['주 소', co.addr, (co.addr || '').length > 30 ? 'ad' : ''],
+    else h += '<div class="pt">' + partyHtml('공급자', [['등록번호', co.biz], ['상 호', co.name, 'b'], ['대 표 자', co.ceo, 'seal'], ['주 소', co.addr, (co.addr || '').length > 30 ? 'addr' : ''],
       ['전화번호', [co.tel, co.fax ? 'FAX ' + co.fax : ''].filter(Boolean).join(' · ')]], sealSrc(st)) +
-      partyHtml('공급받는자', [['등록번호', cu.biz], ['상 호', st.cust, 'b'], ['대 표 자', cu.ceo], ['주 소', cu.addr, (cu.addr || '').length > 30 ? 'ad' : ''], ['전화번호', cu.tel]]) + '</div>';
+      partyHtml('공급받는자', [['등록번호', cu.biz], ['상 호', st.cust, 'b'], ['대 표 자', cu.ceo], ['주 소', cu.addr, (cu.addr || '').length > 30 ? 'addr' : ''], ['전화번호', cu.tel]]) + '</div>';
     var sp = siteParts(st);
     h += '<div class="si"><span>납품장소</span><b' + (half ? fitEm(txtEm(sp[0]) + txtEm(sp[1]) * 0.88, sp[1] ? 1.6 : 0, CW - 17.4 - 4.6, 9, 6) : '') + '>' + siteHtml(st) + '</b></div>';
     // 2026-11-23 품명 칸 확보. 2026-11-24 지시 "단가 금액없이 체크해도 거래명세서 양식은 단가 하고 그대로 … 금액하고 공란으로":

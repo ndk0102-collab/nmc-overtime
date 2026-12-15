@@ -186,7 +186,7 @@ select.inp{font-size:16px}
 .cpan td.w{padding:0 1.5mm 0 0;text-align:right}
 .cpan .msg{top:129.1mm;left:2.9mm;font-size:3.55mm}
 .cpan .co{top:137.65mm;left:0;right:0;text-align:center;font-size:7.2mm}
-.cpan .ad{top:150.85mm;left:0;right:0;text-align:center;font-size:3.45mm}
+.cpan .addr{top:150.85mm;left:0;right:0;text-align:center;font-size:3.45mm}
 .cpan .tel{top:164.9mm;left:0;right:0;text-align:center;font-size:3.6mm}
 .cpan .fax{top:171.7mm;left:0;right:0;text-align:center;font-size:3.6mm}
 .cpan .cc{display:inline-block;width:1.5em;text-align:center}   /* ' : ' = 굴림 반각 3칸 (글꼴이 달라도 같은 간격) */
@@ -1028,7 +1028,7 @@ body.pcmode main.wrap{max-width:none;margin:0;padding:0}
       row('계량일자', esc(r.date)) + row('차량번호', esc(r.car)) + row('거래처', esc(r.co)) + row('품명', esc(r.item)) +
       wrow('총중량', heavy1 ? r.at1 : r.at2, r.gross) + wrow('공차중량', heavy1 ? (r.m2 === '공차' ? '등록 공차' : r.at2) : r.at1, r.tare) +
       row('실중량', r.net == null ? '' : kg(r.net) + ' kg', 'w') + row('운전자', '') + row('담당자', '') + row('비고', esc(note)) + '</tbody></table>' +
-      '<span class="ab msg">※ 상기와 같이 계량하였음을 증명함.</span><span class="ab co">' + esc(coShort(co.name)) + '</span><span class="ab ad">' + esc(addrLong(co.addr)) + '</span>' +
+      '<span class="ab msg">※ 상기와 같이 계량하였음을 증명함.</span><span class="ab co">' + esc(coShort(co.name)) + '</span><span class="ab addr">' + esc(addrLong(co.addr)) + '</span>' +
       (co.tel ? '<span class="ab tel">Tel<span class="cc">:</span>' + esc(co.tel) + '</span>' : '') + (co.fax ? '<span class="ab fax">Fax<span class="cc">:</span>' + esc(co.fax) + '</span>' : '') + '</div>';
   }
   function certHtml(r) { return '<div class="cpage">' + certPanel(r, 0) + '<span class="ccut c1"></span>' + certPanel(r, 1) + '<span class="ccut c2"></span>' + certPanel(r, 2) + '</div>'; }

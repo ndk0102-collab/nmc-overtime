@@ -253,7 +253,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
 .attlist{margin:0 0 4px;padding:0;list-style:none}
 .attlist li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
 .attlist li:first-child{border-top:0}
-.attlist .ad{font-weight:800;font-variant-numeric:tabular-nums}
+.attlist .atd{font-weight:800;font-variant-numeric:tabular-nums}
 .attlist b{color:var(--hol)}
 .attlist b.pd{color:#1E6B34}
 .attlist small{flex-basis:100%;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
@@ -1062,7 +1062,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       if (a.kind === '지각·조퇴') tot += a.min;
       var why = a.by === 'me' && a.why && a.why.length ? a.why.map(function (k) { return tr('why_' + k); }).join(' · ') : '';
       var note = a.by === 'me' && a.note ? a.note : '';
-      h += '<li><span class="ad">' + esc(fmtDate(a.date)) + '</span><b' + (a.kind === '연차' || a.kind === '반차' ? ' class="pd"' : '') + '>' + esc(kindTxt(a)) + '</b>' +
+      h += '<li><span class="atd">' + esc(fmtDate(a.date)) + '</span><b' + (a.kind === '연차' || a.kind === '반차' ? ' class="pd"' : '') + '>' + esc(kindTxt(a)) + '</b>' +
         '<span class="by">' + esc(tr(a.by === 'me' ? 'byMe' : 'byOffice')) + '</span>' + (why || note ? '<small>' + esc(why + (why && note ? ' — ' : '') + note) + '</small>' : '') + '</li>';
     });
     return h + '</ul>' + (tot ? '<p class="misstot">' + esc(tr('missSum', { t: minTxt(tot) })) + '</p>' : '') + '</section>';

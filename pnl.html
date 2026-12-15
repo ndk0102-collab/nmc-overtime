@@ -51,9 +51,9 @@ input[type=month]{background:var(--panel);border:1px solid var(--line);border-ra
 .btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
 .btn:focus-visible,input:focus-visible,summary:focus-visible,.link:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .status{font-size:13px;color:var(--muted);min-height:1.2em;margin:0}
-.banner{border-radius:10px;padding:10px 14px;font-size:14px;margin:0}
-.banner.info{background:var(--accent-soft);border:1px solid #B9D3EA}
-.banner.warn{background:var(--warn-soft);border:1px solid var(--warn)}
+.nbar{border-radius:10px;padding:10px 14px;font-size:14px;margin:0}
+.nbar.info{background:var(--accent-soft);border:1px solid #B9D3EA}
+.nbar.warn{background:var(--warn-soft);border:1px solid var(--warn)}
 .paylock{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:8px}
 .paylock .payrow{display:flex;gap:6px;flex-wrap:wrap}
 .paylock input{min-height:42px;min-width:0;padding:0 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--panel)}
@@ -317,8 +317,8 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     </div>
   </div>
   <p class="status" id="status" role="status"></p>
-  <p class="banner info" id="srcBanner" hidden></p>
-  <form class="banner info paylock" id="payBanner" hidden autocomplete="off">
+  <p class="nbar info" id="srcBanner" hidden></p>
+  <form class="nbar info paylock" id="payBanner" hidden autocomplete="off">
     <span id="payBannerTxt"></span>
     <span class="payrow" id="payRow"><label for="payPw" class="sr">비밀번호</label><input type="password" id="payPw" placeholder="비밀번호" maxlength="100" autocomplete="current-password"><button class="btn" type="submit" id="payGo">급여대장 반영</button></span>
     <span class="status" id="payMsg" role="status"></span>
@@ -1160,7 +1160,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
       }
     })();
   }
-  function showSrc(text, warn) { var b = $('srcBanner'); b.textContent = text || ''; b.hidden = !text; b.className = 'banner ' + (warn ? 'warn' : 'info'); }
+  function showSrc(text, warn) { var b = $('srcBanner'); b.textContent = text || ''; b.hidden = !text; b.className = 'nbar ' + (warn ? 'warn' : 'info'); }
   /** 확정 저장한 달 목록 (자료 수정 · 설정 칸) */
   function renderHist() {
     var tb = $('histBody'); tb.innerHTML = ''; var keys = Object.keys(records).sort();
