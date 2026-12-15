@@ -96,6 +96,9 @@ table.log td.t{white-space:nowrap;font-family:var(--f-num);color:var(--muted)}
 .empty{color:var(--muted);font-size:14px;padding:8px 2px;margin:0}
 details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
 details.panel[open] summary{margin-bottom:8px}
+.upd{margin:0 0 14px;padding:14px 16px;border-radius:12px;background:var(--warn-soft);border:1px solid #E8C770}
+.upd .upd-h{margin:0 0 6px;font-size:16px;font-weight:800;color:#7A5200}
+.upd p{margin:0 0 8px;font-size:14.5px}
 .dup{margin:14px 0 0;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg)}
 .dup summary{cursor:pointer;font-weight:800;font-size:15px}
 .dup[open] summary{margin-bottom:8px}
@@ -120,6 +123,21 @@ details.panel[open] summary{margin-bottom:8px}
   <section class="panel" id="stBox" hidden aria-labelledby="stHead">
     <div class="big"><span class="dot" id="stDot" aria-hidden="true"></span><div><h2 id="stHead">이 PC가 사무실 인쇄 PC입니다</h2><p id="stSub">연결하는 중입니다.</p></div></div>
     <p class="warnbox" id="stWarn" role="alert" hidden></p>
+    <!-- 2026-12-15 지시 "모든 인쇄할때 … 양면인쇄말고 기본을 단면인쇄로": 예전 바로가기로 연 창이면 새 바로가기(단면 · 머리글 없음으로 맞춤)를 받게 안내 -->
+    <div class="upd" id="stUpd" hidden>
+      <p class="upd-h">단면 인쇄 설정을 한 번 적용해 주십시오</p>
+      <p>관리 프로그램의 인쇄는 이제 기본이 단면(종이 한 면)입니다. 이 창은 예전 바로가기로 열려 있어, 아래 순서로 한 번만 바꾸면 됩니다.</p>
+      <ol class="steps">
+        <li><b>아래 <span class="k">단면 인쇄 바로가기 받기</span>를 누릅니다.</b>
+          <small>NMC-print-start.bat 파일이 이 PC의 '다운로드' 폴더에 받아집니다.</small></li>
+        <li><b>받은 파일을 두 번 눌러 실행합니다.</b>
+          <small>작업 표시줄의 노란 폴더 모양(파일 탐색기) → 왼쪽 '다운로드' → NMC-print-start.bat를 두 번 누릅니다. '게시자를 확인할 수 없습니다' 창이 뜨면 '실행'을 누릅니다. 이 창이 닫혔다가 다시 열리면 적용된 것입니다.</small></li>
+        <li><b>PC를 켤 때 쓰는 파일도 새 파일로 바꿉니다.</b>
+          <small>키보드에서 Windows 키 + R → 'shell:startup' 입력 → 확인 → 열린 '시작프로그램' 폴더에 받은 NMC-print-start.bat를 옮겨 넣습니다. 같은 이름의 파일이 있다고 나오면 '대상 폴더의 파일 바꾸기'를 누릅니다.</small></li>
+        <li><b>다시 열린 창에서 <span class="k">시험 인쇄</span>를 눌러, 시험지 두 장이 서로 다른 종이로 나오는지 봅니다.</b></li>
+      </ol>
+      <div class="row"><button type="button" class="btn" id="updDl">단면 인쇄 바로가기 받기</button></div>
+    </div>
     <div class="kpis">
       <div class="kpi"><div class="k">마지막 확인</div><div class="v" id="kSeen">—</div></div>
       <div class="kpi"><div class="k">대기</div><div class="v" id="kWait">0<small>건</small></div></div>
@@ -134,18 +152,16 @@ details.panel[open] summary{margin-bottom:8px}
     <p class="hint" style="margin:12px 0 0">이 창을 닫거나 PC가 절전 모드에 들어가면 사무실 인쇄가 멈춥니다. 창은 최소화해 두십시오. 인쇄할 때마다 인쇄 창이 뜨면 '2. 사무실 인쇄 시작' 바로가기로 연 창이 아닙니다.</p>
     <details class="dup" id="dupBox">
       <summary>종이 앞뒤로(양면) 나올 때 — 단면 인쇄로 바꾸기</summary>
-      <p class="hint" style="margin:0 0 8px">이 PC는 인쇄 창 없이 바로 인쇄하므로, 양면 · 단면은 이 PC에 저장된 인쇄 설정을 따릅니다. 아래대로 한 번 바꾸면 그다음부터 모든 인쇄가 단면으로 나옵니다.</p>
+      <p class="hint" style="margin:0 0 8px">관리 프로그램의 인쇄는 기본이 단면입니다. '2. 사무실 인쇄 시작' 바로가기는 이 창을 열 때마다 이 창의 인쇄 설정을 단면 · 머리글/바닥글 없음으로 맞춥니다(2026-12-15부터 받은 바로가기). 예전에 받은 바로가기를 쓰고 있으면 아래 1~3번을 한 번 합니다.</p>
       <ol class="steps">
-        <li><b>바로 아래 <span class="k">1. 설정용 바로가기 받기</span>를 누르고, 받은 파일(NMC-print-setup.bat)을 실행합니다.</b>
-          <small>받은 파일은 파일 탐색기의 '다운로드' 폴더에 들어갑니다. 그 파일을 두 번 누르고, '게시자를 확인할 수 없습니다' 창이 뜨면 '실행'을 누릅니다. 이 창은 저절로 닫히고, 인쇄할 때 인쇄 창이 뜨는 같은 창이 다시 열립니다.</small></li>
-        <li><b>다시 열린 창에서 <span class="k">시험 인쇄</span>를 누릅니다. 인쇄 창이 뜨면 오른쪽 설정에서 '양면 인쇄' 체크를 끄고 '인쇄'를 누릅니다.</b>
-          <small>'양면 인쇄'가 안 보이면 '설정 더보기'를 눌러 펼치면 나옵니다. Edge 창이면 '양면 인쇄'를 '끄기' 또는 '단면'으로 고릅니다. 이 설정은 저장되어 다음부터 그대로 씁니다.</small></li>
-        <li><b>시험지 두 장이 서로 다른 종이로 나오는지 봅니다.</b>
-          <small>2쪽이 1쪽 종이 뒷면에 찍혀 나오면 아직 양면입니다. 그때는 5번을 합니다.</small></li>
         <li><b>바로 아래 <span class="k">2. 사무실 인쇄 시작 바로가기 받기</span>를 누르고, 받은 파일(NMC-print-start.bat)을 실행합니다.</b>
-          <small>이것도 '다운로드' 폴더에서 두 번 눌러 실행합니다. 시작프로그램 폴더(Windows 키 + R → shell:startup)에 넣어 둔 같은 이름 파일을 실행해도 됩니다. 그 창이 닫히고 다시 열리면, 이제부터 인쇄 창 없이 단면으로 바로 인쇄합니다. 이 4번을 하지 않으면 인쇄할 때마다 인쇄 창이 뜹니다.</small></li>
-        <li><b>그래도 양면으로 나오면 Windows의 인쇄기 기본 설정을 바꾼 뒤 1~4번을 다시 합니다.</b>
-          <small>시작 → 설정 → 블루투스 및 장치(Windows 10은 '장치') → 프린터 및 스캐너 → 사무실 인쇄기 → '인쇄 기본 설정' → '양면 인쇄'를 '없음' 또는 '단면'으로 → 확인. 인쇄기 회사마다 이 칸이 '기본' · '마무리' · '레이아웃' 탭 등 다른 곳에 있습니다. 이렇게 바꾸면 이 PC의 다른 프로그램 인쇄도 단면이 됩니다.</small></li>
+          <small>받은 파일은 파일 탐색기의 '다운로드' 폴더에 들어갑니다. 그 파일을 두 번 누르고, '게시자를 확인할 수 없습니다' 창이 뜨면 '실행'을 누릅니다. 이 창이 닫혔다가 다시 열리면 적용된 것입니다.</small></li>
+        <li><b>시작프로그램 폴더의 같은 이름 파일을 새 파일로 바꿉니다.</b>
+          <small>Windows 키 + R → 'shell:startup' 입력 → 확인 → 받은 NMC-print-start.bat를 옮겨 넣고, 같은 이름이 있다고 나오면 '대상 폴더의 파일 바꾸기'를 누릅니다. 그래야 PC를 다시 켜도 단면으로 맞춰 둡니다.</small></li>
+        <li><b><span class="k">시험 인쇄</span>를 눌러 시험지 두 장이 서로 다른 종이로 나오는지 봅니다.</b>
+          <small>2쪽이 1쪽 종이 뒷면에 찍혀 나오면 아직 양면입니다. 그때는 4번을 합니다.</small></li>
+        <li><b>그래도 양면으로 나오면 인쇄기 자체 설정이 양면입니다. Windows의 인쇄기 기본 설정을 바꾼 뒤 1~3번을 다시 합니다.</b>
+          <small>시작 → 설정 → 블루투스 및 장치(Windows 10은 '장치') → 프린터 및 스캐너 → 사무실 인쇄기 → '인쇄 기본 설정' → '양면 인쇄'를 '없음' 또는 '단면'으로 → 확인. 인쇄기 회사마다 이 칸이 '기본' · '마무리' · '레이아웃' 탭 등 다른 곳에 있습니다. 이렇게 바꾸면 이 PC의 다른 프로그램 인쇄도 단면이 기본이 됩니다.</small></li>
       </ol>
       <div class="row">
         <button type="button" class="btn ghost" id="dupDl1">1. 설정용 바로가기 받기</button>
@@ -176,7 +192,7 @@ details.panel[open] summary{margin-bottom:8px}
       <li><b>아래 <span class="k">1. 설정용 바로가기 받기</span>를 눌러 받은 파일을 실행합니다.</b>
         <small>다운로드 표시(브라우저 오른쪽 위)에 경고가 나오면 '유지' 또는 '계속'을 누릅니다. 실행할 때 '게시자를 확인할 수 없습니다' 창이 뜨면 '실행'을 누릅니다.</small></li>
       <li><b>새로 열린 'NMC 사무실 인쇄' 창에서:</b> 관리자 로그인 → <span class="k">이 PC를 사무실 인쇄 PC로 지정</span> → <span class="k">시험 인쇄</span>.
-        <small>인쇄 창이 뜨면 '대상'에서 사무실 인쇄기를 고르고, '설정 더보기'를 눌러 '양면 인쇄' 체크와 '머리글과 바닥글' 체크를 끈 뒤 '인쇄'를 누릅니다. 이 설정은 저장되어 다음부터 그대로 씁니다. 시험지 두 장이 서로 다른 종이로 나오면 단면이 맞습니다. 그다음 그 창을 닫습니다(오른쪽 위 X).</small></li>
+        <small>인쇄 창이 뜨면 '대상'에서 사무실 인쇄기를 고르고 '인쇄'를 누릅니다. '양면 인쇄'와 '머리글과 바닥글'은 바로가기가 미리 꺼 둡니다(켜져 있으면 '설정 더보기'를 눌러 끕니다). 이 설정은 저장되어 다음부터 그대로 씁니다. 시험지 두 장이 서로 다른 종이로 나오면 단면이 맞습니다. 그다음 그 창을 닫습니다(오른쪽 위 X).</small></li>
       <li><b>아래 <span class="k">2. 사무실 인쇄 시작 바로가기 받기</span>를 눌러 받은 파일을 실행합니다.</b>
         <small>열려 있던 사무실 인쇄 창은 저절로 닫히고 같은 창이 다시 열립니다. 이제부터는 인쇄 창 없이 바로 인쇄합니다. 이 창은 닫지 말고 최소화해 둡니다.</small></li>
       <li><b>PC를 켤 때 저절로 열리게 합니다.</b>
@@ -359,6 +375,7 @@ details.panel[open] summary{margin-bottom:8px}
     var dot = $('stDot'), sub = $('stSub'), head = $('stHead');
     dot.className = 'dot'; sub.className = '';
     $('resetBtn').hidden = !ST.cut;
+    $('stUpd').hidden = LAUNCH >= LAUNCH_NOW;   // 예전 바로가기로 연 사무실 인쇄 창: 단면 바로가기 새로 받기 안내
     var wn = $('stWarn');
     wn.hidden = !ST.dialog;
     if (ST.dialog) wn.textContent = hms(ST.dialog).slice(0, 5) + '에 인쇄할 때 인쇄 창이 떴습니다. 이 창은 \'2. 사무실 인쇄 시작\' 바로가기로 연 창이 아니어서, 인쇄할 때마다 누군가 \'인쇄\'를 눌러야 합니다. 아래 \'사무실 인쇄 PC 지정 · 설정 방법\'을 펼쳐 \'2. 사무실 인쇄 시작 바로가기 받기\'를 누르고, 받은 파일(NMC-print-start.bat)을 실행해 주십시오. 이 창은 저절로 닫히고 다시 열립니다.';
@@ -523,6 +540,12 @@ details.panel[open] summary{margin-bottom:8px}
   $('histRe').addEventListener('click', function () { loadHist(false); });
 
   /* ── 바로가기(.bat) 받기: Chrome(없으면 Edge)을 이 화면 전용 창으로 엽니다. 2번은 '대화상자 없이 바로 인쇄'(--kiosk-printing) ── */
+  /* 2026-12-15 지시 "모든 인쇄할때 거래명세서뿐만아니라 모든지 인쇄할때 양면인쇄말고 기본을 단면인쇄로 하게끔 다 바꿔라":
+     바로가기가 이 창(전용 프로필 NMC_print)을 열기 전에 인쇄 설정(인쇄 미리보기에 저장되는 값)을 단면 · 머리글/바닥글 없음으로 맞춥니다.
+     최근 인쇄기 등 다른 값은 그대로 두고, 바꾸기 전 파일은 Preferences.nmc-bak으로 남깁니다. 실패하면 아무것도 바꾸지 않습니다.
+     cmd에서 따옴표 문제가 없도록 PowerShell 한 줄에 큰따옴표 · % 를 쓰지 않습니다([char]34). LAUNCH = 바로가기 판 (낮으면 창에 '새로 받기' 안내). */
+  var LAUNCH_NOW = 2, LAUNCH = (function () { try { return Number(new URLSearchParams(location.search).get('l')) || 0; } catch (e) { return 0; } })();
+  var PS_SIMPLEX = "$ErrorActionPreference='Stop'; try { $q=[char]34; $d=Join-Path $env:LOCALAPPDATA 'NMC_print\\Default'; $f=Join-Path $d 'Preferences'; if(-not(Test-Path -LiteralPath $d)){New-Item -ItemType Directory -Force -Path $d | Out-Null}; $t='{}'; if(Test-Path -LiteralPath $f){$t=[IO.File]::ReadAllText($f)}; if([string]::IsNullOrWhiteSpace($t)){$t='{}'}; $o=$t; $m=[regex]::Match($t,$q+'print_preview_sticky_settings'+$q+'\\s*:\\s*\\{\\s*'+$q+'appState'+$q+'\\s*:\\s*'+$q+'((?:[^'+$q+'\\\\]|\\\\.)*)'+$q); $s='{}'; if($m.Success){$s=((('{'+$q+'a'+$q+':'+$q+$m.Groups[1].Value+$q+'}') | ConvertFrom-Json).a)}; if($s -notmatch '^\\s*\\{'){$s='{}'}; if($s -notmatch ($q+'version'+$q+'\\s*:')){$s=$s -replace '^\\s*\\{',('{'+$q+'version'+$q+':2,')}; foreach($k in 'isDuplexEnabled','isHeaderFooterEnabled'){$r=$q+$k+$q+'\\s*:\\s*(true|false)'; if($s -match $r){$s=[regex]::Replace($s,$r,$q+$k+$q+':false')}else{$s=$s -replace '^\\s*\\{',('{'+$q+$k+$q+':false,')}}; $s=$s -replace ',\\s*\\}\\s*$','}'; $null=($s | ConvertFrom-Json); $e=ConvertTo-Json -InputObject $s -Compress; if($m.Success){$g=$m.Groups[1]; $t=$t.Substring(0,$g.Index-1)+$e+$t.Substring($g.Index+$g.Length+1)}else{$p=[regex]::Match($t,$q+'print_preview_sticky_settings'+$q+'\\s*:\\s*\\{'); $h=[regex]::Match($t,$q+'printing'+$q+'\\s*:\\s*\\{'); if($p.Success){$i=$p.Index+$p.Length; $n=$q+'appState'+$q+':'+$e}elseif($h.Success){$i=$h.Index+$h.Length; $n=$q+'print_preview_sticky_settings'+$q+':{'+$q+'appState'+$q+':'+$e+'}'}else{$i=$t.IndexOf('{')+1; $n=$q+'printing'+$q+':{'+$q+'print_preview_sticky_settings'+$q+':{'+$q+'appState'+$q+':'+$e+'}}'}; if($t.Substring($i) -notmatch '^\\s*\\}'){$n=$n+','}; $t=$t.Substring(0,$i)+$n+$t.Substring($i)}; if($t -ne $o){if(Test-Path -LiteralPath $f){Copy-Item -LiteralPath $f -Destination ($f+'.nmc-bak') -Force}; [IO.File]::WriteAllText($f,$t,(New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false))} } catch {}";
   function bat(kiosk) {
     var url = new URL('print.html', location.href).href;
     return ['@echo off',
@@ -535,9 +558,11 @@ details.panel[open] summary{margin-bottom:8px}
       'rem close a print window that is already open (new options apply only to a fresh start)',
       'powershell -NoProfile -Command "Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq \'chrome.exe\' -or $_.Name -eq \'msedge.exe\') -and $_.CommandLine -like \'*NMC_print*\' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"',
       'timeout /t 2 /nobreak >nul',
+      'rem print settings of this window: single-sided, no header/footer (2026-12-15)',
+      'powershell -NoProfile -Command "' + PS_SIMPLEX + '"',
       'start "" "%B%" --user-data-dir="%LocalAppData%\\NMC_print" --no-first-run --no-default-browser-check' + (kiosk ? ' --kiosk-printing' : '') +
         ' --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=IntensiveWakeUpThrottling' +   // 최소화해 둬도 늦어지지 않게 (2026-12-09)
-        ' --app=' + url,
+        ' --app=' + url + '?l=' + LAUNCH_NOW,
       'exit', ''].join('\r\n');
   }
   function download(name, text) {
@@ -549,6 +574,7 @@ details.panel[open] summary{margin-bottom:8px}
   $('dl2').addEventListener('click', function () { download('NMC-print-start.bat', bat(true)); });
   $('dupDl1').addEventListener('click', function () { download('NMC-print-setup.bat', bat(false)); });   // 양면 끄기 안내 안의 같은 단추
   $('dupDl2').addEventListener('click', function () { download('NMC-print-start.bat', bat(true)); });
+  $('updDl').addEventListener('click', function () { download('NMC-print-start.bat', bat(true)); });   // 단면 인쇄 안내(예전 바로가기로 연 창)
   window.NMCPrintStation = { bat: bat, state: function () { return { key: !!KEY, cut: ST.cut, fail: ST.fail, n: ST.n, lastOk: ST.lastOk, busy: ST.busy }; } };
 
   /* v122 (2026-12-10 지시 "인사급여와 시스템관리는 못들어가도록"): 사무실 인쇄(시스템 관리)는 서버가 top=false 라고 한 관리자 계정에서 열지 않음 — 서버도 PC 지정을 막음.
