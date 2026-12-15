@@ -24,6 +24,7 @@ if ('serviceWorker' in navigator) {
 <script src="menu.js"></script>
 <!--PREVIEW_SERVER-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@900&display=swap&text=%EB%B0%9C%EC%A3%BC%EC%84%9C">
 <style>
 /* 원자재 발주 (v135, 2026-12-14 지시 "발주서를 통합관리 프로그램에서 작성하여 보내고 발주서는 달력에 기록에 남는다. 그리고 발주했던것을 받았는지
    안받았는지 확인할수 있도록 한다 … 생산배치를 매일매일 기록하니 대략적으로 원자재들이 얼마나 남았는지 발주 시기가 도래했는지도 알수있다"):
@@ -34,6 +35,7 @@ if ('serviceWorker' in navigator) {
   --vc:#1B7A43; --vc2:#145C33; --vsoft:#E4F3EA; --blue:#1E5AA8; --blue-soft:#E6EFFB;
   --bad:#B42318; --bad-soft:#FDE9E7; --warn:#8A5300; --warn-soft:#FCF0D6; --ok:#1B7A43; --ok-soft:#E4F3EA; --gray:#6B7280; --gray-soft:#EEF0F2;
   --font:'Noto Sans KR','Noto Sans CJK KR','Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+  --serif:'Noto Serif KR','Noto Serif CJK KR','Nanum Myeongjo','Batang','AppleMyungjo',serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -289,50 +291,114 @@ select.inp{padding:0 8px}
 .login .inp{max-width:360px}
 .login form{display:flex;gap:8px;flex-wrap:wrap}
 
-/* ── 발주서 (A4) ── */
+/* ── 발주서 (A4 한 장 · 남색 · 금색) — 2026-12-15 지시 "발주서 양식도 이런 양식 컨셉으로 맞춰라": 견적서(quote.html)와 같은 양식 ──
+   위 남색 · 금색 띠 · 로고 · 명조 제목 · 수신(TO) / 발주처(BUYER) 카드 · 발주금액 칸 · 남색 머리 표 · 조건 표 · 요청 사항 · 바닥 글.
+   결재란(담당 · 검토 · 사장)은 인쇄 · 보기에만, 공급처에 메일로 보내는 PDF에는 없음 (2026-12-15 지시). 넘치면 pdFit이 한 단계씩 촘촘하게. */
 .mailoff{position:fixed;left:-10000px;top:0;width:210mm;background:#fff}
-.pd{position:relative;box-sizing:border-box;width:210mm;height:296mm;overflow:hidden;padding:11mm 12mm 8mm;background:#fff;color:#111;font-family:var(--font);font-size:9.6pt;line-height:1.4;display:flex;flex-direction:column}   /* 2026-12-15 지시: 인쇄하면 A4 1장 */
-.pd .pt{display:flex;align-items:flex-end;justify-content:space-between;gap:6mm;border-bottom:1.1mm solid #1B4D2E;padding-bottom:2.2mm;margin-bottom:3.5mm}
-.pd .pt h1{margin:0;font-size:25pt;font-weight:800;letter-spacing:.9em;color:#1B4D2E;line-height:1}
-.pd .pt .en{font-size:8.5pt;letter-spacing:.3em;color:#6B7A70;font-weight:700}
-.pd .pt .no{text-align:right;font-size:9.2pt;line-height:1.5}
-.pd .pt .no b{font-size:11.5pt}
-.pd .pt .ptl .no{text-align:left;margin-top:2.6mm}
-/* 결재란 (2026-12-15 지시: 담당 · 검토 · 사장 결재) — 인쇄 · 보기에만, 공급처에 메일로 보내는 PDF에는 없음 */
-.pd table.appr{border-collapse:collapse;flex-shrink:0;font-size:9pt}
-.pd table.appr th,.pd table.appr td{border:.3mm solid #1B4D2E;text-align:center;vertical-align:middle;padding:0}
-.pd table.appr th{width:21mm;height:6.4mm;background:#EEF5F0;color:#1B4D2E;font-weight:800;letter-spacing:.25em;padding-left:.25em}
-.pd table.appr th.v{width:7mm;letter-spacing:0;padding:0;line-height:1.7}
-.pd table.appr td{height:17mm}
-.pd .par{display:grid;grid-template-columns:1fr 1fr;gap:4mm;margin-bottom:3mm;align-items:start}
-.pd table.pb{width:100%;border-collapse:collapse;font-size:9pt}
-.pd table.pb th,.pd table.pb td{border:.25mm solid #9FB3A6;padding:1.2mm 2.2mm;text-align:left;vertical-align:middle;line-height:1.35}
-.pd table.pb th{width:20mm;background:#EEF5F0;color:#1B4D2E;font-weight:700;white-space:nowrap}
-.pd table.pb caption{caption-side:top;text-align:left;font-weight:800;color:#1B4D2E;padding:0 0 1mm;font-size:9.6pt}
-.pd .to{font-size:12.5pt;font-weight:800}
-.pd .lead{margin:0 0 2.5mm;font-size:9.6pt}
-.pd table.pit{width:100%;border-collapse:collapse;font-size:9.4pt;table-layout:fixed}
-.pd table.pit th{background:#1B4D2E;color:#fff;font-weight:700;padding:1.5mm 1.4mm;border:.25mm solid #1B4D2E;text-align:center}
-.pd table.pit td{border:.25mm solid #B8C8BD;padding:0 1.8mm;height:7.4mm;vertical-align:middle;line-height:1.22;overflow-wrap:anywhere}
-.pd table.pit td.c,.pd table.pit td.r{white-space:nowrap}
-.pd table.pit td.c{text-align:center} .pd table.pit td.r{text-align:right}
-.pd table.pit tfoot td{background:#EEF5F0;font-weight:800;height:7.4mm}
-.pd table.pt2{width:100%;border-collapse:collapse;margin-top:3mm;font-size:9.4pt}
-.pd table.pt2 th,.pd table.pt2 td{border:.25mm solid #9FB3A6;padding:1.5mm 2.4mm;text-align:left;line-height:1.4}
-.pd table.pt2 th{width:24mm;background:#EEF5F0;color:#1B4D2E;font-weight:700}
-.pd .memo{max-height:calc(1.4em * 12);line-height:1.4;overflow:hidden;white-space:pre-wrap}   /* 요청 사항: 다 보이게, 한 장을 넘칠 때만 pdFit이 줄 단위로 줄임 */
-.pd .sign{margin-top:4mm;text-align:right;font-size:10.5pt}
-.pd .sign b{font-size:12.5pt;margin-left:3mm}
-.pd .pf{margin-top:auto;padding-top:2.5mm;border-top:.3mm solid #C9D6CD;font-size:7.8pt;color:#5B6B60;display:flex;justify-content:space-between;gap:4mm}
-/* 원료 줄이 많으면 줄 높이 · 글자를 줄여 한 장에 (11~14줄 d1 · 15~20줄 d2) */
-.pd.d1 table.pit td,.pd.d1 table.pit tfoot td{height:6.3mm}.pd.d1 table.pit{font-size:9pt}
-.pd.d2 table.pit td,.pd.d2 table.pit tfoot td{height:5.3mm}.pd.d2 table.pit{font-size:8.5pt}.pd.d2 table.pit th{padding:1.1mm 1.2mm}
-.pd.d2 table.pb th,.pd.d2 table.pb td{padding:.9mm 2.2mm}.pd.d2 .memo{font-size:8.6pt}.pd.d2 table.pt2 th,.pd.d2 table.pt2 td{padding:1.1mm 2.4mm}
-/* 그래도 넘치면 화면이 한 단계씩 더 촘촘하게 (pdFit) */
-.pd.z1{font-size:9pt}.pd.z1 table.pb,.pd.z1 table.pit,.pd.z1 table.pt2{font-size:8.5pt}.pd.z1 table.appr td{height:14mm}.pd.z1 .pt h1{font-size:22pt}.pd.z1 .sign{margin-top:2.5mm}
-.pd.z2 table.pit td,.pd.z2 table.pit tfoot td{height:4.7mm}.pd.z3 table.pit td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pd.z2 table.pb th,.pd.z2 table.pb td{padding:.6mm 2mm}.pd.z2 .lead{margin-bottom:1.5mm}
-.pd.draft::after{content:'미리 보기';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-18deg);font-size:54pt;font-weight:800;letter-spacing:.3em;color:rgba(27,77,46,.06);pointer-events:none;white-space:nowrap}
-.pdwrap{overflow:auto;background:#C9D1CC;border-radius:12px;padding:10px}
+.pd{--navy:#14294a;--navy2:#24406b;--qgold:#b08a3e;--qgsoft:#efe6d2;--tint:#f3f5f9;--ql:#c9d0da;--qls:#e2e6ec;--qink:#1d2733;--qmu:#6b7684;--rh:7.2mm;
+  position:relative;box-sizing:border-box;width:210mm;height:296mm;overflow:hidden;padding:11mm 12mm 8mm;background:#fff;display:flex;flex-direction:column;
+  font-family:var(--font);font-size:9.2pt;font-weight:400;line-height:normal;color:var(--qink);text-align:left;word-break:keep-all;overflow-wrap:anywhere;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pd *{box-sizing:border-box;margin:0;padding:0}
+.pd > *{flex:none}
+.pd .qtop{position:absolute;left:0;top:0;width:100%;height:3.2mm;display:flex}
+.pd .qtop i{display:block;width:72%;height:100%;background:var(--navy)}
+.pd .qtop b{display:block;width:28%;height:100%;background:var(--qgold)}
+.pd .qh{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:3mm;margin-top:1.5mm}
+.pd .qbrand{display:flex;align-items:center;gap:3mm;min-width:0}
+.pd .qbrand img{display:block;height:17mm;width:auto}
+.pd .qco{line-height:1.25;min-width:0}
+.pd .qco b{display:block;font-size:11.5pt;font-weight:700;color:var(--navy);letter-spacing:.02em}
+.pd .qco span{font-size:7.5pt;color:var(--qmu);letter-spacing:.08em}
+.pd .qtitle{text-align:center}
+.pd .qtitle h1{font-family:var(--serif);font-weight:900;font-size:27pt;letter-spacing:.55em;margin-right:-.55em;color:var(--navy);line-height:1.1;white-space:nowrap}
+.pd .qtitle .en{margin-top:1mm;font-size:7.6pt;letter-spacing:.42em;margin-right:-.42em;color:var(--qgold);font-weight:700;white-space:nowrap}
+.pd .qmeta{justify-self:end;width:56mm}
+.pd .qmeta .qrow{display:flex;align-items:flex-end;gap:2mm;margin-bottom:2mm}
+.pd .qmeta .qrow:last-child{margin-bottom:0}
+.pd .qmeta .k{width:15mm;font-size:8pt;color:var(--qmu);font-weight:700;white-space:nowrap;text-align:left}
+.pd .qmeta .v{flex:1;border-bottom:.3mm solid var(--ql);height:5.5mm;font-size:8.6pt;display:flex;align-items:flex-end;justify-content:flex-end;padding-bottom:.6mm;color:var(--qink);white-space:nowrap}
+.pd .qmeta .v b{font-weight:700;color:var(--navy)}
+.pd .qmeta .v.soft{color:var(--qmu)}
+.pd .qtitle .qmeta{width:54mm;margin:2.4mm auto 0}   /* 결재란이 있을 때: 번호 · 발주일자는 제목 아래 */
+.pd .qtitle .qmeta .qrow{margin-bottom:1.2mm}
+.pd .qtitle .qmeta .qrow:last-child{margin-bottom:0}
+.pd .qtitle .qmeta .v{height:5mm}
+.pd table.appr{justify-self:end;border-collapse:separate;border-spacing:0;border:.3mm solid var(--ql);border-radius:1.6mm;overflow:hidden;table-layout:fixed;font-size:8pt}
+.pd .appr th{width:18mm;height:5.6mm;background:var(--navy);color:#fff;font-weight:700;letter-spacing:.3em;padding:0 0 0 .3em;text-align:center;vertical-align:middle;border-left:.25mm solid #2f4a74}
+.pd .appr th.v{width:6.5mm;letter-spacing:0;padding:0;line-height:1.5;background:var(--navy2);border-left:none}
+.pd .appr td{height:16mm;border-left:.25mm solid var(--qls);border-top:.25mm solid var(--ql)}
+.pd .qrule{height:.5mm;background:var(--navy);margin-top:3.5mm}
+.pd .qrule2{height:.25mm;background:var(--qgold);margin-top:.7mm}
+.pd .qparties{display:grid;grid-template-columns:.92fr 1.18fr;gap:4mm;margin-top:4.5mm}
+.pd .qcard{border:.3mm solid var(--ql);border-radius:1.6mm;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.pd .qch{background:var(--navy);color:#fff;font-weight:700;font-size:8.6pt;padding:1.6mm 3mm;letter-spacing:.3em;display:flex;justify-content:space-between;align-items:center}
+.pd .qch small{font-weight:500;letter-spacing:.12em;font-size:7pt;color:#c9d4e6}
+.pd .qto{padding:3mm 3.5mm 3mm;display:flex;flex-direction:column;gap:3.1mm;flex:1}
+.pd .qto .r{display:flex;align-items:flex-end;gap:2mm}
+.pd .qto .k{flex:none;width:13mm;font-size:8.4pt;color:var(--navy2);font-weight:700;letter-spacing:.1em;white-space:nowrap}
+.pd .qto .v{flex:1;min-width:0;border-bottom:.3mm solid var(--ql);min-height:6mm;display:flex;align-items:flex-end;justify-content:flex-end;gap:1.5mm;padding-bottom:.6mm;font-size:8.6pt;white-space:nowrap}
+.pd .qto .fv{flex:1;min-width:0;text-align:left;font-weight:700;color:var(--navy);font-size:10pt;white-space:nowrap;overflow:hidden}
+.pd .qto .fv.wr{white-space:normal;line-height:1.15}
+.pd .qto .lead{margin-top:auto;font-size:9pt;color:var(--navy);font-weight:700;padding-top:1mm}
+.pd .qto .lead::before{content:"";display:inline-block;width:1.4mm;height:1.4mm;background:var(--qgold);margin-right:1.8mm;vertical-align:.35mm}
+.pd table.qsup{width:100%;border-collapse:collapse;font-size:8.4pt}
+.pd .qsup th,.pd .qsup td{border-bottom:.25mm solid var(--qls);padding:1.55mm 2.2mm;text-align:left;vertical-align:middle}
+.pd .qsup tr:last-child th,.pd .qsup tr:last-child td{border-bottom:none}
+.pd .qsup th{background:var(--tint);color:var(--navy2);font-weight:700;width:19mm;white-space:nowrap;letter-spacing:.04em}
+.pd .qsup td.strong{font-weight:700;color:var(--navy)}
+.pd .qamt{margin-top:4mm;display:grid;grid-template-columns:30mm minmax(0,1fr);align-items:stretch;border:.35mm solid var(--navy);border-radius:1.6mm;overflow:hidden}
+.pd .qamt .label{background:var(--navy);color:#fff;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;letter-spacing:.25em;font-size:9.6pt;padding:2mm 0}
+.pd .qamt .label small{letter-spacing:.18em;font-size:6.4pt;color:#c9d4e6;font-weight:500;margin-top:.4mm}
+.pd .qamt .sum{display:flex;align-items:center;gap:5mm;padding:0 4mm;background:#fbfaf6;font-size:9.6pt;color:var(--navy);min-width:0;white-space:nowrap;overflow:hidden}
+.pd .qamt .sum b{font-size:11pt;font-weight:700}
+.pd .qamt .sum b.big{font-size:12.5pt}
+.pd .qamt .sum .kr{font-weight:700;font-size:10.5pt}
+.pd .qamt .sum .sep{flex:none;width:.3mm;height:6mm;background:var(--ql)}
+.pd .qamt .sum .vat{margin-left:auto;font-size:8pt;color:var(--qmu);font-weight:700}
+.pd .qamt.nokr .kr,.pd .qamt.nokr .kr + .sep{display:none}   /* 한글 금액까지 넣으면 칸을 넘칠 때: 숫자만 */
+.pd table.pit{width:100%;border-collapse:collapse;margin-top:4mm;font-size:8.6pt;table-layout:fixed}
+.pd .pit thead th{background:var(--navy);color:#fff;font-weight:700;padding:2.1mm 1mm;letter-spacing:.18em;border-right:.25mm solid #2f4a74;font-size:8.4pt;text-align:center;white-space:nowrap}
+.pd .pit thead th:last-child{border-right:none;border-top-right-radius:1.6mm}
+.pd .pit thead th:first-child{border-top-left-radius:1.6mm}
+.pd .pit tbody td{height:var(--rh);border-bottom:.25mm solid var(--qls);border-right:.25mm solid var(--qls);padding:0 2mm;vertical-align:middle;line-height:1.22;overflow-wrap:anywhere}
+.pd .pit tbody tr:nth-child(even) td{background:#f8f9fb}
+.pd .pit tbody tr td:first-child{border-left:.25mm solid var(--qls)}
+.pd .pit td.c{text-align:center}
+.pd .pit td.r{text-align:right}
+.pd .pit td.c,.pd .pit td.r{white-space:nowrap}
+.pd .pit td.b{font-weight:700;color:var(--navy)}
+.pd .pit td.w{white-space:normal}
+.pd .pit tfoot td{height:6.4mm;background:var(--qgsoft);font-weight:700;color:var(--navy);border-right:.25mm solid #e0d3b5;border-bottom:.25mm solid #e0d3b5;padding:0 2.2mm;vertical-align:middle;white-space:nowrap}
+.pd .pit tfoot tr:first-child td{border-top:.45mm solid var(--navy)}
+.pd .pit tfoot tr:last-child td{border-bottom:.45mm solid var(--navy)}
+.pd .pit tfoot td:last-child{border-right:none}
+.pd .pit tfoot td.sl{text-align:center;letter-spacing:.6em;padding-left:.6em}
+.pd .pit tfoot td.sl small{letter-spacing:0;font-size:7.6pt;font-weight:500;margin-left:-.3em}
+.pd .pit tfoot tr.tot td{font-size:9.4pt}
+.pd table.qterms{width:100%;border-collapse:collapse;margin-top:4mm;font-size:8.4pt;table-layout:fixed;border-top:.35mm solid var(--navy);border-bottom:.35mm solid var(--navy)}
+.pd .qterms th,.pd .qterms td{border-bottom:.25mm solid var(--qls);padding:1.9mm 2.4mm;text-align:left;vertical-align:middle}
+.pd .qterms tr:last-child th,.pd .qterms tr:last-child td{border-bottom:none}
+.pd .qterms th{background:var(--tint);color:var(--navy2);font-weight:700;letter-spacing:.06em;white-space:nowrap}
+.pd .qterms td.strong{font-weight:700;color:var(--navy);white-space:nowrap}
+.pd .qnotes{margin-top:4mm;border:.3mm solid var(--ql);border-radius:1.6mm;overflow:hidden}
+.pd .qnotes .qch{letter-spacing:.2em}
+.pd .qnotes .nb{padding:2.3mm 3.5mm 2.4mm;font-size:8.4pt;line-height:1.6}
+.pd .qnotes .memo{max-height:calc(1.6em * 12);overflow:hidden}   /* 요청 사항: 다 보이게, 한 장을 넘칠 때만 pdFit이 줄 단위로 줄임 */
+.pd .qnotes p{padding-left:3.4mm;text-indent:-3.4mm;white-space:pre-wrap}
+.pd .qnotes p::before{content:"";display:inline-block;width:1.2mm;height:1.2mm;background:var(--qgold);margin-right:2.2mm;vertical-align:.35mm}
+.pd .qf{margin-top:auto;padding-top:3mm;display:flex;justify-content:space-between;align-items:center;gap:4mm;font-size:7.2pt;color:var(--qmu);border-top:.25mm solid var(--qls)}
+.pd .qf .qtag{color:var(--qgold);font-weight:700;letter-spacing:.08em;white-space:nowrap}
+/* 넘칠 때만 한 단계씩 더 촘촘하게 (pdFit: 줄 높이 → z1 → 줄 높이 → z2 → 요청 사항 줄 수 → z3 긴 규격 · 비고 한 줄) */
+.pd.z1 .qh{margin-top:.5mm}.pd.z1 .qbrand img{height:15mm}.pd.z1 .qtitle h1{font-size:24pt}.pd.z1 .qrule{margin-top:2.6mm}.pd.z1 .appr td{height:13mm}
+.pd.z1 .qparties,.pd.z1 .qamt,.pd.z1 table.pit,.pd.z1 table.qterms,.pd.z1 .qnotes{margin-top:3mm}
+.pd.z1 .qsup th,.pd.z1 .qsup td{padding:1.1mm 2.2mm}.pd.z1 .pit tbody td{padding:0 1.6mm}.pd.z1 .qto{gap:2.2mm;padding:2.4mm 3.5mm}.pd.z1 .qamt .label{padding:1.4mm 0}.pd.z1 .qterms th,.pd.z1 .qterms td{padding:1.5mm 2.4mm}
+.pd.z2 .qparties,.pd.z2 .qamt,.pd.z2 table.pit,.pd.z2 table.qterms,.pd.z2 .qnotes{margin-top:2.2mm}.pd.z2 .qtitle .qmeta .v{height:4.4mm}
+.pd.z2 .qsup th,.pd.z2 .qsup td{padding:.8mm 2.2mm}.pd.z2 .qterms th,.pd.z2 .qterms td{padding:1.1mm 2.4mm}.pd.z2 .pit thead th{padding:1.4mm 1mm}.pd.z2 table.pit{font-size:8.2pt}.pd.z2 .pit tfoot td{height:5.4mm}
+.pd.z2 .qnotes .nb{line-height:1.45;padding:1.6mm 3.5mm}.pd.z2 .qf{padding-top:2mm}
+.pd.z3 .pit tbody td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd.draft::after{content:'미리 보기';position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-18deg);font-size:54pt;font-weight:800;letter-spacing:.3em;color:rgba(20,41,74,.05);pointer-events:none;white-space:nowrap}
+.pdwrap{overflow:auto;background:#CBD2DB;border-radius:12px;padding:10px}
 .pdscale{transform-origin:top left}
 
 #print{display:none}
@@ -365,7 +431,8 @@ select.inp{padding:0 8px}
   var DEMO = window.__SERVER__ || null;   // 시험용 화면에서만
   var API = DEMO ? '' : String(window.NMC_API || '');
   var TOKEN_KEY = 'nmc_pay_token';        // 다른 관리자 화면과 같은 열쇠
-  var PDF_LIB = 'lib/html2pdf.bundle.min.js';
+  var PDF_LIB = 'lib/html2pdf.bundle.min.js', LOGO = 'icons/nmc-logo-print.png';
+  var RH_STEPS = [7.2, 6.6, 6, 5.5, 5, 4.6], MAX_ROWS = 22, MIN_GAP = 2.2;   // 발주서 원료 줄 높이 단계(mm · 견적서와 같음) · 표 최대 줄 · 바닥 글 위 최소 틈(mm)
   var MAIL_RE = /^[^\s@,;<>"']{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}$/;
   var TABS = [['po', '발주 · 입고'], ['stock', '원자재 재고'], ['set', '원자재 · 공급처']];
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
@@ -388,6 +455,25 @@ select.inp{padding:0 8px}
   /* ───────── 글자 · 숫자 · 날짜 ───────── */
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function tr(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  /** 글자 폭 어림 (한글 1 · 영문 숫자 0.56) · 칸 글자 크기 줄이기 · 담당자 뒤 '님' · 한글 금액 — 견적서와 같음 */
+  function wlen(t) { var n = 0; String(t == null ? '' : t).split('').forEach(function (c) { n += /[ᄀ-￿]/.test(c) ? 1 : 0.56; }); return n; }
+  function fv(text, max) {
+    var n = wlen(text), fs = n <= max ? 10 : n <= max * 1.12 ? 9 : n <= max * 1.27 ? 8 : 7;
+    return '<span class="fv' + (n > max * 1.45 ? ' wr' : '') + '"' + (fs < 10 ? ' style="font-size:' + fs + 'pt"' : '') + '>' + esc(text) + '</span>';
+  }
+  function hon(t) { t = tr(t); return !t ? '' : /(님|귀하|귀중)$/.test(t) ? t : t + '님'; }
+  function numKo(n) {
+    n = Math.round(Math.abs(Number(n) || 0));
+    if (!n) return '영';
+    var D = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'], U = ['', '십', '백', '천'], B = ['', '만', '억', '조'], out = '', g = 0;
+    while (n > 0) {
+      var part = n % 10000, t = '';
+      for (var i = 0; i < 4 && part > 0; i++) { var d = part % 10; if (d) t = D[d] + U[i] + t; part = Math.floor(part / 10); }
+      if (t) out = t + B[g] + out;
+      n = Math.floor(n / 10000); g++;
+    }
+    return out;
+  }
   function fmt(n, d) { return Number(n || 0).toLocaleString('ko-KR', { maximumFractionDigits: d == null ? 3 : d }); }
   function won(n) { return fmt(Math.round(n), 0) + '원'; }
   function kg(n) { return n == null ? '—' : fmt(Math.round(n * 10) / 10, 1) + ' kg'; }
@@ -1177,36 +1263,56 @@ select.inp{padding:0 8px}
 
   /* ───────── 발주서 (A4) ───────── */
   /** 발주서 A4 한 장. o.appr === false 이면 결재란 없이 (공급처에 메일로 보내는 PDF) */
+  /** 발주서 한 장 (견적서와 같은 양식). o.appr === false 면 결재란 없이(공급처에 메일로 보내는 PDF) — 번호 · 발주일자는 견적서처럼 오른쪽 위 */
   function docHtml(p, draft, o) {
     o = o || {};
     var appr = o.appr !== false;
-    var co = S.I.co, s = supOf(p.sup) || {}, rows = p.lines.slice(), MIN = 10;
-    var dens = rows.length <= 10 ? '' : rows.length <= 14 ? ' d1' : ' d2';
+    var co = S.I.co || {}, s = supOf(p.sup) || {}, rows = p.lines.slice();
     var supply = 0, priced = 0;
     rows.forEach(function (l) { if (l.p != null && l.p !== '') { supply += Math.round(l.q * l.p); priced++; } });
-    var all = priced === rows.length, tax = Math.floor(supply / 10);
-    var body = rows.map(function (l, i) {
-      return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(l.n) + '</b></td><td>' + esc(l.spec || '') + '</td><td class="r">' + esc(fmt(l.q)) + '</td><td class="c">' + esc(l.u) + '</td>' +
-        '<td class="r">' + (l.p == null || l.p === '' ? '협의' : esc(fmt(l.p, 2))) + '</td><td class="r">' + (l.p == null || l.p === '' ? '' : esc(fmt(Math.round(l.q * l.p), 0))) + '</td><td>' + esc(l.note || '') + '</td></tr>';
-    }).join('');
-    for (var k = rows.length; k < MIN; k++) body += '<tr><td class="c"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
-    var noTx = '발주번호 <b>' + esc(p.no || '(저장 후 번호)') + '</b><br>발주일자 ' + esc(dKo(p.date));
-    return '<div class="pd' + (draft ? ' draft' : '') + dens + '">' +
-      (appr ? '<div class="pt"><div class="ptl"><h1>발 주 서</h1><div class="en">PURCHASE ORDER</div><div class="no">' + noTx + '</div></div>' +
-        '<table class="appr" aria-label="결재"><tr><th class="v" rowspan="2">결<br>재</th><th>담당</th><th>검토</th><th>사장</th></tr><tr><td></td><td></td><td></td></tr></table></div>' :
-        '<div class="pt"><div><h1>발 주 서</h1><div class="en">PURCHASE ORDER</div></div><div class="no">' + noTx + '</div></div>') +
-      '<div class="par"><table class="pb"><caption>수 신</caption><tr><th>상 호</th><td class="to">' + esc(p.sup) + ' 귀중</td></tr><tr><th>담 당</th><td>' + esc(s.mgr || '') + '</td></tr>' +
-        '<tr><th>전 화</th><td>' + esc(s.tel || s.mobile || '') + '</td></tr><tr><th>팩 스</th><td>' + esc(s.fax || '') + '</td></tr></table>' +
-      '<table class="pb"><caption>발 주 처</caption><tr><th>상 호</th><td><b>' + esc(co.name) + '</b></td></tr><tr><th>등록번호</th><td>' + esc(co.biz) + '</td></tr><tr><th>대 표 자</th><td>' + esc(co.ceo) + '</td></tr>' +
-        '<tr><th>주 소</th><td>' + esc(co.addr) + '</td></tr><tr><th>전화 · 팩스</th><td>' + esc([co.tel, co.fax && '팩스 ' + co.fax].filter(Boolean).join(' · ')) + '</td></tr><tr><th>담 당</th><td>' + esc([co.mgr, co.mgrTel].filter(Boolean).join(' · ')) + '</td></tr></table></div>' +
-      '<p class="lead">아래와 같이 발주하오니 입고 희망일까지 납품하여 주시기 바랍니다.</p>' +
-      '<table class="pit"><thead><tr><th style="width:9mm">No</th><th>품 목</th><th style="width:34mm">규 격</th><th style="width:21mm">수 량</th><th style="width:11mm">단위</th><th style="width:22mm">단가(원)</th><th style="width:26mm">금액(원)</th><th style="width:22mm">비 고</th></tr></thead>' +
-      '<tbody>' + body + '</tbody><tfoot><tr><td colspan="6" class="c">공급가액 ' + (all ? '' : '(협의 품목 제외)') + '</td><td class="r">' + esc(fmt(supply, 0)) + '</td><td></td></tr>' +
-      '<tr><td colspan="6" class="c">부 가 세</td><td class="r">' + esc(fmt(tax, 0)) + '</td><td></td></tr><tr><td colspan="6" class="c">합 계</td><td class="r">' + esc(fmt(supply + tax, 0)) + '</td><td></td></tr></tfoot></table>' +
-      '<table class="pt2"><tr><th>입고 희망일</th><td><b>' + esc(dKo(p.due)) + ' (' + wdOf(p.due) + ')</b></td></tr><tr><th>납품 장소</th><td>' + esc(p.place || co.addr) + '</td></tr>' +
-        '<tr><th>요청 사항</th><td><div class="memo">' + esc(p.memo || '') + '</div></td></tr></table>' +
-      '<p class="sign">' + esc(co.name) + '<b>' + esc(co.ceo ? '대표이사 ' + co.ceo : '') + '</b></p>' +
-      '<div class="pf"><span>' + esc([co.name, co.addr].filter(Boolean).join(' · ')) + '</span><span>' + esc([co.tel && 'TEL ' + co.tel, co.fax && 'FAX ' + co.fax].filter(Boolean).join(' · ')) + '</span></div></div>';
+    var all = priced === rows.length, tax = Math.floor(supply / 10), total = supply + tax;
+    var meta = '<div class="qmeta"><div class="qrow"><span class="k">No.</span><span class="v' + (p.no ? '' : ' soft') + '">' + (p.no ? '<b>' + esc(p.no) + '</b>' : '저장 후 번호') + '</span></div>' +
+      '<div class="qrow"><span class="k">발주일자</span><span class="v">' + esc(dKo(p.date)) + '</span></div></div>';
+    var h = '<div class="pd' + (draft ? ' draft' : '') + '">' +
+      '<div class="qtop"><i></i><b></b></div>' +
+      '<header class="qh"><div class="qbrand"><img src="' + LOGO + '" alt=""><div class="qco"><b>' + esc(co.name || '') + '</b>' + (co.nameEn ? '<span>' + esc(co.nameEn) + '</span>' : '') + '</div></div>' +
+      '<div class="qtitle"><h1>발주서</h1><div class="en">PURCHASE ORDER</div>' + (appr ? meta : '') + '</div>' +
+      (appr ? '<table class="appr" aria-label="결재"><tr><th class="v" rowspan="2">결<br>재</th><th>담당</th><th>검토</th><th>사장</th></tr><tr><td></td><td></td><td></td></tr></table>' : meta) +
+      '</header><div class="qrule"></div><div class="qrule2"></div>';
+    var stel = [s.tel || s.mobile || '', s.fax ? 'F ' + s.fax : ''].filter(Boolean).join(' · ');
+    h += '<section class="qparties"><div class="qcard"><div class="qch">수 신<small>TO</small></div><div class="qto">' +
+      '<div class="r"><span class="k">수 신</span><span class="v">' + fv(p.sup, 13.5) + '<span>귀중</span></span></div>' +
+      '<div class="r"><span class="k">담당자</span><span class="v">' + fv(hon(s.mgr || ''), 15.5) + '</span></div>' +
+      '<div class="r"><span class="k">연락처</span><span class="v">' + fv(stel, 15.5) + '</span></div>' +
+      '<p class="lead">아래와 같이 발주합니다.</p></div></div>' +
+      '<div class="qcard"><div class="qch">발 주 처<small>BUYER</small></div><table class="qsup">' +
+      '<tr><th>등록번호</th><td colspan="3" class="strong">' + esc(co.biz || '') + '</td></tr>' +
+      '<tr><th>상호</th><td class="strong">' + esc(co.name || '') + '</td><th>대표이사</th><td>' + esc(co.ceo || '') + '</td></tr>' +
+      '<tr><th>사업장주소</th><td colspan="3">' + esc(co.addr || '') + '</td></tr>' +
+      (co.type || co.item ? '<tr><th>업태</th><td>' + esc(co.type || '') + '</td><th>종목</th><td>' + esc(co.item || '') + '</td></tr>' : '') +
+      '<tr><th>전화번호</th><td>' + esc(co.tel || '') + '</td><th>팩스</th><td>' + esc(co.fax || '') + '</td></tr></table></div></section>';
+    var sum = priced && all ? '<span class="kr">一金 ' + numKo(total) + '원整</span><i class="sep"></i><b class="big">₩ ' + esc(fmt(total, 0)) + '</b><span class="vat">부가세 포함</span>' :
+      priced ? '<span>단가 협의 ' + (rows.length - priced) + '건 제외</span><i class="sep"></i><b class="big">₩ ' + esc(fmt(total, 0)) + '</b><span class="vat">부가세 포함</span>' :
+      '<span>품목 ' + rows.length + '건</span><i class="sep"></i><span>단가 협의</span>';
+    h += '<section class="qamt"><div class="label">발주금액<small>TOTAL</small></div><div class="sum">' + sum + '</div></section>';
+    h += '<table class="pit"><colgroup><col style="width:9mm"><col><col style="width:36mm"><col style="width:21mm"><col style="width:11mm"><col style="width:22mm"><col style="width:26mm"><col style="width:22mm"></colgroup>' +
+      '<thead><tr><th>No</th><th>품목</th><th>규격</th><th>수량</th><th>단위</th><th>단가(원)</th><th>금액(원)</th><th>비고</th></tr></thead><tbody>' +
+      rows.map(function (l, i) {
+        var np = l.p == null || l.p === '';
+        return '<tr><td class="c">' + (i + 1) + '</td><td class="b">' + esc(l.n) + '</td><td class="c w">' + esc(l.spec || '') + '</td><td class="r">' + esc(fmt(l.q)) + '</td><td class="c">' + esc(l.u) + '</td>' +
+          '<td class="r">' + (np ? '협의' : esc(fmt(l.p, 2))) + '</td><td class="r">' + (np ? '' : esc(fmt(Math.round(l.q * l.p), 0))) + '</td><td class="c w">' + esc(l.note || '') + '</td></tr>';
+      }).join('') + '</tbody><tfoot>' +
+      '<tr><td colspan="6" class="sl">공급가액' + (all || !priced ? '' : '<small>(협의 제외)</small>') + '</td><td class="r">' + (priced ? esc(fmt(supply, 0)) : '협의') + '</td><td></td></tr>' +
+      '<tr><td colspan="6" class="sl">부가세</td><td class="r">' + (priced ? esc(fmt(tax, 0)) : '협의') + '</td><td></td></tr>' +
+      '<tr class="tot"><td colspan="6" class="sl">합계</td><td class="r">' + (priced ? esc(fmt(total, 0)) : '협의') + '</td><td></td></tr></tfoot></table>';
+    h += '<table class="qterms"><colgroup><col style="width:13%"><col style="width:21%"><col style="width:12%"><col style="width:19%"><col style="width:13%"><col style="width:22%"></colgroup>' +
+      '<tr><th>담당자</th><td>' + esc(co.mgr || '') + '</td><th>전화번호</th><td>' + esc(co.mgrTel || co.tel || '') + '</td><th>입고희망일</th><td class="strong">' + esc(dKo(p.due)) + ' (' + wdOf(p.due) + ')</td></tr>' +
+      '<tr><th>납품장소</th><td colspan="5">' + esc(p.place || co.addr || '') + '</td></tr></table>';
+    var memo = String(p.memo || '').split(/\r?\n/).map(tr).filter(Boolean);
+    if (memo.length) h += '<section class="qnotes"><div class="qch">요청 사항<small>REQUESTS</small></div><div class="nb"><div class="memo">' + memo.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div></div></section>';
+    h += '<footer class="qf"><span>' + [co.name, co.addr, co.tel ? 'T ' + co.tel : '', co.fax ? 'F ' + co.fax : '', co.web].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ') + '</span>' +
+      (co.slogan ? '<span class="qtag">' + esc(co.slogan) + '</span>' : '') + '</footer>';
+    return h + '</div>';
   }
   function docViewHtml(X) {
     var p = poOf(X.no);
@@ -1214,12 +1320,18 @@ select.inp{padding:0 8px}
     return { title: '발주서 ' + esc(p.no), body: '<div class="pdwrap" id="pdwrap"><div class="pdscale" id="pdscale">' + docHtml(p, false) + '</div></div>',
       foot: '<button type="button" class="btn ghost sm" data-act="view" data-v="' + esc(p.no) + '">돌아가기</button><span class="sp"></span><button type="button" class="btn sm ghost" data-act="copytxt">글 복사</button><button type="button" class="btn sm" data-act="print">인쇄</button>' };
   }
-  /** A4 한 장을 넘치면 한 단계씩 촘촘하게 (2026-12-15 지시 "인쇄하면 1장에") */
+  /** A4 한 장에 맞춤 (2026-12-15 지시 "인쇄하면 1장에"). 넘치면 줄 높이 → 여백 순으로 한 단계씩 줄이고, 남으면 견적서처럼 빈 줄로 표를 채움 */
   function pdFit(root) {
     var pd = root && root.querySelector('.pd');
     if (!pd) return;
     var over = function () { return pd.scrollHeight > pd.clientHeight + 1; };
-    ['z1', 'z2'].forEach(function (z) { if (over()) pd.classList.add(z); });
+    var bar = pd.querySelector('.qamt'), sum = bar && bar.querySelector('.sum');
+    if (sum && sum.scrollWidth > sum.clientWidth + 1) bar.classList.add('nokr');   // 한글 금액이 길면 숫자 금액만
+    var k = 0, rh = function () { pd.style.setProperty('--rh', RH_STEPS[++k] + 'mm'); };
+    while (over() && k < 3) rh();                        // 7.2 → 6.6 → 6 → 5.5
+    if (over()) pd.classList.add('z1');
+    while (over() && k < RH_STEPS.length - 1) rh();      // → 5 → 4.6
+    if (over()) pd.classList.add('z2');
     var memo = pd.querySelector('.memo'), lh = 0, n = 0;   // 그래도 넘치면 요청 사항을 아래 줄부터 줄이고, 마지막으로 긴 규격 · 비고를 한 줄로(…)
     var cut = function (min) { while (memo && n > min && over()) { n--; memo.style.maxHeight = (n * lh) + 'px'; } };
     if (memo) { lh = parseFloat(getComputedStyle(memo).lineHeight) || 16; n = Math.round(memo.clientHeight / lh); }
@@ -1229,6 +1341,19 @@ select.inp{padding:0 8px}
       if (memo) { memo.style.maxHeight = ''; n = Math.round(memo.clientHeight / lh); }   // 규격을 한 줄로 줄였으니 요청 사항은 다시 다 보이게
       cut(2);
     }
+    if (!over()) fillRows(pd, over);
+  }
+  /** 남는 자리에 빈 줄 (견적서처럼 표가 바닥 글 앞까지) */
+  function fillRows(pd, over) {
+    var tb = pd.querySelector('table.pit tbody'), foot = pd.querySelector('.qf'), prev = foot && foot.previousElementSibling;
+    if (!tb || !foot || !prev) return;
+    var add = function () { var r = tb.insertRow(-1); r.className = 'blank'; for (var c = 0; c < 8; c++) r.insertCell(-1).className = c ? '' : 'c'; return r; };
+    var mm = pd.offsetWidth / 210, probe = add(), rowH = probe.offsetHeight;
+    tb.removeChild(probe);
+    var gap = foot.offsetTop - (prev.offsetTop + prev.offsetHeight) - MIN_GAP * mm;
+    var want = Math.min(MAX_ROWS - tb.rows.length, Math.floor(gap / Math.max(1, rowH) + 0.02));
+    for (var e = 0; e < want; e++) add();
+    while (over() && tb.lastElementChild && tb.lastElementChild.className === 'blank') tb.removeChild(tb.lastElementChild);
   }
   function fitDoc() {
     var w = $('pdwrap'), s = $('pdscale');
@@ -1236,13 +1361,22 @@ select.inp{padding:0 8px}
     pdFit(s);
     var mm = 3.7795, k = Math.min(1, (w.clientWidth - 20) / (210 * mm));
     s.style.transform = 'scale(' + k + ')'; s.style.width = (210 * mm) + 'px'; s.style.height = (296 * mm * k) + 'px';
+    if (!s._late) {   // 제목 글꼴 · 로고가 늦게 오면 그 뒤에 다시 그려 맞춤
+      s._late = 1;
+      var X = S.sh;
+      docReady().then(function () {
+        if ($('pdscale') !== s || S.sh !== X || !X || X.kind !== 'doc') return;
+        var p = poOf(X.no);
+        if (p) { s.innerHTML = docHtml(p, false); pdFit(s); }
+      });
+    }
   }
   function printPo(no) {
     var p = poOf(no);
     if (!p) return;
-    fontsReady().then(function () {
+    docReady().then(function () {
       printEl.innerHTML = fitDocHtml(p);
-      setTimeout(function () { window.print(); }, 60);
+      imgsReady(printEl, function () { setTimeout(function () { window.print(); }, 60); });   // 로고 · 글꼴이 다 온 뒤 인쇄 창
     });
   }
   /** 화면 밖에서 재서 A4 한 장에 맞춘 발주서 HTML (인쇄용 · 결재란 있음) */
@@ -1266,11 +1400,31 @@ select.inp{padding:0 8px}
     });
     return PDF_LOADING;
   }
-  function fontsReady() { return document.fonts && document.fonts.ready ? document.fonts.ready.catch(function () {}) : Promise.resolve(); }
+  /** 제목 명조 · 본문 글꼴과 로고가 다 온 뒤에 재고 그림 (늦게 오면 한 장 맞춤이 어긋남) — 견적서와 같음 */
+  function fontsReady() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    var w = [document.fonts.load('900 27pt "Noto Serif KR"', '발주서'), document.fonts.load('400 9pt "Noto Sans KR"', '발주'), document.fonts.load('700 9pt "Noto Sans KR"', '발주')];
+    return Promise.race([Promise.all(w).then(function () { return document.fonts.ready; }), new Promise(function (res) { setTimeout(res, 4000); })]).catch(function () {});
+  }
+  var LOGO_P = null;
+  function logoReady() {
+    if (!LOGO_P) LOGO_P = new Promise(function (res) { var im = new Image(); im.onload = im.onerror = function () { res(); }; im.src = LOGO; setTimeout(res, 2500); });
+    return LOGO_P;
+  }
+  function docReady() { return Promise.all([fontsReady(), logoReady()]); }
+  function imgsReady(el, fn) {
+    var wait = Array.prototype.filter.call(el.querySelectorAll('img'), function (im) { return !im.complete; });
+    if (!wait.length) { fn(); return; }
+    var left = wait.length, done = false, go = function () { if (!done) { done = true; fn(); } };
+    wait.forEach(function (im) { var one = function () { if (--left <= 0) go(); }; im.addEventListener('load', one); im.addEventListener('error', one); });
+    setTimeout(go, 2500);
+  }
   function poPdf(p) {
-    return loadPdfLib().then(fontsReady).then(function () {
+    return loadPdfLib().then(docReady).then(function () {
       var off = document.createElement('div');
       off.className = 'mailoff'; off.innerHTML = docHtml(p, false, { appr: false }); document.body.appendChild(off);   // 공급처용: 결재란 없음
+      return new Promise(function (res) { imgsReady(off, res); }).then(function () { return off; });
+    }).then(function (off) {
       pdFit(off);
       var done = function () { if (off.parentNode) off.parentNode.removeChild(off); };
       return window.html2pdf().set({ margin: 0, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2.5, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, logging: false },
