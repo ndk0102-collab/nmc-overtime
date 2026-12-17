@@ -1520,6 +1520,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .pmdab{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pmdab .primary,.pmdab .ghost{min-height:58px;font-size:17px;padding:0 6px;text-decoration:none}
 .pmdab .pmdton{min-height:58px;font-size:13.5px;line-height:1.3}
+.pmdab.four{grid-template-columns:repeat(4,minmax(0,1fr))}   /* v153 물표 · 거래명세서 · 성적서 · 수정 */
+@media (max-width:600px){.pmdab.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pmdpv{padding:12px}
 .pmdpvh{margin:0 0 8px;font-size:17px;font-weight:800}
 .pmedx{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
@@ -6689,8 +6691,10 @@ div.shbhd{cursor:default}
     if (st === '넣음') {
       if (!ids.length) return '<p class="pmdres">이 발주서로 등록된 출고 기록이 없습니다(같은 주문을 다른 발주서로 다시 등록했거나 지운 경우).</p>';
       var ton = recs.length && recs.every(function (r) { return packOf(r) === 'ton'; }), dis = recs.length ? '' : ' disabled';
-      return '<div class="pmdab">' + (ton ? '<span class="pmdton">톤백<br>물표 없음</span>' : '<button type="button" class="primary" data-act="polabids" data-v="' + esc(x.id) + '"' + dis + '>물표</button>') +
+      var cert = !recs.length || recs.some(function (r) { return r.prod !== '분철'; });   // v153 제품검사성적서 (분철만 나가면 없음)
+      return '<div class="pmdab' + (cert ? ' four' : '') + '">' + (ton ? '<span class="pmdton">톤백<br>물표 없음</span>' : '<button type="button" class="primary" data-act="polabids" data-v="' + esc(x.id) + '"' + dis + '>물표</button>') +
         '<a class="primary" href="statement.html?ids=' + encodeURIComponent(ids.join(',')) + '">거래명세서</a>' +
+        (cert ? '<a class="primary" href="cert.html?ids=' + encodeURIComponent(ids.join(',')) + '" title="제품검사성적서">성적서</a>' : '') +
         '<button type="button" class="ghost pmdedit" data-act="pmedit" data-v="' + esc(x.id) + '"' + dis + '>' + ICON_PEN + '수정</button></div>';
     }
     if (st === '날짜 대기') return '<button type="button" class="primary wide" data-act="poqopen" data-v="' + esc(x.id) + '">날짜 정해 등록</button>' +
@@ -7592,6 +7596,7 @@ div.shbhd{cursor:default}
     if (!wait && ids.length) {
       h += '<div class="two mt12"><button type="button" class="primary" data-act="fdlab"' + (recs.length && !tons ? '' : ' disabled') + '>' + (tons ? '톤백 · 물표 없음' : '물표 만들기') + '</button>' +
         '<a class="ghost fdst" href="statement.html?ids=' + encodeURIComponent(ids.join(',')) + '">거래명세서 작성</a></div>';
+      if (!recs.length || recs.some(function (r) { return r.prod !== '분철'; })) h += '<a class="ghost fdst mt8" href="cert.html?ids=' + encodeURIComponent(ids.join(',')) + '">제품검사성적서</a>';   // v153
     }
     h += '<div class="two mt8">' + (!wait && p.date ? '<button type="button" class="ghost" data-act="pogoto" data-v="' + esc(p.date) + '">출고 달력에서 보기</button>' : '<button type="button" class="ghost" data-act="fdhome">발주서 관리로</button>') +
       (sh ? '<button type="button" class="ghost" data-act="fnewday">다른 출고 등록</button></div>' : '<button type="button" class="ghost" data-act="fnew">다른 발주서 등록</button></div>');
