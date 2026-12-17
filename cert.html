@@ -53,7 +53,7 @@ b,td,th,.num{font-variant-numeric:tabular-nums}
 .home{display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.18);color:#fff;text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
 .bar h1{margin:0;flex:1;min-width:0;font-size:19px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar h1 small{margin-left:8px;font-size:12px;font-weight:700;letter-spacing:.2em;color:#E9D7AC}
-.vtabs{max-width:860px;margin:8px auto 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.vtabs{max-width:860px;margin:8px auto 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .vtabs button{min-height:46px;border:0;border-radius:12px 12px 0 0;background:rgba(255,255,255,.16);color:#fff;font-weight:800;font-size:15.5px;cursor:pointer;padding:0 2px}
 .vtabs button[aria-selected="true"]{background:var(--bg);color:var(--vc)}
 .home:focus-visible,.vtabs button:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
@@ -201,6 +201,15 @@ body.pvon{overflow:hidden}
 .cd .qto .fv{flex:1;min-width:0;text-align:left;font-weight:700;color:var(--navy);font-size:10pt;white-space:nowrap;overflow:hidden}
 .cd .qto .fv.wr{white-space:normal;line-height:1.15}
 /* 시험 표 */
+.lottab{width:100%;border-collapse:collapse;font-size:13.5px}
+.lottab th,.lottab td{padding:9px 8px;border-bottom:1px solid var(--line,#e2e6ec);text-align:left;vertical-align:top}
+.lottab thead th{font-size:12px;color:var(--mu,#6b7684);font-weight:700}
+.lottab tbody th{white-space:nowrap;font-weight:700}
+.lottab td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lchip{display:inline-block;margin:0 6px 6px 0;padding:4px 9px;border-radius:999px;background:#eef2f8;font-size:12.5px;line-height:1.5}
+.lchip.next{background:#14294a;color:#fff}
+.lchip.next small{color:#c9d4e6}
+.lchip.unk{background:#fdecea;color:#a12d22}
 .cd .cstd{margin-top:4.2mm;display:grid;grid-template-columns:30mm minmax(0,1fr);border:.3mm solid var(--navy);border-radius:1.6mm;overflow:hidden}
 .cd .cstd .lb{background:var(--navy);color:#fff;font-weight:700;font-size:8.4pt;letter-spacing:.24em;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5mm 0;line-height:1.25}
 .cd .cstd .lb small{font-size:6.2pt;letter-spacing:.16em;color:#c9d4e6;font-weight:500;margin-top:.3mm}
@@ -298,10 +307,9 @@ body.pvon{overflow:hidden}
   var API = DEMO ? '' : String(window.NMC_API || '');
   var TOKEN_KEY = 'nmc_pay_token';        // 다른 관리자 화면과 같은 열쇠
   var LOGO = 'icons/nmc-logo-print.png';
-  var TABS = [['issue', '발행'], ['set', '기본값']];
+  var TABS = [['issue', '발행'], ['lots', '로트 재고'], ['set', '기본값']];
   var FORMS = ['up_group', 'up_private', 'base57', 'base23'];
   var NO_CERT = { '분철': 1 };   // 성적서가 없는 품목
-  var PRE = { '일반 EPDM': 'EP', 'NM-CHIP': 'NM', 'LOK-CHIP': 'LOK', 'KS': 'KS', 'EPDM BK': 'BK', 'SBR 고무분말': 'SBR' };   // 로트번호 앞머리 (품질관리와 같음)
   var PNAME = { 'LOK-CHIP': '락칩(LOK)' };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -310,7 +318,7 @@ body.pvon{overflow:hidden}
   var IDS = String(q0.get('ids') || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean);
   var S = {
     authed: false, loginErr: '', err: '', loading: false, busy: null,
-    tab: q0.get('view') === 'set' ? 'set' : 'issue',
+    tab: q0.get('view') === 'set' ? 'set' : q0.get('view') === 'lots' ? 'lots' : 'issue',
     I: null, mode: 'prod', G: [], E: {}, top: null, skip: [], pv: false,
     setF: null, setBusy: false, setMsg: '', setErr: ''
   };
@@ -438,29 +446,43 @@ body.pvon{overflow:hidden}
     g.on = e.on != null ? !!e.on : true;
     return g;
   }
-  /** 로트 고르기: 품질관리 로트(출고일까지 시작 · 최근 · 불합격 아님) → 없으면 재고기록 생산 날짜(앞머리-날짜) */
-  function pick(prod, color) {
-    var I = S.I, k = prod + '|' + color;
-    var L = ((I.lots || {})[k] || []).filter(function (x) { return !/불|부적/.test(x.judge || ''); });
-    if (L[0]) { var x = L[0]; return { kind: 'qc', no: x.no, date: (x.dens && x.dens.at) || x.last || x.start, dens: x.dens, lot: x }; }
-    var d = (I.made || {})[k];
-    if (d) return { kind: 'made', no: (PRE[prod] || 'NMC') + '-' + d.slice(2).replace(/-/g, ''), date: d, dens: null };
-    return { kind: '', no: '', date: '', dens: null };
+  function addDay(d, n) { var p = P3(d), t = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)); return t.toISOString().slice(0, 10); }
+  /** v155 (2026-12-18 지시 "로트번호는 생산하는 날짜에서 … 판매량 나오니까 계산하면 … 물표에서 나가는 로트번호"):
+   *  서버가 선입선출로 계산한 출고 줄의 로트(생산일) — 이 성적서(제품 · 색상 묶음)에 들어간 출고 줄 전부 */
+  function allocOf(g) {
+    var A = (S.I && S.I.alloc) || {}, out = [];
+    g.lines.forEach(function (l) { (A[l.id] || []).forEach(function (a) { out.push({ lot: a.lot, kind: a.kind, pdate: a.pdate, kg: Number(a.kg) || 0, judge: a.judge || '', dens: a.dens || null, late: !!a.late, color: l.color }); }); });
+    return out;
+  }
+  /** 같은 로트는 한 줄로 (색상 · 생산일 · kg 합) */
+  function lotRows(al) {
+    var by = {}, order = [];
+    al.forEach(function (a) {
+      var k = a.lot ? 'L|' + a.lot + '|' + a.color : 'U|' + a.kind + '|' + a.color;
+      if (!by[k]) { by[k] = { lot: a.lot, kind: a.kind, color: a.color, pdate: a.pdate, kg: 0, judge: a.judge, dens: a.dens }; order.push(k); }
+      var x = by[k]; x.kg += a.kg; if (a.pdate > x.pdate) x.pdate = a.pdate; if (a.dens && !x.dens) x.dens = a.dens; if (a.judge) x.judge = a.judge;
+    });
+    return order.map(function (k) { return by[k]; });
   }
   function auto(g, F, m) {
-    var A = { name: (m && m.name) || g.prod }, picks = g.colors.map(function (c) { return pick(g.prod, c); });
+    var A = { name: (m && m.name) || g.prod };
     A.spec = sizeLike(g.colors[0]) ? g.colors.join(' · ') : g.colors.join(' · ') + ' (1-4mm)';
     var q = g.qty;
     A.qtyTxt = fmt(q) + ' kg' + (g.pk === 'ton' ? (q % 800 === 0 ? ' (톤백 ' + q / 800 + '개)' : ' (톤백)') : q % 25 === 0 ? ' (' + fmt(q / 25) + '포)' : '');
-    var nos = uniq(picks.map(function (p) { return p.no; }).filter(Boolean));
+    var rows = lotRows(allocOf(g)), known = rows.filter(function (x) { return x.lot; });
+    var nos = uniq(known.slice().sort(function (a, b) { return a.pdate < b.pdate ? -1 : a.pdate > b.pdate ? 1 : 0; }).map(function (x) { return x.lot; }));
     A.lot = nos.length <= 3 ? nos.join(', ') : nos.slice(0, 2).join(', ') + ' 외 ' + (nos.length - 2);
-    A.tdate = picks.map(function (p) { return p.date; }).filter(Boolean).sort().pop() || '';
-    A.picks = picks;
-    var dv = picks.filter(function (p) { return p.dens; }).map(function (p) { return p.dens.avg; });
+    A.rows = rows;
+    A.unknownKg = rows.filter(function (x) { return !x.lot; }).reduce(function (t, x) { return t + x.kg; }, 0);
+    // 검사일자 = 생산일 다음날 (로트가 여럿이면 가장 늦은 생산일) — 출고일 · 발행일보다 늦지 않게
+    var pd = known.map(function (x) { return x.pdate; }).filter(okDate).sort().pop() || '';
+    var cap = [(S.I.ship && S.I.ship.date) || '', normDate((S.top || {}).issue)].filter(okDate).sort()[0] || '';
+    A.tdate = pd ? (cap && addDay(pd, 1) > cap ? (cap < pd ? pd : cap) : addDay(pd, 1)) : '';
+    var dv = known.filter(function (x) { return x.dens && x.dens.n; }).map(function (x) { return x.dens.avg; });
     if (dv.length) {
       var lo = Math.min.apply(null, dv), hi = Math.max.apply(null, dv);
       A.dens = r2(lo) === r2(hi) ? r2(lo) : r2(lo) + '~' + r2(hi);
-      A.densSrc = dv.length === picks.length ? 'qc' : 'part';
+      A.densSrc = dv.length === known.length ? 'qc' : 'part';
     } else { A.dens = F ? F.def.dens : ''; A.densSrc = 'def'; }
     [0, 1, 2].forEach(function (i) { A['s' + i] = F ? (F.def.sieve[i] || '') : ''; });
     A.pack = F ? (g.pk === 'ton' ? F.def.ton : F.def.bag) : '';
@@ -506,6 +528,8 @@ body.pvon{overflow:hidden}
   }
   function checkOf(g) {
     if (!g.form || !formOf(g.form)) return { k: 'form', t: '이 제품의 성적서 양식을 고르십시오.' };
+    var fail = ((g.auto && g.auto.rows) || []).filter(function (x) { return x.lot && /불|부적/.test(x.judge || ''); }).map(function (x) { return x.lot; });
+    if (fail.length) return { k: 'bad', t: '품질관리에서 불합격 판정한 로트: ' + uniq(fail).join(', ') + ' — 이 로트로는 성적서를 발행하지 않습니다.', items: [] };
     var R = rowsOf(g), all = [R.dens].concat(R.sieve, [R.pack], R.voc.show ? [R.voc] : []);
     var bad = all.filter(function (x) { return x.pj === '不' || x.pj === '?'; });
     if (bad.length) {
@@ -703,18 +727,45 @@ body.pvon{overflow:hidden}
     });
     live();
   }
+  var KIND = { qc: '품질관리 로트', prod: '생산일 로트', open: '기초 재고 · 생산일 기록 없음', in: '반입분 · 생산일 기록 없음', adj: '재고 조정분 · 생산일 기록 없음', short: '재고 기록상 아직 생산 기록 없음' };
   function lotsHint(g) {
-    var I = S.I;
-    return g.colors.map(function (c, k) {
-      var p = g.auto.picks[k], L = (I.lots || {})[g.prod + '|' + c] || [], lab = (g.colors.length > 1 ? '<b>' + esc(c) + '</b> ' : '');
-      if (p.kind === 'qc') {
-        var x = p.lot;
-        return lab + '품질관리 로트 ' + esc(x.no) + ' (작업 ' + esc(md(x.start)) + (x.last && x.last !== x.start ? '~' + esc(md(x.last)) : '') + ')' +
-          (x.dens ? ' · 진비중 ' + esc(r2(x.dens.avg)) + (x.dens.n > 1 ? ' (' + x.dens.n + '회 평균)' : '') : ' · 진비중 기록 없음') + (L.length > 1 ? ' · 이전 로트 ' + L.slice(1, 3).map(function (y) { return esc(y.no); }).join(', ') : '');
-      }
-      if (p.kind === 'made') return lab + '품질관리 로트 없음 — 재고 생산 기록(' + esc(md(p.date)) + ')으로 로트번호를 만들었습니다';
-      return lab + '품질관리 로트 · 생산 기록 없음 — 로트번호와 검사일자를 직접 넣으십시오';
-    }).join('<br>');
+    var rows = g.auto.rows || [];
+    if (!rows.length) return '로트 계산 결과 없음 — 로트번호와 검사일자를 직접 넣으십시오';
+    var h = '선입선출로 계산한 이 출고의 로트: ' + rows.map(function (x) {
+      return (g.colors.length > 1 ? esc(x.color) + ' ' : '') + (x.lot ? '<b>' + esc(x.lot) + '</b> (' + esc(md(x.pdate)) + ' 생산' + (x.kind === 'qc' ? ' · 품질관리' : '') + (x.dens && x.dens.n ? ' · 진비중 ' + esc(r2(x.dens.avg)) : '') + ')' : '<span style="color:var(--bad)">' + esc(KIND[x.kind] || x.kind) + '</span>') + ' ' + esc(fmt(Math.round(x.kg * 1000) / 1000)) + ' kg';
+    }).join(' · ');
+    var known = rows.filter(function (x) { return x.lot; }), ship = (S.I.ship && S.I.ship.date) || '';
+    if (g.auto.unknownKg > 0) h += '<br><span style="color:var(--bad)">생산 로트를 알 수 없는 ' + esc(fmt(Math.round(g.auto.unknownKg * 1000) / 1000)) + ' kg — ' +
+      (known.length ? '로트번호 칸에는 생산일을 아는 로트만 들어갔습니다. ' : '재고 기록에 이만큼의 생산 기록이 없어 로트번호 · 검사일자가 비어 있습니다. ') +
+      '품질관리 일일 기록의 ‘25kg 포장’을 채우거나 재고 ‘생산’을 넣으면 다시 열 때 로트가 잡힙니다' + (known.length ? '.' : ' — 지금 발행하려면 두 칸을 직접 넣으십시오.') + '</span>';
+    var late = known.filter(function (x) { return ship && x.pdate > ship; }).map(function (x) { return x.lot; });
+    if (late.length) h += '<br><span style="color:var(--bad)">출고일(' + esc(md(ship)) + ')보다 생산 기록 날짜가 늦은 로트: ' + esc(uniq(late).join(', ')) + ' — 생산을 나중에 입력한 것으로 보입니다. 로트번호와 검사일자를 확인하십시오.</span>';
+    return h;
+  }
+  /* ───────── 로트 재고 (선입선출 — 지금 남은 재고가 어느 생산 로트인지) ───────── */
+  function lotsTabHtml() {
+    var L = S.L;
+    if (!L) return S.lErr ? '<section class="card"><p class="err" role="alert">' + esc(S.lErr) + '</p><p style="margin:10px 0 0"><button type="button" class="btn sm" data-act="lotsload">다시 불러오기</button></p></section>' : '<p class="wait">로트 재고를 계산하는 중…</p>';
+    var prods = uniq(L.rows.map(function (r) { return r.prod; })), f = S.lProd && prods.indexOf(S.lProd) >= 0 ? S.lProd : (prods[0] || '');
+    var h = '<section class="card"><h2>로트 재고 <small>' + esc(md(L.today)) + ' 기준 · 선입선출</small></h2><p class="hint" style="margin:0 0 10px">재고기록의 생산(날짜)을 로트로 보고, 출고는 오래된 로트부터 나간 것으로 계산했습니다. 다음 출고는 맨 위 로트부터 나갑니다. ' +
+      '로트번호: 품질관리 작업지시서가 있으면 그 번호, 없으면 ‘앞머리-생산일’(예: EP-261203).</p><div class="pms" role="group" aria-label="제품">' +
+      prods.map(function (p) { return '<button type="button" class="pm" data-act="lprod" data-v="' + esc(p) + '" aria-pressed="' + (p === f) + '">' + esc(p) + '</button>'; }).join('') + '</div></section>';
+    var rows = L.rows.filter(function (r) { return r.prod === f; });
+    if (!rows.length) return h + '<section class="card"><p class="hint" style="margin:0">남은 재고가 없습니다.</p></section>';
+    h += '<section class="card"><table class="lottab"><thead><tr><th>색상 · 규격</th><th>재고 (kg)</th><th>로트 (먼저 나갈 순서)</th></tr></thead><tbody>' + rows.map(function (r) {
+      var M = [];   // 같은 로트(같은 생산일)가 이어지면 한 칸으로
+      r.lots.forEach(function (x) { var p = M[M.length - 1]; if (p && p.lot === x.lot && p.kind === x.kind && p.pdate === x.pdate) p.kg = Math.round((p.kg + x.kg) * 1000) / 1000; else M.push({ lot: x.lot, kind: x.kind, pdate: x.pdate, kg: x.kg }); });
+      return '<tr><th>' + esc(r.color) + '</th><td class="n">' + esc(fmt(r.kg)) + '</td><td>' + M.map(function (x, i) {
+        return '<span class="lchip' + (x.lot ? '' : ' unk') + (i === 0 ? ' next' : '') + '">' + (x.lot ? '<b>' + esc(x.lot) + '</b> <small>' + esc(md(x.pdate)) + ' 생산</small>' : esc(KIND[x.kind] || x.kind)) + ' · ' + esc(fmt(x.kg)) + ' kg</span>';
+      }).join('') + '</td></tr>';
+    }).join('') + '</tbody></table></section>';
+    return h;
+  }
+  function loadLots() {
+    if (S.lBusy) return;
+    S.lBusy = true; S.lErr = '';
+    call('apiCertLots', []).then(function (d) { S.lBusy = false; S.L = d; if (S.tab === 'lots') render(); },
+      function (e) { S.lBusy = false; if (!isAuth(e)) S.lErr = errText(e); if (S.tab === 'lots') render(); });
   }
   function setHtml() {
     var F = S.setF || (S.setF = JSON.parse(JSON.stringify(setOf()))), I = S.I;
@@ -789,7 +840,8 @@ body.pvon{overflow:hidden}
       root.innerHTML = S.err ? '<section class="card"><p class="err" role="alert">' + esc(S.err) + '</p><p style="margin:10px 0 0"><button type="button" class="btn sm" data-act="reload">다시 불러오기</button></p></section>' : '<p class="wait">불러오는 중…</p>';
       return;
     }
-    root.innerHTML = S.tab === 'set' ? setHtml() : issueHtml();
+    if (S.tab === 'lots' && !S.L && !S.lBusy && !S.lErr) loadLots();
+    root.innerHTML = S.tab === 'set' ? setHtml() : S.tab === 'lots' ? lotsTabHtml() : issueHtml();
     if (S.tab === 'issue' && S.G.length) {
       var t = liveText(), none = !printGroups().length;
       barEl.innerHTML = '<div class="in"><span class="live' + (t[1] ? ' bad' : '') + '" id="live" role="status">' + esc(t[0]) + '</span><button type="button" class="btn ghost" data-act="preview"' + (none ? ' disabled' : '') + '>미리 보기</button><button type="button" class="btn" data-act="print"' + (none ? ' disabled' : '') + '>인쇄</button></div>';
@@ -882,7 +934,7 @@ body.pvon{overflow:hidden}
     S.pv = !!v.pv && S.tab === 'issue';
     render(); renderPv();
   }
-  function navUrl(v) { return location.pathname + '?' + (IDS.length ? 'ids=' + encodeURIComponent(IDS.join(',')) : '') + (v.tab === 'set' ? (IDS.length ? '&' : '') + 'view=set' : ''); }
+  function navUrl(v) { return location.pathname + '?' + (IDS.length ? 'ids=' + encodeURIComponent(IDS.join(',')) : '') + (v.tab === 'set' || v.tab === 'lots' ? (IDS.length ? '&' : '') + 'view=' + v.tab : ''); }
   function sync() { if (window.NMCNav) NMCNav.sync(); }
 
   /* ───────── 동작 ───────── */
@@ -904,9 +956,12 @@ body.pvon{overflow:hidden}
   tabsEl.addEventListener('click', function (ev) { var b = ev.target.closest('[data-act]'); if (b) act(b.getAttribute('data-act'), b.getAttribute('data-v')); });
   function act(a, v) {
     switch (a) {
+      case 'lprod': S.lProd = v; render(); return;
+      case 'lotsload': S.lErr = ''; S.L = null; loadLots(); render(); return;
       case 'tab':
         if (v === S.tab) return;
         S.tab = v; S.pv = false;
+        if (v === 'lots') { S.L = null; S.lErr = ''; }
         if (v === 'set') { S.setF = null; S.setMsg = ''; S.setErr = ''; }
         render(); renderPv(); window.scrollTo(0, 0); return;
       case 'reload': start(); return;
@@ -940,6 +995,7 @@ body.pvon{overflow:hidden}
   });
   document.addEventListener('change', function (ev) {
     var el = ev.target, gi = el.getAttribute('data-gf'), on = el.getAttribute('data-gon'), s = el.getAttribute('data-s');
+    if (el.getAttribute('data-t') === 'issue' && S.G) { var nd = normDate(el.value); if (nd !== el.value) el.value = nd; S.top.issue = nd; S.G = S.G.map(fill); render(); return; }
     if (on != null) {   // 인쇄에 넣기 · 빼기: 카드 흐림만 (누른 칸이 그대로 있게)
       var oi = Number(on), g = S.G[oi], card = root.querySelector('[data-g="' + oi + '"]');
       if (g) { (S.E[g.key] || (S.E[g.key] = {})).on = el.checked; S.G[oi] = fill(g); if (card) card.classList.toggle('off', !gOn(S.G[oi], checkOf(S.G[oi]))); live(); }
