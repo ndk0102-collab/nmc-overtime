@@ -25,7 +25,8 @@ if ('serviceWorker' in navigator) {
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
 /* 품질관리 (v99, 2026-12-02 지시) — 작업지시서(배합 · 롯트번호) → 일일 기록(니더 배치 · 25kg 포장 · 미분 · 진비중 · 색상) → 롯트 조회 · 마감(품질 판정)
-   25kg 포장 수량은 서버가 생산 입력(재고 '생산')에 자동으로 넣습니다. 배합 · 기록은 이 파일에 없고, 로그인한 담당자 · 관리자에게만 서버(구글 시트)에서 받습니다.
+   v101 (2026-12-18 09:48 지시 "일일기록의 25kg 포장 칸을 지워라 생산은 재고 생산에서만 잡는다"): 일일 기록에 25kg 포장 칸이 없고 재고에 아무것도 쓰지 않습니다.
+   롯트 총생산량은 서버가 생산 입력(재고 '생산') 중 이 롯트 것을 모아 줍니다. 배합 · 기록은 이 파일에 없고, 로그인한 담당자 · 관리자에게만 서버(구글 시트)에서 받습니다.
    화면 말은 한국어, 칸 이름 옆 작은 글씨는 베트남어(Tiếng Việt)입니다. */
 :root{
   --bg:#F1EFF6; --card:#FFFFFF; --ink:#141220; --ink2:#2F2B3D; --muted:#5D5870; --line:#DAD6E4; --soft:#EEEBF4;
@@ -389,7 +390,6 @@ table.t tr.cur td{background:#F6F1FF}
   var API = DEMO ? '' : String(window.NMC_API || '');
   var $ = function (id) { return document.getElementById(id); };
   var root = $('root'), sheetEl = $('sheet'), toastEl = $('toast');
-  var BAG = 25;
   var S = { d: null, tab: 'day', err: '', busy: false, gate: '', form: null, made: null, found: null, q: { q: '', color: '', prod: '', st: '' }, sheet: null, noti: null,
     ym: '', day: '', cal: {}, calWait: {}, calErr: {}, calGen: 0, qOn: false, hit: '' };   // v100 달력: 보는 달 · 고른 날 · 달마다 받은 자료
   var TABS = [['day', '일일 기록', 'Ghi chép hằng ngày'], ['lot', '작업지시서', 'Lệnh sản xuất'], ['find', '롯트 조회', 'Tra cứu lô']];
@@ -585,8 +585,9 @@ table.t tr.cur td{background:#F6F1FF}
     root.innerHTML = h;
   }
   function kvs(x, res) {
-    var c = res ? [['작업', x.days, '일'], ['총생산', n2(x.packKg, 0), 'kg'], ['로스', n2(x.lossKg), 'kg'], ['미분', n2(x.fineKg), 'kg']]
-      : [['작업', x.days, '일'], ['배합 투입', n2(x.mixKg), 'kg'], ['25kg 포장', n2(x.bags, 0), '포'], ['미분', n2(x.fineKg), 'kg']];
+    var pk = x.packKg ? n2(x.packKg, 0) : '—';   // v101 총생산 = 생산 입력(재고 '생산') 중 이 롯트 것
+    var c = res ? [['작업', x.days, '일'], ['총생산', pk, x.packKg ? 'kg' : ''], ['로스', x.lossKg == null ? '—' : n2(x.lossKg), x.lossKg == null ? '' : 'kg'], ['미분', n2(x.fineKg), 'kg']]
+      : [['작업', x.days, '일'], ['배합 투입', n2(x.mixKg), 'kg'], ['총생산', pk, x.packKg ? 'kg' : ''], ['미분', n2(x.fineKg), 'kg']];
     return '<div class="kv">' + c.map(function (k) { return '<div><span>' + k[0] + '</span><b>' + esc(k[1]) + '<small>' + k[2] + '</small></b></div>'; }).join('') + '</div>';
   }
   /* 롯트 카드 = 누르는 칸 하나 (role=button · Enter/Space) */
@@ -618,7 +619,7 @@ table.t tr.cur td{background:#F6F1FF}
     var a = [x.days ? '기록 <b>' + x.days + '일</b> · 마지막 ' + esc(md(x.end)) : '아직 기록 없음'];
     if (x.plan !== '' && x.plan != null) a.push('배치 <b>' + esc(n2(x.batches, 1)) + ' / ' + esc(n2(x.plan, 1)) + '</b>');
     else if (x.batches) a.push('배치 <b>' + esc(n2(x.batches, 1)) + '</b>');
-    if (x.bags) a.push('포장 <b>' + esc(n2(x.bags, 0)) + '포</b>');
+    if (x.packKg) a.push('생산 <b>' + esc(n2(x.packKg, 0)) + 'kg</b>');
     return a.join(' · ');
   }
   /* 한 작업 — p = 자리(지금 · 다음 · N번째 · 끝남), wi · wn = 기다리는 작업 안의 자리 · 수(▲ ▼, 작업지시서 칸만) */
@@ -729,8 +730,8 @@ table.t tr.cur td{background:#F6F1FF}
   /* ───────── ① 일일 기록 = 달력 (v100) ─────────
      칸마다 그날 기록(색 · 제품 · 배치 · 포장) — 누르면 그 기록. 오늘 칸에는 아직 오늘 기록이 없는 작업('기록 전', 작업 순서대로). 위에 '오늘 기록 적기' 단추 줄. */
   function viewDay() {
-    var h = '<div class="note">달력의 기록을 누르면 그 기록을 보고 고칩니다. 오늘 기록은 위 \'오늘 기록 적기\'나 오늘 칸의 \'기록 전\'을 누르십시오. 25kg 포장 수량은 재고 생산으로 자동 들어갑니다 — 생산 입력에 따로 적지 마십시오.' +
-      vi('Bấm vào ghi chép trên lịch để xem · sửa. Ghi hôm nay: bấm nút "Ghi chép hôm nay" hoặc ô "Chưa ghi" của hôm nay. Số bao 25kg tự vào tồn kho — không nhập lại ở màn hình sản xuất.') + '</div>';
+    var h = '<div class="note">달력의 기록을 누르면 그 기록을 보고 고칩니다. 오늘 기록은 위 \'오늘 기록 적기\'나 오늘 칸의 \'기록 전\'을 누르십시오. 생산량(25kg 포장)은 생산 입력 화면에만 적습니다 — 롯트 총생산량은 거기서 모아 보입니다.' +
+      vi('Bấm vào ghi chép trên lịch để xem · sửa. Ghi hôm nay: bấm nút "Ghi chép hôm nay" hoặc ô "Chưa ghi" của hôm nay. Sản lượng (bao 25kg) chỉ nhập ở màn hình sản xuất.') + '</div>';
     h += todayBar() + dayCal();
     if (S.day && S.cal[S.ym]) h += dayPanelDay();
     if (!(S.d.open || []).length && S.cal[S.ym]) h += '<div class="card"><p class="empty">진행 중인 롯트가 없습니다. 작업지시서를 먼저 쓰십시오.' + vi('Chưa có lô nào. Hãy viết lệnh sản xuất trước.') + '</p>' +
@@ -758,10 +759,10 @@ table.t tr.cur td{background:#F6F1FF}
   function dayCal() {
     var ym = S.ym, C = S.cal[ym], sumh = '';
     if (C) {
-      var ds = C.days || [], dates = {}, bt = 0, bg = 0, pk = 0, fn = 0;
-      ds.forEach(function (d) { dates[d.date] = 1; bt += d.batches; bg += d.bags; pk += d.packKg; fn += d.fineKg; });
+      var ds = C.days || [], dates = {}, bt = 0, fn = 0;
+      ds.forEach(function (d) { dates[d.date] = 1; bt += d.batches; fn += d.fineKg; });
       var nd = Object.keys(dates).length;
-      if (nd) sumh = '이 달 기록 <b>' + nd + '</b>일 · 배치 <b>' + esc(n2(bt, 1)) + '</b> · 포장 <b>' + esc(n2(bg, 0)) + '</b>포 (<b>' + esc(n2(pk, 0)) + '</b>kg) · 미분 <b>' + esc(n2(fn)) + '</b>kg';
+      if (nd) sumh = '이 달 기록 <b>' + nd + '</b>일 · 배치 <b>' + esc(n2(bt, 1)) + '</b> · 미분 <b>' + esc(n2(fn)) + '</b>kg';
     }
     var leg = '<span class="lg">일일 기록</span><span class="lg todo">오늘 기록 전</span><span class="lg ng">색상 부적합</span><span class="lg nt">특이점 있음</span>';
     return calBox('lst', calHead(sumh, leg) + calWaitMsg(ym) + (C ? gridCal(dayCell, fmtYm(ym) + '에는 일일 기록이 없습니다.') : ''));
@@ -772,9 +773,9 @@ table.t tr.cur td{background:#F6F1FF}
       var L = ix.lots[r.no] || { prod: '', color: '' }, ng = r.colorOk === '부적합';
       out.push('<button type="button" class="en rec' + (ng ? ' ng' : '') + '" data-act="recopen" data-no="' + esc(r.no) + '" data-date="' + d + '">' +
         '<span class="c1">' + sw(L.color) + '<b>' + esc(L.color) + '</b><small>' + esc(preOf(L.prod)) + '</small>' + (ng ? '<em class="bd" title="색상 부적합"><span class="s">✕</span><span class="l">색상 부적합</span></em>' : '') + (r.note ? '<em class="bd nt" title="특이점 있음"><span class="s">!</span><span class="l">특이점</span></em>' : '') + '</span>' +
-        '<span class="c2"><span class="s">' + esc(n2(r.batches, 1)) + '배치 · ' + esc(n2(r.bags, 0)) + '포</span>' +
-        '<span class="l">' + esc(r.no) + ' · 배치 ' + esc(n2(r.batches, 1)) + ' · 포장 ' + esc(n2(r.bags, 0)) + '포(' + esc(n2(r.packKg, 0)) + 'kg)' + (r.fineKg ? ' · 미분 ' + esc(n2(r.fineKg)) + 'kg' : '') + (r.colorOk ? ' · 색상 ' + esc(r.colorOk) : '') + '</span></span></button>');
-      aria.push(L.color + ' ' + L.prod + ' ' + r.batches + '배치 ' + r.bags + '포' + (ng ? ' 색상 부적합' : ''));
+        '<span class="c2"><span class="s">' + esc(n2(r.batches, 1)) + '배치</span>' +
+        '<span class="l">' + esc(r.no) + ' · 배치 ' + esc(n2(r.batches, 1)) + (r.fineKg ? ' · 미분 ' + esc(n2(r.fineKg)) + 'kg' : '') + (r.colorOk ? ' · 색상 ' + esc(r.colorOk) : '') + '</span></span></button>');
+      aria.push(L.color + ' ' + L.prod + ' ' + r.batches + '배치' + (ng ? ' 색상 부적합' : ''));
     });
     if (d === S.d.today) {   // 오늘 칸: 아직 오늘 기록이 없는 작업 (작업 순서대로)
       var P = pendingOn(d);
@@ -794,9 +795,9 @@ table.t tr.cur td{background:#F6F1FF}
     if (!ix) return '';
     var recs = ix.rec[d] || [], h = dayHead(d, '일일 기록', 'Ghi chép ngày ' + Number(d.slice(8, 10)) + '/' + Number(d.slice(5, 7)));
     if (recs.length) {
-      var bt = 0, bg = 0, pk = 0, fn = 0;
-      recs.forEach(function (r) { bt += r.batches; bg += r.bags; pk += r.packKg; fn += r.fineKg; });
-      h += '<p class="hint" style="margin:0 0 8px">이 날 합계 · 배치 <b>' + esc(n2(bt, 1)) + '</b> · 포장 <b>' + esc(n2(bg, 0)) + '</b>포 (<b>' + esc(n2(pk, 0)) + '</b>kg) · 미분 <b>' + esc(n2(fn)) + '</b>kg</p>' +
+      var bt = 0, fn = 0;
+      recs.forEach(function (r) { bt += r.batches; fn += r.fineKg; });
+      h += '<p class="hint" style="margin:0 0 8px">이 날 합계 · 배치 <b>' + esc(n2(bt, 1)) + '</b> · 미분 <b>' + esc(n2(fn)) + '</b>kg</p>' +
         recs.map(function (r) { return recCard(r, ix.lots[r.no]); }).join('');
     } else h += '<p class="empty">이 날 기록이 없습니다.' + vi('Không có ghi chép ngày này.') + '</p>';
     if (d <= S.d.today) {
@@ -811,8 +812,8 @@ table.t tr.cur td{background:#F6F1FF}
     L = L || { prod: '', color: '', st: '' };
     var ng = r.colorOk === '부적합', cl = L.st === '마감';
     return '<div class="rcd' + (ng ? ' ng' : '') + '"><div class="rh"><span class="no">' + esc(r.no) + '</span><span class="pc">' + sw(L.color) + ' ' + esc(L.color) + ' · ' + esc(L.prod) + '</span>' +
-      (cl ? stTag('마감') + judgeTag(L.judge) : '') + (r.colorOk ? '<span class="tag ' + (ng ? 'bad' : 'ok') + '">색상 ' + esc(r.colorOk) + '</span>' : '') + (r.packKg && !r.stock ? '<span class="tag warn">재고 확인</span>' : '') + '</div>' +
-      '<p class="rk">배치 <b>' + esc(n2(r.batches, 1)) + '</b> · 투입 <b>' + esc(n2(r.mixKg)) + '</b>kg · 포장 <b>' + esc(n2(r.bags, 0)) + '</b>포 (<b>' + esc(n2(r.packKg, 0)) + '</b>kg) · 미분 <b>' + esc(n2(r.fineKg)) + '</b>kg' +
+      (cl ? stTag('마감') + judgeTag(L.judge) : '') + (r.colorOk ? '<span class="tag ' + (ng ? 'bad' : 'ok') + '">색상 ' + esc(r.colorOk) + '</span>' : '') + '</div>' +
+      '<p class="rk">배치 <b>' + esc(n2(r.batches, 1)) + '</b> · 투입 <b>' + esc(n2(r.mixKg)) + '</b>kg · 미분 <b>' + esc(n2(r.fineKg)) + '</b>kg' +
       (r.density !== '' && r.density != null ? ' · 진비중 <b>' + esc(n2(r.density, 3)) + '</b>' : '') + '</p>' +
       (r.note ? '<p class="rnt">특이점: ' + esc(r.note) + '</p>' : '') +
       '<p class="rb">기록 ' + esc(r.by) + (r.at ? ' · ' + esc(String(r.at).slice(5, 16)) : '') + '</p>' +
@@ -826,9 +827,9 @@ table.t tr.cur td{background:#F6F1FF}
   }
   function fillDay() {
     var s = S.sheet, d = (s.L.days || []).filter(function (x) { return x.date === s.date; })[0];
-    s.f = d ? { batches: String(d.batches), mixKg: String(d.mixKg), mixAuto: Math.abs(d.mixKg - d.batches * s.L.lot.batchKg) < 0.005, bags: String(d.bags), fineKg: d.fineKg ? String(d.fineKg) : '',
+    s.f = d ? { batches: String(d.batches), mixKg: String(d.mixKg), mixAuto: Math.abs(d.mixKg - d.batches * s.L.lot.batchKg) < 0.005, fineKg: d.fineKg ? String(d.fineKg) : '',
       density: d.density === '' ? '' : String(d.density), colorOk: d.colorOk, note: d.note } :
-      { batches: '', mixKg: '', mixAuto: true, bags: '', fineKg: '', density: '', colorOk: '', note: '' };
+      { batches: '', mixKg: '', mixAuto: true, fineKg: '', density: '', colorOk: '', note: '' };
     s.f.fin = s.fin != null ? s.fin : !!(s.L.lot && s.L.lot.done);   // 작업 완료 칸 (롯트 단위)
     s.edit = !!d;
   }
@@ -843,12 +844,10 @@ table.t tr.cur td{background:#F6F1FF}
       '<div class="fld"><label class="lab" for="fMix">배합 투입량' + vi('Lượng phối trộn', 1) + '</label><div class="inrow"><input class="inp num" id="fMix" inputmode="decimal" data-in="mixKg" value="' + esc(auto ? (mix == null ? '' : String(mix)) : f.mixKg) + '"' + (auto ? ' readonly' : '') + '><span class="unit">kg</span>' +
       '<button type="button" class="btn ghost sm" data-act="mixmode">' + (auto ? '직접 적기' : '자동 계산') + '</button></div>' +
       '<p class="calc" id="mixCalc">' + mixCalc(f, bk) + '</p></div>' +
-      '<div class="two"><div class="fld"><label class="lab" for="fBag">25kg 포장' + vi('Số bao 25kg', 1) + '</label><div class="inrow"><input class="inp num" id="fBag" inputmode="numeric" data-in="bags" value="' + esc(f.bags) + '" placeholder="0"><span class="unit">포</span></div>' +
-      '<p class="calc in" id="bagCalc">' + bagCalc(f) + '</p></div>' +
-      '<div class="fld"><label class="lab" for="fFine">미분' + vi('Bột mịn', 1) + '</label><div class="inrow"><input class="inp num" id="fFine" inputmode="decimal" data-in="fineKg" value="' + esc(f.fineKg) + '" placeholder="0"><span class="unit">kg</span></div></div></div>' +
-      '<div class="two"><div class="fld"><label class="lab" for="fDen">진비중' + vi('Tỷ trọng', 1) + '<small class="opt">(측정한 날만)</small></label><input class="inp num" id="fDen" inputmode="decimal" data-in="density" value="' + esc(f.density) + '" placeholder="예: 1.52"></div>' +
+      '<div class="two"><div class="fld"><label class="lab" for="fFine">미분' + vi('Bột mịn', 1) + '</label><div class="inrow"><input class="inp num" id="fFine" inputmode="decimal" data-in="fineKg" value="' + esc(f.fineKg) + '" placeholder="0"><span class="unit">kg</span></div></div>' +
+      '<div class="fld"><label class="lab" for="fDen">진비중' + vi('Tỷ trọng', 1) + '<small class="opt">(측정한 날만)</small></label><input class="inp num" id="fDen" inputmode="decimal" data-in="density" value="' + esc(f.density) + '" placeholder="예: 1.52"></div></div>' +
       '<div class="fld"><span class="lab">색상 판정' + vi('Đánh giá màu', 1) + '</span><div class="chips">' +
-      [['적합', 'Đạt', 'ok'], ['부적합', 'Không đạt', 'bad']].map(function (c) { return '<button type="button" class="chip ' + c[2] + '" data-act="colorok" data-v="' + c[0] + '" aria-pressed="' + (f.colorOk === c[0]) + '">' + c[0] + vi(c[1]) + '</button>'; }).join('') + '</div></div></div>' +
+      [['적합', 'Đạt', 'ok'], ['부적합', 'Không đạt', 'bad']].map(function (c) { return '<button type="button" class="chip ' + c[2] + '" data-act="colorok" data-v="' + c[0] + '" aria-pressed="' + (f.colorOk === c[0]) + '">' + c[0] + vi(c[1]) + '</button>'; }).join('') + '</div></div>' +
       '<div class="fld"><label class="lab" for="fNote">특이점' + vi('Ghi chú bất thường', 1) + '</label><textarea class="inp" id="fNote" data-in="note" maxlength="300" placeholder="예: 색이 조금 진함, 니더 온도 높음, 정전으로 중단">' + esc(f.note) + '</textarea></div>' +
       '<div class="fld"><span class="lab">작업 완료' + vi('Hoàn thành', 1) + '</span><div class="chips"><button type="button" class="chip ok" data-act="dayfin" aria-pressed="' + !!f.fin + '">✓ 이 롯트 작업 끝남' + vi('Lô này đã xong') + '</button></div>' +
       '<p class="calc">' + (f.fin ? '저장하면 작업 완료로 표시합니다 — 작업 순서에서 \'끝난 작업\'으로 내려가고 다음 작업이 1번이 됩니다.' + vi('Lưu xong sẽ đánh dấu hoàn thành — việc tiếp theo thành số 1.') : '이 롯트 작업이 다 끝났으면 누르고 저장하십시오.' + vi('Nếu lô này đã xong, bấm rồi lưu.')) + '</p></div>' +
@@ -863,37 +862,33 @@ table.t tr.cur td{background:#F6F1FF}
     return auto ? '자동: 배치당 ' + esc(n2(bk)) + 'kg × ' + esc(b == null ? 0 : n2(b, 1)) + '배치 = <b>' + esc(n2(mix)) + 'kg</b> (작업지시서 배합 합계 기준)'
       : '직접 적은 투입량을 씁니다. 자동 계산값: ' + esc(n2(mix)) + 'kg';
   }
-  function bagCalc(f) { var bags = numv(f.bags); return '= <b>' + esc(n2(bags == null ? 0 : bags * BAG, 0)) + 'kg</b> → 재고 생산으로 들어감' + vi('vào tồn kho (sản xuất)'); }
   /** 적는 중에는 창을 다시 그리지 않고 계산 줄만 바꿈 (휴대폰에서 화면이 튀지 않게) */
   function updDayCalc() {
     var s = S.sheet, f = s.f, bk = s.L.lot.batchKg;
-    var mc = $('mixCalc'), bc = $('bagCalc'), mi = $('fMix');
+    var mc = $('mixCalc'), mi = $('fMix');
     if (mc) mc.innerHTML = mixCalc(f, bk);
-    if (bc) bc.innerHTML = bagCalc(f);
     if (mi && f.mixAuto) { var b = numv(f.batches); mi.value = b == null ? '' : String(Math.round(b * bk * 100) / 100); }
   }
   function daysTable(R, cur, pick) {
     var ds = R.days || [], x = R.sum;
     if (!ds.length) return '<p class="sec">지난 기록 ' + vi('Ghi chép trước', 1) + '</p><p class="empty">아직 기록이 없습니다.</p>';
     return '<p class="sec">일자별 기록' + vi('Theo ngày', 1) + (pick ? ' <span style="font-size:13px;font-weight:600;color:var(--muted)">(줄을 누르면 그 날짜를 고칩니다)</span>' : '') + '</p><div class="tw"><table class="t"><thead><tr>' +
-      '<th>날짜</th><th>배치</th><th>투입(kg)</th><th>포장(포)</th><th>포장(kg)</th><th>미분(kg)</th><th>진비중</th><th>색상</th><th>특이점</th><th>기록</th></tr></thead><tbody>' +
+      '<th>날짜</th><th>배치</th><th>투입(kg)</th><th>미분(kg)</th><th>진비중</th><th>색상</th><th>특이점</th><th>기록</th></tr></thead><tbody>' +
       ds.map(function (d) {
-        return '<tr' + (pick ? ' class="pick' + (d.date === cur ? ' cur' : '') + '" data-act="pickday" data-date="' + esc(d.date) + '" tabindex="0"' : '') + '><td>' + esc(md(d.date)) + '</td><td class="r">' + esc(n2(d.batches, 1)) + '</td><td class="r">' + esc(n2(d.mixKg)) + '</td><td class="r">' + esc(n2(d.bags, 0)) +
-          '</td><td class="r">' + esc(n2(d.packKg, 0)) + (d.packKg && !d.stock ? ' <span class="tag warn">재고 확인</span>' : '') + '</td><td class="r">' + esc(n2(d.fineKg)) + '</td><td>' + esc(d.density === '' ? '' : n2(d.density, 3)) + '</td><td>' +
+        return '<tr' + (pick ? ' class="pick' + (d.date === cur ? ' cur' : '') + '" data-act="pickday" data-date="' + esc(d.date) + '" tabindex="0"' : '') + '><td>' + esc(md(d.date)) + '</td><td class="r">' + esc(n2(d.batches, 1)) + '</td><td class="r">' + esc(n2(d.mixKg)) +
+          '</td><td class="r">' + esc(n2(d.fineKg)) + '</td><td>' + esc(d.density === '' ? '' : n2(d.density, 3)) + '</td><td>' +
           (d.colorOk ? '<span class="tag ' + (d.colorOk === '적합' ? 'ok' : 'bad') + '">' + esc(d.colorOk) + '</span>' : '') + '</td><td class="l">' + esc(d.note) + '</td><td>' + esc(d.by) + '</td></tr>';
       }).join('') +
-      '<tr class="sumr"><td>합계</td><td class="r">' + esc(n2(x.batches, 1)) + '</td><td class="r">' + esc(n2(x.mixKg)) + '</td><td class="r">' + esc(n2(x.bags, 0)) + '</td><td class="r">' + esc(n2(x.packKg, 0)) + '</td><td class="r">' + esc(n2(x.fineKg)) +
+      '<tr class="sumr"><td>합계</td><td class="r">' + esc(n2(x.batches, 1)) + '</td><td class="r">' + esc(n2(x.mixKg)) + '</td><td class="r">' + esc(n2(x.fineKg)) +
       '</td><td>' + esc(x.density ? n2(x.density.avg, 3) : '') + '</td><td>' + (x.colorNg ? '<span class="tag bad">부적합 ' + x.colorNg + '</span>' : '') + '</td><td class="l"></td><td></td></tr></tbody></table></div>';
   }
   function saveDay() {
     var s = S.sheet, f = s.f, b = numv(f.batches);
-    var arg = { no: s.no, date: s.date, batches: f.batches, mixKg: f.mixAuto ? '' : f.mixKg, bags: f.bags, fineKg: f.fineKg, density: f.density, colorOk: f.colorOk, note: f.note };
+    var arg = { no: s.no, date: s.date, batches: f.batches, mixKg: f.mixAuto ? '' : f.mixKg, fineKg: f.fineKg, density: f.density, colorOk: f.colorOk, note: f.note };
     if (f.mixAuto && b == null) arg.mixKg = '';
     s.busy = true; s.msg = ''; renderSheet();
     call('daySave', arg).then(function (r) {
-      var st = r.stock || {}, msg = (r.edit ? '고쳤습니다' : '저장했습니다') + ' · ' + s.no + ' ' + md(s.date);
-      if (st.act === 'add' || st.act === 'update') msg += ' · 재고 생산 ' + n2(st.kg, 0) + 'kg 반영';
-      else if (st.act === 'delete') msg += ' · 재고 생산 줄 지움';
+      var msg = (r.edit ? '고쳤습니다' : '저장했습니다') + ' · ' + s.no + ' ' + md(s.date);
       var fin = !!f.fin;
       if (fin === !!s.fin0) { S.sheet = null; renderSheet(); refresh(function () { toast(msg, true); }); return; }
       call('lotDone', { no: s.no, done: fin }).then(function () {   // 2026-12-04 작업 완료 칸
@@ -904,7 +899,7 @@ table.t tr.cur td{background:#F6F1FF}
   }
   function delDay() {
     var s = S.sheet;
-    if (!window.confirm(md(s.date) + ' 기록을 지웁니다. 재고에 넣은 생산 ' + n2(numv(s.f.bags) * BAG || 0, 0) + 'kg도 함께 지웁니다.')) return;
+    if (!window.confirm(md(s.date) + ' 기록을 지웁니다. (생산 입력의 생산량은 그대로 둡니다)')) return;
     s.busy = true; renderSheet();
     call('dayDel', { no: s.no, date: s.date }).then(function () {
       S.sheet = null; renderSheet(); refresh(function () { toast('지웠습니다 · ' + s.no + ' ' + md(s.date), true); });
@@ -1136,7 +1131,7 @@ table.t tr.cur td{background:#F6F1FF}
   }
   function gbTxt(x) {
     if (!x.days) return '기록 없음';
-    var t = n2(x.packKg, 0) + 'kg';
+    var t = x.packKg ? n2(x.packKg, 0) + 'kg' : '생산 입력 전';
     return x.st === '마감' ? t + ' · ' + (x.judge || '마감') : t + (x.done ? ' · 작업 완료' : ' · 진행 중');
   }
   function ganttCal() {
@@ -1144,9 +1139,8 @@ table.t tr.cur td{background:#F6F1FF}
     if (C) (C.lots || []).filter(findOk).forEach(function (x) { var sp = spanOf(x); if (sp.b >= m0 && sp.a <= m1) spans.push({ x: x, a: sp.a, b: sp.b }); });
     if (C && spans.length) {
       var nC = 0, nO = 0, pk = 0;
-      spans.forEach(function (sp) { if (sp.x.st === '마감') nC++; else nO++; });
-      (C.days || []).forEach(function (d) { if (spans.some(function (sp) { return sp.x.no === d.no; })) pk += d.packKg; });
-      sumh = (S.qOn ? '찾은 롯트 중 ' : '') + '이 달에 작업한 롯트 <b>' + spans.length + '</b>개 · 진행 중 <b>' + nO + '</b> · 마감 <b>' + nC + '</b> · 이 달 포장 <b>' + esc(n2(pk, 0)) + '</b>kg';
+      spans.forEach(function (sp) { if (sp.x.st === '마감') nC++; else nO++; pk += sp.x.packKg || 0; });
+      sumh = (S.qOn ? '찾은 롯트 중 ' : '') + '이 달에 작업한 롯트 <b>' + spans.length + '</b>개 · 진행 중 <b>' + nO + '</b> · 마감 <b>' + nC + '</b> · 이 롯트들 총생산 <b>' + esc(n2(pk, 0)) + '</b>kg';
     }
     var leg = '<span class="lg run">진행 중</span><span class="lg ok">작업 완료</span><span class="lg fin">마감 합격</span><span class="lg cond">조건부</span><span class="lg bad">불합격</span><span class="lg wt">기록 없음</span>';
     var body = '';
@@ -1209,13 +1203,14 @@ table.t tr.cur td{background:#F6F1FF}
       '<div class="big">' +
       '<div class="hl"><span>작업 기간 ' + vi('Thời gian', 1) + '</span><b>' + (x.days ? esc(md(x.first)) + '~' + esc(md(x.end)) : '—') + ' <small>' + x.days + '일</small></b></div>' +
       '<div class="hl"><span>배합량 ' + vi('Lượng trộn', 1) + '</span><b>' + esc(n2(x.mixKg)) + '<small>kg · ' + esc(n2(x.batches, 1)) + '배치</small></b></div>' +
-      '<div class="hl"><span>총생산량 ' + vi('Tổng sản lượng', 1) + '</span><b>' + esc(n2(x.packKg, 0)) + '<small>kg · ' + esc(n2(x.bags, 0)) + '포</small></b></div>' +
+      '<div class="hl"><span>총생산량 ' + vi('Tổng sản lượng', 1) + '</span><b>' + (x.packKg ? esc(n2(x.packKg, 0)) + '<small>kg · 생산 입력 ' + esc(x.made ? x.made.n + '건' + (x.made.first ? ' · ' + md(x.made.first) + (x.made.last && x.made.last !== x.made.first ? '~' + md(x.made.last) : '') : '') : '') + '</small>' : '—<small>생산 입력 전</small>') + '</b></div>' +
       '<div class="hl"><span>수율 ' + vi('Hiệu suất', 1) + '</span><b>' + esc(x.yieldPct == null ? '—' : pct(x.yieldPct)) + '</b></div>' +
-      '<div><span>로스 ' + vi('Hao hụt', 1) + '</span><b>' + esc(n2(x.lossKg)) + '<small>kg ' + esc(x.lossPct == null ? '' : pct(x.lossPct)) + '</small></b></div>' +
+      '<div><span>로스 ' + vi('Hao hụt', 1) + '</span><b>' + (x.lossKg == null ? '—' : esc(n2(x.lossKg)) + '<small>kg ' + esc(x.lossPct == null ? '' : pct(x.lossPct)) + '</small>') + '</b></div>' +
       '<div><span>미분 ' + vi('Bột mịn', 1) + '</span><b>' + esc(n2(x.fineKg)) + '<small>kg ' + esc(x.finePct == null ? '' : pct(x.finePct)) + '</small></b></div>' +
       '<div><span>진비중 ' + vi('Tỷ trọng', 1) + '</span><b>' + (x.density ? esc(n2(x.density.avg, 3)) + '<small> ' + esc(n2(x.density.min, 3)) + '~' + esc(n2(x.density.max, 3)) + '</small>' : '—') + '</b></div>' +
       '<div><span>색상 판정 ' + vi('Màu', 1) + '</span><b>' + (x.colorOk || x.colorNg ? x.colorOk + '<small>적합</small> · <span style="color:' + (x.colorNg ? 'var(--bad)' : 'inherit') + '">' + x.colorNg + '</span><small>부적합</small>' : '—') + '</b></div></div>' +
-      (L.st === '진행' ? '<p class="calc">로스 = 배합량 − 총생산량 − 미분. 작업 중인 롯트는 배합 · 포장 날짜가 달라 마감 전까지 값이 바뀝니다.</p>' : '') +
+      '<p class="calc">총생산량 = 생산 입력(재고 \'생산\') 중 이 롯트 것 — 같은 제품 · 색상이고 이 롯트를 작업한 날 뒤 10일 안에 넣은 생산(제품검사성적서 로트와 같은 규칙). 로스 = 배합량 − 총생산량 − 미분.' +
+        (L.st === '진행' ? ' 작업 중인 롯트는 생산 입력이 다 들어오기 전까지 값이 바뀝니다.' : '') + '</p>' +
       '<p class="sec">배합 (배치당)' + vi('Công thức mỗi mẻ', 1) + '</p><div class="tw"><table class="t"><thead><tr><th>원료</th><th>배치당 kg</th><th>비율</th></tr></thead><tbody>' +
       L.recipe.map(function (r) { return '<tr><td class="l">' + esc(r.m) + '</td><td class="r">' + (r.parts ? '<small>' + esc(n2(r.parts[0], 3)) + ' / ' + esc(n2(r.parts[1], 3)) + '</small> ' : '') + esc(n2(r.kg, 3)) + '</td><td class="r">' + esc(tot ? n2(r.kg / tot * 100, 1) + '%' : '') + '</td></tr>'; }).join('') +
       '<tr class="sumr"><td class="l">배치당 투입량</td><td class="r">' + esc(n2(tot, 3)) + '</td><td class="r">100%</td></tr></tbody></table></div>' +
@@ -1365,7 +1360,7 @@ table.t tr.cur td{background:#F6F1FF}
       var k = el.getAttribute('data-in');
       if (k === 'date') return;
       S.sheet.f[k] = el.value;
-      if (k === 'batches' || k === 'bags' || k === 'mixKg') updDayCalc();
+      if (k === 'batches' || k === 'mixKg') updDayCalc();
       return;
     }
     if (S.sheet && S.sheet.kind === 'lot' && el.id === 'jOp') { S.sheet.opinion = el.value; return; }

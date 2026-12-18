@@ -186,7 +186,9 @@ body.pvon{overflow:hidden}
 .cd table.appr{justify-self:end;border-collapse:separate;border-spacing:0;border:.3mm solid var(--ql);border-radius:1.6mm;overflow:hidden;table-layout:fixed;font-size:8pt}
 .cd .appr th{width:20mm;height:5.6mm;background:var(--navy);color:#fff;font-weight:700;letter-spacing:.2em;padding:0 0 0 .2em;text-align:center;vertical-align:middle;border-left:.25mm solid #2f4a74}
 .cd .appr th.v{width:6.5mm;letter-spacing:0;padding:0;line-height:1.5;background:var(--navy2);border-left:none}
-.cd .appr td{height:16mm;border-left:.25mm solid var(--qls);border-top:.25mm solid var(--ql);vertical-align:bottom;text-align:center;padding:0 1mm 1.3mm}
+.cd .appr td{position:relative;height:16mm;border-left:.25mm solid var(--qls);border-top:.25mm solid var(--ql);vertical-align:bottom;text-align:center;padding:0 1mm 1.3mm}
+.cd .appr td img.sg{position:absolute;left:50%;top:1.1mm;width:11.6mm;height:11.6mm;margin-left:-5.8mm;object-fit:contain;mix-blend-mode:multiply;pointer-events:none}
+.cd.z1 .appr td img.sg{top:.7mm;width:10mm;height:10mm;margin-left:-5mm}
 .cd .appr td b{display:block;font-size:8.8pt;font-weight:700;color:var(--navy);letter-spacing:.12em;margin-right:-.12em;white-space:nowrap;overflow:hidden}
 .cd .qrule{height:.5mm;background:var(--navy);margin-top:3.5mm}
 .cd .qrule2{height:.25mm;background:var(--qgold);margin-top:.7mm}
@@ -201,6 +203,15 @@ body.pvon{overflow:hidden}
 .cd .qto .fv{flex:1;min-width:0;text-align:left;font-weight:700;color:var(--navy);font-size:10pt;white-space:nowrap;overflow:hidden}
 .cd .qto .fv.wr{white-space:normal;line-height:1.15}
 /* 시험 표 */
+.rptbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px}
+.rptbar label.btn{cursor:pointer}
+.rptbar label.btn.dis{opacity:.55;pointer-events:none}
+.rptbar .rptlink{font-size:13.5px;font-weight:700;color:var(--vc,#1E5AA8);text-decoration:underline;text-underline-offset:2px}
+.rptok{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#EEF4FB;font-size:13.5px;line-height:1.6}
+.rptok .rptcp{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rptok details{margin-top:8px}
+.rptok summary{cursor:pointer;font-weight:700}
+.rptpre{white-space:pre-wrap;word-break:break-all;max-height:220px;overflow:auto;margin:6px 0 0;padding:8px;background:#fff;border:1px solid var(--line,#e2e6ec);border-radius:8px;font-size:12px;line-height:1.5}
 .lottab{width:100%;border-collapse:collapse;font-size:13.5px}
 .lottab th,.lottab td{padding:9px 8px;border-bottom:1px solid var(--line,#e2e6ec);text-align:left;vertical-align:top}
 .lottab thead th{font-size:12px;color:var(--mu,#6b7684);font-weight:700}
@@ -257,6 +268,9 @@ body.pvon{overflow:hidden}
 .cd .qnotes .nb{padding:2.2mm 3.5mm 2.3mm;font-size:8.3pt;line-height:1.6}
 .cd .qnotes p{padding-left:3.4mm;text-indent:-3.4mm}
 .cd .qnotes p::before{content:"";display:inline-block;width:1.2mm;height:1.2mm;background:var(--qgold);margin-right:2.2mm;vertical-align:.35mm}
+.cd .qnotes p.fine{padding-left:0;text-indent:0;margin-top:.5mm;font-size:5.6pt;line-height:1.35;color:#A9B0BB;letter-spacing:0}
+.cd .qnotes p.fine::before{display:none}
+.cd .ctab td.res small.vref{display:block;margin-top:.4mm;font-size:6.4pt;line-height:1.3;color:var(--qmu);font-weight:500}
 /* 증명 · 회사 · 도장 */
 .cd .csign{margin-top:auto;padding-top:4mm;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6mm}
 .cd .csign .stm{font-size:9.4pt;color:var(--navy);font-weight:700;line-height:1.55}
@@ -514,6 +528,26 @@ body.pvon{overflow:hidden}
     var ok = nums.every(function (x) { var n = +x; return (r.lo == null || (r.lx ? n > r.lo : n >= r.lo - 1e-9)) && (r.hi == null || (r.hx ? n < r.hi : n <= r.hi + 1e-9)); });
     return ok ? '合' : '不';
   }
+  /* v156 (2026-12-18 지시 "하부칩 성적서 유해성분 어디갔나? 총 휘발성 유기화합물 (TVOCs) 이 규격대로 가자" ·
+     "공인성적서를 우리가 최신본을 항상 첨부할테니 그거 보고 하도록"): TVOCs = 벤젠 · 톨루엔 · 에틸벤젠 · 자일렌 총량, 기준 50 mg/kg 이하(벤젠 1 이하).
+     결과는 기본값에 첨부한 공인시험성적서(번호 · 발급일 · 기관 · 읽은 총량 · 벤젠). 성적서 번호가 없으면 빈칸 → 발행하지 않음 */
+  var VOC_LIM = { tot: 50, bz: 1 };
+  function vocOk(v, lim) {
+    v = tr(v).replace(/\s+/g, '');
+    if (!v) return '';
+    if (/^(불검출|N\.?D\.?|ND|검출안됨|-)$/i.test(v)) return '合';
+    var m = /^<(\d+(?:\.\d+)?)$/.exec(v);
+    if (m) return Number(m[1]) <= lim ? '合' : '?';
+    var n = Number(v.replace(/,/g, ''));
+    return isFinite(n) && n >= 0 ? (n <= lim ? '合' : '不') : '?';
+  }
+  function vocRow(v) {
+    v = v || {};
+    var no = tr(v.no), tot = tr(v.tot), bz = tr(v.bz), a = vocOk(tot, VOC_LIM.tot), b = vocOk(bz, VOC_LIM.bz);
+    var pj = !no ? '' : a === '不' || b === '不' ? '不' : a === '?' || b === '?' ? '?' : '合';
+    var res = [tot ? '총량 ' + tot : '', bz ? '벤젠 ' + bz : ''].filter(Boolean).join(' · ') || (no ? '공인시험성적서 ' + no : '');
+    return { n: 'TVOCs', no: no, date: v.date, org: tr(v.org), tot: tot, bz: bz, pj: pj, res: res, crit: '50 이하 (벤젠 1 이하)', show: true, file: tr(v.file) };
+  }
   /** 인쇄할 시험 항목 */
   function rowsOf(g) {
     var F = formOf(g.form), st = setOf(), pc = g.pk === 'ton' ? st.ton : st.bag, v = F.voc || {};
@@ -523,7 +557,7 @@ body.pvon{overflow:hidden}
       sieve: F.sieve.map(function (s, i) { return { n: '입도 ' + s[0], size: s[0], crit: s[1], res: g['s' + i], pj: judge(g['s' + i], s[1]) }; }),
       pack: { n: '포장 중량', crit: pc, res: g.pack, pj: judge(g.pack, pc) },
       mark: { n: '포장 표시', crit: F.mark, res: '이상 없음', pj: '合' },
-      voc: { n: '유해물질 성적서', no: tr(v.no), date: v.date, org: tr(v.org), pj: tr(v.no) ? '合' : '', show: !!tr(v.no) }   // 성적서 번호가 없으면 항목을 싣지 않음
+      voc: vocRow(v)   // v156 늘 실음 — SPS-KSSFIA1-1944:2024 표 3: TVOCs 50 이하, 다만 벤젠 1 이하 (공인시험성적서로 갈음)
     };
   }
   function checkOf(g) {
@@ -541,7 +575,8 @@ body.pvon{overflow:hidden}
     var blank = all.filter(function (x) { return !x.pj; }).map(function (x) { return x.n; });
     if (!tr(g.lot)) blank.unshift('로트번호');
     if (!okDate(normDate(g.tdate))) blank.unshift('검사일자');
-    if (blank.length) return { k: 'blank', t: '빈 칸: ' + blank.join(', ') + ' — 빈 칸을 채워야 발행됩니다. 자주 쓰는 값은 ‘기본값’에 넣어 두면 처음부터 들어갑니다.' };
+    if (blank.length) return { k: 'blank', t: '빈 칸: ' + blank.map(function (x) { return x === 'TVOCs' ? 'TVOCs 공인시험성적서' : x; }).join(', ') + ' — 빈 칸을 채워야 발행됩니다. ' +
+      (blank.indexOf('TVOCs') >= 0 ? 'TVOCs는 ‘기본값’ 탭의 이 양식 칸에서 최신 공인시험성적서를 첨부하고 저장하면 들어갑니다.' : '자주 쓰는 값은 ‘기본값’에 넣어 두면 처음부터 들어갑니다.') };
     return { k: 'ok', t: '' };
   }
   function printable(g) { var c = checkOf(g); return g.on && c.k === 'ok'; }   // v153b: 빈 칸 · 기준 밖 · 양식 미선택은 발행하지 않음
@@ -561,6 +596,11 @@ body.pvon{overflow:hidden}
     return JSON.stringify([tr(T.cust), tr(T.place), normDate(T.issue), g.form, F.std || '', FIELDS.map(function (f) { return tr(g[f]); })]);
   }
   function idsOf(g) { return g.lines.map(function (l) { return l.id; }); }
+  /** 결재란 도장: 검사자 · 승인자 이름과 같은 결재 도장(서버 — 관리자 화면에만)이 있으면 찍음 */
+  function signImg(name) {
+    var m = (S.I && S.I.sign) || {}, src = m[tr(name).replace(/\s+/g, '')];
+    return src && /^data:image\/png;base64,/.test(src) ? '<img class="sg" src="' + src + '" alt="">' : '';
+  }
   function docHtml(g, opt) {
     opt = opt || {};
     var I = S.I || {}, co = I.co || {}, hd = I.head || {}, F = formOf(g.form), R = rowsOf(g), T = S.top || {}, st = setOf();
@@ -574,7 +614,7 @@ body.pvon{overflow:hidden}
       '<div class="qtitle"><h1>제품검사성적서</h1><div class="en">INSPECTION CERTIFICATE</div>' +
       '<div class="qmeta"><div class="qrow"><span class="k">성적서 No.</span><span class="v">' + (no ? '<b class="no">' + esc(no) + '</b>' : '<span class="ph">' + (opt.ph ? '인쇄할 때 매김' : '') + '</span>') + '</span></div>' +
       '<div class="qrow"><span class="k">발행일자</span><span class="v">' + esc(dateKo(normDate(T.issue))) + '</span></div></div></div>' +
-      '<table class="appr" aria-label="확인"><tr><th class="v" rowspan="2">확<br>인</th><th>검사자</th><th>승인자</th></tr><tr><td><b>' + esc(tr(g.tester)) + '</b></td><td><b>' + esc(tr(g.approver)) + '</b></td></tr></table></header>' +
+      '<table class="appr" aria-label="확인"><tr><th class="v" rowspan="2">확<br>인</th><th>검사자</th><th>승인자</th></tr><tr><td>' + signImg(g.tester) + '<b>' + esc(tr(g.tester)) + '</b></td><td>' + signImg(g.approver) + '<b>' + esc(tr(g.approver)) + '</b></td></tr></table></header>' +
       '<div class="qrule"></div><div class="qrule2"></div>';
     h += '<section class="qparties"><div class="qcard"><div class="qch">납 품 정 보<small>DELIVERY</small></div><div class="qto">' +
       '<div class="r"><span class="k">납 품 처</span><span class="v">' + fv(tr(T.cust), 15) + '</span></div>' +
@@ -598,16 +638,22 @@ body.pvon{overflow:hidden}
     });
     h += '<tr>' + num() + '<td class="it" rowspan="2">포 장</td><td class="sub">중량<small>' + (g.pk === 'ton' ? '톤백 1개' : '25 kg 포 1개') + '</small></td><td class="un">kg</td><td class="cr c">' + esc(R.pack.crit) + '</td><td class="res">' + esc(tr(R.pack.res)) + '</td>' + pjHtml(R.pack.pj) + '</tr>';
     h += '<tr>' + num() + '<td class="sub">표시</td><td class="un">–</td><td class="cr">' + esc(R.mark.crit) + '</td><td class="res">이상 없음</td>' + pjHtml('合') + '</tr>';
-    if (R.voc.show) h += '<tr>' + num() + '<td class="it">유해물질</td><td class="sub">T-VOCs<small>Benzene · Toluene<br>Ethylbenzene · Xylene</small></td><td class="un">mg/kg</td><td class="cr c">총량 50 이하<small style="display:block;font-size:7pt;color:var(--qmu)">Benzene 1 이하</small></td>' +
-      '<td class="res sm">' + (R.voc.no ? '공인시험성적서<br><b>' + esc(R.voc.no) + '</b>' + (dateDot(R.voc.date) ? '<br>' + esc(dateDot(R.voc.date)) + ' 발급' : '') : '') + '</td>' + pjHtml(R.voc.pj) + '</tr>';
+    if (R.voc.show) {
+      var vv = R.voc, vref = vv.no ? esc(vv.no) + (dateDot(vv.date) ? '<br>' + esc(dateDot(vv.date)) + ' 발급' : '') : '';
+      h += '<tr>' + num() + '<td class="it">유해물질</td><td class="sub">총 휘발성<br>유기화합물<small>TVOCs</small></td><td class="un">mg/kg</td><td class="cr c">50 이하<small style="display:block;font-size:7pt;color:var(--qmu)">다만, 벤젠은 1 이하</small></td>' +
+        '<td class="res sm">' + (!vv.no ? '' : vv.tot || vv.bz ? [vv.tot ? '총량 <b>' + esc(vv.tot) + '</b>' : '', vv.bz ? '벤젠 <b>' + esc(vv.bz) + '</b>' : ''].filter(Boolean).join('<br>') + '<small class="vref">' + vref + '</small>' :
+          '공인시험성적서<br><b>' + vref + '</b>') + '</td>' + pjHtml(vv.pj) + '</tr>';
+    }
     h += '</tbody></table>';
     // 종합 판정
     h += pass ? '<section class="cres"><div class="label">종합 판정<small>RESULT</small></div><div class="sum"><span class="big">적합</span><span class="hj">PASS</span><i class="sep"></i><span class="t">상기 검사 항목이 모두 기준에 적합합니다.</span></div></section>'
       : '<section class="cres blank"><div class="label">종합 판정<small>RESULT</small></div><div class="sum"><span class="big">　</span></div></section>';
-    if (priv && nt.on !== false && (nt.title || nt.body)) h += '<section class="cnote"><div class="lb">관급공사<br>사용 불가<small>RESTRICTED USE</small></div><div class="bd">' + (nt.title ? '<b>' + esc(nt.title) + '</b>' : '') + esc(nt.body || '') + '</div></section>';
-    var notes = R.voc.show ? ['유해물질 항목은 공인시험기관' + (R.voc.org ? '(' + R.voc.org + ')' : '') + '의 시험성적서로 갈음합니다.'] : [];
+    if (false) h += '<section class="cnote"><div class="lb">관급공사<br>사용 불가<small>RESTRICTED USE</small></div><div class="bd">' + (nt.title ? '<b>' + esc(nt.title) + '</b>' : '') + esc(nt.body || '') + '</div></section>';
+    var notes = ['총 휘발성 유기화합물(TVOCs)은 벤젠 · 톨루엔 · 에틸벤젠 · 자일렌의 총량이며, 공인시험기관' + (R.voc.org ? '(' + R.voc.org + ')' : '') + '의 시험성적서로 갈음합니다.'];
+    // v156 (2026-12-18 10:00 지시 "관급공사 사용불가 이거는 … 받는입장에서 기분나쁘니 삭제하고 비고에 작게 … 아주 작게 잘안보이게"): 사내 기준 양식만, 비고 맨 끝 작은 글씨
+    var fine = priv && nt.on !== false && nt.body ? nt.body : '';
     if (F.note) notes.push(F.note);
-    if (notes.length) h += '<section class="qnotes"><div class="qch">비 고<small>NOTES</small></div><div class="nb">' + notes.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + '</div></section>';
+    if (notes.length || fine) h += '<section class="qnotes"><div class="qch">비 고<small>NOTES</small></div><div class="nb">' + notes.map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') + (fine ? '<p class="fine">' + esc(fine) + '</p>' : '') + '</div></section>';
     var seal = I.seal && /^data:image\/png;base64,/.test(I.seal) ? I.seal : '';
     h += '<section class="csign"><p class="stm">상기 제품은 위 적용 기준에 따라 검사하였으며, 그 결과가 위와 같음을 증명합니다.<small>' + esc(dateKo(normDate(T.issue))) + '</small></p>' +
       '<div class="who"><div class="nm"><b>' + esc(co.name || '') + '</b><span>대표이사 ' + esc(co.ceo || '') + '</span></div><i>(인)' + (seal ? '<img src="' + seal + '" alt="">' : '') + '</i></div></section>';
@@ -710,7 +756,7 @@ body.pvon{overflow:hidden}
       '<span></span>' +
       R.sieve.map(function (s, k) { return inp('s' + k, '입도 ' + esc(s.size) + ' (%)', ' <small>' + esc(s.crit) + '</small>', 20); }).join('') + '</div>';
     h += '<div class="fgrid" style="margin-top:10px">' + inp('qtyTxt', '출고량', '', 40) + '<span></span>' + inp('tester', '검사자', '', 20) + inp('approver', '승인자', '', 20) + '</div>';
-    if (!R.voc.no) h += '<p class="hint" style="margin:10px 0 0">유해물질(T-VOCs) 공인시험성적서 번호가 없어 이 성적서에는 유해물질 항목이 빠집니다. 넣으려면 ‘기본값’ → ' + esc(F.label) + ' → 유해물질 성적서 번호에 넣으십시오.</p>';
+    if (!R.voc.no) h += '<p class="hint" style="margin:10px 0 0;color:var(--bad)">' + esc(F.label) + ' 양식에 TVOCs 공인시험성적서가 없어 발행할 수 없습니다 — 화면 위쪽 ‘기본값’ 탭 → ' + esc(F.label) + ' 칸의 [성적서 파일 첨부]로 최신 공인시험성적서를 올리고 [기본값 저장]을 누르십시오.</p>';
     return h + '</div></section>';
   }
   /** 칸을 고치는 동안: 입력 칸은 그대로 두고 머리(제목 · 상태) · 알림 · 칸 색만 새로 (커서 · 한글 조합이 끊기지 않게) */
@@ -737,7 +783,7 @@ body.pvon{overflow:hidden}
     var known = rows.filter(function (x) { return x.lot; }), ship = (S.I.ship && S.I.ship.date) || '';
     if (g.auto.unknownKg > 0) h += '<br><span style="color:var(--bad)">생산 로트를 알 수 없는 ' + esc(fmt(Math.round(g.auto.unknownKg * 1000) / 1000)) + ' kg — ' +
       (known.length ? '로트번호 칸에는 생산일을 아는 로트만 들어갔습니다. ' : '재고 기록에 이만큼의 생산 기록이 없어 로트번호 · 검사일자가 비어 있습니다. ') +
-      '품질관리 일일 기록의 ‘25kg 포장’을 채우거나 재고 ‘생산’을 넣으면 다시 열 때 로트가 잡힙니다' + (known.length ? '.' : ' — 지금 발행하려면 두 칸을 직접 넣으십시오.') + '</span>';
+      '생산 입력(재고 ‘생산’)에 그 생산을 넣으면 다시 열 때 로트가 잡힙니다' + (known.length ? '.' : ' — 지금 발행하려면 두 칸을 직접 넣으십시오.') + '</span>';
     var late = known.filter(function (x) { return ship && x.pdate > ship; }).map(function (x) { return x.lot; });
     if (late.length) h += '<br><span style="color:var(--bad)">출고일(' + esc(md(ship)) + ')보다 생산 기록 날짜가 늦은 로트: ' + esc(uniq(late).join(', ')) + ' — 생산을 나중에 입력한 것으로 보입니다. 로트번호와 검사일자를 확인하십시오.</span>';
     return h;
@@ -781,19 +827,19 @@ body.pvon{overflow:hidden}
     FORMS.forEach(function (k) {
       var x = F.forms[k], p = 'forms.' + k + '.';
       if (!x) return;
-      h += '<section class="card"><h2>' + esc(x.label) + (x.priv ? ' <span class="st priv">관급공사 사용 불가 안내가 함께 인쇄됨</span>' : '') + '</h2>' +
+      h += '<section class="card"><h2>' + esc(x.label) + (x.priv ? ' <span class="st priv">관급 사용 제한 문구가 비고에 작게 인쇄됨</span>' : '') + '</h2>' +
         '<div class="fgrid">' + inp(p + 'std', '적용 기준', 60, ' <small>성적서 표 위 띠에 인쇄</small>', 'wf') + inp(p + 'tester', '검사자', 20) + inp(p + 'approver', '승인자', 20) + '</div>' +
         '<p class="sec">비중</p><div class="fgrid">' + inp(p + 'dens', '기준', 30) + inp(p + 'def.dens', '기본 결과', 20, ' <small>실측이 없을 때</small>') + '</div>' +
         '<p class="sec">입도 분포 (%) <small>체눈 크기 · 기준 · 기본 결과</small></p>' +
         x.sieve.map(function (s, i) { return '<div class="fgrid g3" style="margin-bottom:8px">' + inp(p + 'sieve.' + i + '.0', '체눈 크기', 30) + inp(p + 'sieve.' + i + '.1', '기준', 30) + inp(p + 'def.sieve.' + i, '기본 결과', 20) + '</div>'; }).join('') +
         '<p class="sec">포장 · 표시 · 외관</p><div class="fgrid g3">' + inp(p + 'def.bag', '25 kg 포 기본 중량', 20) + inp(p + 'def.ton', '톤백 기본 중량', 20) + '<span></span>' + area(p + 'mark', '포장 표시 기준', 80) + area(p + 'look', '외관 기준', 120) + '</div>' +
-        '<p class="sec">유해물질(T-VOCs) 공인시험성적서</p><div class="fgrid g3">' + inp(p + 'voc.no', '성적서 번호', 40) + inp(p + 'voc.date', '발급일자', 10, ' <small>예: 2026-02-10</small>') + inp(p + 'voc.org', '발급기관', 40) + '</div>' +
+        rptHtml(k, x, p, inp) +
         '<p class="sec">비고 문구</p><div class="fgrid">' + area(p + 'note', '비고 (없으면 빈칸)', 200) + '</div></section>';
     });
     var n = F.notice || {};
-    h += '<section class="card"><h2>관급공사 사용 불가 안내 <small>사내 기준 성적서(NM-CHIP · 일반 EPDM)에 인쇄</small></h2>' +
+    h += '<section class="card"><h2>관급 사용 제한 문구 <small>사내 기준 성적서(NM-CHIP · 일반 EPDM) 비고 맨 끝에 아주 작은 글씨로 인쇄</small></h2>' +
       '<label class="fld" style="margin:0 0 10px"><span>인쇄</span><select class="inp" data-s="notice.on"><option value="1"' + (n.on !== false ? ' selected' : '') + '>인쇄함</option><option value="0"' + (n.on === false ? ' selected' : '') + '>인쇄 안 함</option></select></label>' +
-      '<div class="fgrid">' + inp('notice.title', '제목', 40, '', 'wf') + area('notice.body', '본문', 400, 4) + '</div></section>';
+      '<div class="fgrid">' + area('notice.body', '문구', 400, 3) + '</div></section>';
     h += '<section class="card"><h2>포장 중량 기준 (kg) <small>중심값 ± 허용차</small></h2><div class="fgrid">' + inp('bag', '25 kg 포', 30) + inp('ton', '톤백', 30) + '</div></section>';
     h += '<section class="card"><h2>제품별 양식 · 제품명</h2><p class="hint" style="margin:0 0 8px">출고한 제품에 어느 성적서 양식을 쓸지와 성적서에 찍힐 제품명입니다. ‘직접 고름’은 발행할 때마다 고릅니다.</p><table class="maptab"><tbody>' +
       mapRows(F).map(function (k) {
@@ -806,6 +852,51 @@ body.pvon{overflow:hidden}
     if (S.setMsg) h += '<p class="okbox" role="status">' + esc(S.setMsg) + '</p>';
     return h + '<p style="margin:12px 0 0"><button type="button" class="btn" data-act="setsave"' + (S.setBusy ? ' disabled' : '') + '>' + (S.setBusy ? '저장 중…' : '기본값 저장') + '</button>' +
       ' <button type="button" class="btn ghost" data-act="setreset"' + (S.setBusy ? ' disabled' : '') + '>저장한 값으로 되돌리기</button></p>';
+  }
+  /* v156 공인시험성적서 첨부 (2026-12-18 09:53 지시 "공인성적서를 우리가 최신본을 항상 첨부할테니 그거 보고 하도록"):
+     양식마다 [성적서 파일 첨부] → 서버가 'NMC 공인시험성적서' 폴더에 남기고 글자 인식으로 읽은 값을 돌려줌 → 칸에 넣고, [기본값 저장]을 눌러야 성적서에 쓰임 */
+  var RPT_MAX = 14 * 1024 * 1024;
+  function rptHtml(k, x, p, inp) {
+    var v = x.voc || {}, R = (S.rpt || {})[k] || {};
+    var h = '<p class="sec">TVOCs 공인시험성적서 <small>최신본을 첨부하면 성적서 번호 · 발급일자 · 결과를 읽어 넣습니다</small></p>' +
+      '<div class="rptbar"><label class="btn sm' + (R.busy ? ' dis' : '') + '"><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" data-rpt="' + k + '"' + (R.busy ? ' disabled' : '') + ' hidden>' +
+      (R.busy ? '읽는 중…' : '성적서 파일 첨부') + '</label>' +
+      (v.file ? '<a class="rptlink" href="https://drive.google.com/file/d/' + encodeURIComponent(v.file) + '/view" target="_blank" rel="noopener">첨부한 성적서 열기' + (v.fname ? ' · ' + esc(v.fname) : '') + '</a>' : '<span class="hint">첨부한 성적서 없음</span>') + '</div>';
+    if (R.err) h += '<p class="err" role="alert">' + esc(R.err) + '</p>';
+    if (R.done) {
+      var q = R.done.parsed || {}, miss = [['no', '성적서 번호'], ['date', '발급일자'], ['tot', 'TVOCs 총량'], ['bz', '벤젠']].filter(function (a) { return !q[a[0]]; }).map(function (a) { return a[1]; });
+      h += '<div class="rptok" role="status"><b>' + esc(R.done.name) + '</b>을(를) 읽어 아래 칸에 넣었습니다. 성적서 원본과 맞는지 확인하고 [기본값 저장]을 누르십시오.' +
+        (R.done.read ? '' : ' <span style="color:var(--bad)">글자를 읽지 못했습니다 — 칸을 직접 채우십시오.</span>') +
+        (miss.length && R.done.read ? ' <span style="color:var(--bad)">못 찾은 칸: ' + esc(miss.join(', ')) + ' — 직접 넣으십시오.</span>' : '') +
+        (q.sample ? '<br><small>시료명: ' + esc(q.sample) + '</small>' : '') +
+        '<div class="rptcp">다른 양식에도 같은 성적서 넣기: ' + FORMS.filter(function (f) { return f !== k && S.setF.forms[f]; }).map(function (f) {
+          return '<button type="button" class="btn ghost sm" data-act="rptcopy" data-v="' + k + '>' + f + '">' + esc(S.setF.forms[f].label) + '</button>';
+        }).join(' ') + '</div>' +
+        (R.done.excerpt ? '<details><summary>읽은 원문 일부</summary><pre class="rptpre">' + esc(R.done.excerpt) + '</pre></details>' : '') + '</div>';
+    }
+    return h + '<div class="fgrid g3">' + inp(p + 'voc.no', '성적서 번호', 40) + inp(p + 'voc.date', '발급일자', 10, ' <small>예: 2026-02-10</small>') + inp(p + 'voc.org', '발급기관', 40) + '</div>' +
+      '<div class="fgrid g3" style="margin-top:8px">' + inp(p + 'voc.tot', 'TVOCs 총량 (mg/kg)', 20, ' <small>기준 50 이하 · 불검출 또는 숫자</small>') + inp(p + 'voc.bz', '벤젠 (mg/kg)', 20, ' <small>기준 1 이하</small>') + '<span></span></div>';
+  }
+  function rptRead(k, file) {
+    if (!file || !S.setF) return;
+    var R = (S.rpt = S.rpt || {})[k] = { busy: false };
+    if (!/\.(pdf|jpe?g|png)$/i.test(file.name)) { R.err = 'PDF · JPG · PNG 파일만 올릴 수 있습니다.'; render(); return; }
+    if (file.size > RPT_MAX) { R.err = '파일이 너무 큽니다 (14 MB 까지).'; render(); return; }
+    R.busy = true; render();
+    var fr = new FileReader();
+    fr.onerror = function () { R.busy = false; R.err = '파일을 읽지 못했습니다.'; render(); };
+    fr.onload = function () {
+      var b64 = String(fr.result || '').replace(/^data:[^,]*,/, '');
+      call('apiCertRptRead', [{ name: file.name, data: b64 }]).then(function (d) {
+        R.busy = false; R.done = d;
+        var v = S.setF.forms[k].voc = S.setF.forms[k].voc || {}, q = d.parsed || {};
+        ['no', 'date', 'org', 'tot', 'bz'].forEach(function (f) { if (q[f]) v[f] = q[f]; });
+        if (q.no || q.date) { if (!q.tot) v.tot = ''; if (!q.bz) v.bz = ''; }   // 새 성적서인데 결과를 못 읽었으면 예전 값을 남기지 않음
+        v.file = d.file || ''; v.fname = d.name || '';
+        S.setMsg = ''; render();
+      }, function (e) { R.busy = false; if (!isAuth(e)) R.err = errText(e); render(); });
+    };
+    fr.readAsDataURL(file);
   }
   /** 제품별 양식 칸: 재고품목의 제품(규격이 mm면 규격마다) + 저장된 칸 */
   function mapRows(F) {
@@ -973,6 +1064,7 @@ body.pvon{overflow:hidden}
       case 'print': doPrint(); return;
       case 'setreset': S.setF = null; S.setMsg = ''; S.setErr = ''; render(); return;
       case 'setsave': saveSet(); return;
+      case 'rptcopy': (function (a, b) { var F = S.setF; if (!F || !F.forms[a] || !F.forms[b]) return; F.forms[b].voc = JSON.parse(JSON.stringify(F.forms[a].voc || {})); toast(F.forms[b].label + ' 칸에도 넣었습니다. [기본값 저장]을 누르십시오.'); render(); })(String(v).split('>')[0], String(v).split('>')[1]); return;
     }
   }
   function saveSet() {
@@ -995,6 +1087,7 @@ body.pvon{overflow:hidden}
   });
   document.addEventListener('change', function (ev) {
     var el = ev.target, gi = el.getAttribute('data-gf'), on = el.getAttribute('data-gon'), s = el.getAttribute('data-s');
+    if (el.getAttribute('data-rpt')) { var fk = el.getAttribute('data-rpt'), fl = el.files && el.files[0]; el.value = ''; if (fl && FORMS.indexOf(fk) >= 0) rptRead(fk, fl); return; }
     if (el.getAttribute('data-t') === 'issue' && S.G) { var nd = normDate(el.value); if (nd !== el.value) el.value = nd; S.top.issue = nd; S.G = S.G.map(fill); render(); return; }
     if (on != null) {   // 인쇄에 넣기 · 빼기: 카드 흐림만 (누른 칸이 그대로 있게)
       var oi = Number(on), g = S.G[oi], card = root.querySelector('[data-g="' + oi + '"]');
