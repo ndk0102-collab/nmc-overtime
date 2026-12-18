@@ -189,6 +189,9 @@ body.pvon{overflow:hidden}
 .cd .appr td{position:relative;height:16mm;border-left:.25mm solid var(--qls);border-top:.25mm solid var(--ql);vertical-align:bottom;text-align:center;padding:0 1mm 1.3mm}
 .cd .appr td img.sg{position:absolute;left:50%;top:1.1mm;width:11.6mm;height:11.6mm;margin-left:-5.8mm;object-fit:contain;mix-blend-mode:multiply;pointer-events:none}
 .cd.z1 .appr td img.sg{top:.7mm;width:10mm;height:10mm;margin-left:-5mm}
+.cd .appr td img.sg.only{top:50%;width:13mm;height:13mm;margin:-6.5mm 0 0 -6.5mm}
+.cd.z1 .appr td img.sg.only{width:11mm;height:11mm;margin:-5.5mm 0 0 -5.5mm}
+.cd .appr .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cd .appr td b{display:block;font-size:8.8pt;font-weight:700;color:var(--navy);letter-spacing:.12em;margin-right:-.12em;white-space:nowrap;overflow:hidden}
 .cd .qrule{height:.5mm;background:var(--navy);margin-top:3.5mm}
 .cd .qrule2{height:.25mm;background:var(--qgold);margin-top:.7mm}
@@ -597,6 +600,11 @@ body.pvon{overflow:hidden}
   }
   function idsOf(g) { return g.lines.map(function (l) { return l.id; }); }
   /** 결재란 도장: 검사자 · 승인자 이름과 같은 결재 도장(서버 — 관리자 화면에만)이 있으면 찍음 */
+  /** 결재란 한 칸: 결재 도장이 있으면 도장만(이름 글자는 화면에 안 보이게 — 2026-12-18 10:23 지시), 없으면 이름 */
+  function apprCell(name) {
+    var img = signImg(name);
+    return img ? img.replace('class="sg"', 'class="sg only"') + '<span class="vh">' + esc(tr(name)) + '</span>' : '<b>' + esc(tr(name)) + '</b>';
+  }
   function signImg(name) {
     var m = (S.I && S.I.sign) || {}, src = m[tr(name).replace(/\s+/g, '')];
     return src && /^data:image\/png;base64,/.test(src) ? '<img class="sg" src="' + src + '" alt="">' : '';
@@ -608,13 +616,13 @@ body.pvon{overflow:hidden}
     var all = [R.look, R.dens].concat(R.sieve, [R.pack, R.mark], R.voc.show ? [R.voc] : []);
     var pass = all.every(function (x) { return x.pj === '合'; });
     var no = NOS[sigOf(g)] || '';
-    var h = '<section class="pg cd' + (opt.z ? ' ' + opt.z : '') + (opt.draft ? ' draft' : '') + '">' +
+    var h = '<section class="pg cd' + (opt.z ? ' ' + opt.z : '') + (opt.draft ? ' draft' : '') + '"' + (opt.rh ? ' style="--rh:' + opt.rh + 'mm"' : '') + '>' +
       '<div class="qtop"><i></i><b></b></div>' +
       '<header class="qh"><div class="qbrand"><img src="' + LOGO + '" alt=""><div class="qco"><b>' + esc(co.name || '') + '</b>' + (hd.nameEn ? '<span>' + esc(hd.nameEn) + '</span>' : '') + '</div></div>' +
       '<div class="qtitle"><h1>제품검사성적서</h1><div class="en">INSPECTION CERTIFICATE</div>' +
       '<div class="qmeta"><div class="qrow"><span class="k">성적서 No.</span><span class="v">' + (no ? '<b class="no">' + esc(no) + '</b>' : '<span class="ph">' + (opt.ph ? '인쇄할 때 매김' : '') + '</span>') + '</span></div>' +
       '<div class="qrow"><span class="k">발행일자</span><span class="v">' + esc(dateKo(normDate(T.issue))) + '</span></div></div></div>' +
-      '<table class="appr" aria-label="확인"><tr><th class="v" rowspan="2">확<br>인</th><th>검사자</th><th>승인자</th></tr><tr><td>' + signImg(g.tester) + '<b>' + esc(tr(g.tester)) + '</b></td><td>' + signImg(g.approver) + '<b>' + esc(tr(g.approver)) + '</b></td></tr></table></header>' +
+      '<table class="appr" aria-label="확인"><tr><th class="v" rowspan="2">확<br>인</th><th>검사자</th><th>승인자</th></tr><tr><td>' + apprCell(g.tester) + '</td><td>' + apprCell(g.approver) + '</td></tr></table></header>' +
       '<div class="qrule"></div><div class="qrule2"></div>';
     h += '<section class="qparties"><div class="qcard"><div class="qch">납 품 정 보<small>DELIVERY</small></div><div class="qto">' +
       '<div class="r"><span class="k">납 품 처</span><span class="v">' + fv(tr(T.cust), 15) + '</span></div>' +
@@ -660,25 +668,38 @@ body.pvon{overflow:hidden}
     h += '<footer class="qf"><span>' + [co.addr, tel ? 'T ' + tel : '', fax ? 'F ' + fax : '', co.web].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ') + '</span>' + (hd.slogan ? '<span class="tag">' + esc(hd.slogan) + '</span>' : '') + '</footer>';
     return h + '</section>';
   }
-  /* 한 장에 맞추기: 화면 밖에 그려 재 보고, 넘치면 z1 → z2 */
-  var FITS = {}, mbox = null;
+  /* 한 장에 맞추기: 화면 밖에 그려 재 보고, 넘치면 z1 → z2.
+     v157 (2026-12-18 10:23 지시 "한장에 아래 공백 남게 하지말고 꽉채워라"): 남으면 표 줄 높이(--rh)를 키워 서명 위 빈자리를 없앰 → { z, rh } */
+  var FITS = {}, mbox = null, RH0 = 8.2, RH_MAX = 16, GAP_MM = 3;
   function fitOf(g) {
     var key = JSON.stringify([g.key, FIELDS.map(function (f) { return g[f]; }), g.form, S.top, S.I && S.I.set, S.I && S.I.co, NOS[sigOf(g)] || '']);
     if (FITS[key]) return FITS[key];
     if (!mbox) { mbox = document.createElement('div'); mbox.className = 'mailoff'; mbox.setAttribute('aria-hidden', 'true'); document.body.appendChild(mbox); }
-    var z = '', steps = ['', 'z1', 'z2'];
+    var measure = function (z, rh) {
+      mbox.innerHTML = docHtml(g, { z: z, rh: rh });
+      var pg = mbox.firstElementChild, R = pg.getBoundingClientRect(), mm = R.width / 210, f = pg.querySelector('.qf'), cs = pg.querySelector('.csign'), pv = cs && cs.previousElementSibling;
+      return { over: (f.getBoundingClientRect().bottom - (R.bottom - 7.5 * mm)) / mm, gap: cs && pv ? (cs.getBoundingClientRect().top - pv.getBoundingClientRect().bottom) / mm : 0 };
+    };
+    var z = '', steps = ['', 'z1', 'z2'], m0 = null;
     for (var i = 0; i < steps.length; i++) {
       z = steps[i];
-      mbox.innerHTML = docHtml(g, { z: z });
-      var pg = mbox.firstElementChild, R = pg.getBoundingClientRect(), mm = R.width / 210, f = pg.querySelector('.qf');
-      var over = (f.getBoundingClientRect().bottom - (R.bottom - 7.5 * mm)) / mm;
-      if (over <= 0.05) break;
+      m0 = measure(z, 0);
+      if (m0.over <= 0.05) break;
+    }
+    var out = { z: z, rh: 0 };
+    if (z === '' && m0 && m0.gap > GAP_MM + 1) {   // 남는 자리: 줄 높이를 키워 채움 (넘치지 않는 가장 큰 값)
+      var lo = RH0, hi = RH_MAX;
+      for (var k = 0; k < 8; k++) {
+        var mid = Math.round((lo + hi) / 2 * 100) / 100, r = measure('', mid);
+        if (r.over <= 0.05 && r.gap >= GAP_MM) lo = mid; else hi = mid;
+      }
+      if (lo > RH0 + 0.05) out.rh = Math.floor(lo * 10) / 10;
     }
     mbox.innerHTML = '';
-    FITS[key] = z;
-    return z;
+    FITS[key] = out;
+    return out;
   }
-  function pagesHtml(list, draft, ph) { return list.map(function (g) { return docHtml(g, { z: fitOf(g), draft: draft, ph: ph }); }).join(''); }
+  function pagesHtml(list, draft, ph) { return list.map(function (g) { var f = fitOf(g); return docHtml(g, { z: f.z, rh: f.rh, draft: draft, ph: ph }); }).join(''); }
 
   /* ───────── 그리기 ───────── */
   function loginHtml() {
