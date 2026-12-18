@@ -93,6 +93,7 @@ b,td,th,.num{font-variant-numeric:tabular-nums}
 .tag.ok{background:var(--ok-soft);color:var(--ok)}
 .tag.idle,.tag.nobase{background:var(--gray-soft);color:var(--gray)}
 .tag.rsv{background:#EFE7FB;color:#5B2E9E}
+.tag.wait{background:#E3F4F1;color:#0F6E62}
 
 /* 맨 위 알림 */
 .alerts{display:grid;gap:10px;margin:0 0 12px}
@@ -106,6 +107,9 @@ b,td,th,.num{font-variant-numeric:tabular-nums}
 .al.blue h3{color:var(--blue)}
 .al.pur{border-color:#CDB8EE;background:#F8F4FE}
 .al.pur h3{color:#5B2E9E}
+.al.wt{border-color:#A9D5CF;background:#F3FBF9}
+.al.wt h3{color:#0F6E62}
+.al .wtbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 0;padding:8px 0 0;border-top:1px solid rgba(0,0,0,.06)}
 .rsvbox{border:1.5px solid #CDB8EE;background:#F8F4FE;border-radius:12px;padding:12px;margin:0 0 10px}
 .rsvbox .fld{margin:0 0 10px}
 .al ul{list-style:none;margin:0;padding:0}
@@ -436,7 +440,7 @@ select.inp{padding:0 8px}
   var MAIL_RE = /^[^\s@,;<>"']{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}$/;
   var TABS = [['po', '발주 · 입고'], ['stock', '원자재 재고'], ['set', '원자재 · 공급처']];
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
-  var UNITS = ['kg', '톤', 'L', '포', '드럼', '톤백', '장', '개', '박스'];
+  var UNITS = ['kg', '톤', 'L', '포', '드럼', '톤백', '장', '개', '박스', '배치'];   // v142 배치 = 색상 안료처럼 배치로 세는 원료
   var ST_TXT = { short: '작업지시서 대비 부족', urgent: '긴급 발주', order: '발주 시기', ok: '충분', idle: '사용 기록 없음', nobase: '실사 필요' };
   var ST_ORD = { short: 0, urgent: 1, order: 2, ok: 3, nobase: 4, idle: 5 };
 
@@ -446,7 +450,7 @@ select.inp{padding:0 8px}
   var S = {
     authed: false, loginErr: '', err: '', I: null, busyLoad: null,
     tab: /^(po|stock|set)$/.test(q0.get('view') || '') ? q0.get('view') : 'po',
-    month: '', day: '', sh: null, setI: null, setS: null, setBusy: false, setErr: '', setMsg: '', stF: 'all'
+    month: '', day: '', sh: null, setI: null, setS: null, setBusy: false, setErr: '', setMsg: '', stF: 'all', waitBusy: false
   };
   var token = '';
   try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
@@ -477,6 +481,10 @@ select.inp{padding:0 8px}
   function fmt(n, d) { return Number(n || 0).toLocaleString('ko-KR', { maximumFractionDigits: d == null ? 3 : d }); }
   function won(n) { return fmt(Math.round(n), 0) + '원'; }
   function kg(n) { return n == null ? '—' : fmt(Math.round(n * 10) / 10, 1) + ' kg'; }
+  /* v142 배치로 세는 원료(색상 안료 — 그 색 롯트 니더 1배치에 1배치)는 배치, 나머지는 kg */
+  function isBat(x) { if (typeof x === 'string') x = stockOf(x) || itemOf(x); return !!(x && (x.bat || x.unit === '배치')); }
+  function qk(x, v) { return v == null ? '—' : isBat(x) ? fmt(Math.round(v * 10) / 10, 1) + ' 배치' : kg(v); }
+  function qu(x) { return isBat(x) ? '배치' : 'kg'; }
   function num(v) {
     var s = String(v == null ? '' : v).replace(/[,\s원₩]/g, '');
     if (s === '') return null;
@@ -683,6 +691,7 @@ select.inp{padding:0 8px}
     h += '</div>';
     h += '<div class="topbtns"><button type="button" class="btn big" data-act="new">＋ 발주서 작성</button><button type="button" class="btn ghost" data-act="newrsv">발주 예약</button><span class="sp"></span>' +
       '<button type="button" class="btn ghost sm" data-act="tab" data-v="stock">원자재 재고 보기</button></div>';
+    h += waitHtml();
     h += '<section class="card">' + calHtml() + (S.day ? dayHtml(S.day) : '') + '</section>';
     if (rsvs.length) h += '<section class="card"><h2>발주 예약 ' + rsvs.length + '건<small>예약 시각에 발주 · 메일 예약은 자동 발송 · 누르면 발주서</small></h2><ul class="rows">' + rsvs.map(poRow).join('') + '</ul></section>';
     var rest = open.filter(function (p) { return !p.late && p.due !== t; }).sort(function (a, b) { return a.due < b.due ? -1 : a.due > b.due ? 1 : 0; });
@@ -693,6 +702,38 @@ select.inp{padding:0 8px}
     var done = I.pos.filter(function (p) { return p.st === '입고 완료' || p.st === '취소'; }).sort(function (a, b) { return (b.done || b.date) < (a.done || a.date) ? -1 : 1; }).slice(0, 40);
     if (done.length) h += '<section class="card"><details class="more"><summary>입고 완료 · 취소 ' + done.length + '건 (최근)</summary><ul class="rows">' + done.map(poRow).join('') + '</ul></details></section>';
     return h;
+  }
+  /* v142 발주 대기 (2026-12-18 16:37 지시 "재고관리프로그램안에 넣고 발주대기로 넣어놔라"): 발주할 때까지 올려 두는 원자재.
+     원자재 재고의 [발주 대기]로 넣고, 그 원료를 담은 발주서(발주 · 예약)를 저장하면 저절로 빠짐 */
+  function waitList() {
+    return ((S.I && S.I.waits) || []).map(function (w) { return { w: w, x: stockOf(w.n) }; })
+      .sort(function (a, b) { var da = a.x && a.x.daysLeft != null ? a.x.daysLeft : 1e9, db = b.x && b.x.daysLeft != null ? b.x.daysLeft : 1e9; return da - db || (a.w.n < b.w.n ? -1 : 1); });
+  }
+  function waitLine(x) {
+    if (!x) return '원자재 목록에서 빠진 원료';
+    var a = ['추정 재고 ' + estTxt(x)];
+    if (x.avg > 0) a.push('하루 평균 ' + qk(x, x.avg));
+    if (x.daysLeft != null) a.push('약 ' + Math.floor(x.daysLeft) + '일분' + (x.runOut ? ' (' + mdw(x.runOut) + ' 바닥 예상)' : ''));
+    else if (x.est != null && !(x.avg > 0)) a.push('최근 28일 사용 없음');
+    if (x.need > 0) a.push('작업지시서 필요 ' + qk(x, x.need));
+    if (x.inc > 0) a.push('받을 양 ' + qk(x, x.inc));
+    if (x.orderBy && x.st === 'ok') a.push(mdw(x.orderBy) + '까지 발주');
+    return a.join(' · ');
+  }
+  function waitHtml() {
+    var W = waitList();
+    if (!W.length) return '';
+    var by = {};
+    W.forEach(function (e) { var sp = e.x && e.x.sup; if (sp) (by[sp] = by[sp] || []).push(e.w.n); });
+    var multi = Object.keys(by).filter(function (k) { return by[k].length > 1; });
+    return '<section class="al wt" style="margin:0 0 12px"><h3>발주 대기 ' + W.length + '종<small style="font-weight:700;color:var(--muted);font-size:13px">발주할 때까지 올려 두는 목록 · 그 원료로 발주서를 저장하면 저절로 빠짐</small></h3><ul>' + W.map(function (e) {
+      var x = e.x, w = e.w;
+      return '<li><span class="tx"><b>' + esc(w.n) + '</b>' + (x ? ' <span class="tag ' + x.st + '">' + esc(stLabel(x)) + '</span>' : '') + '<small>' + esc(waitLine(x)) + '</small>' +
+        '<small>' + esc(md(w.d) + ' 넣음' + (w.by ? ' · ' + w.by : '') + (w.memo ? ' · ' + w.memo : '') + (x && x.sup ? ' · 공급처 ' + x.sup : '')) + '</small></span>' +
+        '<span class="bt">' + (x ? '<button type="button" class="btn sm" data-act="neworder" data-v="' + esc(w.n) + '">발주서 작성</button>' : '') +
+        '<button type="button" class="btn sm ghost" data-act="waitoff" data-v="' + esc(w.n) + '"' + (S.waitBusy ? ' disabled' : '') + '>대기 빼기</button></span></li>';
+    }).join('') + '</ul>' +
+      (multi.length ? '<div class="wtbar">' + multi.map(function (k) { return '<button type="button" class="btn sm" data-act="waitorder" data-v="' + esc(by[k].join('|')) + '">' + esc(k) + ' ' + by[k].length + '가지 한 장으로 발주서 작성</button>'; }).join('') + '</div>' : '') + '</section>';
   }
   function alBox(cls, title, sub, list, recv) {
     return '<section class="al ' + cls + '"><h3>' + esc(title) + '</h3><p class="hint" style="margin:0 0 4px">' + esc(sub) + '</p><ul>' + list.slice(0, 8).map(function (p) {
@@ -769,7 +810,7 @@ select.inp{padding:0 8px}
   }
 
   /* ── 원자재 재고 칸 ── */
-  function estTxt(x) { return x.est == null ? '실사 전' : x.est < 0 ? '0 kg (기록상 ' + kg(x.est) + ')' : kg(x.est); }
+  function estTxt(x) { return x.est == null ? '실사 전' : x.est < 0 ? '0 ' + qu(x) + ' (기록상 ' + qk(x, x.est) + ')' : qk(x, x.est); }
   function stLabel(x) {
     if (x.st === 'urgent') return x.est != null && x.est <= 0 ? '재고 없음' : x.gapBefore && x.inc > 0 ? '입고 전 바닥 예상' : '긴급 발주';
     return ST_TXT[x.st];
@@ -777,14 +818,15 @@ select.inp{padding:0 8px}
   function stockLine(x) {
     var a = [];
     if (x.est != null) a.push('추정 재고 ' + estTxt(x));
-    if (x.avg > 0) a.push('하루 평균 ' + kg(x.avg));
+    if (x.avg > 0) a.push('하루 평균 ' + qk(x, x.avg));
     if (x.daysLeft != null) a.push(x.runOut ? mdw(x.runOut) + ' 바닥 예상' + (x.gapBefore ? ' (입고 ' + mdw(x.gapBefore) + ' 전)' : '') : '약 ' + Math.floor(x.daysLeft) + '일분');
-    if (x.inc > 0) a.push('받을 양 ' + kg(x.inc));
-    if (x.need > 0) a.push('작업지시서 필요 ' + kg(x.need));
+    if (x.inc > 0) a.push('받을 양 ' + qk(x, x.inc));
+    if (x.need > 0) a.push('작업지시서 필요 ' + qk(x, x.need));
     if (x.sug) a.push('권장 발주 ' + fmt(x.sug.q) + x.sug.u);
     return a.join(' · ');
   }
   function unitEq(x, v) {
+    if (isBat(x)) return v != null && x.kgu > 0 ? '약 ' + kg(v * x.kgu) : '';   // v142 배치당 kg를 알면 kg로도
     if (v == null || !x.kgu || x.unit === 'kg') return '';
     return '약 ' + fmt(Math.round(v / x.kgu * 10) / 10, 1) + ' ' + x.unit;
   }
@@ -795,30 +837,33 @@ select.inp{padding:0 8px}
       ' 발주 시기 = 추정 재고 + 받을 양이 하루 평균 × (리드타임 + 안전 재고 ' + 7 + '일)보다 적을 때.</p>' +
       (I.useErr ? '<p class="fwarn">품질관리 기록을 읽지 못했습니다: ' + esc(I.useErr) + '</p>' : '') +
       (!anyBase ? '<p class="fwarn" style="font-size:15px">처음 한 번 <b>재고 실사</b>(지금 창고에 있는 양)를 넣어야 추정 재고와 발주 시기가 계산됩니다. 위 [재고 실사 입력]을 누르십시오.</p>' : '') + '</section>';
-    var F = S.stF, cnt = function (f) { return L.filter(function (x) { return f === 'need' ? ['short', 'urgent', 'order'].indexOf(x.st) >= 0 : f === 'all' ? true : x.cat === f; }).length; };
+    var F = S.stF, pick = function (f, x) { return f === 'need' ? ['short', 'urgent', 'order'].indexOf(x.st) >= 0 : f === 'wait' ? !!x.wait : f === 'all' ? true : x.cat === f; };
+    var cnt = function (f) { return L.filter(function (x) { return pick(f, x); }).length; };
     var cats = []; L.forEach(function (x) { if (cats.indexOf(x.cat) < 0) cats.push(x.cat); });
-    h += '<div class="chips" style="margin:0 0 10px">' + [['all', '전체'], ['need', '발주 필요']].concat(cats.map(function (c) { return [c, c]; })).map(function (f) {
+    h += '<div class="chips" style="margin:0 0 10px">' + [['all', '전체'], ['need', '발주 필요']].concat(cnt('wait') ? [['wait', '발주 대기']] : [], cats.map(function (c) { return [c, c]; })).map(function (f) {
       return '<button type="button" class="chip sm" data-act="stf" data-v="' + esc(f[0]) + '" aria-pressed="' + (F === f[0]) + '">' + esc(f[1]) + ' ' + cnt(f[0]) + '</button>';
     }).join('') + '</div>';
-    L = L.filter(function (x) { return F === 'all' ? true : F === 'need' ? ['short', 'urgent', 'order'].indexOf(x.st) >= 0 : x.cat === F; })
+    L = L.filter(function (x) { return pick(F, x); })
       .sort(function (a, b) { return ST_ORD[a.st] - ST_ORD[b.st] || (a.daysLeft == null ? 1e9 : a.daysLeft) - (b.daysLeft == null ? 1e9 : b.daysLeft) || (a.n < b.n ? -1 : 1); });
     h += '<div class="skh"><span>원자재</span><span>추정 재고</span><span>하루 평균 사용</span><span>남은 날</span><span>받을 양</span><span></span></div><div class="stk">';
     if (!L.length) h += '<p class="empty">해당하는 원자재가 없습니다.</p>';
     L.forEach(function (x) {
-      h += '<div class="sk ' + x.st + '" role="button" tabindex="0" data-act="mat" data-v="' + esc(x.n) + '"><div class="nm"><b>' + esc(x.n) + '</b> <span class="tag ' + x.st + '">' + esc(stLabel(x)) + '</span>' +
-        '<small>' + esc(x.cat + (x.sup ? ' · ' + x.sup : ' · 공급처 미지정') + (x.base ? ' · 실사 ' + md(x.base.d) : '')) + (x.need > 0 ? ' · 작업지시서 필요 ' + esc(kg(x.need)) : '') + (!x.hasUse && x.cat === '안료' ? ' · 작업지시서 배합에 이 안료 kg를 적으면 사용량이 계산됩니다' : '') + '</small></div>' +
-        '<div class="v"><span>추정 재고</span><b>' + esc(x.est != null && x.est < 0 ? '0 kg' : estTxt(x)) + '</b>' + (x.est != null && x.est < 0 ? '<span>기록상 ' + esc(kg(x.est)) + ' · 실사로 맞춤</span>' : x.est != null && unitEq(x, x.est) ? '<span>' + esc(unitEq(x, x.est)) + '</span>' : '') + '</div>' +
-        '<div class="v"><span>하루 평균 사용</span><b>' + (x.avg > 0 ? esc(kg(x.avg)) : '—') + '</b></div>' +
+      h += '<div class="sk ' + x.st + '" role="button" tabindex="0" data-act="mat" data-v="' + esc(x.n) + '"><div class="nm"><b>' + esc(x.n) + '</b> <span class="tag ' + x.st + '">' + esc(stLabel(x)) + '</span>' + (x.wait ? ' <span class="tag wait">발주 대기</span>' : '') +
+        '<small>' + esc(x.cat + (x.sup ? ' · ' + x.sup : ' · 공급처 미지정') + (x.bat ? ' · 배치로 셈' : '') + (x.base ? ' · 실사 ' + md(x.base.d) : '')) + (x.need > 0 ? ' · 작업지시서 필요 ' + esc(qk(x, x.need)) : '') +
+          (!x.hasUse && x.cat === '안료' ? (x.bat ? ' · 품질관리 일일 기록에 ' + esc(x.color) + ' 롯트 니더 배치가 들어오면 1배치씩 씁니다' : ' · 작업지시서 배합에 이 안료 kg를 적으면 사용량이 계산됩니다') : '') + '</small></div>' +
+        '<div class="v"><span>추정 재고</span><b>' + esc(x.est != null && x.est < 0 ? '0 ' + qu(x) : estTxt(x)) + '</b>' + (x.est != null && x.est < 0 ? '<span>기록상 ' + esc(qk(x, x.est)) + ' · 실사로 맞춤</span>' : x.est != null && unitEq(x, x.est) ? '<span>' + esc(unitEq(x, x.est)) + '</span>' : '') + '</div>' +
+        '<div class="v"><span>하루 평균 사용</span><b>' + (x.avg > 0 ? esc(qk(x, x.avg)) : '—') + '</b></div>' +
         '<div class="v"><span>남은 날</span><b>' + (x.daysLeft != null ? '약 ' + Math.floor(x.daysLeft) + '일' : '—') + '</b>' +
           (x.runOut ? '<span>' + mdw(x.runOut) + ' 바닥 예상' + (x.gapBefore ? ' · 입고 ' + mdw(x.gapBefore) + ' 전' : '') + '</span>' : '') + (x.orderBy && x.st === 'ok' ? '<span>' + mdw(x.orderBy) + '까지 발주</span>' : '') + '</div>' +
-        '<div class="v"><span>받을 양</span><b>' + (x.inc > 0 ? esc(kg(x.inc)) : '—') + '</b>' + (x.incoming && x.incoming.length ? '<span>' + esc(x.incoming.map(function (i) { return mdw(i.due) + (i.late ? ' 지연' : '') + (i.rsv ? ' (예약)' : ''); }).join(', ')) + '</span>' : '') + '</div>' +
+        '<div class="v"><span>받을 양</span><b>' + (x.inc > 0 ? esc(qk(x, x.inc)) : '—') + '</b>' + (x.incoming && x.incoming.length ? '<span>' + esc(x.incoming.map(function (i) { return mdw(i.due) + (i.late ? ' 지연' : '') + (i.rsv ? ' (예약)' : ''); }).join(', ')) + '</span>' : '') + '</div>' +
         '<div class="act">' + (x.sug ? '<span class="tag order">권장 ' + esc(fmt(x.sug.q) + x.sug.u) + '</span>' : '') + '<button type="button" class="btn xs' + (['short', 'urgent', 'order'].indexOf(x.st) >= 0 ? ' red' : ' ghost') + '" data-act="neworder" data-v="' + esc(x.n) + '">발주</button>' +
-          (x.orderBy && x.orderBy > today() ? '<button type="button" class="btn xs ghost" data-act="newrsv" data-v="' + esc(x.n) + '" data-d="' + esc(x.orderBy) + '" title="' + esc(mdw(x.orderBy)) + ' 발주 예약">예약</button>' : '') + '</div></div>';
+          (x.orderBy && x.orderBy > today() ? '<button type="button" class="btn xs ghost" data-act="newrsv" data-v="' + esc(x.n) + '" data-d="' + esc(x.orderBy) + '" title="' + esc(mdw(x.orderBy)) + ' 발주 예약">예약</button>' : '') +
+          '<button type="button" class="btn xs ghost" data-act="' + (x.wait ? 'waitoff' : 'waiton') + '" data-v="' + esc(x.n) + '"' + (S.waitBusy ? ' disabled' : '') + '>' + (x.wait ? '대기 빼기' : '발주 대기') + '</button></div></div>';
     });
     h += '</div>';
     if (I.lots && I.lots.length) {
       h += '<section class="card" style="margin-top:12px"><h2>앞으로 생산할 작업지시서<small>품질관리 · 완료 전 · 남은 계획 배치 × 배합</small></h2><ul class="rows">' + I.lots.map(function (l) {
-        var need = Object.keys(l.need).map(function (k) { return k + ' ' + kg(l.need[k]); }).join(' · ');
+        var need = Object.keys(l.need).map(function (k) { return k + ' ' + qk(k, l.need[k]); }).join(' · ');
         return '<li style="padding:8px 4px;border-top:1px solid var(--line)"><b>' + esc(l.no) + '</b> ' + esc(l.prod + ' ' + l.color) + ' · ' + mdw(l.start) + ' 시작 · 남은 ' + fmt(l.left, 1) + '배치<br><small style="color:var(--muted);font-weight:600">' + esc(need) + '</small></li>';
       }).join('') + '</ul></section>';
     }
@@ -836,7 +881,7 @@ select.inp{padding:0 8px}
   function setHtml() {
     var I = S.I, h = '';
     h += '<section class="card"><h2>원자재 목록<small>' + (I.itemsSaved ? '저장된 목록' : '처음 기본값 (매입 계산서 · 원가 계산표 · 품질관리 원료 목록에서 채움) — 고친 뒤 저장하면 그 값을 씀') + '</small></h2>' +
-      '<p class="hint" style="margin:0 0 8px">1단위 kg = 발주 단위 하나의 무게(kg 단위면 1, 톤이면 1000, 오일 L면 비중). 0이면 재고(kg) 계산에서 빠짐(포대 등). 배합 이름 = 품질관리 작업지시서에 쓰는 이름(같으면 비움). 찾는 말 = 매입 계산서 품목에서 찾을 글(| 로 여러 개).</p>' +
+      '<p class="hint" style="margin:0 0 8px">1단위 kg = 발주 단위 하나의 무게(kg 단위면 1, 톤이면 1000, 오일 L면 비중). 0이면 재고(kg) 계산에서 빠짐(포대 등). 배합 이름 = 품질관리 작업지시서에 쓰는 이름(같으면 비움). 찾는 말 = 매입 계산서 품목에서 찾을 글(| 로 여러 개). 단위 \'배치\' = 색상 안료처럼 배치로 세는 원료 — 품질관리 일일 기록에서 그 색 롯트 니더 1배치마다 1배치씩 씀(색 = 배합 이름 칸, 비우면 이름에서 \'안료\'를 뺀 것 · 1단위 kg = 배치당 kg, 모르면 0).</p>' +
       '<div class="tscroll"><table class="setg"><thead><tr><th>원자재</th><th>분류</th><th>단위</th><th>1단위 kg</th><th>공급처</th><th>기준 단가</th><th>리드타임(일)</th><th>안전 재고(일)</th><th>발주 묶음</th><th>배합 이름</th><th>찾는 말</th><th>사용</th><th>메모</th><th></th></tr></thead><tbody>' +
       S.setI.map(function (x, i) {
         var f = function (k, w, l, t) { return '<td data-l="' + l + '"><input class="inp' + (t ? ' r' : '') + '" data-si="' + i + '" data-k="' + k + '" value="' + esc(vstr(x[k])) + '" style="min-width:' + w + 'px"' + (t ? ' inputmode="decimal"' : '') + ' autocomplete="off"></td>'; };
@@ -985,6 +1030,7 @@ select.inp{padding:0 8px}
       var it = itemOf(o.item);
       if (it) { if (!f.sup) f.sup = it.sup || ''; addLine(X, it.n); }
     }
+    if (!p && o.items) o.items.forEach(function (n) { var it2 = itemOf(n); if (it2) { if (!f.sup) f.sup = it2.sup || ''; addLine(X, it2.n); } });   // v142 발주 대기 여러 가지 한 장으로
     if (!p && f.sup && !f.dueSet) f.due = addD(f.date, leadOf(f.sup));
     if (f.rsv && !f.rsv.was) rsvHowDef(f);
     return X;
@@ -1015,7 +1061,7 @@ select.inp{padding:0 8px}
       (mine.length ? '<button type="button" class="link" data-act="fall" style="margin-left:auto;font-size:14px">' + (X.all ? f.sup + ' 원자재만' : '다른 원료 보기') + '</button>' : '') + '</h3><div class="tiles">' +
       list.map(function (it) {
         var st = stockOf(it.n), inn = f.lines.some(function (l) { return nkey(l.n) === nkey(it.n); });
-        var sub = st ? (st.est == null ? '실사 전' : '재고 ' + (st.est < 0 ? '0 kg' : kg(st.est))) + (st.sug ? ' · 권장 ' + fmt(st.sug.q) + st.sug.u : '') : '';
+        var sub = st ? (st.est == null ? '실사 전' : '재고 ' + (st.est < 0 ? '0 ' + qu(st) : qk(st, st.est))) + (st.sug ? ' · 권장 ' + fmt(st.sug.q) + st.sug.u : '') + (st.wait ? ' · 발주 대기' : '') : '';
         return '<button type="button" class="tile' + (inn ? ' in' : st ? ' ' + st.st : '') + '" data-act="fadd" data-v="' + esc(it.n) + '"' + b + '><b>' + esc(it.n) + (inn ? ' ✓' : '') + '</b><small>' + esc(it.cat + (it.sup && (X.all || !mine.length) ? ' · ' + it.sup : '')) + '</small><small>' + esc(sub) + '</small></button>';
       }).join('') + '<button type="button" class="tile" data-act="fother"' + b + '><b>＋ 목록에 없는 원료</b><small>이름을 직접 넣음</small></button></div></div>';
     /* 담긴 줄 */
@@ -1200,7 +1246,7 @@ select.inp{padding:0 8px}
 
   /* ── 재고 실사 · 조정 ── */
   function countOf(type, n) {
-    var L = S.I.stock.filter(function (x) { return x.unit !== '장' && Number(x.kgu) !== 0; });
+    var L = S.I.stock.filter(function (x) { return x.bat || (x.unit !== '장' && Number(x.kgu) !== 0); });   // v142 배치 원료(색상 안료)도
     if (n) L = L.filter(function (x) { return x.n === n; });
     return { kind: 'count', f: { date: today(), type: type || '실사', memo: '', v: {} }, only: n || '', list: L.map(function (x) { return x.n; }), busy: false, err: '' };
   }
@@ -1209,19 +1255,20 @@ select.inp{padding:0 8px}
     var h = '<div class="sec"><div class="chips" style="margin:0 0 10px">' + [['실사', '재고 실사 (남은 양)'], ['조정', '재고 조정 (± 더하고 빼기)']].map(function (t) {
       return '<button type="button" class="chip" data-act="ctype" data-v="' + t[0] + '" aria-pressed="' + (f.type === t[0]) + '"' + b + '>' + t[1] + '</button>';
     }).join('') + '</div>' +
-      '<p class="hint" style="margin:0 0 8px">' + (f.type === '실사' ? '그날 작업을 마친 뒤 창고에 남은 양을 kg로 넣으십시오. 넣은 원료만 저장되며, 그날 뒤의 입고 · 사용부터 다시 셉니다. 포 · 드럼은 kg로 바꿔 넣으십시오.' :
-        '실사 없이 더하거나 뺄 양(kg)을 넣으십시오. 예: 흘림 −10, 샘플로 받은 것 +20.') + '</p>' +
+      '<p class="hint" style="margin:0 0 8px">' + (f.type === '실사' ? '그날 작업을 마친 뒤 창고에 남은 양을 kg로 넣으십시오. 넣은 원료만 저장되며, 그날 뒤의 입고 · 사용부터 다시 셉니다. 포 · 드럼은 kg로 바꿔 넣으십시오. 색상 안료(배치로 셈)는 남은 배치 수를 넣으십시오.' :
+        '실사 없이 더하거나 뺄 양(kg · 색상 안료는 배치)을 넣으십시오. 예: 흘림 −10, 샘플로 받은 것 +20.') + '</p>' +
       '<div class="inrow"><label class="fld" style="flex:1;min-width:170px;margin:0"><span>날짜</span><input class="inp" type="date" data-c="date" value="' + esc(f.date) + '" max="' + today() + '"' + b + '></label>' +
       '<label class="fld" style="flex:2;min-width:200px;margin:0"><span>메모 <small>선택</small></span><input class="inp" data-c="memo" value="' + esc(f.memo) + '" maxlength="100"' + b + '></label></div></div>';
-    h += '<div class="sec"><div class="tscroll"><table class="tbl"><thead><tr><th>원자재</th><th class="r">지금 추정</th><th class="r">' + (f.type === '실사' ? '실사 (kg)' : '조정 (± kg)') + '</th></tr></thead><tbody>' +
+    h += '<div class="sec"><div class="tscroll"><table class="tbl"><thead><tr><th>원자재</th><th class="r">지금 추정</th><th class="r">' + (f.type === '실사' ? '실사 (kg · 배치)' : '조정 (± kg · 배치)') + '</th></tr></thead><tbody>' +
       X.list.map(function (n) {
         var x = stockOf(n);
-        return '<tr><td><b>' + esc(n) + '</b><br><small style="color:var(--muted)">' + esc(x ? x.cat + (x.unit !== 'kg' && x.kgu ? ' · 1' + x.unit + ' = ' + x.kgu + 'kg' : '') : '') + '</small></td><td class="r">' + (x && x.est != null ? esc(kg(x.est)) : '실사 전') + '</td>' +
-          '<td class="r"><input class="inp r" style="min-width:110px;max-width:160px" data-cv="' + esc(n) + '" value="' + esc(f.v[n] || '') + '" inputmode="decimal" autocomplete="off" placeholder="' + (f.type === '실사' ? '남은 kg' : '± kg') + '"' + b + '></td></tr>';
+        var bu = qu(x || n);
+        return '<tr><td><b>' + esc(n) + '</b><br><small style="color:var(--muted)">' + esc(x ? x.cat + (x.bat ? ' · 배치로 셈' : x.unit !== 'kg' && x.kgu ? ' · 1' + x.unit + ' = ' + x.kgu + 'kg' : '') : '') + '</small></td><td class="r">' + (x && x.est != null ? esc(qk(x, x.est)) : '실사 전') + '</td>' +
+          '<td class="r"><input class="inp r" style="min-width:110px;max-width:160px" data-cv="' + esc(n) + '" value="' + esc(f.v[n] || '') + '" inputmode="decimal" autocomplete="off" placeholder="' + (f.type === '실사' ? '남은 ' + bu : '± ' + bu) + '"' + b + '></td></tr>';
       }).join('') + '</tbody></table></div></div>';
     var C = (S.I.cnts || []).slice().reverse().slice(0, 30);
     if (C.length && !X.only) h += '<details class="more"><summary>최근 실사 · 조정 기록 ' + C.length + '건</summary><ul class="rows">' + C.map(function (c) {
-      return '<li style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1">' + mdw(c.d) + ' ' + esc(c.type) + ' · <b>' + esc(c.n) + '</b> ' + esc(fmt(c.kg)) + ' kg' + (c.memo ? ' · ' + esc(c.memo) : '') + (c.by ? ' · ' + esc(c.by) : '') + '</span>' +
+      return '<li style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)"><span style="flex:1">' + mdw(c.d) + ' ' + esc(c.type) + ' · <b>' + esc(c.n) + '</b> ' + esc(fmt(c.kg)) + ' ' + qu(c.n) + (c.memo ? ' · ' + esc(c.memo) : '') + (c.by ? ' · ' + esc(c.by) : '') + '</span>' +
         '<button type="button" class="btn xs danger' + (X.arm === c.id ? ' arm' : '') + '" data-act="cdel" data-v="' + esc(c.id) + '"' + b + '>' + (X.arm === c.id ? '한 번 더' : '지우기') + '</button></li>';
     }).join('') + '</ul></details>';
     var foot = '<button type="button" class="btn" data-act="csave"' + b + '>' + (X.busy ? '저장 중…' : f.type + ' 저장') + '</button>';
@@ -1233,29 +1280,31 @@ select.inp{padding:0 8px}
     var x = stockOf(X.n), it = itemOf(X.n);
     if (!x) return null;
     var inv = S.I.inv ? S.I.inv[x.n] : null, ud = S.I.useDays || {}, t = today();
-    var h = '<div class="sec"><h3>' + esc(x.n) + ' <span class="tag ' + x.st + '">' + esc(stLabel(x)) + '</span><small>' + esc(x.cat + (x.sup ? ' · ' + x.sup : '')) + '</small></h3>' +
+    var h = '<div class="sec"><h3>' + esc(x.n) + ' <span class="tag ' + x.st + '">' + esc(stLabel(x)) + '</span>' + (x.wait ? ' <span class="tag wait">발주 대기 ' + esc(md(x.wait.d)) + '</span>' : '') + '<small>' + esc(x.cat + (x.sup ? ' · ' + x.sup : '') + (x.bat ? ' · 배치로 셈 (' + x.color + ' 롯트 니더 1배치 = 1배치)' : '')) + '</small></h3>' +
       '<div class="kv"><div><span>추정 재고</span><b>' + esc(estTxt(x)) + '</b>' + (x.est != null && x.est >= 0 && unitEq(x, x.est) ? '<span>' + esc(unitEq(x, x.est)) + '</span>' : '') + '</div>' +
-      '<div><span>하루 평균 사용</span><b>' + (x.avg > 0 ? esc(kg(x.avg)) : '—') + '</b></div>' +
+      '<div><span>하루 평균 사용</span><b>' + (x.avg > 0 ? esc(qk(x, x.avg)) : '—') + '</b></div>' +
       '<div><span>남은 날</span><b>' + (x.daysLeft != null ? '약 ' + Math.floor(x.daysLeft) + '일' : '—') + '</b>' + (x.runOut ? '<span>' + mdw(x.runOut) + ' 바닥 예상' + (x.gapBefore ? ' (입고 ' + mdw(x.gapBefore) + ' 전)' : '') + '</span>' : '') + (x.orderBy ? '<span>' + mdw(x.orderBy) + '까지 발주</span>' : '') + '</div>' +
-      '<div><span>받을 양</span><b>' + (x.inc > 0 ? esc(kg(x.inc)) : '—') + '</b></div>' +
-      '<div><span>작업지시서 필요</span><b>' + (x.need > 0 ? esc(kg(x.need)) : '—') + '</b></div>' +
+      '<div><span>받을 양</span><b>' + (x.inc > 0 ? esc(qk(x, x.inc)) : '—') + '</b></div>' +
+      '<div><span>작업지시서 필요</span><b>' + (x.need > 0 ? esc(qk(x, x.need)) : '—') + '</b></div>' +
       '<div><span>리드타임 · 안전 재고</span><b>' + x.lead + '일 · ' + x.safe + '일</b></div></div>' +
-      '<p class="hint" style="margin:0">' + (x.base ? '실사 ' + mdw(x.base.d) + ' ' + esc(kg(x.base.kg)) + ' + 그 뒤 입고 ' + esc(kg(x.recv)) + ' − 사용 ' + esc(kg(x.used)) + (x.adj ? ' ± 조정 ' + esc(kg(x.adj)) : '') + ' = ' + esc(kg(x.est)) +
+      '<p class="hint" style="margin:0">' + (x.base ? '실사 ' + mdw(x.base.d) + ' ' + esc(qk(x, x.base.kg)) + ' + 그 뒤 입고 ' + esc(qk(x, x.recv)) + ' − 사용 ' + esc(qk(x, x.used)) + (x.adj ? ' ± 조정 ' + esc(qk(x, x.adj)) : '') + ' = ' + esc(qk(x, x.est)) +
         (x.est < 0 ? ' — 기록상 마이너스입니다. 받은 원료가 입고 확인에 빠졌거나 배합 기록이 실제와 다를 수 있으니 재고 실사로 맞추십시오.' : '') : '실사 기록이 없어 추정 재고를 계산하지 못합니다.') +
       (x.sug ? '<br>권장 발주: <b>' + esc(fmt(x.sug.q) + ' ' + x.sug.u) + '</b> (하루 평균 × (리드타임 + 30일) − 재고 − 받을 양' + (x.need > 0 ? ', 작업지시서 필요량 이상' : '') + ')' : '') +
       (inv ? '<br>최근 계산서: ' + mdw(inv.d) + ' ' + esc(inv.v) + ' · ' + esc(inv.item) + ' ' + esc(fmt(inv.q)) + esc(inv.u ? ' ' + inv.u : '') + ' × ' + esc(fmt(inv.p, 2)) + '원' : '') + '</p></div>';
     /* 최근 사용 막대 (28일) */
     var days = [], mx = 0;
     for (var i = 27; i >= 0; i--) { var d = addD(t, -i), v = (ud[d] && (ud[d][x.n] || (it && it.alias ? ud[d][it.alias] : 0))) || 0; days.push([d, v]); if (v > mx) mx = v; }
-    h += '<div class="sec"><h3>최근 28일 사용<small>품질관리 일일 기록 × 배합 · 가장 많은 날 ' + esc(kg(mx)) + '</small></h3>' +
-      (mx > 0 ? '<div class="bars">' + days.map(function (a) { return '<i class="' + (a[1] > 0 ? '' : 'z') + '" style="height:' + (a[1] > 0 ? Math.max(4, Math.round(a[1] / mx * 100)) : 2) + '%" title="' + esc(mdw(a[0]) + ' ' + kg(a[1])) + '"></i>'; }).join('') + '</div>' +
+    h += '<div class="sec"><h3>최근 28일 사용<small>' + (x.bat ? '품질관리 일일 기록의 ' + esc(x.color) + ' 롯트 니더 배치' : '품질관리 일일 기록 × 배합') + ' · 가장 많은 날 ' + esc(qk(x, mx)) + '</small></h3>' +
+      (mx > 0 ? '<div class="bars">' + days.map(function (a) { return '<i class="' + (a[1] > 0 ? '' : 'z') + '" style="height:' + (a[1] > 0 ? Math.max(4, Math.round(a[1] / mx * 100)) : 2) + '%" title="' + esc(mdw(a[0]) + ' ' + qk(x, a[1])) + '"></i>'; }).join('') + '</div>' +
         '<p class="hint" style="display:flex;justify-content:space-between;margin:2px 0 0"><span>' + mdw(days[0][0]) + '</span><span>' + mdw(t) + '</span></p>' :
-        '<p class="hint" style="margin:0">사용 기록이 없습니다.' + (x.cat === '안료' ? ' 품질관리 작업지시서 배합에 이 안료(배치당 kg)를 적으면 일일 기록대로 사용량이 계산됩니다.' : '') + '</p>') + '</div>';
+        '<p class="hint" style="margin:0">사용 기록이 없습니다.' + (x.bat ? ' 품질관리 일일 기록에 ' + esc(x.color) + ' 롯트의 니더 배치가 들어오면 1배치마다 1배치씩 씁니다.' : x.cat === '안료' ? ' 품질관리 작업지시서 배합에 이 안료(배치당 kg)를 적으면 일일 기록대로 사용량이 계산됩니다.' : '') + '</p>') + '</div>';
     if (x.incoming && x.incoming.length) h += '<div class="sec"><h3>받을 양 (발주 중)</h3><ul class="rows">' + x.incoming.map(function (i) {
       return '<li><button type="button" class="row' + (i.late ? ' late' : '') + '" data-act="view" data-v="' + esc(i.no) + '"><span class="rl"><b>' + esc(i.sup) + '</b> · ' + esc(fmt(i.q) + i.u) + (i.rsv ? ' <span class="tag rsv">예약 ' + esc(mdw(i.rsv)) + '</span>' : '') + '<small>' + esc(i.no) + ' · 입고 예정 ' + mdw(i.due) + (i.late ? ' (지연)' : '') + '</small></span></button></li>';
     }).join('') + '</ul></div>';
-    if (x.lots && x.lots.length) h += '<div class="sec"><h3>작업지시서 필요량</h3><ul style="margin:0;padding-left:18px">' + x.lots.map(function (l) { return '<li>' + esc(l.no + ' ' + l.prod + ' ' + l.color) + ' · ' + mdw(l.start) + ' · ' + esc(kg(l.kg)) + '</li>'; }).join('') + '</ul></div>';
-    var foot = '<button type="button" class="btn sm ghost" data-act="count1" data-v="' + esc(x.n) + '">실사 · 조정</button><span class="sp"></span>' +
+    if (x.lots && x.lots.length) h += '<div class="sec"><h3>작업지시서 필요량</h3><ul style="margin:0;padding-left:18px">' + x.lots.map(function (l) { return '<li>' + esc(l.no + ' ' + l.prod + ' ' + l.color) + ' · ' + mdw(l.start) + ' · ' + esc(qk(x, l.kg)) + '</li>'; }).join('') + '</ul></div>';
+    if (x.wait) h += '<div class="sec"><h3>발주 대기</h3><p class="hint" style="margin:0">' + esc(mdw(x.wait.d) + ' 넣음' + (x.wait.by ? ' · ' + x.wait.by : '') + (x.wait.memo ? ' · ' + x.wait.memo : '')) + ' — 이 원료를 담은 발주서(발주 · 예약)를 저장하면 저절로 빠집니다.</p></div>';
+    var foot = '<button type="button" class="btn sm ghost" data-act="count1" data-v="' + esc(x.n) + '">실사 · 조정</button>' +
+      '<button type="button" class="btn sm ghost" data-act="' + (x.wait ? 'waitoff' : 'waiton') + '" data-v="' + esc(x.n) + '"' + (S.waitBusy ? ' disabled' : '') + '>' + (x.wait ? '대기 빼기' : '발주 대기') + '</button><span class="sp"></span>' +
       (x.orderBy && x.orderBy > today() ? '<button type="button" class="btn sm ghost" data-act="newrsv" data-v="' + esc(x.n) + '" data-d="' + esc(x.orderBy) + '">' + esc(mdw(x.orderBy)) + ' 발주 예약</button>' : '') +
       '<button type="button" class="btn" data-act="neworder" data-v="' + esc(x.n) + '">발주서 작성</button>';
     return { title: esc(x.n), body: h, foot: foot };
@@ -1508,6 +1557,16 @@ select.inp{padding:0 8px}
     if (act === 'count') { openSheet(countOf('실사')); return; }
     if (act === 'count1') { openSheet(countOf('실사', v)); return; }
     if (act === 'stf') { S.stF = v; render(); return; }
+    if (act === 'waiton' || act === 'waitoff') {   // v142 발주 대기 넣기 · 빼기
+      if (S.waitBusy) return;
+      var won2 = act === 'waiton';
+      S.waitBusy = true; el.disabled = true;
+      call('apiRmWait', [{ ns: [v], on: won2 }]).then(function (d) {
+        S.waitBusy = false; apply(d, false); toast(won2 ? '발주 대기에 넣었습니다: ' + v + ' — 발주 · 입고 맨 위에서 봅니다.' : '발주 대기에서 뺐습니다: ' + v);
+      }, function (e) { S.waitBusy = false; el.disabled = false; if (!isAuth(e)) toast(errText(e)); });
+      return;
+    }
+    if (act === 'waitorder') { openSheet(formOf(null, { items: String(v || '').split('|') })); return; }
     /* 설정 */
     if (act === 'siadd') { S.setI.push({ n: '', cat: '기타', unit: 'kg', kgu: 1, sup: '', price: null, lead: null, safe: null, mult: null, alias: '', kw: '', on: true, memo: '' }); render(); return; }
     if (act === 'sidel') { S.setI.splice(Number(v), 1); render(); return; }

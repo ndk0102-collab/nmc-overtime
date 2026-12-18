@@ -579,6 +579,8 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
 .bfal i{margin-left:auto;font-style:normal;font-size:24px;color:#8A4F00}
 .bfal.rv{border-color:#CDB8EE;background:#F8F4FE}
 .bfal.rv b,.bfal.rv i{color:#5B2E9E}
+.bfal.wt{border-color:#A9D5CF;background:#F3FBF9}
+.bfal.wt b,.bfal.wt i{color:#0F6E62}
 .bfsec{margin:12px 0 0;border:1px solid var(--line);border-radius:14px;background:#fff}
 .bfsec>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-height:56px;padding:14px 16px;cursor:pointer;list-style:none}
 .bfsec>summary::-webkit-details-marker{display:none}
@@ -1208,6 +1210,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
     if (rv.length) h += '<a class="bfal rv" href="buy.html"><span><b>발주 예약 ' + rv.length + '건</b> — ' + esc(rv.slice(0, 3).map(function (x) { return (x.date === b.date ? '오늘' : bmd(x.date)) + ' ' + x.at + ' ' + x.sup + ' ' + x.first + (x.n > 1 ? ' 외' : '') + '(' + (x.wait ? (x.how === '메일' ? (x.pdf ? '메일 자동 발송' : '메일 첨부 없음') : '직접 발송 예정') : x.how === '메일' ? (x.sent ? '메일 요청함' : '메일 못 보냄 — 직접 발송') : '발주됨 · 직접 발송') + ')'; }).join(', ') + (rv.length > 3 ? ' 외 ' + (rv.length - 3) + '건' : '')) + '</span><i aria-hidden="true">›</i></a>';
     if ((rm.unsent || []).length) h += '<a class="bfal" href="buy.html"><span><b>보내지 않은 원자재 발주서 ' + rm.unsent.length + '건</b> — ' + esc(rm.unsent.slice(0, 3).map(function (x) { return x.sup; }).join(', ')) + ' — 공급처에 보내기</span><i aria-hidden="true">›</i></a>';
     if ((rm.low || []).length) h += '<a class="bfal" href="buy.html?view=stock"><span><b>발주가 필요한 원자재 ' + rm.low.length + '종</b> — ' + esc(rm.low.slice(0, 4).map(function (x) { return x.n + (x.st === 'short' ? '(작업지시서 대비 부족)' : x.daysLeft != null ? '(약 ' + Math.floor(x.daysLeft) + '일분)' : ''); }).join(', ')) + '</span><i aria-hidden="true">›</i></a>';
+    if ((rm.wait || []).length) h += '<a class="bfal wt" href="buy.html"><span><b>원자재 발주 대기 ' + rm.wait.length + '종</b> — ' + esc(rm.wait.slice(0, 4).map(function (x) { return x.n + (x.est != null ? '(' + Math.max(0, Math.round(x.est)) + (x.unit === '배치' ? '배치' : 'kg') + (x.daysLeft != null ? ' · 약 ' + Math.floor(x.daysLeft) + '일분' : '') + ')' : ''); }).join(', ') + (rm.wait.length > 4 ? ' 외 ' + (rm.wait.length - 4) + '종' : '')) + ' — 발주 시기에 발주서 작성</span><i aria-hidden="true">›</i></a>';   // v142
     return h;
   }
   function bSec(id, title, sub, body) {
