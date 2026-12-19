@@ -48,7 +48,9 @@
     memoFrom: '',             // 내 통장 표시 (빈칸이면 직원 이름)
     dayHours: 8,              // 근태(2026-11-22): 하루 소정근로시간 — 결근 · 무급 휴가 하루 = 8시간
     absentWeekly: true,       // 결근한 주는 주휴(하루치)도 뺌 (2026-11-22 결정: 근로기준법상 주휴는 그 주 개근 때만)
-    hourMonth: true           // 생산직(잔업 앱 명단) 기본급 = 그 달 평일 수 × 8시간, 주휴 = 일요일 수 × 8시간 (2026-11-22 급여대장 방식)
+    hourMonth: true,          // 생산직(잔업 앱 명단) 기본급 = 그 달 평일 수 × 8시간, 주휴 = 일요일 수 × 8시간 (2026-11-22 급여대장 방식)
+    inTime: '08:00',          // 출퇴근 기록(2026-12-19): 정규 출근 시각 (근로계약 08:00~17:00, 휴게 60분)
+    outTime: '17:00'          // 출퇴근 기록: 정규 퇴근 시각
   };
 
   /* 기준 화면에 보여 줄 항목: [키, 이름, 종류, 최소, 최대] */
@@ -88,7 +90,8 @@
     np: true, hi: true, ltc: true, ei: true, insBase: 0,
     family: 1, kids: 0, taxRatio: 100, otExemptOk: true, otExemptUsed: 0,
     bank: '', account: '', holder: '', memo: '',
-    left: ''   // v121 퇴사일 (2026-12-10 지시: 퇴사한 직원은 퇴사한 달까지 급여, 다음 달부터 뺌): 이 날까지 근무. 비면 재직 중
+    left: '',   // v121 퇴사일 (2026-12-10 지시: 퇴사한 직원은 퇴사한 달까지 급여, 다음 달부터 뺌): 이 날까지 근무. 비면 재직 중
+    attOff: false   // 2026-12-19 출퇴근 기록에서 뺌 (대표 등 — 「직원 설정」에서 켜고 끔)
   };
 
   /* 국민연금 사업장 적용 제외 국적 (국민연금공단 국가별 적용 현황) — 우즈베키스탄은 E-9 협정 면제 */
@@ -726,6 +729,125 @@
     });
   }
 
+  /* ───────── 출퇴근 기록 (2026-12-19 지시 "월급제 받는사람들도 출퇴근기록 되도록 넣어라. 사장님 … 빼고 전부다 연차 월차 아닌이상
+     다 출퇴근 기록 보이도록 넣어라 그래야 나중에 출퇴근 기록 어디 제출해야되면 제출하지") ─────────
+     출입 카드 · 지문 같은 실측이 아니라, 정규 근무시간(출근 08:00 · 퇴근 17:00 · 점심 12:00~13:00)에 회사 기록을 얹어 만든 출퇴근부입니다.
+     - 평일: 08:00 출근 · 17:00 퇴근. 그날 잔업 기록이 있으면 퇴근 = 잔업 시작(17:30) + 잔업 시간
+     - 토 · 일 · 공휴일: 휴일 근무 기록이 있으면 08:00 출근 · 퇴근 = 08:00 + 근무 시간(점심 1시간은 건너뜀), 없으면 휴무
+     - 근태: 연차 · 결근 · 무급 휴가 = 그날 출퇴근 없음. 반차 = 오전 반차 13:00~17:00 · 오후 반차 08:00~12:00 (근태 메모의 '오전' · '오후')
+       지각 = 출근 시각이 늦어짐 · 조퇴 = 퇴근 시각이 당겨짐 · 외출 = 시각은 그대로 비고에 (근태 메모의 '지각' · '조퇴' · '외출' — 앱 본인 입력과 같은 말)
+     - 입사 전 · 퇴사 뒤 · 오늘 뒤 날짜는 비움. 누구를 넣을지(「직원 설정」의 출퇴근 기록에서 뺌)는 관리자 화면이 정함 */
+  var IO_LUNCH = [720, 780];   // 점심 12:00~13:00
+  function hmMin(s, d) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(s == null ? '' : s).trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : d; }
+  function minHm(t) { t = Math.max(0, Math.round(t)); return pad2(Math.floor(t / 60) % 24) + ':' + pad2(t % 60); }
+  function lunchIn(a, b) { return Math.max(0, Math.min(b, IO_LUNCH[1]) - Math.max(a, IO_LUNCH[0])); }
+  /** t부터 w분 일한 뒤의 시각 (점심은 건너뜀) */
+  function workAfter(t, w) {
+    if (t >= IO_LUNCH[0] && t < IO_LUNCH[1]) t = IO_LUNCH[1];
+    return t < IO_LUNCH[0] && t + w > IO_LUNCH[0] ? t + w + (IO_LUNCH[1] - IO_LUNCH[0]) : t + w;
+  }
+  /** t에서 w분 일한 만큼 거슬러 간 시각 (점심은 건너뜀) */
+  function workBefore(t, w) {
+    if (t > IO_LUNCH[0] && t <= IO_LUNCH[1]) t = IO_LUNCH[0];
+    return t > IO_LUNCH[1] && t - w < IO_LUNCH[1] ? t - w - (IO_LUNCH[1] - IO_LUNCH[0]) : t - w;
+  }
+  /** 근태 메모 → ['지각' | '조퇴' | '외출'] (앱 본인 입력 '지각 · 외출 — 적은 말', 사무실 입력 '조퇴 — 적은 말') */
+  function attWhy(memo) {
+    var s = String(memo || ''), i = s.indexOf(' — '), head = i >= 0 ? s.slice(0, i) : s, out = [];
+    if (/지각|늦게/.test(head)) out.push('지각');
+    if (/조퇴|일찍/.test(head)) out.push('조퇴');
+    if (/외출|중간/.test(head)) out.push('외출');
+    return out;
+  }
+  /** 한 사람 하루. o = { cfg, holidays, ot(그날 잔업 · 휴일 근무 분), atts(그날 근태), join, left, today }
+      → { d, t, in, out, work(분), ot(분), note }  t = work 근무 · half 반차 · hol 휴일 근무 · off 휴무 · leave 연차 · absent 결근 · unpaid 무급 휴가 · pre 입사 전 · post 퇴사 뒤 · future 오늘 뒤 */
+  function inOutDay(date, o) {
+    o = o || {};
+    var r = { d: date, t: '', in: '', out: '', work: 0, ot: 0, note: '' };
+    if (o.join && date < o.join) { r.t = 'pre'; return r; }
+    if (o.left && date > o.left) { r.t = 'post'; return r; }
+    if (o.today && date > o.today) { r.t = 'future'; return r; }
+    var cfg = o.cfg || config({});
+    var IN = hmMin(cfg.inTime, 480), OUT = hmMin(cfg.outTime, 1020), OTS = hmMin(cfg.otStart, 1050);
+    var ot = Math.max(0, Number(o.ot) || 0), notes = [];
+    var atts = (o.atts || []).filter(function (a) { var k = a && ATT_KINDS[a.kind]; return k && k !== 'adj'; });
+    var full = atts.filter(function (a) { var k = ATT_KINDS[a.kind]; return k === 'day' || k === 'paid'; })[0];
+    if (full) {
+      r.t = full.kind === '연차' ? 'leave' : full.kind === '결근' ? 'absent' : 'unpaid';
+      r.note = full.kind + (ot ? ' (같은 날 잔업 기록 ' + hrs(ot) + '시간 — 확인 필요)' : '');
+      return r;
+    }
+    if (dayType(date, o.holidays || [], cfg) !== 'weekday') {
+      if (!ot) { r.t = 'off'; return r; }
+      r.t = 'hol'; r.in = minHm(IN); r.out = minHm(workAfter(IN, ot)); r.work = ot; r.ot = ot; r.note = '휴일 근무';
+      return r;
+    }
+    var tin = IN, tout = OUT, gone = 0, timed = true;
+    var half = atts.filter(function (a) { return a.kind === '반차'; })[0];
+    if (half) {
+      var am = /오전/.test(half.memo || ''), pm = /오후/.test(half.memo || '');
+      if (am && !pm) { tin = IO_LUNCH[1]; notes.push('오전 반차'); }
+      else if (pm && !am) { tout = IO_LUNCH[0]; notes.push('오후 반차'); }
+      else { timed = false; gone += 240; notes.push('반차 (오전 · 오후 미기재)'); }
+    }
+    atts.filter(function (a) { return a.kind === '지각·조퇴'; }).forEach(function (a) {
+      var m = Number(a.min) || 0, w = attWhy(a.memo);
+      if (!m) return;
+      if (w.length === 1 && w[0] === '지각') { tin = workAfter(tin, m); notes.push('지각 ' + minTxt(m)); }
+      else if (w.length === 1 && w[0] === '조퇴') { tout = workBefore(tout, m); notes.push('조퇴 ' + minTxt(m)); }
+      else { gone += m; notes.push((w.length ? w.join(' · ') : '지각·조퇴') + ' ' + minTxt(m)); }
+    });
+    var work = Math.max(0, (tout - tin) - lunchIn(tin, tout) - gone);
+    if (ot) {
+      if (tout < OUT) notes.push('잔업 기록 ' + hrs(ot) + '시간 (일찍 간 날 — 확인 필요)');
+      else tout = OTS + ot;
+      work += ot; r.ot = ot;
+    }
+    r.t = half ? 'half' : 'work';
+    if (timed && tout > tin) { r.in = minHm(tin); r.out = minHm(tout); }
+    r.work = work; r.note = notes.join(' · ');
+    return r;
+  }
+  /** 한 달 출퇴근표. d = 관리자 자료(ym · records · att · settings · employees · holidays · config · today), names = 보일 사람(순서대로)
+      → { ym, days, cfg, rows: [{ name, salaried, join, left, days: [inOutDay…], sum: { workDays, holDays, leave, absent, unpaid, work, ot } }] } */
+  function inOutMonth(d, names) {
+    d = d || {};
+    var ym = String(d.ym || ''), cfg = config(d.config), days = [];
+    var n = new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate();
+    for (var i = 1; i <= n; i++) days.push(ym + '-' + pad2(i));
+    var settings = {}, ot = {}, att = {};
+    (d.settings || []).forEach(function (s) { if (s && s.name) settings[s.name] = s; });
+    (d.records || []).forEach(function (r) {
+      if (!r || String(r.date).slice(0, 7) !== ym) return;
+      var m = ot[r.name] = ot[r.name] || {};
+      m[r.date] = (m[r.date] || 0) + (Number(r.minutes) || 0);
+    });
+    (d.att || []).forEach(function (a) {
+      if (!a || String(a.date).slice(0, 7) !== ym) return;
+      var m = att[a.name] = att[a.name] || {};
+      (m[a.date] = m[a.date] || []).push(a);
+    });
+    var workers = d.employees || [];
+    var rows = (names || []).map(function (nm) {
+      var e = employee(settings[nm] || { name: nm }), J = parseJoined(e.joined), L = leftOf(e);
+      var list = days.map(function (dt) {
+        return inOutDay(dt, { cfg: cfg, holidays: d.holidays || [], ot: (ot[nm] || {})[dt], atts: (att[nm] || {})[dt], join: J, left: L, today: d.today || '' });
+      });
+      var s = { workDays: 0, holDays: 0, leave: 0, absent: 0, unpaid: 0, work: 0, ot: 0 };
+      list.forEach(function (x) {
+        if (x.t === 'work' || x.t === 'half') s.workDays++;
+        if (x.t === 'hol') s.holDays++;
+        if (x.t === 'leave') s.leave += 1;
+        if (x.t === 'half') s.leave += 0.5;
+        if (x.t === 'absent') s.absent++;
+        if (x.t === 'unpaid') s.unpaid++;
+        s.work += x.work; s.ot += x.ot;
+      });
+      return { name: nm, salaried: workers.indexOf(nm) < 0 && !!settings[nm], join: J, left: L, days: list, sum: s };
+    });
+    return { ym: ym, days: days, cfg: cfg, rows: rows };
+  }
+
   function maskAccount(a) {
     var d = String(a || '').replace(/[^0-9]/g, '');
     if (d.length <= 4) return d;
@@ -741,6 +863,7 @@
     calcEmployee: calcEmployee, computeMonth: computeMonth, ledger: ledger, bankRows: bankRows, attOf: attOf, leaveOf: leaveOf, parseJoined: parseJoined, minTxt: minTxt, weekKey: weekKey,
     maskAccount: maskAccount, nextMonthDay: nextMonthDay, monthLabel: monthLabel, monthDays: monthDays, fixedAmt: fixedAmt,
     CARRY_TAG: CARRY_TAG, carryOf: carryOf, memoText: memoText, memoWith: memoWith, carryPrev: carryPrev, ymShift: ymShift,
-    leftOf: leftOf, goneIn: goneIn
+    leftOf: leftOf, goneIn: goneIn,
+    inOutDay: inOutDay, inOutMonth: inOutMonth, hmMin: hmMin, minHm: minHm, attWhy: attWhy
   };
 });
