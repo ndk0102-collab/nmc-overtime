@@ -233,6 +233,34 @@ table.iop-t { border-collapse: collapse; width: 100%; font-size: 13px; }
 .iop-t tr.dim td { color: #9AA3AF; }
 .iop-t tfoot td { font-weight: 800; background: #F0F4FA; }
 .attseg { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 6px; }
+/* 휴대폰 위치 출퇴근 (2026-12-19) */
+.grid.iogrid .iot.geo { color: #0B6B3A; }
+.grid.iogrid .iot.miss { color: #B54708; }
+.attm.a-none { background: #FFF1E0; color: #B54708; }
+.geocard { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; background: #F6FBF7; }
+.geocard > summary { cursor: pointer; font-weight: 800; font-size: 15px; }
+.geocard table { border-collapse: collapse; width: 100%; margin: 10px 0 6px; font-size: 13.5px; }
+.geocard th, .geocard td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: middle; }
+.geocard th { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+.geocard .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.geosite { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin: 8px 0; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; background: #fff; }
+.geolink .modal-box { width: min(720px, 100%); }
+.geocopy { display: flex; gap: 6px; align-items: stretch; margin: 4px 0 10px; }
+.geocopy input { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #F8FAFC; }
+.geoh { margin: 16px 0 4px; font-size: 15px; }
+table.geoev { width: 100%; border-collapse: collapse; font-size: 13px; margin: 6px 0; }
+.geoev th, .geoev td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; }
+.geoev th { font-size: 12px; color: var(--muted); }
+.geoadd { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 8px 0 0; }
+.geoadd .field { min-width: 110px; }
+/* 인쇄: 위치정보 수집 · 이용 동의서 */
+.gcs { break-after: page; page-break-after: always; font-size: 10.5pt; line-height: 1.6; color: #111; }
+.gcs:last-child { break-after: auto; page-break-after: auto; }
+.gcs h1 { font-size: 17pt; text-align: center; letter-spacing: .12em; margin: 6mm 0 8mm; }
+.gcs ol { padding-left: 6mm; margin: 4mm 0; }
+.gcs li { margin: 2mm 0; }
+.gcs .gcs-box { border: 1px solid #8C97A6; padding: 3mm 4mm; margin: 5mm 0; }
+.gcs .gcs-sign { margin-top: 10mm; text-align: right; font-size: 11pt; line-height: 2.4; }
 .attseg .check { padding-top: 0; font-size: 13.5px; }
 /* 인쇄: 출퇴근 기록 */
 table.pl.io { table-layout: fixed; }
@@ -307,7 +335,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
 <div id="app"></div>
 <div id="print" aria-hidden="true"></div>
 <script>window.NMC_API = "https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec";</script>
-<script src="payroll.js?v=v12"></script>
+<script src="payroll.js?v=v13"></script>
 <script>
 (function () {
   'use strict';
@@ -317,7 +345,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   var TOKEN_KEY = 'nmc_pay_token';
   var PTOKEN_KEY = 'nmc_payroll_token';   // 직원 급여 비밀번호 열쇠 (v59) — 이 탭에서만, 관리자 열쇠와 따로
   var TAB0 = (/[?&]tab=(ot|att|inout|ledger|slips|staff|adjust|bank|config)(?:&|$)/.exec(location.search) || [])[1] || '';   // 전체 메뉴의 소분류(급여대장 · 명세서 · 은행 이체 …)로 바로 그 칸 (2026-11-25)
-  var S = { token: '', ptoken: '', payNeed: '', payErr: '', payAt: '', payOff: false, lastYm: '', data: null, month: null, tab: TAB0 || 'ot', slip: '', busy: 0, err: '', edit: null, adjEdit: null, cell: null, attErr: '', attForm: null, io: '' };
+  var S = { token: '', ptoken: '', payNeed: '', payErr: '', payAt: '', payOff: false, lastYm: '', data: null, month: null, tab: TAB0 || 'ot', slip: '', busy: 0, err: '', edit: null, adjEdit: null, cell: null, attErr: '', attForm: null, io: '', geoLink: null, geoSite: false };
   try { S.token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { S.token = ''; }
   try { S.ptoken = sessionStorage.getItem(PTOKEN_KEY) || ''; } catch (e) { S.ptoken = ''; }
 
@@ -345,6 +373,14 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     pay_same: '새 비밀번호가 지금 비밀번호와 같습니다.',
     pay_already: '다른 기기에서 직원 급여 비밀번호를 먼저 설정했습니다. 설정된 비밀번호를 입력해 주십시오.',
     pay_changed: '그사이 다른 기기에서 직원 급여 비밀번호가 변경되었습니다. 변경된 비밀번호를 입력해 주십시오.',
+    geo_key: '연결 주소가 맞지 않습니다.',
+    geo_off: '이 직원은 「직원 설정」에서 \'휴대폰 위치로 출퇴근 기록\'이 꺼져 있습니다.',
+    geo_site: '회사 위치가 아직 설정되지 않았습니다.',
+    geo_pos: '위도 · 경도를 확인해 주십시오 (우리나라 안의 숫자 두 개, 예: 36.123456, 128.123456).',
+    geo_r: '반경은 50m부터 2,000m까지 넣어 주십시오.',
+    geo_kind: '도착 · 출발을 골라 주십시오.',
+    geo_time: '시각을 확인해 주십시오 (예: 08:00).',
+    geo_memo: '사유를 적어 주십시오 (예: 외근 — 현장, 휴대폰 두고 옴).',
     server: '서버에서 처리하지 못했습니다. 잠시 후 다시 시도해 주십시오.'
   };
   function errText(e) { var c = String((e && e.message) || e || ''); return ERR[c] || ('처리하지 못했습니다: ' + c); }
@@ -496,7 +532,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     if (!S.token) { app.innerHTML = viewLogin(); bindLogin(); return; }
     if (S.payNeed) { app.innerHTML = viewPay(); bindPay(); return; }
     if (!S.data) { app.innerHTML = viewWait(); bindWait(); return; }
-    app.innerHTML = viewTop() + viewBanners() + viewTabs() + '<main><section class="panel" id="panel">' + viewTab() + '</section></main>' + (S.edit ? viewEdit() : '') + (S.cell ? viewCell() : '') + (S.io && S.tab === 'inout' ? viewIo() : '');
+    app.innerHTML = viewTop() + viewBanners() + viewTabs() + '<main><section class="panel" id="panel">' + viewTab() + '</section></main>' + (S.edit ? viewEdit() : '') + (S.cell ? viewCell() : '') + (S.io && S.tab === 'inout' ? viewIo() : '') + (S.geoLink && S.tab === 'inout' ? viewGeoLink() : '');
     bindMain();
     navStart();
     if (window.NMCNav) NMCNav.sync();
@@ -508,12 +544,13 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     NMCNav.hub('manage.html', '관리자');
     NMCNav.onBlock = toast;
     NMCNav.page({
-      get: function () { return { tab: S.tab, sheet: S.edit ? 'edit' : S.cell ? 'cell' : S.io ? 'io' : '' }; },
+      get: function () { return { tab: S.tab, sheet: S.edit ? 'edit' : S.cell ? 'cell' : S.io ? 'io' : S.geoLink ? 'geolink' : '' }; },
       set: function (v) {
         v = v || {};
         if (v.sheet !== 'edit') S.edit = null;
         if (v.sheet !== 'cell') S.cell = null;
         if (v.sheet !== 'io') S.io = '';
+        if (v.sheet !== 'geolink') S.geoLink = null;
         if (v.tab && v.tab !== S.tab && TABS.some(function (t) { return t[0] === v.tab; })) { S.tab = v.tab; S.adjEdit = null; }
         render();
       },
@@ -986,7 +1023,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
           return v != null ? fmt(v) : '<span class="pill ok">계산</span>';
         }
         return '<tr><td class="name">' + esc(e.name) + '</td>' +
-          '<td style="white-space:nowrap">' + (sal ? '<span class="pill off">월급제</span>' : '잔업 앱') + (e.attOff ? ' <span class="pill off" title="출퇴근 기록에 나오지 않음">출퇴근 제외</span>' : '') + '</td>' +
+          '<td style="white-space:nowrap">' + (sal ? '<span class="pill off">월급제</span>' : '잔업 앱') + (e.attOff ? ' <span class="pill off" title="출퇴근 기록에 나오지 않음">출퇴근 제외</span>' : '') + (e.attGeo ? ' <span class="pill ok" title="휴대폰 위치(회사 도착 · 출발)로 출퇴근 기록">위치 출퇴근</span>' : '') + '</td>' +
           '<td style="white-space:nowrap">' + qcCell(e.name) + '</td>' +
           '<td style="white-space:nowrap">' + (e.joined ? esc(dotDate(e.joined) || e.joined) : '<span class="pill bad">없음</span>') +
             (P.carryOf(e) ? ' <span class="pill ok" title="입사한 달 근무분은 다음 달 급여에 합산">다음 달 합산</span>' : '') + '</td>' +
@@ -1263,7 +1300,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     return '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="et"><form class="modal-box" id="empForm" autocomplete="off">' +
       '<h3 id="et">' + esc(e.name) + ' — 급여 설정</h3>' +
       '<fieldset><legend>기본</legend><div class="form">' +
-      '<div class="checks">' + chk('active', '재직 중 (급여 계산에 포함)') + chk('attOff', '출퇴근 기록에서 뺌 (대표 등)') + '</div>' +
+      '<div class="checks">' + chk('active', '재직 중 (급여 계산에 포함)') + chk('attOff', '출퇴근 기록에서 뺌 (대표 등)') + chk('attGeo', '휴대폰 위치로 출퇴근 기록 (회사 도착 · 출발)') + '</div>' +
       '<div class="field"><label for="f_nation">국적</label><select id="f_nation" name="nation">' + nations.join('') + '</select><div class="hint">선택하면 국민연금 적용 여부가 설정됩니다</div></div>' +
       txt('idno', '생년월일 또는 사번', '명세서에 들어갑니다 (근로자 확인용)', ' maxlength="30"') +
       txt('joined', '입사일', '예: 2024-03-02', ' maxlength="20"') +
@@ -1304,7 +1341,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     Object.keys(P.EMP_DEFAULTS).forEach(function (k) { e[k] = base[k]; });
     e.name = base.name;
     var fd = form.elements;
-    ['active', 'np', 'hi', 'ltc', 'ei', 'otExemptOk', 'attOff'].forEach(function (k) { if (fd[k]) e[k] = !!fd[k].checked; });
+    ['active', 'np', 'hi', 'ltc', 'ei', 'otExemptOk', 'attOff', 'attGeo'].forEach(function (k) { if (fd[k]) e[k] = !!fd[k].checked; });
     ['nation', 'idno', 'joined', 'left', 'bank', 'account', 'holder', 'memo'].forEach(function (k) { if (fd[k]) e[k] = String(fd[k].value || '').trim(); });
     if (e.left) e.left = P.parseJoined(e.left) || e.left;   // v121 퇴사일 2026.11.30 · 20261130 → 2026-11-30 (못 읽으면 그대로 — 저장 전에 막음)
     if (fd.carry) e.memo = P.memoWith(e.memo, !!fd.carry.checked);   // 입사월 근무분 다음 달 합산 (메모 맨 앞 표시 글자)
@@ -1574,7 +1611,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
      그래야 나중에 출퇴근 기록 어디 제출해야되면 제출하지") ─────────
      잔업 앱 직원과 월급제 직원 모두. 「직원 설정」에서 '출퇴근 기록에서 뺌'을 켠 사람(대표 등)은 넣지 않습니다.
      시각 계산은 payroll.js inOutMonth: 정규 근무시간(08:00~17:00, 점심 12:00~13:00) + 잔업 · 휴일 근무 기록 + 근태(연차 · 반차 · 결근 · 지각 · 조퇴). */
-  var IO_KIND = { work: '', half: '반차', hol: '휴일 근무', off: '', leave: '연차', absent: '결근', unpaid: '무급 휴가', pre: '입사 전', post: '퇴사', future: '' };
+  var IO_KIND = { work: '', half: '반차', hol: '휴일 근무', off: '', leave: '연차', absent: '결근', unpaid: '무급 휴가', pre: '입사 전', post: '퇴사', future: '', geo: '', none: '위치 기록 없음', wait: '' };
   var IO_MARK = { leave: ['연차', 'a-pd'], absent: ['결근', 'a-un'], unpaid: ['무급', 'a-un'] };
   function ioStaff(n) { return staffList().filter(function (x) { return x.name === n; })[0] || null; }
   function ioOffList() {
@@ -1583,12 +1620,18 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   function ioData() {
     var names = otTable().rows.map(function (r) { return r.name; }).filter(function (n) { var e = ioStaff(n); return !(e && e.attOff); });
     var d = S.data;
-    return P.inOutMonth({ ym: S.month.ym, today: d.today, holidays: d.holidays, config: d.config, employees: d.employees, settings: d.settings, records: d.records, att: d.att }, names);
+    return P.inOutMonth({ ym: S.month.ym, today: d.today, holidays: d.holidays, config: d.config, employees: d.employees, settings: d.settings, records: d.records, att: d.att, geo: d.geo }, names);
   }
   function ioBasis(T) {
     return '출퇴근 시각은 정규 근무시간(출근 ' + T.cfg.inTime + ' · 퇴근 ' + T.cfg.outTime + ' · 점심 12:00~13:00)에 잔업 · 휴일 근무 기록과 근태 기록(연차 · 반차 · 결근 · 무급 휴가 · 지각 · 조퇴)을 반영한 것입니다.';
   }
   function ioCell(x) {
+    if (x.t === 'geo') {   // 휴대폰 위치 기록 (실측) — 한쪽이 빠지면 —
+      var on = /근무 중/.test(x.note);
+      return '<span class="iot ' + (x.in ? 'geo' : 'miss') + '">' + (x.in || '—') + '</span><span class="iot ' + (x.out ? 'geo' : 'miss') + '">' + (x.out || (on ? '근무중' : '—')) + '</span>' +
+        (x.half ? '<span class="attm a-pd">반차</span>' : '') + (x.note && !on ? '<i class="iomk" aria-hidden="true">*</i>' : '');
+    }
+    if (x.t === 'none') return '<span class="attm a-none">없음</span>';
     if (x.t === 'work' || x.t === 'hol' || x.t === 'half') {
       return (x.in ? '<span class="iot">' + x.in + '</span><span class="iot' + (x.ot ? ' ot' : '') + '">' + x.out + '</span>' : '') +
         (x.t === 'half' ? '<span class="attm a-pd">반차</span>' : '') + (x.t === 'work' && x.note ? '<i class="iomk" aria-hidden="true">*</i>' : '');
@@ -1599,7 +1642,21 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   function ioNote(x) {
     if (x.t === 'off') return (S.data.holidays || []).indexOf(x.d) >= 0 ? '공휴일' : '휴무';
     if (x.t === 'pre' || x.t === 'post') return IO_KIND[x.t];
+    if (x.t === 'geo') return [geoSrcTxt(x.src)].concat(x.note ? [x.note] : []).join(' · ');
     return x.note || IO_KIND[x.t] || '';
+  }
+  /** 위치 기록 대상의 기록 방법 · 그 밖은 계산값 (엑셀 · 비고) */
+  function ioHow(r, x) {
+    if (x.geo) return x.t === 'geo' ? geoSrcTxt(x.src) : x.t === 'none' ? '기록 없음' : '';
+    return x.t === 'work' || x.t === 'half' || x.t === 'hol' ? '계산값' : '';
+  }
+  /** 사람마다 근거 문장: 위치 기록이 시작된 사람은 그날부터 실측 */
+  function ioBasisFor(r, T) {
+    var last = T.days[T.days.length - 1];
+    if (!r || !r.since || r.since > last) return ioBasis(T);
+    var s = '출근 · 퇴근 시각은 ' + (r.since > T.days[0] ? dotDate(r.since) + '부터 ' : '') + '휴대폰 위치 기록(회사 반경 도착 · 출발 시각)입니다. 출근 = 그날 첫 도착, 퇴근 = 마지막 출발이며, 근무시간은 회사에 있던 시간에서 점심(12:00~13:00)과 외출을 뺀 시간입니다. 「관리자 입력」은 기록이 빠진 날 관리자가 사유와 함께 넣은 시각입니다.';
+    if (r.since > T.days[0]) s += ' ' + dotDate(r.since) + ' 전 날짜(비고 「계산값」)는 ' + ioBasis(T).replace(/^출퇴근 시각은 /, '');
+    return s;
   }
   function ioSumTxt(s) {
     return ['출근 ' + s.workDays + '일'].concat(s.holDays ? ['휴일 근무 ' + s.holDays + '일'] : [], s.leave ? ['연차 ' + dayNum(s.leave) + '일'] : [],
@@ -1607,13 +1664,14 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   }
   function viewInout() {
     var T = ioData(), ym = S.month.ym, off = ioOffList();
-    var tot = { work: 0, leave: 0, absent: 0 };
-    T.rows.forEach(function (r) { tot.work += r.sum.workDays; tot.leave += r.sum.leave; tot.absent += r.sum.absent; });
+    var tot = { work: 0, leave: 0, absent: 0, missing: 0 };
+    T.rows.forEach(function (r) { tot.work += r.sum.workDays; tot.leave += r.sum.leave; tot.absent += r.sum.absent; tot.missing += r.sum.missing || 0; });
+    var geoOn = T.rows.some(function (r) { return r.since; });
     var head = '<tr><th scope="col">이름</th>' + T.days.map(function (dt) {
       return '<th class="n' + (isHol(dt) ? ' hol' : '') + '" scope="col">' + dayHead(dt) + '</th>';
     }).join('') + '<th class="sum1" scope="col">출근</th><th class="sum1" scope="col">연차</th><th class="sum1" scope="col">결근</th><th class="sum1" scope="col">근무시간</th></tr>';
     var body = T.rows.map(function (r) {
-      return '<tr' + (r.salaried ? ' class="sal"' : '') + '><td class="name"><button class="linkish" data-io="' + esc(r.name) + '">' + esc(r.name) + '</button>' + (r.salaried ? ' <span class="pill off">월급제</span>' : '') + '</td>' +
+      return '<tr' + (r.salaried ? ' class="sal"' : '') + '><td class="name"><button class="linkish" data-io="' + esc(r.name) + '">' + esc(r.name) + '</button>' + (r.salaried ? ' <span class="pill off">월급제</span>' : '') + (r.since ? ' <span class="pill ok" title="휴대폰 위치 기록">위치</span>' : '') + '</td>' +
         r.days.map(function (x) {
           var cls = (isHol(x.d) ? 'hol' : '') + (x.t === 'future' ? ' future' : '') + (x.t === 'pre' || x.t === 'post' ? ' prejoin' : '');
           var tip = x.note || (x.t === 'pre' ? '입사 전' : x.t === 'post' ? '퇴사' : '');
@@ -1626,21 +1684,27 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<button class="btn" data-act="xlsxIo">엑셀 다운로드</button><button class="btn" data-act="printIoAll">월간표 인쇄</button>' +
       '<button class="btn primary" data-act="printIoPeople">개인별 출퇴근부 인쇄 (전원)</button></div>' +
       '<div class="kv"><div><small>대상</small><b>' + T.rows.length + '명</b></div><div><small>출근 (사람 × 날)</small><b>' + tot.work + '일</b></div>' +
-      '<div><small>연차 · 반차</small><b>' + dayNum(tot.leave) + '일</b></div><div><small>결근</small><b>' + tot.absent + '일</b></div></div>' +
+      '<div><small>연차 · 반차</small><b>' + dayNum(tot.leave) + '일</b></div><div><small>결근</small><b>' + tot.absent + '일</b></div>' +
+      (tot.missing ? '<div><small>위치 기록 없음</small><b style="color:#B54708">' + tot.missing + '일</b></div>' : '') + '</div>' +
+      geoCard() +
       (T.rows.length ? '<div class="scroll"><table class="grid otgrid iogrid sticky1" id="ioTable"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' : '<p class="muted">이 달에 넣을 직원이 없습니다.</p>') +
       '<ul class="note"><li>이름을 누르면 그 사람의 한 달 출퇴근부가 열리고, 한 사람만 인쇄할 수 있습니다. 인쇄 창에서 「PDF로 저장」을 고르면 파일로 제출할 수 있습니다.</li>' +
       '<li>' + esc(ioBasis(T)) + ' 출입 카드 · 지문 같은 실측 기록은 아닙니다. 늦게 오거나 일찍 간 날은 「근태·연차」에 적어야 시각에 반영됩니다.</li>' +
       '<li>평일 잔업이 있는 날은 퇴근 = ' + esc(T.cfg.otStart) + ' + 잔업 시간 (파란 글자). 토 · 일 · 공휴일은 휴일 근무 기록이 있는 날만 ' + esc(T.cfg.inTime) + '부터 근무 시간만큼 (점심 1시간은 건너뜀).</li>' +
       '<li>연차 · 결근 · 무급 휴가인 날은 출퇴근이 없습니다. 반차 · 지각 · 조퇴는 근태 기록의 오전 · 오후, 지각 · 조퇴로 시각을 옮기고, 외출이나 종류가 적히지 않은 것은 칸에 <span class="iomk" style="color:#B54708;font-weight:800">*</span>(마우스를 올리면 내용) — 개인별 출퇴근부에는 비고로 나옵니다.</li>' +
+      (geoOn ? '<li><span class="pill ok">위치</span> 표시한 사람은 첫 위치 기록 날부터 <b style="color:#0B6B3A">초록 글자 = 휴대폰 위치 기록(실측)</b> — 출근 = 그날 첫 도착, 퇴근 = 마지막 출발. <span class="attm a-none">없음</span> = 그 평일에 위치 기록이 없음, <b style="color:#B54708">—</b> = 도착 · 출발 한쪽이 빠짐 (이름을 눌러 사유와 함께 관리자 입력).</li>' : '') +
       '<li>회색 칸 = 입사 전 · 퇴사 뒤, 빗금 칸 = 아직 오지 않은 날.</li>' +
       (off.length ? '<li>출퇴근 기록에서 뺀 사람: ' + esc(off.join(', ')) + ' — 바꾸려면 「직원 설정」에서 그 사람의 [수정] → \'출퇴근 기록에서 뺌\'.</li>' : '') + '</ul>';
   }
   function ioPersonRows(r) {
     return r.days.map(function (x) {
       var hol = isHol(x.d), dim = x.t === 'pre' || x.t === 'post' || x.t === 'future';
+      var note = ioNote(x);
+      if (r.since && !x.geo && ioHow(r, x) === '계산값') note = '계산값' + (note ? ' · ' + note : '');
+      var miss = x.t === 'geo' ? '—' : '';
       return '<tr class="' + (hol ? 'hol' : '') + (dim ? ' dim' : '') + '"><td>' + Number(x.d.slice(8)) + '일</td><td>' + WD[new Date(x.d + 'T00:00:00Z').getUTCDay()] + '</td>' +
-        '<td>' + (x.in || '') + '</td><td>' + (x.out || '') + '</td><td>' + (x.work ? P.hrs(x.work) : '') + '</td><td>' + (x.ot ? P.hrs(x.ot) : '') + '</td>' +
-        '<td class="l">' + esc(ioNote(x)) + '</td></tr>';
+        '<td>' + (x.in || miss) + '</td><td>' + (x.out || (x.t === 'geo' && /근무 중/.test(x.note) ? '근무 중' : miss)) + '</td><td>' + (x.work ? P.hrs(x.work) : '') + '</td><td>' + (x.ot ? P.hrs(x.ot) : '') + '</td>' +
+        '<td class="l">' + esc(note) + '</td></tr>';
     }).join('');
   }
   function ioPersonFoot(r) {
@@ -1654,7 +1718,8 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<p class="muted" style="margin:0 0 10px">' + (r.join ? '입사일 ' + esc(dotDate(r.join)) + ' · ' : '') + esc(ioSumTxt(r.sum)) + ' · 근무시간 ' + P.hrs(r.sum.work) + '시간</p>' +
       '<table class="iop-t"><thead><tr><th>일자</th><th>요일</th><th>출근</th><th>퇴근</th><th>근무시간</th><th>연장 · 휴일</th><th>비고</th></tr></thead><tbody>' +
       ioPersonRows(r) + '</tbody><tfoot>' + ioPersonFoot(r) + '</tfoot></table>' +
-      '<p class="muted" style="margin:10px 0 0;font-size:12.5px">' + esc(ioBasis(T)) + '</p>' +
+      '<p class="muted" style="margin:10px 0 0;font-size:12.5px">' + esc(ioBasisFor(r, T)) + '</p>' +
+      (r.geo ? geoEventsHtml(r) : '') +
       '<div class="modal-actions"><button type="button" class="btn" data-act="closeIo">닫기</button><button type="button" class="btn primary" data-act="printIoOne">이 사람 인쇄</button></div></div></div>';
   }
   function ioGridPrintHtml() {
@@ -1666,15 +1731,17 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
         return '<th class="' + (isHol(dt) ? 'hol' : '') + '">' + Number(dt.slice(8)) + '<br>' + WD[new Date(dt + 'T00:00:00Z').getUTCDay()] + '</th>';
       }).join('') + '<th>출근</th><th>연차</th><th>결근</th><th>근무<br>시간</th></tr></thead><tbody>' +
       T.rows.map(function (r) {
-        return '<tr><td>' + esc(r.name) + '</td>' + r.days.map(function (x) {
+        return '<tr><td>' + esc(r.name) + (r.since ? ' ●' : '') + '</td>' + r.days.map(function (x) {
           var c = (isHol(x.d) ? 'hol' : '') + (x.t === 'pre' || x.t === 'post' ? ' pre' : ''), v = '';
-          if (x.in) v = x.in + '<br>' + x.out + (x.t === 'half' ? '<br>반차' : '');
+          if (x.t === 'geo') v = (x.in || '—') + '<br>' + (x.out || '—') + (x.half ? '<br>반차' : '');
+          else if (x.t === 'none') v = '없음';
+          else if (x.in) v = x.in + '<br>' + x.out + (x.t === 'half' ? '<br>반차' : '');
           else if (x.t === 'half') v = '반차';
           else if (IO_MARK[x.t]) v = IO_MARK[x.t][0];
           return '<td class="' + c + '">' + v + '</td>';
         }).join('') + '<td class="sm">' + r.sum.workDays + '</td><td class="sm">' + (r.sum.leave ? dayNum(r.sum.leave) : '') + '</td><td class="sm">' + (r.sum.absent || '') + '</td><td class="sm">' + P.hrs(r.sum.work) + '</td></tr>';
       }).join('') + '</tbody></table>' +
-      '<p class="pl-basis">' + esc(ioBasis(T)) + '</p>' +
+      '<p class="pl-basis">' + esc(ioBasis(T)) + ioGeoBasisAll(T) + '</p>' +
       '<div class="pl-sign"><span>담당</span><span>대표</span></div>';
   }
   function ioPeoplePrintHtml(names) {
@@ -1686,21 +1753,196 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
         '<tr><th>회사</th><td>' + esc(co) + '</td><th>기간</th><td>' + esc(dotDate(T.days[0]) + ' ~ ' + dotDate(upto)) + '</td></tr></table>' +
         '<table class="pl iop-p"><thead><tr><th>일자</th><th>요일</th><th>출근</th><th>퇴근</th><th>근무시간</th><th>연장 · 휴일</th><th>비고</th></tr></thead><tbody>' +
         ioPersonRows(r) + '</tbody><tfoot>' + ioPersonFoot(r) + '</tfoot></table>' +
-        '<p class="pl-basis">' + esc(ioBasis(T)) + ' 근무시간은 휴게시간(점심 1시간)을 뺀 시간입니다.</p>' +
+        '<p class="pl-basis">' + esc(ioBasisFor(r, T)) + ' 근무시간은 휴게시간(점심 1시간)을 뺀 시간입니다.</p>' +
         '<div class="pl-sign"><span>본인</span><span>담당</span><span>대표</span></div></section>';
     }).join('');
   }
   function ioXlsx() {
     var T = ioData(), co = S.month.config.company;
-    var rows = [[ymTitle(T.ym) + ' 출퇴근 기록 · ' + co], [ioBasis(T)], ['성명', '일자', '요일', '출근', '퇴근', '근무시간(시간)', '연장·휴일(시간)', '구분', '비고']];
+    var rows = [[ymTitle(T.ym) + ' 출퇴근 기록 · ' + co], [ioBasis(T) + ioGeoBasisAll(T)], ['성명', '일자', '요일', '출근', '퇴근', '근무시간(시간)', '연장·휴일(시간)', '구분', '기록 방법', '비고']];
     T.rows.forEach(function (r) {
       r.days.forEach(function (x) {
         if (x.t === 'future' || x.t === 'pre' || x.t === 'post') return;
+        var kind = x.t === 'off' ? ((S.data.holidays || []).indexOf(x.d) >= 0 ? '공휴일' : '휴무') : x.t === 'geo' ? (x.hol ? '휴일 출근' : x.half ? '반차' : '근무') : (IO_KIND[x.t] || '근무');
         rows.push([r.name, x.d, WD[new Date(x.d + 'T00:00:00Z').getUTCDay()], x.in, x.out, x.work ? Math.round(x.work / 60 * 100) / 100 : '', x.ot ? Math.round(x.ot / 60 * 100) / 100 : '',
-          x.t === 'off' ? ((S.data.holidays || []).indexOf(x.d) >= 0 ? '공휴일' : '휴무') : (IO_KIND[x.t] || '근무'), x.t === 'off' ? '' : x.note]);
+          kind, ioHow(r, x), x.t === 'off' ? x.note || '' : x.note]);
       });
     });
-    download('출퇴근기록_' + T.ym + '.xlsx', XLSX.build('출퇴근 기록', rows, { widths: [10, 12, 5, 7, 7, 12, 13, 10, 34] }));
+    download('출퇴근기록_' + T.ym + '.xlsx', XLSX.build('출퇴근 기록', rows, { widths: [10, 12, 5, 7, 7, 12, 13, 10, 12, 34] }));
+  }
+  /* ───────── 휴대폰 위치 출퇴근 (2026-12-19 지시 "휴대폰에 각자 깔아놓고 휴대폰 위치 켜놓기 해놓고 그 휴대폰이 회사에 있으면 그게 출근으로 설정되고
+     휴대폰이 그 지역을 벗어나면 퇴근으로" · "월급제에 있는 … 일단 적용시키라고") ─────────
+     감지는 본인 휴대폰의 자동화(아이폰 단축어 · 갤럭시 MacroDroid)가 하고, 서버(Code.gs geo*)는 도착 · 출발 시각만 받습니다.
+     본인 화면 = clock.html#k=연결 키. 하루 출근 · 퇴근 계산 = payroll.js geoDay */
+  var GEO_PAGE = String(location.href).split('#')[0].split('?')[0].replace(/[^/]*$/, '') + 'clock.html';
+  function geoD() { return (S.data && S.data.geo) || {}; }
+  function geoPeople() {
+    var today = (S.data && S.data.today) || '';
+    return staffList().filter(function (e) { var L = P.leftOf(e); return e.attGeo && e.active && !(L && L < today); });
+  }
+  function geoSrcTxt(s) {
+    return String(s || '').split(' · ').filter(Boolean).map(function (x) { return x === '자동' ? '위치 자동' : x === '버튼' ? '위치 버튼' : x === '관리자' ? '관리자 입력' : x; }).join(' · ');
+  }
+  function geoAutoUrl(key, t) { return API + '?fn=geo&t=' + t + '&k=' + key; }
+  function ioGeoBasisAll(T) {
+    var g = T.rows.filter(function (r) { return r.since && r.since <= T.days[T.days.length - 1]; });
+    if (!g.length) return '';
+    return ' ● 표시한 사람(' + g.map(function (r) { return r.name + (r.since > T.days[0] ? ' ' + dotDate(r.since) + '부터' : ''); }).join(', ') +
+      ')은 휴대폰 위치 기록(회사 반경 도착 · 출발 시각)입니다 — 출근 = 그날 첫 도착, 퇴근 = 마지막 출발, 「없음」 = 그날 위치 기록 없음, — = 한쪽 기록이 빠짐.';
+  }
+  function geoCard() {
+    var G = geoD(), ppl = geoPeople();
+    if (G.error) return '<p class="err" role="alert">휴대폰 위치 기록을 읽지 못했습니다: ' + esc(G.error) + '</p>';
+    if (!ppl.length && !G.site) return '';
+    var site = G.site, linked = G.linked || {};
+    var need = !site || ppl.some(function (e) { return !linked[e.name]; });
+    var rows = ppl.map(function (e) {
+      var since = (G.since || {})[e.name], last = (G.last || {})[e.name];
+      return '<tr><td><b>' + esc(e.name) + '</b></td><td>' + (linked[e.name] ? '<span class="pill ok">연결 주소 있음</span>' : '<span class="pill bad">연결 주소 없음</span>') + '</td>' +
+        '<td>' + (since ? esc(dotDate(since)) + '부터 실측' : '<span class="muted">아직 기록 없음 (계산값)</span>') + '</td>' +
+        '<td>' + (last ? esc(last.replace(/^(\d{4})-(\d{2})-(\d{2})/, function (m, y, mo, d) { return Number(mo) + '/' + Number(d); })) : '') + '</td>' +
+        '<td style="white-space:nowrap"><button type="button" class="btn small" data-geolink="' + esc(e.name) + '">연결 주소 · 설정 방법</button> <button type="button" class="btn small" data-io="' + esc(e.name) + '">기록 보기 · 고치기</button></td></tr>';
+    }).join('');
+    return '<details class="geocard"' + (need ? ' open' : '') + '><summary>휴대폰 위치 출퇴근 — ' + ppl.length + '명' + (need ? ' · 설정할 것 있음' : '') + '</summary>' +
+      '<div class="row"><span>회사 위치: ' + (site ? '설정됨 · 반경 ' + esc(site.r) + 'm · <a href="https://www.google.com/maps?q=' + encodeURIComponent(site.lat + ',' + site.lng) + '" target="_blank" rel="noopener">지도에서 확인</a>'
+        : '<b style="color:#B54708">아직 없음</b> — 본인 화면의 [출근] [퇴근] 버튼이 회사 반경 안인지 확인할 때 씁니다 (휴대폰 자동 기록에는 필요 없음)') + '</span>' +
+      '<button type="button" class="btn small" data-act="geoSiteOpen">' + (site ? '회사 위치 바꾸기' : '회사 위치 설정') + '</button></div>' +
+      (S.geoSite ? geoSiteForm(site) : '') +
+      (ppl.length ? '<table><thead><tr><th>이름</th><th>연결</th><th>출퇴근 시각</th><th>마지막 기록</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>'
+        : '<p class="muted">「직원 설정」에서 \'휴대폰 위치로 출퇴근 기록\'을 켠 직원이 없습니다.</p>') +
+      '<div class="row"><button type="button" class="btn" data-act="printGeoConsent">위치정보 수집 · 이용 동의서 인쇄 (' + ppl.length + '명)</button></div>' +
+      '<ul class="note"><li>순서: ① 동의서에 본인 서명을 받습니다 (위치정보법 제15조 — 본인 동의 없이 개인위치정보를 수집할 수 없습니다). ② [연결 주소 · 설정 방법]에서 본인 화면 주소를 복사해 본인에게만 보냅니다. ③ 본인이 휴대폰에서 그 주소를 열고, 화면 아래쪽 순서대로 자동 기록을 한 번 설정합니다.</li>' +
+      '<li>휴대폰이 회사 반경에 들어오면 「도착」, 나가면 「출발」이 기록됩니다. 출근 = 그날 첫 도착, 퇴근 = 마지막 출발. 회사 밖 위치 · 이동 경로는 기록하지 않습니다. 휴대폰이 알리는 데 몇 분 늦을 수 있습니다.</li>' +
+      '<li>첫 기록이 들어온 날부터 그 사람의 출퇴근 시각이 실측(초록 글자)으로 바뀝니다. 기록이 없는 평일은 「없음」 — [기록 보기 · 고치기]에서 사유와 함께 관리자 입력을 합니다.</li></ul></details>';
+  }
+  function geoSiteForm(site) {
+    return '<form class="geosite" id="geoSiteForm" autocomplete="off">' +
+      '<div class="field" style="flex:1;min-width:240px"><label for="gs_ll">위도, 경도</label><input type="text" id="gs_ll" name="ll" inputmode="decimal" placeholder="예: 36.123456, 128.123456" value="' + (site ? esc(site.lat + ', ' + site.lng) : '') + '">' +
+      '<div class="hint">구글 지도 앱에서 회사 건물을 길게 누르면 위쪽 검색창에 나오는 숫자 두 개(위도, 경도)를 그대로 붙여 넣습니다. 회사에 있을 때는 휴대폰으로 이 화면을 열고 [지금 이 기기 위치]를 눌러도 됩니다.</div></div>' +
+      '<div class="field" style="width:120px"><label for="gs_r">반경 (m)</label><input type="number" id="gs_r" name="r" min="50" max="2000" step="10" value="' + (site ? esc(site.r) : 200) + '"><div class="hint">기본 200</div></div>' +
+      '<button type="button" class="btn" data-act="geoSiteHere">지금 이 기기 위치</button><button type="submit" class="btn primary">저장</button><button type="button" class="btn" data-act="geoSiteClose">닫기</button></form>';
+  }
+  function geoCopy(id, v) {
+    return '<div class="geocopy"><input type="text" id="' + id + '" value="' + esc(v) + '" readonly aria-label="복사할 주소"><button type="button" class="btn small" data-copy="' + id + '">복사</button></div>';
+  }
+  function viewGeoLink() {
+    var g = S.geoLink;
+    if (!g || !g.key) return '';
+    return '<div class="modal geolink" role="dialog" aria-modal="true" aria-labelledby="glt"><div class="modal-box">' +
+      '<h3 id="glt">' + esc(g.name) + ' — 휴대폰 위치 출퇴근 연결</h3>' +
+      '<p style="margin:0 0 4px"><b>① 본인 화면 주소</b> — 본인에게만 카카오톡 · 문자로 보냅니다. 본인 휴대폰에서 열면 오늘 기록, [출근] [퇴근] 버튼, 자동 기록 설정 순서가 나옵니다.</p>' +
+      geoCopy('gl_page', GEO_PAGE + '#k=' + g.key) +
+      '<p style="margin:10px 0 4px"><b>② 자동 기록 주소</b> — 본인 휴대폰의 자동화에 넣는 주소입니다 (본인 화면에도 같은 것이 있습니다).</p>' +
+      '<div class="muted" style="font-size:12.5px">회사 도착용 (출근)</div>' + geoCopy('gl_in', geoAutoUrl(g.key, 'in')) +
+      '<div class="muted" style="font-size:12.5px">회사 출발용 (퇴근)</div>' + geoCopy('gl_out', geoAutoUrl(g.key, 'out')) +
+      '<ul class="note"><li><b>아이폰</b>: 「단축어」 앱 → 화면 아래 [자동화] → 오른쪽 위 [+] → [도착] → 회사 위치 → [즉시 실행] → 동작 「URL 콘텐츠 가져오기」 → 도착용 주소 붙여넣기 → 방법 GET을 POST로. 같은 순서로 [출발] + 출발용 주소.</li>' +
+      '<li><b>갤럭시</b>: Play 스토어 「MacroDroid」 설치 → [매크로 추가] → 트리거 「지오펜스」(회사 · 들어올 때) → 액션 「HTTP 요청」(POST · 도착용 주소). 같은 순서로 나갈 때 + 출발용 주소. 배터리 사용은 「제한 없음」.</li>' +
+      '<li>이 주소를 알면 그 사람 이름으로 기록할 수 있습니다. 다른 사람에게 알려졌으면 [주소 새로 만들기] — 예전 주소는 바로 끊기고, 본인 휴대폰 설정을 새 주소로 다시 해야 합니다.</li></ul>' +
+      '<div class="modal-actions"><button type="button" class="btn danger" data-act="geoReset">주소 새로 만들기</button><button type="button" class="btn primary" data-act="geoLinkClose">닫기</button></div></div></div>';
+  }
+  function geoEventsHtml(r) {
+    var G = geoD(), ym = S.month.ym, today = (S.data && S.data.today) || '';
+    var evs = (G.events || []).filter(function (e) { return e.name === r.name; }).slice().sort(function (a, b) { var x = a.date + a.time, y = b.date + b.time; return x < y ? -1 : x > y ? 1 : 0; });
+    var first = ym + '-01', end = ym + '-' + String(new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate()).padStart(2, '0');
+    var max = today && today < end ? today : end, def = today && today.slice(0, 7) === ym ? today : first;
+    if (max < first) return '';
+    return '<h4 class="geoh">휴대폰 위치 기록 — ' + ymTitle(ym) + '</h4>' +
+      (evs.length ? '<div class="scroll"><table class="geoev"><thead><tr><th>날짜</th><th>시각</th><th>구분</th><th>방법</th><th>사유 · 거리</th><th></th></tr></thead><tbody>' +
+        evs.map(function (e) {
+          var extra = e.memo || (e.dist !== '' && e.dist != null ? '회사에서 ' + e.dist + 'm' : '');
+          return '<tr><td>' + md(e.date) + '</td><td>' + esc(e.time) + '</td><td>' + esc(e.kind) + '</td><td>' + esc(geoSrcTxt(e.src)) + '</td><td>' + esc(extra) + '</td>' +
+            '<td><button type="button" class="btn small danger" data-geodel="' + esc(e.id) + '">지우기</button></td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="muted" style="margin:4px 0">이 달 위치 기록이 없습니다.</p>') +
+      '<form class="geoadd" id="geoAddForm" autocomplete="off"><input type="hidden" name="name" value="' + esc(r.name) + '">' +
+      '<div class="field"><label for="ga_d">날짜</label><input type="date" id="ga_d" name="date" value="' + def + '" min="' + first + '" max="' + max + '" required></div>' +
+      '<div class="field"><label for="ga_t">시각</label><input type="time" id="ga_t" name="time" value="08:00" required></div>' +
+      '<div class="field"><label for="ga_k">구분</label><select id="ga_k" name="kind"><option value="도착">도착 (출근)</option><option value="출발">출발 (퇴근)</option></select></div>' +
+      '<div class="field" style="flex:1;min-width:200px"><label for="ga_m">사유 (필수)</label><input type="text" id="ga_m" name="memo" maxlength="100" placeholder="예: 외근 — 현장 / 휴대폰 두고 옴" required></div>' +
+      '<button class="btn" type="submit">관리자 입력 추가</button></form>' +
+      '<p class="muted" style="font-size:12.5px;margin:6px 0 0">기록이 빠진 날(외근 · 출장 · 휴대폰 꺼짐 등)만 사유와 함께 넣습니다. 출퇴근부 비고에 「관리자 입력」과 사유가 같이 찍힙니다. 지운 기록은 시트에 지운 시각과 함께 남습니다.</p>';
+  }
+  function geoConsentHtml(names) {
+    var co = (S.month && S.month.config && S.month.config.company) || '회사';
+    return names.map(function (n) {
+      return '<section class="gcs"><h1>위치정보 수집 · 이용 동의서</h1>' +
+        '<p>' + esc(co) + '(이하 「회사」)는 출근 · 퇴근 시각을 정확하게 기록하기 위하여 아래와 같이 본인의 위치정보를 수집 · 이용하려 합니다. 내용을 읽고 동의 여부를 표시해 주십시오.</p>' +
+        '<ol><li><b>수집 · 이용 목적</b>: 출근 · 퇴근 시각의 기록(근태 관리)과 그 기록의 확인 · 제출</li>' +
+        '<li><b>수집 항목</b>: 회사(사업장) 반경에 들어온 시각(도착)과 나간 시각(출발), 기록 방법(자동 · 버튼 · 관리자 입력). 본인이 출근 · 퇴근 버튼을 누를 때에는 그 순간의 위치로 회사와의 거리(m)만 계산해 저장하며, 위도 · 경도 좌표는 저장하지 않습니다.</li>' +
+        '<li><b>수집 방법</b>: 본인 휴대폰의 자동화 기능(아이폰 「단축어」 또는 안드로이드 자동화 앱)이 회사 반경에 들어오거나 나갈 때 회사 관리 프로그램에 알리는 방식, 또는 본인이 출근 · 퇴근 버튼을 누르는 방식</li>' +
+        '<li><b>수집하지 않는 정보</b>: 회사 밖에서의 위치, 이동 경로, 실시간 위치 (위치 추적을 하지 않습니다)</li>' +
+        '<li><b>보유 · 이용 기간</b>: 근로관계가 끝난 날부터 3년간 보관한 뒤 파기합니다.</li>' +
+        '<li><b>동의를 거부할 권리</b>: 동의하지 않을 수 있으며, 동의하지 않아도 불이익은 없습니다. 이 경우 출퇴근 기록은 종전 방식(정규 근무시간과 근태 기록 기준)으로 관리합니다.</li>' +
+        '<li><b>동의 철회 · 열람</b>: 언제든지 동의를 철회하거나 본인 기록의 열람 · 정정을 요청할 수 있습니다. 철회하면 연결 주소를 끊고 그 뒤로는 수집하지 않습니다.</li></ol>' +
+        '<div class="gcs-box">관리책임자: ______________________ &nbsp;&nbsp; 연락처: ______________________</div>' +
+        '<p style="margin-top:6mm">위 내용을 읽고 이해하였으며, 위치정보 수집 · 이용에 &nbsp; □ 동의합니다 &nbsp;&nbsp; □ 동의하지 않습니다</p>' +
+        '<div class="gcs-sign">20____년 ____월 ____일<br>성명: <b>' + esc(n) + '</b> &nbsp;&nbsp;&nbsp; (서명) ______________________</div>' +
+        '<p style="margin-top:8mm">' + esc(co) + ' 귀중</p></section>';
+    }).join('');
+  }
+  function geoSet(g) { if (S.data) S.data.geo = g || {}; recompute(); }
+  function geoHere() {
+    var f = document.getElementById('geoSiteForm');
+    if (!f) return;
+    if (!navigator.geolocation) { alert('이 기기에서는 위치를 읽을 수 없습니다. 위도, 경도를 직접 넣어 주십시오.'); return; }
+    busy(true);
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      busy(false);
+      f.elements.ll.value = pos.coords.latitude.toFixed(6) + ', ' + pos.coords.longitude.toFixed(6);
+      toast('지금 위치를 넣었습니다 (오차 약 ' + Math.round(pos.coords.accuracy) + 'm) — [저장]을 누르십시오');
+    }, function (e) {
+      busy(false);
+      alert(e && e.code === 1 ? '위치 사용이 허용되지 않았습니다. 브라우저 주소창 왼쪽 자물쇠 → 위치 → 허용으로 바꾸거나, 위도 · 경도를 직접 넣어 주십시오.' : '위치를 읽지 못했습니다. 잠시 뒤 다시 누르거나 위도 · 경도를 직접 넣어 주십시오.');
+    }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  }
+  function geoReset() {
+    var g = S.geoLink;
+    if (!g || !confirm(g.name + ' — 연결 주소를 새로 만들까요?\n예전 주소는 바로 끊기고, 본인 휴대폰의 자동 기록 설정을 새 주소로 다시 해야 합니다.')) return;
+    guard(call('geo', { op: 'key', name: g.name, reset: true })).then(function (r) { S.geoLink = r; S.data.geo.linked = S.data.geo.linked || {}; S.data.geo.linked[r.name] = true; render(); toast('새 주소를 만들었습니다 — 예전 주소는 끊겼습니다'); });
+  }
+  function geoCopyDo(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var done = function () { toast('복사했습니다'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(el.value).then(done, function () { el.select(); try { document.execCommand('copy'); done(); } catch (e) { alert('복사하지 못했습니다. 칸을 길게 눌러 복사해 주십시오.'); } });
+    else { el.select(); try { document.execCommand('copy'); done(); } catch (e) { alert('복사하지 못했습니다. 칸을 길게 눌러 복사해 주십시오.'); } }
+  }
+  function bindGeo() {
+    app.querySelectorAll('[data-geolink]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var n = b.getAttribute('data-geolink');
+        guard(call('geo', { op: 'key', name: n })).then(function (r) { S.geoLink = r; S.data.geo = S.data.geo || {}; S.data.geo.linked = S.data.geo.linked || {}; S.data.geo.linked[r.name] = true; render(); });
+      });
+    });
+    app.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { geoCopyDo(b.getAttribute('data-copy')); }); });
+    app.querySelectorAll('[data-geodel]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-geodel'), e = (geoD().events || []).filter(function (x) { return x.id === id; })[0];
+        if (!e || !confirm(e.name + ' ' + md(e.date) + ' ' + e.time + ' ' + e.kind + ' (' + geoSrcTxt(e.src) + ') 기록을 지울까요?\n시트에는 지운 시각과 함께 남습니다.')) return;
+        guard(call('geo', { op: 'del', id: id, ym: S.month.ym })).then(function (g) { geoSet(g); toast('지웠습니다'); });
+      });
+    });
+    var sf = document.getElementById('geoSiteForm');
+    if (sf) sf.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var m = /(-?\d{1,3}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)/.exec(String(sf.elements.ll.value || ''));
+      if (!m) { alert(ERR.geo_pos); return; }
+      guard(call('geo', { op: 'site', lat: Number(m[1]), lng: Number(m[2]), r: Number(sf.elements.r.value) || 200, ym: S.month.ym })).then(function (g) { S.geoSite = false; geoSet(g); toast('회사 위치를 저장했습니다'); });
+    });
+    var af = document.getElementById('geoAddForm');
+    if (af) af.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var f = af.elements, memo = String(f.memo.value || '').trim();
+      if (!memo) { alert(ERR.geo_memo); f.memo.focus(); return; }
+      guard(call('geo', { op: 'add', name: f.name.value, date: f.date.value, time: f.time.value, kind: f.kind.value, memo: memo })).then(function (g) {
+        geoSet(g); toast(f.name.value + ' ' + md(f.date.value) + ' ' + f.time.value + ' 관리자 입력을 넣었습니다');
+      });
+    });
+    var gl = app.querySelector('.geolink');
+    if (gl) {
+      gl.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { S.geoLink = null; render(); } });
+      var gb = gl.querySelector('[data-act="geoLinkClose"]');
+      if (gb) gb.focus();
+    }
   }
   function bindMain() {
     app.querySelectorAll('[data-tab]').forEach(function (b) {
@@ -1709,6 +1951,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     app.querySelectorAll('[data-io]').forEach(function (b) {   // 출퇴근 기록: 이름 → 한 사람 출퇴근부
       b.addEventListener('click', function () { S.io = b.getAttribute('data-io'); render(); });
     });
+    bindGeo();
     var iom = app.querySelector('.iomodal');
     if (iom) {
       iom.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { S.io = ''; render(); } });
@@ -1978,6 +2221,12 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       case 'printIoPeople': printNow('io', ioPeoplePrintHtml(null)); break;
       case 'printIoOne': if (S.io) printNow('io', ioPeoplePrintHtml([S.io])); break;
       case 'closeIo': S.io = ''; render(); break;
+      case 'geoSiteOpen': S.geoSite = !S.geoSite; render(); break;
+      case 'geoSiteClose': S.geoSite = false; render(); break;
+      case 'geoSiteHere': geoHere(); break;
+      case 'geoLinkClose': S.geoLink = null; render(); break;
+      case 'geoReset': geoReset(); break;
+      case 'printGeoConsent': { var gn = geoPeople().map(function (e) { return e.name; }); if (gn.length) printNow('io', geoConsentHtml(gn)); else alert('「직원 설정」에서 \'휴대폰 위치로 출퇴근 기록\'을 켠 직원이 없습니다.'); break; }
       case 'xlsxIo': ioXlsx(); break;
       case 'cancelAdj': S.adjEdit = null; render(); break;
       case 'printLedger': printLedger(); break;
@@ -2173,7 +2422,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   })();
 
   /* 시험용 */
-  window.__nmcAdmin = { state: function () { return S; }, slipsHtml: function () { return slipsPrintHtml(S.month.rows); }, ledgerHtml: function () { return ledgerPrintHtml(); }, otHtml: function () { return otPrintHtml(); }, ioData: function () { return ioData(); }, ioGridHtml: function () { return ioGridPrintHtml(); }, ioPeopleHtml: function (n) { return ioPeoplePrintHtml(n || null); } };
+  window.__nmcAdmin = { state: function () { return S; }, slipsHtml: function () { return slipsPrintHtml(S.month.rows); }, ledgerHtml: function () { return ledgerPrintHtml(); }, otHtml: function () { return otPrintHtml(); }, ioData: function () { return ioData(); }, ioGridHtml: function () { return ioGridPrintHtml(); }, ioPeopleHtml: function (n) { return ioPeoplePrintHtml(n || null); }, geoConsentHtml: function () { return geoConsentHtml(geoPeople().map(function (e) { return e.name; })); } };
 
   /* v122 (2026-12-10 지시 "인사급여와 시스템관리는 못들어가도록 … 보이기에는 똑같이"): 서버가 top=false 라고 한 관리자 계정은 이 화면을 열지 않음 — 서버도 forbidden */
   function topOnly(force) { return !!(window.NMCAuth && NMCAuth.topOnly && NMCAuth.topOnly('인사·급여', force)); }
