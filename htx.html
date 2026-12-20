@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>NMC 홈택스 연동</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1E5AA8">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+window.NMC_API = "https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec";
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+<script src="auth.js?v=122"></script>
+<script src="nav.js"></script>
+<script src="menu.js"></script>
+<!--PREVIEW_SERVER-->
+<style>
+/* 홈택스 연동 (v1, 2026-12-20 지시 "이렇게 계속 한번씩 홈택스에 로그인해서 내가 해야되나? 자동으로 안되나?" → "그렇게해라")
+   · 팝빌 홈택스수집 API로 홈택스의 매입 세금계산서를 매일 받아 공문함 · 장부 · 원가에 넣습니다 (서버가 함).
+   · 이 화면: 팝빌 연동 키 등록 · 홈택스 계정 등록(팝빌 화면) · 연동 점검 · 즉시 수집 · 최근 수집 기록. 최고 관리자 전용 (서버도 막음).
+   · 비밀키는 서버의 스크립트 속성에만 저장되고 이 화면에 다시 나오지 않습니다. 홈택스 비밀번호는 팝빌 화면에 직접 넣습니다.
+   이 파일에는 회사 자료가 없습니다 — 상태와 기록은 로그인 뒤 서버에서 받습니다. */
+:root{
+  --bg:#F2F4F3; --panel:#FFFFFF; --ink:#16201C; --muted:#5E6B66; --line:#D9DFDC; --soft:#E8EDEA;
+  --accent:#1E5AA8; --accent-soft:#E3EEF6;
+  --good:#1F8A4C; --good-soft:#E2F3E8; --bad:#C2372E; --bad-soft:#FBE7E5; --warn:#B07A00; --warn-soft:#FFF3D6;
+  --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-num:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;padding:16px max(14px,env(safe-area-inset-left,0px)) 48px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
+h1{font-weight:800;font-size:clamp(24px,4vw,32px);line-height:1.15;margin:0}
+h1 span{display:inline-block;background:var(--accent);color:#fff;border-radius:8px;padding:2px 9px;margin-right:8px;font-size:.62em;vertical-align:4px;letter-spacing:.06em}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.nav{display:flex;flex-wrap:wrap;gap:6px}
+.nav a,.nav button{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font:inherit;font-size:14px;cursor:pointer}
+input,button,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer;min-height:42px;text-decoration:none}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.btn.red{background:#fff;color:var(--bad);border:1px solid #E7B4AF}
+.btn.red.arm{background:var(--bad);color:#fff;border-color:var(--bad)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h2{font-size:17px;margin:0 0 4px;font-weight:800}
+.hint{color:var(--muted);font-size:13.5px;margin:0 0 12px}
+.status{font-size:14px;margin:0;min-height:1.2em}
+.status.bad{color:var(--bad);font-weight:700}
+.status:empty{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.big{display:flex;align-items:center;gap:14px;padding:4px 0 12px}
+.dot{flex:none;width:18px;height:18px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 5px var(--soft)}
+.dot.ok{background:var(--good);box-shadow:0 0 0 5px var(--good-soft)}
+.dot.run{background:var(--accent);box-shadow:0 0 0 5px var(--accent-soft)}
+.dot.bad{background:var(--bad);box-shadow:0 0 0 5px var(--bad-soft)}
+.dot.warn{background:var(--warn);box-shadow:0 0 0 5px var(--warn-soft)}
+.big h2{font-size:22px;margin:0}
+.big p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi .k{font-size:12.5px;color:var(--muted)} .kpi .v{font-size:16px;font-weight:800}
+@media (max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ol.steps{margin:6px 0 4px;padding-left:22px}
+ol.steps li{margin:0 0 12px}
+ol.steps li b{font-weight:800}
+ol.steps .k{display:inline-block;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:13px;font-weight:700;white-space:nowrap}
+ol.steps small{display:block;color:var(--muted);font-size:13px}
+details.panel summary{cursor:pointer;font-weight:800;font-size:16px}
+details.panel[open] summary{margin-bottom:8px}
+.form{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 12px;align-items:center;max-width:640px}
+.form label{font-weight:700;font-size:14px}
+.form input[type=text],.form input[type=password],.form input[type=date]{width:100%;min-height:42px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.form .radio{display:flex;gap:14px;flex-wrap:wrap}
+.form .radio label{font-weight:600}
+.form small{grid-column:2;color:var(--muted);font-size:12.5px;margin-top:-6px}
+@media (max-width:560px){.form{grid-template-columns:1fr}.form small{grid-column:1}}
+.checks{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.checks li{display:grid;grid-template-columns:22px 150px minmax(0,1fr);gap:8px;align-items:start;font-size:14px;padding:8px 10px;border-radius:10px;background:var(--bg)}
+.checks li.ok{background:var(--good-soft)} .checks li.bad{background:var(--bad-soft)}
+.checks li b{font-weight:800}
+table.log{width:100%;border-collapse:collapse;font-size:13.5px}
+table.log th{text-align:left;color:var(--muted);font-weight:600;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.log td{padding:6px;border-bottom:1px solid var(--soft);vertical-align:top}
+table.log td.n{font-family:var(--f-num);white-space:nowrap}
+table.log td.r{text-align:right;font-family:var(--f-num);white-space:nowrap}
+.logbox{overflow:auto;max-height:460px}
+.pill{display:inline-flex;padding:1px 8px;border-radius:999px;font-size:12.5px;font-weight:800;white-space:nowrap}
+.pill.okp{background:var(--good-soft);color:var(--good)} .pill.badp{background:var(--bad-soft);color:var(--bad)}
+.empty{color:var(--muted);font-size:14px;padding:8px 2px;margin:0}
+.msg{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px}
+.msg.ok{background:var(--good-soft);color:#14532D} .msg.bad{background:var(--bad-soft);color:#7F1D1D}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1><span>NMC</span>홈택스 연동</h1>
+      <p class="sub">홈택스의 매입 전자세금계산서를 팝빌 홈택스수집으로 매일 자동 수집하여 공문함 · 장부 · 원가에 반영합니다.</p>
+    </div>
+    <nav class="nav" aria-label="화면 이동" data-nmc-slot data-nmc-hub="manage.html" data-nmc-hub-name="관리자">
+      <a class="nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>메뉴</span></a><a id="loginLink" href="login.html?next=htx.html" hidden>관리자 로그인</a>
+    </nav>
+  </header>
+  <p class="status" id="status" role="status"></p>
+
+  <section class="panel" id="sumBox" hidden aria-labelledby="sumHead">
+    <div class="big"><span class="dot" id="sumDot" aria-hidden="true"></span><div><h2 id="sumHead">불러오는 중</h2><p id="sumSub"></p></div></div>
+    <div class="kpis">
+      <div class="kpi"><div class="k">팝빌 환경</div><div class="v" id="kEnv">-</div></div>
+      <div class="kpi"><div class="k">자동 실행</div><div class="v" id="kTrig">-</div></div>
+      <div class="kpi"><div class="k">과거분 수집</div><div class="v" id="kBack">-</div></div>
+      <div class="kpi"><div class="k">최근 정상 수집</div><div class="v" id="kLast">-</div></div>
+    </div>
+    <div class="row">
+      <button class="btn" type="button" id="runBtn">즉시 수집</button>
+      <button class="btn ghost" type="button" id="chkBtn">연동 점검</button>
+      <button class="btn ghost" type="button" id="certBtn">홈택스 계정 등록 (팝빌 화면)</button>
+      <button class="btn ghost" type="button" id="flatBtn">정액제 신청 (팝빌 화면)</button>
+      <button class="btn ghost" type="button" id="chargeBtn">포인트 충전 (팝빌 화면)</button>
+      <button class="btn ghost" type="button" id="loginBtn">팝빌 사이트 열기</button>
+    </div>
+    <p class="msg" id="runMsg" hidden></p>
+    <ul class="checks" id="checks" hidden></ul>
+  </section>
+
+  <details class="panel" id="setBox">
+    <summary>초기 설정 절차</summary>
+    <ol class="steps">
+      <li><b>홈택스 '전자세금계산서 전용' 부서사용자 아이디 만들기</b>
+        <small>홈택스(hometax.go.kr)에 로그인하지 않은 상태로 들어가 화면 맨 위 오른쪽 <span class="k">부서사용자 가입하기</span> → <span class="k">전자세금계산서 전용 신청하기</span> → 동의 · 실명 확인 → 아이디 · 비밀번호 · 부서명 · 연락처 → <span class="k">아이디 신청하기</span>.</small>
+        <small>승인: 회사 법인 아이디(또는 법인 사업자용 공동인증서)로 로그인 → 화면 맨 위 <span class="k">My 홈택스</span> → <span class="k">부서사용자 관리</span> → 상태 '대기'인 아이디 → 상태 '사용' → <span class="k">저장하기</span>.</small>
+        <small>목록에 '대기' 아이디가 없으면 신청이 접수되지 않은 것입니다 — 로그아웃 후 위 신청부터 다시 진행합니다. 개인 아이디로 로그인하면 법인의 부서사용자 목록이 보이지 않습니다.</small></li>
+      <li><b>팝빌 연동신청</b>
+        <small>developers.popbill.com 화면 맨 위 오른쪽 <span class="k">연동신청</span> → 회사 · 담당자 정보 → 이용 서비스 '홈택스수집(세금)'. 링크아이디 · 비밀키는 메일로 발송됩니다. 월 이용료는 팝빌 담당자에게 확인하십시오.</small></li>
+      <li><b>아래 '팝빌 연동 키'에 입력 후 저장</b>
+        <small>최초에는 환경을 '테스트'로 두고 연동을 확인합니다. 비밀키는 저장 후 다시 표시되지 않습니다.</small></li>
+      <li><b>위의 <span class="k">홈택스 계정 등록 (팝빌 화면)</span></b>
+        <small>팝빌 화면이 새 창으로 열립니다. 1번에서 만든 부서사용자 아이디 · 비밀번호를 그 화면에 입력합니다 (홈택스 2차 인증을 설정한 경우 추가 정보를 함께 요구할 수 있습니다).</small></li>
+      <li><b><span class="k">연동 점검</span> → 전 항목 ✓ 확인 후 <span class="k">즉시 수집</span></b>
+        <small>이후 서버가 30분 간격으로 확인하여 1일 1회(06시 이후) 수집합니다. 최초에는 수집 시작일부터 약 3개월 단위로 나누어 과거분을 수집합니다.</small></li>
+      <li><b>운영 전환</b>
+        <small>테스트 완료 후 팝빌에 운영전환을 신청하고(전화 협의), 아래 환경을 '운영'으로 변경 · 저장 → 운영 환경에서 4번(홈택스 계정 등록)을 다시 진행 · 필요 시 <span class="k">정액제 신청</span>.</small></li>
+    </ol>
+  </details>
+
+  <section class="panel" id="keyBox" hidden aria-labelledby="keyHead">
+    <h2 id="keyHead">팝빌 연동 키</h2>
+    <p class="hint" id="keyHint">팝빌이 메일로 보낸 링크아이디 · 비밀키를 입력합니다. 변경할 항목만 입력하며, 빈 칸은 기존 값을 유지합니다.</p>
+    <form class="form" id="keyForm" autocomplete="off">
+      <label for="fLink">링크아이디</label><input type="text" id="fLink" spellcheck="false" autocapitalize="off" autocomplete="off">
+      <label for="fSecret">비밀키</label><input type="password" id="fSecret" spellcheck="false" autocapitalize="off" autocomplete="new-password">
+      <small id="secretNote"></small>
+      <label for="fUser">팝빌 아이디</label><input type="text" id="fUser" spellcheck="false" autocapitalize="off" autocomplete="off">
+      <small>연동신청 시 만든 팝빌 로그인 아이디 (팝빌 화면 연결에 사용)</small>
+      <label>환경</label><div class="radio"><label><input type="radio" name="fEnv" value="test"> 테스트</label><label><input type="radio" name="fEnv" value="prod"> 운영</label></div>
+      <label for="fFrom">수집 시작일</label><input type="date" id="fFrom">
+      <small>이 날짜 이후 전송된 매입 세금계산서부터 수집합니다. 장부에 이미 있는 승인번호는 제외합니다.</small>
+      <span></span><div class="row"><button class="btn" type="submit" id="saveBtn">저장</button><button class="btn red" type="button" id="clearBtn">연동 키 삭제</button></div>
+    </form>
+  </section>
+
+  <section class="panel" id="logBox" hidden aria-labelledby="logHead">
+    <h2 id="logHead">최근 수집 기록</h2>
+    <p class="hint">'수집'은 자동 수집 폴더에 저장된 건으로, 10분 이내 공문함 · 장부에 반영됩니다. '연결 공문'은 금액 없이 접수되어 있던 메일 알림 공문에 금액을 채운 경우입니다.</p>
+    <div class="logbox" id="logList"></div>
+  </section>
+</div>
+<script>
+(function () {
+  'use strict';
+  var DEMO = window.__SERVER__ || null;
+  var API = DEMO ? '' : String(window.NMC_API || '');
+  var NAME = '홈택스 연동';
+  var S = null;
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function token() {
+    var t = '';
+    try { t = sessionStorage.getItem('nmc_pay_token') || ''; } catch (e) { t = ''; }
+    if (!t && window.NMCAuth && NMCAuth.isAdmin()) t = NMCAuth.token() || '';
+    return t;
+  }
+  function status(t, bad) { var s = $('status'); s.textContent = t || ''; s.className = 'status' + (bad ? ' bad' : ''); }
+  var ERR = { net: '인터넷 연결을 확인해 주십시오.', timeout: '응답이 지연되고 있습니다. 잠시 뒤 다시 확인해 주십시오.', auth: '로그인 유효 시간이 지났습니다. 다시 로그인해 주십시오.',
+    login: '관리자 로그인이 필요합니다.', forbidden: '이 계정으로 열 수 없는 화면입니다.', bad_action: '서버에 홈택스 연동이 아직 준비되지 않았습니다 (서버 새 버전 배포 뒤 다시 열어 주십시오).',
+    bad_value: '값이 맞지 않습니다.', server: '서버가 응답하지 않습니다.' };
+  function errText(e) {
+    var c = String((e && e.message) || e || ''), m = /^htx:([^:]*):(.*)$/.exec(c);
+    if (m) return (/^-?\d+$/.test(m[1]) ? '팝빌: ' + m[2] + ' (' + m[1] + ')' : m[2]);
+    return ERR[c] || ('처리하지 못했습니다 (' + c + ').');
+  }
+  function post(body, ms) {
+    body.token = token();
+    if (DEMO) return new Promise(function (res, rej) { setTimeout(function () { try { var j = JSON.parse(DEMO.post(JSON.stringify(body))); if (j.ok) res(j.data); else rej(new Error(j.error)); } catch (e) { rej(e); } }, 20); });
+    if (!API) return Promise.reject(new Error('net'));
+    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 60000);
+    return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('net'); return r.json(); }, function (e) { throw new Error(e && e.name === 'AbortError' ? 'timeout' : 'net'); })
+      .then(function (j) { clearTimeout(tm); if (!j || !j.ok) throw new Error((j && j.error) || 'server'); return j.data; }, function (e) { clearTimeout(tm); throw e; });
+  }
+  function call(fn, extra, ms) {
+    var b = { action: 'htx.call', fn: fn };
+    Object.keys(extra || {}).forEach(function (k) { b[k] = extra[k]; });
+    return post(b, ms).catch(function (e) {
+      var c = String(e && e.message);
+      if (c === 'forbidden' && window.NMCAuth && NMCAuth.topOnly) NMCAuth.topOnly(NAME, true);
+      if (c === 'auth') { try { sessionStorage.removeItem('nmc_pay_token'); } catch (x) { /* 없음 */ } $('loginLink').hidden = false; }
+      throw e;
+    });
+  }
+  function dt(s) { return s ? String(s).slice(0, 16) : '-'; }
+  function won(n) { var v = Number(String(n || '').replace(/[^0-9-]/g, '')); return isFinite(v) && String(n) !== '' ? v.toLocaleString('ko-KR') : esc(n); }
+
+  function render() {
+    if (!S) return;
+    $('sumBox').hidden = false; $('keyBox').hidden = false; $('logBox').hidden = false;
+    var dot = 'dot', head = '', sub = '';
+    var L = S.last || null;
+    if (!S.ready) { dot += ' warn'; head = '연동 미설정'; sub = '아래 초기 설정 절차에 따라 팝빌 연동 키를 등록하면 수집을 시작합니다.'; }
+    else if (S.job) { dot += ' run'; head = '홈택스 수집 진행 중'; sub = S.win ? (S.win[0].slice(0, 4) + '-' + S.win[0].slice(4, 6) + '-' + S.win[0].slice(6) + ' ~ ' + S.win[1].slice(0, 4) + '-' + S.win[1].slice(4, 6) + '-' + S.win[1].slice(6)) + ' — 다음 실행 때 이어서 수집합니다.' : ''; }
+    else if (L && !L.ok) { dot += ' bad'; head = '최근 수집 오류'; sub = (L.at ? dt(L.at) + ' · ' : '') + L.msg; }
+    else if (L && L.ok) { dot += ' ok'; head = '자동 수집 정상'; sub = dt(L.at) + ' · ' + L.msg; }
+    else { dot += ' warn'; head = '연동 키 등록됨'; sub = '연동 점검을 눌러 팝빌 · 홈택스 연동 상태를 확인하십시오.'; }
+    $('sumDot').className = dot; $('sumHead').textContent = head; $('sumSub').textContent = sub;
+    $('kEnv').textContent = S.env === 'prod' ? '운영' : '테스트';
+    $('kTrig').textContent = S.trig ? '30분 간격 작동' : '미작동 (서버 설정 필요)';
+    $('kBack').textContent = !S.ready ? '-' : S.backNext ? S.backNext + '부터 진행' : '완료';
+    $('kLast').textContent = S.lastOk ? dt(S.lastOk) : '-';
+    ['runBtn', 'chkBtn', 'certBtn', 'flatBtn', 'chargeBtn', 'loginBtn'].forEach(function (id) { $(id).disabled = !S.ready; });
+    $('fLink').placeholder = S.link ? '저장됨 (' + S.link + ')' : '예: 팝빌이 보낸 링크아이디';
+    $('fSecret').placeholder = S.secret ? '저장됨 — 변경 시에만 입력' : '팝빌이 보낸 비밀키';
+    $('secretNote').textContent = S.secret ? '비밀키는 서버에만 저장되며 이 화면에 다시 표시되지 않습니다.' : '';
+    $('fUser').placeholder = S.user ? '' : '팝빌 로그인 아이디';
+    if (!$('fUser').value && S.user) $('fUser').value = S.user;
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=fEnv]'), function (r) { r.checked = r.value === (S.env || 'test'); });
+    if (!$('fFrom').value) $('fFrom').value = S.from || '2026-08-01';
+    $('clearBtn').hidden = !S.ready;
+    if (!setTouched) $('setBox').open = !S.ready;
+    var log = S.log || [];
+    $('logList').innerHTML = !log.length ? '<p class="empty">수집된 세금계산서가 없습니다.</p>' :
+      '<table class="log"><thead><tr><th>수집 시각</th><th>작성일</th><th>공급자</th><th>합계</th><th>구분</th><th>결과</th><th>연결 공문</th><th>승인번호</th></tr></thead><tbody>' +
+      log.map(function (r) {
+        var ok = r.res === '수집' || r.res === '받음';
+        return '<tr><td class="n">' + esc(dt(r.at)) + '</td><td class="n">' + esc(r.write) + '</td><td>' + esc(r.seller) + '</td><td class="r">' + won(r.total) + '</td><td>' + esc(r.kind) +
+          '</td><td><span class="pill ' + (ok ? 'okp' : 'badp') + '">' + esc(ok ? '수집' : '실패') + '</span>' + (ok ? '' : ' ' + esc(String(r.res).replace(/^실패:\s*/, ''))) + '</td><td class="n">' + esc(r.notice) + '</td><td class="n">' + esc(r.no) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function load() {
+    status('불러오는 중입니다…');
+    return call('status').then(function (d) { S = d; status(''); render(); }, function (e) { status(errText(e), true); });
+  }
+  function busy(on) { ['runBtn', 'chkBtn', 'saveBtn', 'clearBtn', 'certBtn', 'flatBtn', 'chargeBtn', 'loginBtn'].forEach(function (id) { $(id).disabled = on || (!S || (!S.ready && id !== 'saveBtn')); }); }
+  function msg(t, kind) { var m = $('runMsg'); m.hidden = !t; m.textContent = t || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+
+  $('runBtn').addEventListener('click', function () {
+    busy(true); msg('홈택스 수집 중입니다. 최대 1분 정도 소요됩니다…');
+    call('run', null, 120000).then(function (d) {
+      if (d.status) S = d.status;
+      busy(false); render();
+      if (d.busy) msg('다른 수집이 진행 중입니다. 잠시 후 다시 확인하십시오.');
+      else if (d.idle) msg('현재 수집할 기간이 없습니다.');
+      else if (d.skip) msg(d.skip === 'nokey' ? '팝빌 연동 키가 없습니다.' : '회사 사업자번호를 찾지 못했습니다.', 'bad');
+      else msg(d.msg || '', d.ok === false ? 'bad' : d.wait ? '' : 'ok');
+    }, function (e) { busy(false); msg(errText(e), 'bad'); });
+  });
+  $('chkBtn').addEventListener('click', function () {
+    busy(true); msg('팝빌 · 홈택스 연동 상태를 확인하는 중입니다…');
+    call('status', { live: true }, 90000).then(function (d) {
+      S = d; busy(false); render(); msg('');
+      var C = d.check || {}, rows = [['member', '팝빌 연동회원 가입'], ['token', '연동 키 (인증)'], ['dept', '홈택스 부서사용자 등록'], ['login', '홈택스 로그인 확인'], ['contract', '홈택스수집 정액제'], ['charge', '과금 방식'], ['point', '잔여 포인트']];
+      $('checks').hidden = false;
+      $('checks').innerHTML = rows.filter(function (r) { return C[r[0]]; }).map(function (r) {
+        var x = C[r[0]];
+        return '<li class="' + (x.ok ? 'ok' : 'bad') + '"><span>' + (x.ok ? '✓' : '✗') + '</span><b>' + esc(r[1]) + '</b><span>' + esc(x.ok ? x.v : errText(new Error('htx:' + x.v))) + '</span></li>';
+      }).join('') || '<li class="bad"><span>✗</span><b>점검</b><span>연동 키 또는 회사 사업자번호가 없습니다.</span></li>';
+    }, function (e) { busy(false); msg(errText(e), 'bad'); });
+  });
+  function popup(tg) {
+    var w = window.open('', 'nmc_popbill', 'width=820,height=700');   // 누른 순간 창을 열어 두고 주소는 받은 뒤에 (팝업 차단 피함)
+    if (w) { try { w.document.title = '팝빌 화면 여는 중'; w.document.body.innerHTML = '<p style="font:15px sans-serif;padding:20px">팝빌 화면을 여는 중입니다…</p>'; } catch (e) { /* 없음 */ } }
+    call('url', { tg: tg }).then(function (d) {
+      if (w && !w.closed) w.location.href = d.url; else window.location.href = d.url;
+    }, function (e) { if (w && !w.closed) w.close(); msg(errText(e), 'bad'); });
+  }
+  $('certBtn').addEventListener('click', function () { popup('cert'); });
+  $('flatBtn').addEventListener('click', function () { popup('flat'); });
+  $('chargeBtn').addEventListener('click', function () { popup('charge'); });
+  $('loginBtn').addEventListener('click', function () { popup('login'); });
+  $('keyForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var env = (document.querySelector('input[name=fEnv]:checked') || {}).value || 'test';
+    var body = { link: $('fLink').value.trim(), secret: $('fSecret').value.trim(), user: $('fUser').value.trim(), env: env, from: $('fFrom').value };
+    if (!S.ready && (!body.link || !body.secret)) { status('링크아이디와 비밀키를 모두 입력해 주십시오.', true); return; }
+    busy(true); status('저장하는 중입니다…');
+    call('save', body).then(function (d) {
+      S = d; $('fLink').value = ''; $('fSecret').value = '';
+      busy(false); status('저장했습니다.'); render();
+    }, function (e) { busy(false); status(errText(e), true); });
+  });
+  var armed = 0;
+  $('clearBtn').addEventListener('click', function () {
+    if (!armed) { armed = setTimeout(function () { armed = 0; $('clearBtn').classList.remove('arm'); $('clearBtn').textContent = '연동 키 삭제'; }, 4000); $('clearBtn').classList.add('arm'); $('clearBtn').textContent = '한 번 더 누르면 삭제합니다'; return; }
+    clearTimeout(armed); armed = 0; $('clearBtn').classList.remove('arm'); $('clearBtn').textContent = '연동 키 삭제';
+    busy(true);
+    call('clear').then(function (d) { S = d; busy(false); status('연동 키를 삭제했습니다. 자동 수집이 중지됩니다.'); render(); }, function (e) { busy(false); status(errText(e), true); });
+  });
+  var setTouched = false;
+  $('setBox').querySelector('summary').addEventListener('click', function () { setTouched = true; });
+
+  if (window.NMCAuth && NMCAuth.topOnly && NMCAuth.topOnly(NAME)) return;   // 이 계정으로 열 수 없는 화면 (서버도 forbidden)
+  if (!token() && !DEMO) { $('loginLink').hidden = false; status('관리자 로그인이 필요합니다.', true); $('setBox').open = true; return; }
+  load();
+})();
+</script>
+</body>
+</html>
