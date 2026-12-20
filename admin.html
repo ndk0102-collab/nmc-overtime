@@ -41,6 +41,7 @@ a.iconbtn { text-decoration: none; display: inline-block; }
 .tabs { max-width: 1560px; margin: 0 auto; padding: 10px 16px 0; display: flex; gap: 6px; flex-wrap: wrap; }
 .tab { border: 1px solid var(--line); background: #fff; border-radius: 10px 10px 0 0; padding: 9px 15px; cursor: pointer; font-weight: 600; color: var(--muted); border-bottom: none; }
 .tab[aria-selected="true"] { color: var(--blue); background: var(--card); box-shadow: inset 0 3px 0 var(--blue); }
+.tab.tab-link { text-decoration: none; margin-left: auto; color: #7A3A14; }
 main { max-width: 1560px; margin: 0 auto; padding: 0 16px 40px; }
 .panel { background: var(--card); border: 1px solid var(--line); border-radius: 0 12px 12px 12px; padding: 18px; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
@@ -690,7 +691,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   function viewTabs() {
     return '<nav class="tabs" role="tablist">' + TABS.map(function (t) {
       return '<button class="tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + '</button>';
-    }).join('') + '</nav>';
+    }).join('') + '<a class="tab tab-link" href="ppadm.html">성과점수 관리</a>' + '</nav>';   // 2026-12-20 성과점수 — 인사·급여 안 한 칸 (지시서 4장)
   }
   function viewTab() {
     switch (S.tab) {

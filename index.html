@@ -66,7 +66,7 @@ button{font:inherit;color:inherit}
 .adminbar button:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
 
 .big{display:flex;align-items:center;gap:14px;min-height:118px;padding:18px 14px 18px 18px;border-radius:22px;background:var(--c);color:#fff;text-decoration:none;box-shadow:0 6px 16px rgba(15,23,42,.16)}
-.big.ot{--c:var(--ot)}.big.st{--c:var(--st)}.big.qc{--c:#5B3E96}.big.mg{--c:#1B3A6B}
+.big.ot{--c:var(--ot)}.big.st{--c:var(--st)}.big.qc{--c:#5B3E96}.big.mg{--c:#1B3A6B}.big.pp{--c:#8A5A12}
 .big .bic{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:58px;height:58px;border-radius:16px;background:rgba(255,255,255,.18)}
 .big .t{display:flex;flex-direction:column;flex:1;min-width:0}
 .big b{font-size:26px;font-weight:800;line-height:1.25;letter-spacing:-.01em}
@@ -83,7 +83,7 @@ button{font:inherit;color:inherit}
 
 @media (min-width:880px){
   .wrap{max-width:1080px;padding-top:24px}
-  .grid{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch}   /* 네 칸 높이를 똑같이 (v99 품질관리) */
+  .grid{grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch}   /* 2026-12-20 성과점수 칸 추가 → 다섯 칸 */   /* 네 칸 높이를 똑같이 (v99 품질관리) */
 }
 @media (max-width:360px){
   .big b{font-size:23px}
@@ -97,6 +97,11 @@ button{font:inherit;color:inherit}
   .big b{font-size:23px}
   .big small{font-size:12.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
   .big .chev{position:absolute;right:10px;top:16px;width:22px;height:22px}
+  /* 2026-12-20 성과점수 칸 추가: 잔업 입력 · 성과점수 / 생산 · 품질관리 두 줄 + 관리자는 아래 한 줄(가로로 낮게) — 첫 화면에 모두 보이도록 */
+  .big.mg{grid-column:1 / -1;flex-direction:row;align-items:center;min-height:0;padding:12px 44px 12px 14px}
+  .big.mg .bic{width:44px;height:44px}
+  .big.mg small{-webkit-line-clamp:2}
+  .big.mg .chev{top:50%;margin-top:-11px}
 }
 @media (max-width:340px){
   .big b{font-size:20px}
@@ -157,6 +162,12 @@ button{font:inherit;color:inherit}
     <a class="big ot" href="overtime.html">
       <span class="bic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
       <span class="t"><b>잔업 입력</b><small><span lang="en">Overtime</span> · <span lang="th">โอที</span> · <span lang="vi">Tăng ca</span> · <span lang="my">အချိန်ပို</span> · <span lang="mn">Илүү цаг</span></small></span>
+      <svg class="chev" aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </a>
+    <!-- 2026-12-20 지시 "성과점수제를 도입할거다 … 잔업현황에 성과제를 투명하게 다 공개되어 서로서로가 다 볼수있다" (지시서 4장: 홈의 잔업 입력 옆 한 칸) -->
+    <a class="big pp" href="pp.html">
+      <span class="bic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="5.5" rx=".6"/><rect x="10.5" y="8" width="3" height="9.5" rx=".6"/><rect x="15.5" y="4.5" width="3" height="13" rx=".6"/></svg></span>
+      <span class="t"><b>성과점수</b><small>내 점수 · 현황 · <span lang="en">Performance score</span> · <span lang="vi">Điểm thành tích</span> · <span lang="mn">Гүйцэтгэлийн оноо</span></small></span>
       <svg class="chev" aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
     </a>
     <a class="big st" href="stock.html">

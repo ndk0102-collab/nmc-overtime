@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>NMC 성과점수 관리</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1E5AA8">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script>
+window.NMC_API = "https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec";
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+<script src="auth.js?v=122"></script>
+<script src="nav.js"></script>
+<script src="menu.js"></script>
+<script src="print.js?v=1"></script>
+<!--PREVIEW_SERVER-->
+<style>
+/* 성과점수 관리 (v1, 2026-12-20 지시 "성과점수제를 도입할거다 … 사내 인사규정에 의거해서 … 보고 만들어라") — 개발 지시서 4.2
+   · 인사·급여 안 한 칸. 지정 계정(전무) 전용 — 서버도 막음.
+   · 탭: 확정 대기 · 월 확정 · 적립·승급 · 현황판(인쇄 A4 세로) · 연말 처리(2단계 전 미리보기) · 설정
+   · 이 파일에는 회사 자료가 없습니다 — 기록 · 직원 · 점수표는 로그인 뒤 서버에서 받습니다. */
+:root{
+  --bg:#F2F4F3; --panel:#FFFFFF; --ink:#16201C; --muted:#5E6B66; --line:#D9DFDC; --soft:#E8EDEA;
+  --accent:#1E5AA8; --accent-soft:#E3EEF6; --brown:#7A3A14;
+  --good:#1F8A4C; --good-soft:#E2F3E8; --bad:#C2372E; --bad-soft:#FBE7E5; --warn:#B07A00; --warn-soft:#FFF3D6;
+  --f-body:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-num:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;padding:16px max(14px,env(safe-area-inset-left,0px)) 48px}
+.wrap{max-width:1320px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
+h1{font-weight:800;font-size:clamp(24px,4vw,30px);line-height:1.15;margin:0}
+h1 span{display:inline-block;background:var(--brown);color:#fff;border-radius:8px;padding:2px 9px;margin-right:8px;font-size:.62em;vertical-align:4px;letter-spacing:.06em}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.nav{display:flex;flex-wrap:wrap;gap:6px}
+.nav a,.nav button{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-decoration:none;font:inherit;font-size:14px;cursor:pointer}
+input,button,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;min-height:40px;text-decoration:none;white-space:nowrap}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.btn.red{background:#fff;color:var(--bad);border:1px solid #E7B4AF}
+.btn.ok{background:var(--good)}
+.btn.sm{min-height:32px;padding:3px 9px;font-size:13px;border-radius:7px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel h2{font-size:17px;margin:0 0 4px;font-weight:800}
+.panel h3{font-size:15px;margin:14px 0 6px;font-weight:800}
+.hint{color:var(--muted);font-size:13.5px;margin:0 0 10px}
+.status{font-size:14px;margin:0;min-height:1.2em}
+.status.bad{color:var(--bad);font-weight:700}
+.status:empty{display:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row label.f{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--muted);font-weight:600}
+select,input[type=text],input[type=number],input[type=date],textarea{min-height:38px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+textarea{width:100%;min-height:70px;resize:vertical}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--line);padding-bottom:0}
+.tab{border:1px solid var(--line);border-bottom:0;background:#fff;border-radius:10px 10px 0 0;padding:9px 16px;cursor:pointer;font-weight:700;color:var(--muted);margin-bottom:-2px}
+.tab[aria-selected="true"]{color:var(--brown);background:var(--panel);box-shadow:inset 0 3px 0 var(--brown);border-color:var(--line)}
+.tab .cnt{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:12px}
+.pane[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.kpi{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.kpi .k{font-size:12.5px;color:var(--muted)} .kpi .v{font-size:17px;font-weight:800}
+.kpi.bad{background:var(--bad-soft);border-color:#EBC2BE} .kpi.bad .v{color:var(--bad)}
+.kpi.warn{background:var(--warn-soft);border-color:#EAD49A}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tbox{overflow:auto;max-height:640px;border:1px solid var(--line);border-radius:10px}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px;background:#fff}
+table.t th{position:sticky;top:0;z-index:1;background:#F6F8F7;text-align:left;color:var(--muted);font-weight:700;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.t td{padding:7px 8px;border-bottom:1px solid var(--soft);vertical-align:top}
+table.t td.n,table.t th.n{text-align:right;font-family:var(--f-num);white-space:nowrap}
+table.t th.n{font-family:inherit}
+table.t td.c,table.t th.c{text-align:center;white-space:nowrap}
+table.t td.nw{white-space:nowrap}
+table.t tr.over td{background:#FFF5F4}
+table.t tr.sel td{background:var(--accent-soft)}
+table.t tfoot td{font-weight:800;background:#F6F8F7;border-top:2px solid var(--line)}
+.pill{display:inline-flex;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;margin:1px 2px 1px 0}
+.p제출{background:#EEF1F5;color:#475569} .p확인{background:var(--accent-soft);color:var(--accent)} .p확정{background:var(--good-soft);color:var(--good)}
+.p반려{background:var(--bad-soft);color:var(--bad)} .p취소{background:#EEE;color:#777}
+.pw{background:var(--warn-soft);color:#6B4A00} .pb{background:var(--bad-soft);color:var(--bad)} .pg{background:var(--soft);color:var(--muted)}
+.acts{display:flex;flex-wrap:wrap;gap:4px}
+.small{font-size:12px;color:var(--muted)}
+.formula{font-family:var(--f-num);font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);font-size:14px;padding:14px 4px;margin:0}
+.msg{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--bg);font-size:14px}
+.msg.ok{background:var(--good-soft);color:#14532D} .msg.bad{background:var(--bad-soft);color:#7F1D1D} .msg.warn{background:var(--warn-soft);color:#5B4300}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--brown);border-color:var(--brown);color:#fff}
+/* 창 */
+.modal{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:40px 14px;background:rgba(15,23,42,.45);overflow:auto}
+.modal[hidden]{display:none}
+.mbox{width:100%;max-width:620px;background:#fff;border-radius:14px;padding:18px;box-shadow:0 14px 44px rgba(15,23,42,.35)}
+.mbox.wide{max-width:880px}
+.mhd{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.mhd h2{flex:1;margin:0;font-size:18px}
+.mx{min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:20px;font-weight:800;cursor:pointer}
+.fg{display:grid;grid-template-columns:130px minmax(0,1fr);gap:9px 12px;align-items:center}
+.fg>label{font-weight:700;font-size:14px}
+.fg input,.fg select,.fg textarea{width:100%}
+.fg .s{grid-column:2;margin-top:-5px;font-size:12.5px;color:var(--muted)}
+@media (max-width:560px){.fg{grid-template-columns:1fr}.fg .s{grid-column:1}}
+.mft{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.ev img{max-width:100%;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+ul.hist{list-style:none;margin:6px 0 0;padding:0}
+ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--bg);border-radius:0 8px 8px 0;margin:0 0 5px;font-size:13.5px}
+.note2{padding:12px 14px;border-radius:12px;background:var(--warn-soft);color:#5B4300;font-size:14px;margin:0 0 12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:92vw;padding:12px 18px;border-radius:12px;background:#0F172A;color:#fff;font-size:15px;font-weight:700;z-index:90;box-shadow:0 6px 20px rgba(15,23,42,.3)}
+.toast[hidden]{display:none}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* 현황판 인쇄 (A4 세로 1장) */
+.ptitle{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff;padding:0;font-size:11px}
+  body *{visibility:hidden}
+  #printArea,#printArea *{visibility:visible}
+  #printArea{position:absolute;left:0;top:0;width:100%}
+  .ptitle{display:block;margin:0 0 6px;font-size:17px;font-weight:800}
+  .psub{display:block!important;margin:0 0 10px;font-size:11px;color:#333}
+  #printArea .tbox{max-height:none;overflow:visible;border:0}
+  table.t{font-size:10.5px}
+  table.t th{position:static;background:#EEE!important;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  table.t td,table.t th{padding:4px 5px;border:1px solid #999}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1><span>NMC</span>성과점수 관리</h1>
+      <p class="sub">인사규정 제7장의2 · 별표 9 — 기록 확인 · 월 확정 · 적립과 특별 승급 판정 · 현황판 · 설정</p>
+    </div>
+    <nav class="nav" aria-label="화면 이동" data-nmc-slot data-nmc-hub="manage.html" data-nmc-hub-name="관리자">
+      <a class="nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>메뉴</span></a>
+      <a href="admin.html">인사·급여</a>
+      <a href="pp.html">직원 화면</a>
+      <a id="loginLink" href="login.html?next=ppadm.html" hidden>관리자 로그인</a>
+    </nav>
+  </header>
+  <p class="status" id="status" role="status"></p>
+
+  <div id="main" hidden>
+    <div class="tabs" role="tablist" id="tabs">
+      <button class="tab" role="tab" data-p="wait" aria-selected="true">확정 대기<span class="cnt" id="cWait" hidden></span></button>
+      <button class="tab" role="tab" data-p="close" aria-selected="false">월 확정</button>
+      <button class="tab" role="tab" data-p="acc" aria-selected="false">적립 · 승급</button>
+      <button class="tab" role="tab" data-p="board" aria-selected="false">현황판</button>
+      <button class="tab" role="tab" data-p="year" aria-selected="false">연말 처리</button>
+      <button class="tab" role="tab" data-p="set" aria-selected="false">설정</button>
+    </div>
+
+    <!-- 확정 대기 -->
+    <section class="pane panel" id="pWait" style="border-top-left-radius:0">
+      <div class="kpis" id="wKpi"></div>
+      <div class="row" style="margin:0 0 10px">
+        <label class="f">상태 <select id="fSt"><option value="open">제출 · 확인</option><option>제출</option><option>확인</option><option>확정</option><option>반려</option><option>취소</option><option>전체</option></select></label>
+        <label class="f">월 <select id="fYm"><option value="">전체</option></select></label>
+        <label class="f">성명 <select id="fName"><option value="">전체</option></select></label>
+        <label class="f">구분 <select id="fCat"><option value="">전체</option><option value="A">가 회사 이익</option><option value="B">나 생산·시공</option><option value="C">다 자기개발</option><option value="D">감점</option></select></label>
+        <span style="flex:1"></span>
+        <button class="btn ghost" type="button" id="newBtn">기록 넣기 (회사)</button>
+      </div>
+      <div class="row" style="margin:0 0 8px">
+        <label class="f"><input type="checkbox" id="chkAll"> 전체 선택</label>
+        <button class="btn sm" type="button" id="bConf" disabled>선택 확인</button>
+        <button class="btn sm ok" type="button" id="bFin" disabled>선택 확정</button>
+        <button class="btn sm red" type="button" id="bRej" disabled>선택 반려</button>
+        <span class="small" id="selInfo"></span>
+      </div>
+      <div class="tbox"><table class="t" id="wTable"></table></div>
+      <h3 id="apH">이의 신청</h3>
+      <div id="apBox"></div>
+    </section>
+
+    <!-- 월 확정 -->
+    <section class="pane panel" id="pClose" hidden>
+      <h2>월 확정</h2>
+      <p class="hint">[N월 확정]을 누르면 그 달까지의 확인 기록이 모두 확정되고, 직원 홈 카드 · 현황판 · 적립 · 승급 표가 그 값으로 바뀝니다. 제출 상태로 남은 기록은 다음 달 확정 대기로 넘어갑니다. 확정한 달은 전무만 사유를 적고 고칠 수 있습니다.</p>
+      <div class="row" style="margin:0 0 12px"><button class="btn" type="button" id="closeBtn" disabled>월 확정</button><span class="small" id="closeInfo"></span></div>
+      <div id="closeMsg"></div>
+      <div class="tbox"><table class="t" id="mTable"></table></div>
+    </section>
+
+    <!-- 적립 · 승급 -->
+    <section class="pane panel" id="pAcc" hidden>
+      <div class="row" style="margin:0 0 6px"><h2 style="margin:0">적립 · 승급</h2><span style="flex:1"></span>
+        <label class="f">연도 <select id="aYear"></select></label><button class="btn ghost" type="button" id="csvBtn">엑셀 내려받기</button></div>
+      <p class="hint" id="aHint">월 확정된 점수만 셉니다. 판정은 지금까지의 적립 합계로 다음 1월 1일 판정을 미리 계산한 값(연말 예상)입니다.</p>
+      <div class="tbox"><table class="t" id="aTable"></table></div>
+    </section>
+
+    <!-- 현황판 -->
+    <section class="pane panel" id="pBoard" hidden>
+      <div class="row" style="margin:0 0 6px"><h2 style="margin:0">현황판</h2><span style="flex:1"></span>
+        <label class="f">확정분 <select id="bYm"></select></label><button class="btn" type="button" id="printBtn">인쇄</button></div>
+      <p class="hint">직원 화면 › 성과점수 › 현황 탭에 월 확정과 동시에 게시됩니다. 금액은 현황판에 나오지 않습니다. 인쇄는 A4 세로 1장입니다.</p>
+      <div id="printArea">
+        <p class="ptitle" id="pTitle"></p>
+        <p class="psub" id="pSub" hidden></p>
+        <div class="tbox"><table class="t" id="bTable"></table></div>
+      </div>
+    </section>
+
+    <!-- 연말 처리 -->
+    <section class="pane panel" id="pYear" hidden>
+      <div class="row" style="margin:0 0 6px"><h2 style="margin:0">연말 처리</h2><span style="flex:1"></span><label class="f">연도 <select id="yYear"></select></label></div>
+      <p class="note2"><b>1월 1일 특별 승급 확정</b>(직원 마스터 호봉 +1 · 급여 반영 · 적립 차감 · 실효 지정 · 대표이사 보고서)은 2단계로 2027년 11월까지 연결합니다. 지금은 판정을 미리 보는 것까지만 됩니다.</p>
+      <h3>전년 영업이익</h3>
+      <p class="hint">그 해 영업이익이 0 이하이면 그 해 판정은 '보류'가 됩니다 (적립은 그대로 이월). 1월 10일 전에 넣습니다.</p>
+      <div class="row"><label class="f"><span id="yLbl">영업이익(원)</span> <input type="text" id="yProfit" inputmode="numeric" placeholder="예: 350,000,000" style="width:200px"></label>
+        <button class="btn" type="button" id="yProfitBtn">저장</button><span class="small" id="yProfitNow"></span></div>
+      <h3>판정 미리보기</h3>
+      <div class="tbox"><table class="t" id="yTable"></table></div>
+      <div class="row" style="margin-top:12px"><button class="btn" type="button" disabled title="2단계에서 연결">1월 1일 특별 승급 확정</button><span class="small">2단계 — 아직 실행되지 않습니다.</span></div>
+    </section>
+
+    <!-- 설정 -->
+    <section class="pane panel" id="pSet" hidden>
+      <div class="seg" id="seg">
+        <button type="button" data-s="emp" aria-pressed="true">직원 지정</button>
+        <button type="button" data-s="item" aria-pressed="false">점수표</button>
+        <button type="button" data-s="val" aria-pressed="false">기준값</button>
+        <button type="button" data-s="std" aria-pressed="false">라인 월 기준치</button>
+        <button type="button" data-s="log" aria-pressed="false">변경 이력</button>
+      </div>
+      <div id="setBody"></div>
+    </section>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="mbox" id="mBox"><div class="mhd"><h2 id="mTitle"></h2><button class="mx" type="button" id="mClose" aria-label="닫기">×</button></div><div id="mBody"></div></div>
+</div>
+<p class="toast" id="toast" role="status" hidden></p>
+
+<script>
+(function () {
+  'use strict';
+  var NAME = '성과점수 관리';
+  var DEMO = window.__SERVER__ || null;
+  var API = DEMO ? '' : String(window.NMC_API || '');
+  var $ = function (id) { return document.getElementById(id); };
+  var ADMIN = 'nmg2119';
+  var S = { tab: 'wait', list: null, items: null, set: null, seg: 'emp', sel: {}, months: null };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function n0(v) { return (Number(v) || 0).toLocaleString('ko-KR'); }
+  function won(v) { return n0(v) + '원'; }
+  function md(d) { return d ? Number(String(d).slice(5, 7)) + '.' + Number(String(d).slice(8, 10)) : ''; }
+  var tt = 0;
+  function toast(t) { var e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(tt); tt = setTimeout(function () { e.hidden = true; }, 3600); }
+  function status(t, bad) { var s = $('status'); s.textContent = t || ''; s.className = 'status' + (bad ? ' bad' : ''); }
+  var ERR = { net: '인터넷 연결을 확인해 주십시오.', timeout: '응답이 지연되고 있습니다. 잠시 뒤 다시 시도하십시오.', login: '관리자 로그인이 필요합니다.', auth: '로그인 유효 시간이 지났습니다. 다시 로그인해 주십시오.',
+    forbidden: '이 계정으로 쓸 수 없는 화면입니다.', bad_action: '서버에 성과점수가 아직 준비되지 않았습니다.', server: '서버가 응답하지 않습니다.' };
+  function errText(e) { var c = String((e && e.message) || e || ''); if (c.indexOf('pp:') === 0) return c.slice(3); return ERR[c] || ('처리하지 못했습니다 (' + c + ').'); }
+  function post(body, ms) {
+    if (DEMO) return new Promise(function (res, rej) { setTimeout(function () { try { var j = JSON.parse(DEMO.post(JSON.stringify(body))); if (j.ok) res(j.data); else rej(new Error(j.error)); } catch (e) { rej(e); } }, 20); });
+    if (!API) return Promise.reject(new Error('net'));
+    var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, ms || 90000);
+    return fetch(API, { method: 'POST', body: JSON.stringify(body), redirect: 'follow', cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error('net'); return r.json(); }, function (e) { throw new Error(e && e.name === 'AbortError' ? 'timeout' : 'net'); })
+      .then(function (j) { clearTimeout(tm); if (!j || !j.ok) throw new Error((j && j.error) || 'server'); return j.data; }, function (e) { clearTimeout(tm); throw e; });
+  }
+  function token() { return window.NMCAuth && NMCAuth.isAdmin() ? NMCAuth.token() : ''; }
+  function api(fn, extra, ms) {
+    var b = { action: 'pp.call', fn: fn, token: token() };
+    Object.keys(extra || {}).forEach(function (k) { b[k] = extra[k]; });
+    return post(b, ms).catch(function (e) {
+      var c = String(e && e.message);
+      if (c === 'forbidden' && window.NMCAuth && NMCAuth.topOnly) NMCAuth.topOnly(NAME, true);
+      if (c === 'login' || c === 'auth') { $('loginLink').hidden = false; $('main').hidden = true; }
+      throw e;
+    });
+  }
+
+  /* ───── 창 ───── */
+  function modal(title, html, wide) { $('mTitle').textContent = title; $('mBody').innerHTML = html; $('mBox').className = 'mbox' + (wide ? ' wide' : ''); $('modal').hidden = false; var f = $('mBody').querySelector('input,select,textarea,button'); if (f) f.focus(); }
+  function closeModal() { $('modal').hidden = true; $('mBody').innerHTML = ''; }
+  $('mClose').addEventListener('click', closeModal);
+  $('modal').addEventListener('click', function (e) { if (e.target === $('modal')) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('modal').hidden) closeModal(); });
+  /** 예 · 아니오 → Promise<boolean> */
+  function askYes(title, text, yes) {
+    return new Promise(function (res) {
+      modal(title, '<p style="margin:0 0 4px;font-size:15px">' + text + '</p><div class="mft"><button class="btn ghost" type="button" id="yNo">아니오</button><button class="btn" type="button" id="yGo">' + esc(yes || '예') + '</button></div>');
+      $('yNo').addEventListener('click', function () { closeModal(); res(false); });
+      $('yGo').addEventListener('click', function () { closeModal(); res(true); });
+    });
+  }
+  /** 사유 받기 → Promise<string> */
+  function askReason(title, label, btn, red) {
+    return new Promise(function (res) {
+      modal(title, '<div class="fg"><label for="rTxt">' + esc(label) + '</label><textarea id="rTxt" maxlength="300"></textarea></div><div class="mft"><button class="btn ghost" type="button" id="rNo">닫기</button><button class="btn' + (red ? ' red' : '') + '" type="button" id="rGo">' + esc(btn) + '</button></div>');
+      $('rNo').addEventListener('click', function () { closeModal(); res(''); });
+      $('rGo').addEventListener('click', function () { var v = $('rTxt').value.trim(); if (!v) { $('rTxt').focus(); toast('사유를 적어 주십시오.'); return; } closeModal(); res(v); });
+    });
+  }
+
+  /* ───── 탭 ───── */
+  function openTab(p) {
+    S.tab = p;
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs .tab'), function (b) { b.setAttribute('aria-selected', b.getAttribute('data-p') === p ? 'true' : 'false'); });
+    ['wait', 'close', 'acc', 'board', 'year', 'set'].forEach(function (k) { $('p' + k.charAt(0).toUpperCase() + k.slice(1)).hidden = k !== p; });
+    if (p === 'wait') loadWait();
+    if (p === 'close') loadClose();
+    if (p === 'acc') loadAcc();
+    if (p === 'board') loadBoard();
+    if (p === 'year') loadYear();
+    if (p === 'set') loadSet();
+  }
+  $('tabs').addEventListener('click', function (e) { var b = e.target.closest('.tab'); if (b) openTab(b.getAttribute('data-p')); });
+
+  function items() {
+    if (S.items) return Promise.resolve(S.items);
+    return api('items').then(function (d) { S.items = d.items || []; return S.items; });
+  }
+  function itemOf(code) { var I = S.items || []; for (var i = 0; i < I.length; i++) if (I[i].code === code) return I[i]; return null; }
+
+  /* ───── 확정 대기 ───── */
+  function loadWait() {
+    var st = $('fSt').value, srv = st === 'open' ? '' : st;
+    $('wTable').innerHTML = '<tbody><tr><td class="empty">불러오는 중입니다…</td></tr></tbody>';
+    return Promise.all([api('adminList', { filter: { status: srv, ym: $('fYm').value, name: $('fName').value, cat: $('fCat').value } }), items()]).then(function (a) {
+      var d = a[0]; S.list = d; S.sel = {};
+      var rows = d.rows.filter(function (r) { return st !== 'open' || r.status === '제출' || r.status === '확인'; });
+      // 필터 목록 (처음 한 번)
+      var fy = $('fYm'), fn = $('fName');
+      if (fy.options.length <= 1) { var ms = monthsFrom(d.open); ms.forEach(function (m) { fy.insertAdjacentHTML('beforeend', '<option value="' + m + '">' + m.slice(0, 4) + '년 ' + Number(m.slice(5, 7)) + '월</option>'); }); }
+      if (fn.options.length <= 1) d.names.forEach(function (n) { fn.insertAdjacentHTML('beforeend', '<option>' + esc(n) + '</option>'); });
+      var c = d.counts || {}, wait = (c['제출'] || 0) + (c['확인'] || 0);
+      var cw = $('cWait'); cw.hidden = !wait; cw.textContent = wait;
+      $('wKpi').innerHTML =
+        '<div class="kpi"><div class="k">확정할 달</div><div class="v">' + d.open.slice(0, 4) + '년 ' + Number(d.open.slice(5, 7)) + '월</div></div>' +
+        '<div class="kpi' + (d.today > d.openDue ? ' bad' : '') + '"><div class="k">월 확정 기한</div><div class="v">' + md(d.openDue) + '</div></div>' +
+        '<div class="kpi"><div class="k">제출 · 확인</div><div class="v">' + n0(c['제출'] || 0) + ' · ' + n0(c['확인'] || 0) + '건</div></div>' +
+        '<div class="kpi' + (d.unconfirmed ? ' bad' : '') + '"><div class="k">미확인 (제출 후 7일 넘음)</div><div class="v">' + n0(d.unconfirmed) + '건</div></div>' +
+        '<div class="kpi' + (d.appeals ? ' warn' : '') + '"><div class="k">이의</div><div class="v">' + n0(d.appeals) + '건</div></div>';
+      drawWait(rows);
+      loadAppeals();
+    }, function (e) { $('wTable').innerHTML = '<tbody><tr><td class="empty">' + esc(errText(e)) + '</td></tr></tbody>'; });
+  }
+  function monthsFrom(open) {
+    var out = [], y = 2027, m = 1, end = String(open || '2027-01');
+    for (var i = 0; i < 120; i++) { var k = y + '-' + ('0' + m).slice(-2); out.unshift(k); if (k >= end) break; m++; if (m > 12) { m = 1; y++; } }
+    return out;
+  }
+  function drawWait(rows) {
+    S.rows = rows;
+    if (!rows.length) { $('wTable').innerHTML = '<tbody><tr><td class="empty">해당하는 기록이 없습니다.</td></tr></tbody>'; selInfo(); return; }
+    var h = '<thead><tr><th class="c"></th><th>사건일</th><th>성명</th><th>항목</th><th class="n">수량 · 금액</th><th>거래처 · 내용</th><th>산식</th><th class="n">점수</th><th>상태</th><th>표시</th><th>처리</th></tr></thead><tbody>';
+    h += rows.map(function (r) {
+      var flags = '';
+      if (r.noEvidence) flags += '<span class="pill pw">증빙 없음</span>';
+      if (r.overdue) flags += '<span class="pill pb">기한 지남</span>';
+      if (r.cross) flags += '<span class="pill pb" title="' + esc(r.cross) + '">중복 거래처</span>';
+      if (r.appeal && r.appeal.some(function (x) { return x.state === '접수'; })) flags += '<span class="pill pw">이의</span>';
+      if (r.batch) flags += '<span class="pill pg">라인</span>';
+      if (r.pointsSet) flags += '<span class="pill pg">점수 지정</span>';
+      var amt = r.unit === '금액' ? won(r.amount) : n0(r.qty || 1) + (r.unit === '월' ? '개월' : '건');
+      var can = r.status !== '취소';
+      return '<tr data-id="' + esc(r.id) + '"' + (r.overdue ? ' class="over"' : '') + '>' +
+        '<td class="c">' + ((r.status === '제출' || r.status === '확인') ? '<input type="checkbox" class="sel" aria-label="선택">' : '') + '</td>' +
+        '<td class="nw">' + esc(r.date) + '</td><td class="nw"><b>' + esc(r.emp) + '</b></td>' +
+        '<td>' + esc(r.code) + ' ' + esc(r.name) + '</td><td class="n">' + amt + '</td>' +
+        '<td>' + esc(r.cp || '') + (r.cp && r.note ? '<br>' : '') + '<span class="small">' + esc(r.note || '') + '</span>' + (r.editReason ? '<br><span class="small">수정 사유: ' + esc(r.editReason) + '</span>' : '') + '</td>' +
+        '<td class="formula">' + esc(r.formula) + '</td><td class="n"><b>' + (r.points > 0 ? '+' : '') + n0(r.points) + '</b></td>' +
+        '<td class="nw"><span class="pill p' + esc(r.status) + '">' + esc(r.status) + '</span>' + (r.finalMonth ? '<br><span class="small">' + Number(r.finalMonth.slice(5, 7)) + '월분</span>' : '') + (r.reject ? '<br><span class="small" title="' + esc(r.reject) + '">사유 있음</span>' : '') + '</td>' +
+        '<td>' + flags + '</td><td><div class="acts">' +
+        (r.status === '제출' ? '<button class="btn sm" type="button" data-a="ok">확인</button>' : '') +
+        ((r.status === '제출' || r.status === '확인') ? '<button class="btn sm ok" type="button" data-a="fin">확정</button>' : '') +
+        ((r.status === '제출' || r.status === '확인' || (r.status === '확정' && !S.closed(r.finalMonth))) ? '<button class="btn sm red" type="button" data-a="rej">반려</button>' : '') +
+        (can ? '<button class="btn sm ghost" type="button" data-a="ed">수정</button>' : '') +
+        (r.files ? '<button class="btn sm ghost" type="button" data-a="ev">증빙 ' + r.files + '</button>' : '') +
+        '<button class="btn sm ghost" type="button" data-a="hi">이력</button>' +
+        (can ? '<button class="btn sm red" type="button" data-a="cn">취소</button>' : '') +
+        '</div></td></tr>';
+    }).join('') + '</tbody>';
+    $('wTable').innerHTML = h;
+    selInfo();
+  }
+  S.closed = function (ym) { return !!(ym && S.list && ym < S.list.open); };
+  function rowOf(id) { var R = (S.list && S.list.rows) || []; for (var i = 0; i < R.length; i++) if (R[i].id === id) return R[i]; return null; }
+  function selIds() { return Object.keys(S.sel).filter(function (k) { return S.sel[k]; }); }
+  function selInfo() {
+    var n = selIds().length;
+    $('bConf').disabled = $('bFin').disabled = $('bRej').disabled = !n;
+    $('selInfo').textContent = n ? n + '건 선택' : '';
+  }
+  $('wTable').addEventListener('change', function (e) {
+    if (!e.target.classList.contains('sel')) return;
+    var tr = e.target.closest('tr'); S.sel[tr.getAttribute('data-id')] = e.target.checked; tr.classList.toggle('sel', e.target.checked); selInfo();
+  });
+  $('chkAll').addEventListener('change', function () {
+    var on = this.checked;
+    Array.prototype.forEach.call(document.querySelectorAll('#wTable .sel'), function (c) { c.checked = on; var tr = c.closest('tr'); S.sel[tr.getAttribute('data-id')] = on; tr.classList.toggle('sel', on); });
+    selInfo();
+  });
+  ['fSt', 'fYm', 'fName', 'fCat'].forEach(function (id) { $(id).addEventListener('change', function () { $('chkAll').checked = false; loadWait(); }); });
+  function after(p, okMsg) {
+    return p.then(function (d) { toast(typeof okMsg === 'function' ? okMsg(d) : okMsg); $('chkAll').checked = false; loadWait(); return d; }, function (e) { toast(errText(e)); });
+  }
+  $('bConf').addEventListener('click', function () { after(api('confirm', { ids: selIds() }), function (d) { return d.done + '건 확인했습니다.'; }); });
+  $('bFin').addEventListener('click', function () {
+    after(api('finalize', { ids: selIds() }), function (d) { return d.done + '건 확정했습니다 (' + Number(String(d.ym).slice(5, 7)) + '월분)' + (d.fail.length ? ' — 확정 못 함: ' + d.fail.join(' / ') : ''); });
+  });
+  $('bRej').addEventListener('click', function () {
+    var ids = selIds();
+    askReason('선택 ' + ids.length + '건 반려', '반려 사유 (본인에게 알림으로 갑니다)', '반려', true).then(function (why) { if (why) after(api('reject', { ids: ids, reason: why }), function (d) { return d.done + '건 반려했습니다.'; }); });
+  });
+  $('wTable').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-a]'); if (!b) return;
+    var id = b.closest('tr').getAttribute('data-id'), r = rowOf(id), a = b.getAttribute('data-a');
+    if (!r) return;
+    if (a === 'ok') after(api('confirm', { ids: [id] }), '확인했습니다.');
+    if (a === 'fin') after(api('finalize', { ids: [id] }), function (d) { return d.done ? '확정했습니다 (' + Number(String(d.ym).slice(5, 7)) + '월분).' : '확정하지 못했습니다: ' + d.fail.join(' / '); });
+    if (a === 'rej') askReason('반려 — ' + r.emp + ' ' + r.code, '반려 사유 (본인에게 알림으로 갑니다)', '반려', true).then(function (why) { if (why) after(api('reject', { ids: [id], reason: why }), '반려했습니다.'); });
+    if (a === 'cn') askReason('취소 — ' + r.emp + ' ' + r.code, '취소 사유 (삭제 대신 취소 상태 · 점수 0, 이력은 남음)', '취소', true).then(function (why) { if (why) after(api('adminCancel', { id: id, reason: why }), '취소했습니다.'); });
+    if (a === 'ed') editRec(r);
+    if (a === 'ev') showDetail(r, true);
+    if (a === 'hi') showDetail(r, false);
+  });
+  function showDetail(r, ev) {
+    modal(r.emp + ' · ' + r.code + ' ' + r.name, '<div class="ev" id="dEv"></div><h3 style="margin:10px 0 4px;font-size:15px">처리 이력</h3><ul class="hist" id="dHist"><li>불러오는 중…</li></ul>', true);
+    api('history', { id: r.id }).then(function (H) {
+      $('dHist').innerHTML = H.length ? H.map(function (x) { return '<li><b>' + esc(x.action) + '</b> · ' + esc(String(x.at).slice(0, 16)) + ' · ' + esc(x.by || '') + (x.reason ? '<br>' + esc(x.reason) : '') + '</li>'; }).join('') : '<li>이력이 없습니다.</li>';
+    }, function (e2) { $('dHist').innerHTML = '<li>' + esc(errText(e2)) + '</li>'; });
+    if (ev && r.files) fileTo(r.id, 0, $('dEv'));
+  }
+  function fileTo(id, n, box) {
+    box.innerHTML = '<p class="small">증빙을 불러오는 중입니다…</p>';
+    api('file', { id: id, n: n }, 120000).then(function (f) {
+      var src = 'data:' + f.type + ';base64,' + f.data;
+      box.innerHTML = (/^image\//.test(f.type) ? '<img alt="증빙 ' + (n + 1) + '" src="' + src + '">' : '<p><a class="btn ghost sm" download="증빙-' + (n + 1) + '.pdf" href="' + src + '">PDF 내려받기</a></p>') +
+        (f.n > 1 ? '<div class="row" style="margin-top:6px">' + Array.apply(null, Array(f.n)).map(function (x, i) { return '<button class="btn sm ' + (i === n ? '' : 'ghost') + '" type="button" data-n="' + i + '">' + (i + 1) + '</button>'; }).join('') + '</div>' : '');
+      Array.prototype.forEach.call(box.querySelectorAll('[data-n]'), function (b) { b.addEventListener('click', function () { fileTo(id, Number(b.getAttribute('data-n')), box); }); });
+    }, function (e) { box.innerHTML = '<p class="small">' + esc(errText(e)) + '</p>'; });
+  }
+  /* 수정 · 회사가 넣는 기록 (감점 포함) */
+  function editRec(r) {
+    items().then(function (I) {
+      var nu = !r, names = (S.list && S.list.names) || [];
+      var cur = r ? itemOf(r.code) : null;
+      var opts = I.map(function (it) { return '<option value="' + esc(it.code) + '"' + (r && r.code === it.code ? ' selected' : '') + '>' + esc(it.code + ' ' + it.ko) + ' (' + (it.unit === '금액' ? n0(it.base) + '원당 ' + it.points + '점' : (it.points > 0 ? '+' : '') + it.points + '점') + ')</option>'; }).join('');
+      var h = '<div class="fg">' +
+        (nu ? '<label for="eEmp">직원</label><select id="eEmp"><option value="">고르십시오</option>' + names.map(function (n) { return '<option>' + esc(n) + '</option>'; }).join('') + '</select>' : '<label>직원</label><div><b>' + esc(r.emp) + '</b> <span class="pill p' + esc(r.status) + '">' + esc(r.status) + '</span></div>') +
+        '<label for="eCode">항목</label><select id="eCode">' + (nu ? '<option value="">고르십시오</option>' : '') + opts + '</select>' +
+        '<label for="eDate">사건일</label><input type="date" id="eDate" value="' + esc(r ? r.date : '') + '">' +
+        '<label for="eQty" id="eQtyL">수량</label><input type="number" id="eQty" min="1" value="' + esc(r && r.qty ? r.qty : 1) + '">' +
+        '<label for="eAmt" id="eAmtL">금액(원)</label><input type="text" id="eAmt" inputmode="numeric" value="' + esc(r && r.amount ? n0(r.amount) : '') + '">' +
+        '<label for="eCp" id="eCpL">거래처 · 명칭</label><input type="text" id="eCp" maxlength="80" value="' + esc(r ? r.cp : '') + '">' +
+        '<label for="eNote">내용</label><textarea id="eNote" maxlength="300">' + esc(r ? r.note : '') + '</textarea>' +
+        '<label for="ePts">점수 직접 지정</label><input type="number" id="ePts" placeholder="비우면 산식대로" value="' + esc(r && r.pointsSet ? r.points : '') + '">' +
+        '<p class="s">산식과 다른 점수를 줄 때만 넣습니다 (사유 필수). 비우면 확정 때 산식으로 계산합니다.</p>' +
+        '<label for="eFile">증빙 추가</label><input type="file" id="eFile" accept="image/*,application/pdf" multiple>' +
+        '<label for="eWhy">사유</label><textarea id="eWhy" maxlength="300" placeholder="' + (nu ? '회사가 넣는 이유 (예: 무단결근 1일 — 근태 기록)' : '수정 사유 (확인 · 확정된 기록은 필수, 본인에게 알림)') + '"></textarea>' +
+        '</div><p class="msg" id="eMsg" hidden></p><div class="mft"><button class="btn ghost" type="button" id="eNo">닫기</button><button class="btn" type="button" id="eGo">저장</button></div>';
+      modal(nu ? '기록 넣기 (회사)' : '기록 수정 — ' + r.emp, h, false);
+      function shape() {
+        var it = itemOf($('eCode').value), money = it && it.unit === '금액';
+        $('eQty').hidden = $('eQtyL').hidden = !!money; $('eAmt').hidden = $('eAmtL').hidden = !money;
+        $('eCpL').textContent = (it && it.cp) || '거래처 · 명칭';
+      }
+      $('eCode').addEventListener('change', shape); shape();
+      $('eAmt').addEventListener('input', function () { var v = this.value.replace(/[^0-9]/g, ''); this.value = v ? Number(v).toLocaleString('ko-KR') : ''; });
+      $('eNo').addEventListener('click', closeModal);
+      $('eGo').addEventListener('click', function () {
+        var it = itemOf($('eCode').value), why = $('eWhy').value.trim(), m = $('eMsg');
+        var rec = { code: $('eCode').value, event_date: $('eDate').value, note: $('eNote').value, counterparty: $('eCp').value };
+        if (r) rec.id = r.id; else rec.emp = $('eEmp').value;
+        if (it && it.unit === '금액') rec.amount = $('eAmt').value.replace(/[^0-9]/g, ''); else rec.qty = $('eQty').value;
+        var p = $('ePts').value.trim();
+        if (p !== '') { rec.points = p; if (!why) { m.hidden = false; m.className = 'msg bad'; m.textContent = '점수를 직접 지정하면 사유를 적어 주십시오.'; return; } }
+        else if (r && r.pointsSet) rec.points = '';
+        readFiles($('eFile').files).then(function (files) {
+          $('eGo').disabled = true;
+          return api('adminSave', { rec: rec, reason: why, files: files }, 120000).then(function () { closeModal(); toast(nu ? '기록했습니다 (확인 상태).' : '저장했습니다.'); loadWait(); });
+        }).catch(function (e) { $('eGo').disabled = false; m.hidden = false; m.className = 'msg bad'; m.textContent = errText(e); });
+      });
+    });
+  }
+  $('newBtn').addEventListener('click', function () { editRec(null); });
+  function readFiles(list) {
+    var arr = Array.prototype.slice.call(list || [], 0, 4);
+    return Promise.all(arr.map(function (file) {
+      return new Promise(function (res, rej) {
+        if (file.type === 'application/pdf' || !/^image\//.test(file.type)) {
+          if (file.type !== 'application/pdf') return rej(new Error('pp:사진 또는 PDF만 올릴 수 있습니다.'));
+          var fr = new FileReader(); fr.onload = function () { res({ type: 'application/pdf', data: String(fr.result).split(',')[1] }); }; fr.onerror = function () { rej(new Error('pp:파일을 읽지 못했습니다.')); }; fr.readAsDataURL(file); return;
+        }
+        var url = URL.createObjectURL(file), img = new Image();
+        img.onload = function () {
+          var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+          res({ type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.82).split(',')[1] });
+        };
+        img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('pp:사진을 읽지 못했습니다.')); };
+        img.src = url;
+      });
+    }));
+  }
+  /* 이의 */
+  function loadAppeals() {
+    api('appeals').then(function (d) {
+      var R = d.rows || [];
+      $('apH').textContent = '이의 신청' + (R.some(function (x) { return x.state === '접수'; }) ? ' — 회신 대기 ' + R.filter(function (x) { return x.state === '접수'; }).length + '건' : '');
+      if (!R.length) { $('apBox').innerHTML = '<p class="empty">이의 신청이 없습니다.</p>'; return; }
+      $('apBox').innerHTML = '<div class="tbox"><table class="t"><thead><tr><th>접수</th><th>성명</th><th>기록</th><th>이의 사유</th><th>상태 · 회신</th></tr></thead><tbody>' + R.map(function (x) {
+        var r = x.record;
+        return '<tr data-ap="' + esc(x.id) + '"><td class="nw">' + esc(String(x.at).slice(0, 16)) + '</td><td class="nw"><b>' + esc(x.emp) + '</b></td><td>' + (r ? esc(r.code + ' ' + r.name) + '<br><span class="small">' + esc(r.date) + ' · ' + n0(r.points) + '점</span>' : '') + '</td>' +
+          '<td>' + esc(x.reason) + '</td><td>' + (x.state === '접수' ? '<textarea class="apTxt" maxlength="300" placeholder="회신 내용 (본인에게 알림)"></textarea><div class="acts" style="margin-top:4px"><button class="btn sm" type="button" data-r="유지">유지로 회신</button><button class="btn sm ghost" type="button" data-r="수정">수정으로 회신</button></div><span class="small">수정이면 위 목록에서 그 기록을 [수정]으로 고친 뒤 회신하십시오.</span>'
+            : '<span class="pill ' + (x.state === '수정' ? 'p확인' : 'p확정') + '">' + esc(x.state) + '</span> ' + esc(x.reply) + '<br><span class="small">' + esc(String(x.repliedAt).slice(0, 16)) + '</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    }, function (e) { $('apBox').innerHTML = '<p class="empty">' + esc(errText(e)) + '</p>'; });
+  }
+  $('apBox').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-r]'); if (!b) return;
+    var tr = b.closest('tr'), txt = tr.querySelector('.apTxt').value.trim();
+    if (!txt) { toast('회신 내용을 적어 주십시오.'); return; }
+    api('appealReply', { id: tr.getAttribute('data-ap'), result: b.getAttribute('data-r'), reply: txt }).then(function () { toast('회신했습니다.'); loadAppeals(); loadWait(); }, function (er) { toast(errText(er)); });
+  });
+
+  /* ───── 월 확정 ───── */
+  function loadClose() {
+    $('mTable').innerHTML = '<tbody><tr><td class="empty">불러오는 중입니다…</td></tr></tbody>';
+    return api('months').then(function (d) {
+      S.months = d;
+      var m = Number(d.open.slice(5, 7)), b = $('closeBtn');
+      b.textContent = d.open.slice(0, 4) + '년 ' + m + '월 확정';
+      b.disabled = !d.canClose;
+      $('closeInfo').textContent = d.canClose ? '기한 ' + md(d.due) + (d.today > d.due ? ' — 기한이 지났습니다' : '') : m + '월이 끝난 뒤(' + (m === 12 ? 1 : m + 1) + '월 1일부터) 확정할 수 있습니다.';
+      $('mTable').innerHTML = '<thead><tr><th>달</th><th class="n">제출</th><th class="n">확인</th><th class="n">확정</th><th class="n">반려</th><th>확정 시각</th><th class="n">확정 점수 합</th><th class="n">다음 달로 넘김</th></tr></thead><tbody>' +
+        d.rows.map(function (r) {
+          return '<tr><td class="nw"><b>' + r.ym.slice(0, 4) + '년 ' + Number(r.ym.slice(5, 7)) + '월</b>' + (r.ym === d.open ? ' <span class="pill pw">확정 대기</span>' : '') + '</td><td class="n">' + n0(r.sub) + '</td><td class="n">' + n0(r.ok) + '</td><td class="n">' + n0(r.fin) + '</td><td class="n">' + n0(r.rej) + '</td>' +
+            '<td class="nw">' + (r.closedAt ? esc(String(r.closedAt).slice(0, 16)) : '—') + '</td><td class="n">' + (r.closedAt ? n0(r.points) : '') + '</td><td class="n">' + (r.closedAt ? n0(r.carried) : '') + '</td></tr>';
+        }).join('') + '</tbody>';
+    }, function (e) { $('mTable').innerHTML = '<tbody><tr><td class="empty">' + esc(errText(e)) + '</td></tr></tbody>'; });
+  }
+  $('closeBtn').addEventListener('click', function () {
+    var d = S.months; if (!d) return;
+    var ym = d.open, m = Number(ym.slice(5, 7)), b = this;
+    askYes(ym.slice(0, 4) + '년 ' + m + '월 확정', esc(m) + '월을 확정합니까? 확정하면 직원 카드 · 현황판이 바로 바뀌고 전원에게 알림이 갑니다.', m + '월 확정').then(function (yes) {
+      if (!yes) return null;
+      b.disabled = true;
+      return api('closeMonth', { ym: ym }, 180000).then(function (r) {
+        if (!r.ask) return r;
+        return askYes('미처리 기록', '미처리 ' + esc(r.pending) + '건이 있습니다. 다음 달로 넘기고 확정합니까?', '넘기고 확정').then(function (go) {
+          if (!go) { b.disabled = false; return null; }
+          return api('closeMonth', { ym: ym, force: true }, 180000);
+        });
+      });
+    }).then(function (r) {
+      if (!r) return;
+      $('closeMsg').innerHTML = '<p class="msg ' + (r.fails && r.fails.length ? 'warn' : 'ok') + '">' + m + '월 확정 — 확정 ' + n0(r.finalized) + '건 · 다음 달로 넘김 ' + n0(r.carried) + '건' +
+        (r.fails && r.fails.length ? '<br>확정하지 못한 기록: ' + r.fails.map(esc).join(' / ') : '') + '</p>';
+      loadClose();
+    }, function (e) { b.disabled = false; toast(errText(e)); });
+  });
+
+  /* ───── 적립 · 승급 ───── */
+  function years(sel) {
+    var el = $(sel); if (el.options.length) return;
+    var y0 = 2027, y1 = Math.max(y0, Number(new Date().getFullYear()));
+    for (var y = y1; y >= y0; y--) el.insertAdjacentHTML('beforeend', '<option>' + y + '</option>');
+  }
+  var ACC = null;
+  function loadAcc() {
+    years('aYear');
+    $('aTable').innerHTML = '<tbody><tr><td class="empty">불러오는 중입니다…</td></tr></tbody>';
+    api('accrual', { year: $('aYear').value }).then(function (d) {
+      ACC = d;
+      $('aHint').textContent = '월 확정된 점수만 셉니다 (' + (d.closed.length ? d.closed.map(function (k) { return Number(k.slice(5, 7)) + '월'; }).join(' · ') + ' 확정분' : '확정된 달 없음') + '). 판정은 지금까지의 적립 합계로 다음 1월 1일 판정을 미리 계산한 값(연말 예상)입니다.' + (d.profit == null ? ' 전년 영업이익 미입력 — 연말 처리 탭에서 넣으면 보류 여부가 반영됩니다.' : '');
+      var H = ['성명', '부서 · 라인', '직급 · 호봉', 'Q1', 'Q2', 'Q3', 'Q4', '그 해 점수', '전년 이월', '적립 합계', '연말 예상 판정', '차기 이월', '월 인상액', '일시금', '가점', '특별승진 대상', '100점까지'];
+      var h = '<thead><tr>' + H.map(function (x, i) { return '<th' + (i >= 3 && i !== 10 && i !== 15 ? ' class="n"' : '') + '>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + d.rows.map(function (r) {
+        return '<tr><td class="nw"><b>' + esc(r.name) + '</b>' + (r.status === '휴직' ? ' <span class="pill pg">휴직</span>' : '') + '</td><td>' + esc(r.dept || '') + '</td><td class="nw">' + (r.grade ? esc(r.gradeName || r.grade) + ' ' + esc(r.step) + '호봉' : '<span class="pill pb">미입력</span>') + (r.stopline ? ' <span class="pill pg">정지선</span>' : '') + '</td>' +
+          r.q.map(function (v) { return '<td class="n">' + n0(v) + '</td>'; }).join('') + '<td class="n"><b>' + n0(r.year) + '</b></td><td class="n">' + n0(r.carry) + '</td><td class="n"><b>' + n0(r.total) + '</b></td>' +
+          '<td class="nw">' + decPill(r) + '</td><td class="n">' + n0(r.carryOut) + '</td><td class="n">' + (r.inc ? won(r.inc) : '') + '</td><td class="n">' + (r.lump ? won(r.lump) : '') + '</td><td class="n">' + (r.bonus ? r.bonus : '') + '</td>' +
+          '<td class="c">' + (r.promo ? '<span class="pill p확인">대상</span>' : '') + '</td><td class="n">' + n0(r.left) + '</td></tr>';
+      }).join('') + '</tbody><tfoot><tr><td colspan="3">합계 — 승급 ' + n0(d.sum.up) + '명</td><td colspan="9"></td><td class="n">' + won(d.sum.inc) + '<br><span class="small">연 ' + won(d.sum.incYear) + '</span></td><td class="n">' + won(d.sum.lump) + '</td><td colspan="3"></td></tr></tfoot>';
+      $('aTable').innerHTML = h;
+    }, function (e) { $('aTable').innerHTML = '<tbody><tr><td class="empty">' + esc(errText(e)) + '</td></tr></tbody>'; });
+  }
+  function decPill(r) {
+    var d = r.decision, c = /호봉$/.test(d) ? 'p확정' : d === '일시금' ? 'p확인' : d === '보유' || d === '보류' ? 'pw' : d === '실효' || d === '직급 미입력' ? 'pb' : 'pg';
+    return '<span class="pill ' + c + '">' + esc(d) + '</span>' + (r.stepAfter && /호봉$/.test(d) ? ' <span class="small">→ ' + esc(r.stepAfter) + '호봉</span>' : '');
+  }
+  $('aYear').addEventListener('change', loadAcc);
+  $('csvBtn').addEventListener('click', function () {
+    if (!ACC) return;
+    var H = ['성명', '부서·라인', '직급', '호봉', 'Q1', 'Q2', 'Q3', 'Q4', '그 해 점수', '전년 이월', '적립 합계', '연말 예상 판정', '차기 이월', '승급 후 호봉', '월 인상액', '일시금', '가점', '특별승진 대상', '100점까지', '상태'];
+    var q = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = [H.join(',')].concat(ACC.rows.map(function (r) {
+      return [r.name, r.dept, r.gradeName || r.grade, r.step, r.q[0], r.q[1], r.q[2], r.q[3], r.year, r.carry, r.total, r.decision, r.carryOut, /호봉$/.test(r.decision) ? r.stepAfter : '', r.inc, r.lump, r.bonus, r.promo ? '대상' : '', r.left, r.status].map(q).join(',');
+    }));
+    lines.push(['합계', '', '', '', '', '', '', '', '', '', '', '승급 ' + ACC.sum.up + '명', '', '', ACC.sum.inc, ACC.sum.lump, '', '', '', ''].map(q).join(','));
+    var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '성과점수 적립 승급 ' + ACC.year + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+
+  /* ───── 현황판 ───── */
+  function loadBoard() {
+    var sel = $('bYm');
+    var go = function () {
+      $('bTable').innerHTML = '<tbody><tr><td class="empty">불러오는 중입니다…</td></tr></tbody>';
+      return api('board', { ym: sel.value }).then(function (d) {
+        if (!d.basis) { $('bTable').innerHTML = '<tbody><tr><td class="empty">아직 월 확정된 달이 없습니다.</td></tr></tbody>'; $('pTitle').textContent = ''; $('printBtn').disabled = true; return; }
+        $('printBtn').disabled = false;
+        $('pTitle').textContent = '성과점수 현황 — ' + d.basis.slice(0, 4) + '년 ' + Number(d.basis.slice(5, 7)) + '월 확정분';
+        $('pSub').textContent = '확정일 ' + String(d.closedAt).slice(0, 10) + ' · 적립 합계 순 · 인사규정 제57조의4';
+        var H = ['성명', '부서 · 라인', '당월', 'Q1', 'Q2', 'Q3', 'Q4', '그 해 점수', '전년 이월', '적립 합계', '100점까지', '순위', '특별승진 대상'];
+        $('bTable').innerHTML = '<thead><tr>' + H.map(function (x, i) { return '<th' + (i >= 2 && i <= 11 ? ' class="n"' : i === 12 ? ' class="c"' : '') + '>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + d.rows.map(function (r) {
+          return '<tr><td class="nw"><b>' + esc(r.name) + '</b>' + (r.status ? ' <span class="pill pg">' + esc(r.status) + '</span>' : '') + '</td><td>' + esc(r.dept || '') + '</td><td class="n">' + n0(r.month) + '</td>' +
+            r.q.map(function (v) { return '<td class="n">' + n0(v) + '</td>'; }).join('') + '<td class="n">' + n0(r.year) + '</td><td class="n">' + n0(r.carry) + '</td><td class="n"><b>' + n0(r.total) + '</b></td><td class="n">' + n0(r.left) + '</td>' +
+            '<td class="n">' + r.rank + (r.move > 0 ? ' <span style="color:var(--good)">▲' + r.move + '</span>' : r.move < 0 ? ' <span style="color:var(--bad)">▼' + (-r.move) + '</span>' : '') + '</td><td class="c">' + (r.promo ? '대상' : '') + '</td></tr>';
+        }).join('') + '</tbody>';
+      }, function (e) { $('bTable').innerHTML = '<tbody><tr><td class="empty">' + esc(errText(e)) + '</td></tr></tbody>'; });
+    };
+    if (sel.options.length) return go();
+    return api('months').then(function (m) {
+      S.months = m;
+      var closed = m.rows.filter(function (r) { return r.closedAt; });
+      sel.innerHTML = closed.length ? closed.map(function (r) { return '<option value="' + r.ym + '">' + r.ym.slice(0, 4) + '년 ' + Number(r.ym.slice(5, 7)) + '월</option>'; }).join('') : '<option value="">확정된 달 없음</option>';
+      return go();
+    }, function (e) { $('bTable').innerHTML = '<tbody><tr><td class="empty">' + esc(errText(e)) + '</td></tr></tbody>'; });
+  }
+  $('bYm').addEventListener('change', loadBoard);
+  $('printBtn').addEventListener('click', function () { window.print(); });
+
+  /* ───── 연말 처리 (미리보기) ───── */
+  function loadYear() {
+    years('yYear');
+    var y = $('yYear').value;
+    $('yLbl').textContent = y + '년 영업이익(원)';
+    $('yTable').innerHTML = '<tbody><tr><td class="empty">불러오는 중입니다…</td></tr></tbody>';
+    api('accrual', { year: y }).then(function (d) {
+      $('yProfitNow').textContent = d.profit == null ? '미입력' : '현재 ' + won(d.profit) + (d.profit <= 0 ? ' → 보류 연도' : '');
+      var H = ['성명', '직급 · 호봉', '그 해 점수', '전년 이월', '적립 합계', '판정', '사용', '차기 이월', '승급 후', '월 인상액', '일시금', '가점'];
+      $('yTable').innerHTML = '<thead><tr>' + H.map(function (x, i) { return '<th' + ((i >= 2 && i <= 4) || i >= 6 ? ' class="n"' : '') + '>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + d.rows.map(function (r) {
+        return '<tr><td class="nw"><b>' + esc(r.name) + '</b></td><td class="nw">' + (r.grade ? esc(r.gradeName || r.grade) + ' ' + esc(r.step) + '호봉' : '<span class="pill pb">미입력</span>') + (r.stopline ? ' <span class="pill pg">정지선</span>' : '') + '</td>' +
+          '<td class="n">' + n0(r.year) + '</td><td class="n">' + n0(r.carry) + '</td><td class="n"><b>' + n0(r.total) + '</b></td><td class="nw">' + decPill(r) + '</td><td class="n">' + (r.used ? n0(r.used) : '') + '</td><td class="n">' + n0(r.carryOut) + '</td>' +
+          '<td class="n">' + (/호봉$/.test(r.decision) ? esc(r.stepAfter) + '호봉' : '') + '</td><td class="n">' + (r.inc ? won(r.inc) : '') + '</td><td class="n">' + (r.lump ? won(r.lump) : '') + '</td><td class="n">' + (r.bonus || '') + '</td></tr>';
+      }).join('') + '</tbody>';
+    }, function (e) { $('yTable').innerHTML = '<tbody><tr><td class="empty">' + esc(errText(e)) + '</td></tr></tbody>'; });
+  }
+  $('yYear').addEventListener('change', loadYear);
+  $('yProfit').addEventListener('input', function () { var neg = /^-/.test(this.value.trim()), v = this.value.replace(/[^0-9]/g, ''); this.value = v ? (neg ? '-' : '') + Number(v).toLocaleString('ko-KR') : (neg ? '-' : ''); });
+  $('yProfitBtn').addEventListener('click', function () {
+    var y = $('yYear').value, raw = $('yProfit').value.trim(), v = raw.replace(/[^0-9-]/g, '');
+    if (!/^-?\d+$/.test(v)) { toast('영업이익을 숫자로 넣어 주십시오 (손실이면 앞에 -).'); return; }
+    askReason(y + '년 영업이익 ' + raw + '원', '근거 (예: 결산서 · 세무사 확정)', '저장').then(function (why) {
+      if (!why) return;
+      api('setSave', { key: 'prior_year_profit:' + y, value: v, reason: why, note: y + '년 영업이익' }).then(function () { toast('저장했습니다.'); $('yProfit').value = ''; loadYear(); }, function (e) { toast(errText(e)); });
+    });
+  });
+
+  /* ───── 설정 ───── */
+  $('seg').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-s]'); if (!b) return;
+    S.seg = b.getAttribute('data-s');
+    Array.prototype.forEach.call(this.querySelectorAll('[data-s]'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    drawSet();
+  });
+  function loadSet() {
+    $('setBody').innerHTML = '<p class="empty">불러오는 중입니다…</p>';
+    return api('settings').then(function (d) { S.set = d; drawSet(); }, function (e) { $('setBody').innerHTML = '<p class="empty">' + esc(errText(e)) + '</p>'; });
+  }
+  var LANGN = { ko: '한국어', en: '영어', th: '태국어', vi: '베트남어', my: '미얀마어', mn: '몽골어' };
+  var KEYN = { step_points: '특별 승급 1호봉 점수', promo_points: '특별승진 대상 점수 (그 해)', year_cap: '그 해 점수 상한', bonus_cap: '연도평가 가점 최대', bonus_divisor: '가점 = 그 해 점수 ÷',
+    min_line_days: '라인 기록 최소 근무일', close_day: '월 확정 기한 (다음 달 N일)', submit_reminder_day: '전원 제출 안내일', confirm_reminder_day: '확인 · 라인 기록 안내일', final_reminder_day: '확정 대기 안내일 (전무)',
+    appeal_days: '이의 신청 기한 (일)', appeal_reply_days: '이의 회신 기한 (일)', year_close_deadline: '연말 확정 기한 (월-일)', record_start: '기록 시작일', first_step_date: '첫 특별 승급 적용일',
+    lump_sum_months: '정지선 일시금 (승급액 × N개월)', evidence_retention_years: '증빙 보관 연수', pp_admin_account: '관리 계정' };
+  function drawSet() {
+    var d = S.set; if (!d) return;
+    var b = $('setBody');
+    if (S.seg === 'emp') {
+      b.innerHTML = '<p class="hint">성과점수 대상 = 잔업 명단 · 월급제 직원 (퇴사자 · 임원 제외). 확인자는 그 직원의 제출 기록을 확인할 사람입니다 (지정 안 하면 ' + ADMIN + '). 라인 책임자에게는 직원 화면에 라인 기록 탭이 생깁니다. 임원 여부 \'미정\'은 대상에 들어갑니다.</p>' +
+        '<div class="tbox"><table class="t"><thead><tr><th>성명</th><th>부서</th><th>직급 · 호봉</th><th>직책</th><th>라인</th><th>확인자</th><th class="c">라인 책임자</th><th class="c">임원</th><th>화면 언어</th><th>상태</th><th>비고</th><th></th></tr></thead><tbody>' +
+        d.emps.map(function (e) {
+          return '<tr><td class="nw"><b>' + esc(e.name) + '</b>' + (e.active ? '' : ' <span class="pill pg">명단 밖</span>') + '</td><td>' + esc(e.dept || '') + '</td><td class="nw">' + (e.grade ? esc((d.grades[e.grade] || e.grade)) + ' ' + esc(e.step) + '호봉' : (e.exec === 'Y' ? '' : '<span class="pill pb">미입력</span>')) + '</td>' +
+            '<td>' + esc(e.position || '') + '</td><td>' + esc(e.line || '') + '</td><td class="nw">' + esc(e.confirmer || ADMIN) + '</td><td class="c">' + (e.leader === true || e.leader === 'Y' ? '예' : '') + '</td><td class="c">' + (e.exec === 'Y' ? '임원' : e.exec === '미정' ? '<span class="pill pw">미정</span>' : '') + '</td>' +
+            '<td>' + esc(LANGN[e.lang] || e.lang || '') + '</td><td>' + esc(e.status || '재직') + '</td><td class="small">' + esc(e.note || '') + '</td><td><button class="btn sm ghost" type="button" data-emp="' + esc(e.name) + '">수정</button></td></tr>';
+        }).join('') + '</tbody></table></div>';
+      b.querySelectorAll('[data-emp]').forEach(function (x) { x.addEventListener('click', function () { editEmp(x.getAttribute('data-emp')); }); });
+    } else if (S.seg === 'item') {
+      b.innerHTML = '<p class="hint">점수 · 기준 금액 · 증빙 필요 여부를 바꾸면 적용 시작일(내일 이후)부터 새 값이 쓰이고, 그 전 기록에는 영향이 없습니다 (소급 없음). 항목 이름과 번역(영어 · 베트남어 · 몽골어)은 바로 바뀝니다. 베트남어 · 몽골어가 비어 있으면 직원 화면에 영어가 나옵니다.</p>' +
+        '<div class="tbox"><table class="t"><thead><tr><th>코드</th><th>항목</th><th>영어 · 베트남어 · 몽골어</th><th>단위</th><th class="n">기준 금액</th><th class="n">점수</th><th>중복 단위</th><th class="c">증빙</th><th>적용 기간</th><th></th></tr></thead><tbody>' +
+        d.items.map(function (it, i) {
+          var closed = !!it.effective_to;
+          return '<tr' + (closed ? ' style="opacity:.55"' : '') + '><td class="nw"><b>' + esc(it.code) + '</b></td><td>' + esc(it.name_ko) + (it.criteria_ko ? '<br><span class="small">' + esc(it.criteria_ko) + '</span>' : '') + '</td>' +
+            '<td class="small">' + esc(it.name_en || '') + '<br>' + (it.name_vi ? esc(it.name_vi) : '<span class="pill pw">베트남어 없음</span>') + '<br>' + (it.name_mn ? esc(it.name_mn) : '<span class="pill pw">몽골어 없음</span>') + '</td>' +
+            '<td>' + esc(it.unit) + (it.cumulative ? ' <span class="pill pg">누계</span>' : '') + (it.line_item ? ' <span class="pill pg">라인</span>' : '') + '</td><td class="n">' + (it.base_amount ? n0(it.base_amount) : '') + '</td><td class="n"><b>' + it.points + '</b></td>' +
+            '<td>' + esc(it.once_per || '') + '</td><td class="c">' + (it.requires_evidence ? '필요' : '') + '</td><td class="nw small">' + esc(it.effective_from) + ' ~ ' + esc(it.effective_to || '') + '</td>' +
+            '<td>' + (closed ? '' : '<button class="btn sm ghost" type="button" data-it="' + i + '">수정</button>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      b.querySelectorAll('[data-it]').forEach(function (x) { x.addEventListener('click', function () { editItem(d.items[Number(x.getAttribute('data-it'))]); }); });
+    } else if (S.seg === 'val') {
+      var cur = d.current || {};
+      var keys = Object.keys(KEYN);
+      b.innerHTML = '<p class="hint">값을 바꾸면 적용 시작일부터 새 값이 쓰입니다 (소급 없음). 전년 영업이익은 연말 처리 탭에서 넣습니다.</p>' +
+        '<div class="tbox"><table class="t"><thead><tr><th>항목</th><th class="n">지금 값</th><th>변경 기록</th><th></th></tr></thead><tbody>' + keys.map(function (k) {
+          var hist = d.settings.filter(function (s) { return s.key === k; }).map(function (s) { return esc(s.value) + ' (' + esc(s.from) + '부터)'; }).join(' → ');
+          return '<tr><td>' + esc(KEYN[k]) + '<br><span class="small">' + esc(k) + '</span></td><td class="n"><b>' + esc(cur[k]) + '</b></td><td class="small">' + hist + '</td><td>' + (k === 'pp_admin_account' ? '' : '<button class="btn sm ghost" type="button" data-k="' + esc(k) + '">수정</button>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      b.querySelectorAll('[data-k]').forEach(function (x) { x.addEventListener('click', function () { editVal(x.getAttribute('data-k'), cur[x.getAttribute('data-k')]); }); });
+    } else if (S.seg === 'std') {
+      b.innerHTML = '<p class="hint">라인 월 기준치(B3 불량률 · B4 생산량)는 그 해 1월에 정합니다. 기준치가 없으면 라인 기록 탭에서 B3 · B4를 기록할 수 없습니다.</p>' +
+        '<div class="tbox"><table class="t"><thead><tr><th>연도</th><th>라인</th><th class="n">불량률 (이하)</th><th class="n">월 생산량 (이상)</th><th>정한 때</th></tr></thead><tbody>' +
+        (d.std.length ? d.std.map(function (s) { return '<tr><td>' + esc(s.year) + '</td><td>' + esc(s.line) + '</td><td class="n">' + esc(s.defect_rate_max) + '%</td><td class="n">' + n0(s.output_min) + ' ' + esc(s.output_unit || '') + '</td><td class="small">' + esc(String(s.set_at).slice(0, 16)) + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="empty">아직 정한 기준치가 없습니다.</td></tr>') +
+        '</tbody></table></div><h3>기준치 넣기 · 바꾸기</h3><div class="row"><label class="f">연도 <input type="number" id="sY" min="2027" value="' + Math.max(2027, new Date().getFullYear()) + '" style="width:90px"></label>' +
+        '<label class="f">라인 <select id="sL">' + d.prodLines.map(function (l) { return '<option>' + esc(l) + '</option>'; }).join('') + '</select></label>' +
+        '<label class="f">불량률(%) 이하 <input type="number" id="sD" step="0.1" min="0" style="width:90px"></label><label class="f">월 생산량 이상 <input type="number" id="sO" min="0" style="width:120px"></label>' +
+        '<label class="f">단위 <input type="text" id="sU" value="kg" style="width:60px"></label><button class="btn" type="button" id="sGo">저장</button></div>';
+      $('sGo').addEventListener('click', function () {
+        askReason('라인 월 기준치 저장', '근거 (예: 2026년 실적 평균)', '저장').then(function (why) {
+          if (!why) return;
+          api('stdSave', { year: $('sY').value, line: $('sL').value, defect: $('sD').value, output: $('sO').value, unit: $('sU').value, reason: why }).then(function () { toast('저장했습니다.'); loadSet(); }, function (e) { toast(errText(e)); });
+        });
+      });
+    } else if (S.seg === 'log') {
+      b.innerHTML = '<p class="hint">확인 · 확정 · 반려 · 수정 · 설정 변경은 모두 누가 언제 했는지 남습니다 (최근 300건).</p><div class="tbox"><table class="t" id="logT"><tbody><tr><td class="empty">불러오는 중입니다…</td></tr></tbody></table></div>';
+      api('audit', {}).then(function (a) {
+        $('logT').innerHTML = '<thead><tr><th>시각</th><th>대상</th><th>행</th><th>동작</th><th>한 사람</th><th>사유</th></tr></thead><tbody>' + a.rows.map(function (x) {
+          return '<tr><td class="nw">' + esc(String(x.at).slice(0, 16)) + '</td><td class="small">' + esc(x.table) + '</td><td class="small">' + esc(x.row) + '</td><td>' + esc(x.action) + '</td><td class="nw">' + esc(x.by) + '</td><td class="small">' + esc(x.reason || '') + '</td></tr>';
+        }).join('') + '</tbody>';
+      }, function (e) { $('logT').innerHTML = '<tbody><tr><td class="empty">' + esc(errText(e)) + '</td></tr></tbody>'; });
+    }
+  }
+  function editEmp(name) {
+    var d = S.set, e = d.emps.filter(function (x) { return x.name === name; })[0]; if (!e) return;
+    var others = d.emps.filter(function (x) { return x.name !== name && x.exec !== 'Y'; });
+    var sel = function (id, list, v) { return '<select id="' + id + '">' + list.map(function (o) { var val = Array.isArray(o) ? o[0] : o, lab = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(val) + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(lab) + '</option>'; }).join('') + '</select>'; };
+    var grades = [['', '— (임원 · 미정)']].concat(Object.keys(d.grades).map(function (g) { return [g, g + ' ' + d.grades[g]]; }));
+    var h = '<div class="fg">' +
+      '<label>성명</label><div><b>' + esc(name) + '</b></div>' +
+      '<label for="mDept">부서</label><input type="text" id="mDept" maxlength="30" value="' + esc(e.dept || '') + '">' +
+      '<label for="mGrade">직급</label>' + sel('mGrade', grades, e.grade || '') +
+      '<label for="mStep">호봉</label><input type="number" id="mStep" min="1" max="15" value="' + esc(e.step || '') + '">' +
+      '<label for="mPos">직책</label><input type="text" id="mPos" maxlength="30" value="' + esc(e.position || '') + '">' +
+      '<label for="mLine">라인</label>' + sel('mLine', [['', '없음']].concat(d.lines.map(function (l) { return [l, l]; })), e.line || '') +
+      '<label for="mConf">확인자</label>' + sel('mConf', [[ADMIN, ADMIN + ' (회사 계정)']].concat(others.map(function (x) { return [x.name, x.name]; })), e.confirmer || ADMIN) +
+      '<label for="mLead">라인 책임자</label>' + sel('mLead', [['N', '아니오'], ['Y', '예']], e.leader === true || e.leader === 'Y' ? 'Y' : 'N') +
+      '<label for="mExec">임원</label>' + sel('mExec', [['N', '아니오 (대상)'], ['Y', '임원 (대상 아님)'], ['미정', '미정 (결정 필요 · 일단 대상)']], e.exec || 'N') +
+      '<label for="mLang">화면 언어</label>' + sel('mLang', d.langs.map(function (l) { return [l, LANGN[l] || l]; }), e.lang || 'ko') +
+      '<label for="mSt">상태</label>' + sel('mSt', [['재직', '재직'], ['휴직', '휴직']], e.status || '재직') +
+      '<label for="mNote">비고</label><input type="text" id="mNote" maxlength="200" value="' + esc(e.note || '') + '">' +
+      '<label for="mWhy">사유</label><input type="text" id="mWhy" maxlength="200" placeholder="변경 사유 (이력에 남음)">' +
+      '</div><p class="msg bad" id="mMsg" hidden></p><div class="mft"><button class="btn ghost" type="button" id="mNo">닫기</button><button class="btn" type="button" id="mGo">저장</button></div>';
+    modal('직원 지정값 — ' + name, h);
+    $('mNo').addEventListener('click', closeModal);
+    $('mGo').addEventListener('click', function () {
+      var emp = { name: name, dept: $('mDept').value, grade: $('mGrade').value, step: $('mStep').value, position: $('mPos').value, line: $('mLine').value, confirmer: $('mConf').value,
+        leader: $('mLead').value === 'Y', exec: $('mExec').value, lang: $('mLang').value, status: $('mSt').value, note: $('mNote').value };
+      api('empSave', { emp: emp, reason: $('mWhy').value }).then(function () { closeModal(); toast('저장했습니다.'); loadSet(); }, function (er) { var m = $('mMsg'); m.hidden = false; m.textContent = errText(er); });
+    });
+  }
+  function editItem(it) {
+    var tmr = new Date(Date.now() + 86400000), from = tmr.getFullYear() + '-' + ('0' + (tmr.getMonth() + 1)).slice(-2) + '-' + ('0' + tmr.getDate()).slice(-2);
+    var h = '<div class="fg">' +
+      '<label>코드</label><div><b>' + esc(it.code) + '</b> · ' + esc(it.unit) + (it.cumulative ? ' · 누계' : '') + '</div>' +
+      '<label for="iKo">항목 이름</label><input type="text" id="iKo" maxlength="120" value="' + esc(it.name_ko) + '">' +
+      '<label for="iEn">영어</label><input type="text" id="iEn" maxlength="120" value="' + esc(it.name_en || '') + '">' +
+      '<label for="iVi">베트남어</label><input type="text" id="iVi" maxlength="120" value="' + esc(it.name_vi || '') + '">' +
+      '<label for="iMn">몽골어</label><input type="text" id="iMn" maxlength="120" value="' + esc(it.name_mn || '') + '">' +
+      '<label for="iCr">기준 · 증빙</label><input type="text" id="iCr" maxlength="120" value="' + esc(it.criteria_ko || '') + '">' +
+      '<p class="s">위 다섯 칸(이름 · 번역 · 기준 설명)은 바로 바뀝니다.</p>' +
+      '<label for="iPts">점수</label><input type="number" id="iPts" value="' + esc(it.points) + '">' +
+      (it.unit === '금액' ? '<label for="iBase">기준 금액(원)</label><input type="number" id="iBase" min="1" value="' + esc(it.base_amount) + '">' : '') +
+      '<label for="iEv">증빙</label><select id="iEv"><option value="Y"' + (it.requires_evidence ? ' selected' : '') + '>필요</option><option value="N"' + (it.requires_evidence ? '' : ' selected') + '>필요 없음</option></select>' +
+      '<label for="iFrom">적용 시작일</label><input type="date" id="iFrom" value="' + from + '">' +
+      '<p class="s">점수 · 기준 금액 · 증빙을 바꾸면 이 날부터 새 값 (내일 이후만). 이미 들어온 기록에는 적용되지 않습니다.</p>' +
+      '<label for="iWhy">사유</label><input type="text" id="iWhy" maxlength="200" placeholder="변경 사유 (값을 바꿀 때 필수)">' +
+      '</div><p class="msg bad" id="iMsg" hidden></p><div class="mft"><button class="btn ghost" type="button" id="iNo">닫기</button><button class="btn" type="button" id="iGo">저장</button></div>';
+    modal('점수표 — ' + it.code, h);
+    $('iNo').addEventListener('click', closeModal);
+    $('iGo').addEventListener('click', function () {
+      var src = { code: it.code, name_ko: $('iKo').value, name_en: $('iEn').value, name_vi: $('iVi').value, name_mn: $('iMn').value, criteria_ko: $('iCr').value };
+      if (String($('iPts').value) !== String(it.points)) src.points = Number($('iPts').value);
+      if ($('iBase') && String($('iBase').value) !== String(it.base_amount)) src.base_amount = Number($('iBase').value);
+      var ev = $('iEv').value === 'Y'; if (ev !== !!it.requires_evidence) src.requires_evidence = ev ? 'Y' : 'N';
+      api('itemSave', { item: src, from: $('iFrom').value, reason: $('iWhy').value }).then(function () { closeModal(); toast('저장했습니다.'); S.items = null; loadSet(); }, function (er) { var m = $('iMsg'); m.hidden = false; m.textContent = errText(er); });
+    });
+  }
+  function editVal(k, v) {
+    var t = new Date(), today = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2);
+    modal('기준값 — ' + (KEYN[k] || k), '<div class="fg"><label for="vV">값</label><input type="text" id="vV" value="' + esc(v) + '"><label for="vF">적용 시작일</label><input type="date" id="vF" value="' + today + '">' +
+      '<label for="vW">사유</label><input type="text" id="vW" maxlength="200"></div><p class="msg bad" id="vMsg" hidden></p><div class="mft"><button class="btn ghost" type="button" id="vNo">닫기</button><button class="btn" type="button" id="vGo">저장</button></div>');
+    $('vNo').addEventListener('click', closeModal);
+    $('vGo').addEventListener('click', function () {
+      if (!$('vW').value.trim()) { var m0 = $('vMsg'); m0.hidden = false; m0.textContent = '사유를 적어 주십시오.'; return; }
+      api('setSave', { key: k, value: $('vV').value, from: $('vF').value, reason: $('vW').value }).then(function () { closeModal(); toast('저장했습니다.'); loadSet(); }, function (er) { var m = $('vMsg'); m.hidden = false; m.textContent = errText(er); });
+    });
+  }
+
+  /* ───── 시작 ───── */
+  if (window.NMCAuth && NMCAuth.topOnly && NMCAuth.topOnly(NAME)) return;
+  if (!token() && !DEMO) { status('관리자 로그인이 필요합니다.', true); $('loginLink').hidden = false; return; }
+  $('main').hidden = false;
+  openTab('wait');
+})();
+</script>
+</body>
+</html>
