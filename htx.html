@@ -146,10 +146,11 @@ table.log td.r{text-align:right;font-family:var(--f-num);white-space:nowrap}
         <small>최초에는 환경을 '테스트'로 두고 연동을 확인합니다. 비밀키는 저장 후 다시 표시되지 않습니다.</small></li>
       <li><b>위의 <span class="k">홈택스 계정 등록 (팝빌 화면)</span></b>
         <small>팝빌 화면이 새 창으로 열립니다. 1번에서 만든 부서사용자 아이디 · 비밀번호를 그 화면에 입력합니다 (홈택스 2차 인증을 설정한 경우 추가 정보를 함께 요구할 수 있습니다).</small></li>
-      <li><b><span class="k">연동 점검</span> → 전 항목 ✓ 확인 후 <span class="k">즉시 수집</span></b>
-        <small>이후 서버가 30분 간격으로 확인하여 1일 1회(06시 이후) 수집합니다. 최초에는 수집 시작일부터 약 3개월 단위로 나누어 과거분을 수집합니다.</small></li>
+      <li><b><span class="k">연동 점검</span> → 전 항목 ✓ 확인 후 <span class="k">테스트 조회</span></b>
+        <small>테스트 환경에서는 최근 30일 매입 건수만 조회하고 공문함 · 장부에 저장하지 않습니다. 자동 수집도 작동하지 않습니다.</small></li>
       <li><b>운영 전환</b>
-        <small>테스트 완료 후 팝빌에 운영전환을 신청하고(전화 협의), 아래 환경을 '운영'으로 변경 · 저장 → 운영 환경에서 4번(홈택스 계정 등록)을 다시 진행 · 필요 시 <span class="k">정액제 신청</span>.</small></li>
+        <small>테스트 완료 후 팝빌에 운영전환을 신청하고(전화 협의), 아래 환경을 '운영'으로 변경 · 저장 → 운영 환경에서 4번(홈택스 계정 등록)을 다시 진행 · 필요 시 <span class="k">정액제 신청</span>.</small>
+        <small>운영 환경에서는 서버가 30분 간격으로 확인하여 1일 1회(06시 이후) 수집합니다. 최초에는 수집 시작일부터 약 3개월 단위로 나누어 과거분을 수집합니다.</small></li>
     </ol>
   </details>
 
@@ -225,16 +226,18 @@ table.log td.r{text-align:right;font-family:var(--f-num);white-space:nowrap}
     if (!S) return;
     $('sumBox').hidden = false; $('keyBox').hidden = false; $('logBox').hidden = false;
     var dot = 'dot', head = '', sub = '';
-    var L = S.last || null;
+    var L = S.last || null, test = S.env !== 'prod';
     if (!S.ready) { dot += ' warn'; head = '연동 미설정'; sub = '아래 초기 설정 절차에 따라 팝빌 연동 키를 등록하면 수집을 시작합니다.'; }
+    else if (test) { dot += (L && !L.ok) ? ' bad' : ' warn'; head = '테스트 환경'; sub = L ? (dt(L.at) + ' · ' + L.msg) : '연동 점검으로 팝빌 · 홈택스 연동 상태를 확인하십시오. 테스트 환경에서는 조회만 하고 장부에 저장하지 않습니다.'; }
     else if (S.job) { dot += ' run'; head = '홈택스 수집 진행 중'; sub = S.win ? (S.win[0].slice(0, 4) + '-' + S.win[0].slice(4, 6) + '-' + S.win[0].slice(6) + ' ~ ' + S.win[1].slice(0, 4) + '-' + S.win[1].slice(4, 6) + '-' + S.win[1].slice(6)) + ' — 다음 실행 때 이어서 수집합니다.' : ''; }
     else if (L && !L.ok) { dot += ' bad'; head = '최근 수집 오류'; sub = (L.at ? dt(L.at) + ' · ' : '') + L.msg; }
     else if (L && L.ok) { dot += ' ok'; head = '자동 수집 정상'; sub = dt(L.at) + ' · ' + L.msg; }
     else { dot += ' warn'; head = '연동 키 등록됨'; sub = '연동 점검을 눌러 팝빌 · 홈택스 연동 상태를 확인하십시오.'; }
     $('sumDot').className = dot; $('sumHead').textContent = head; $('sumSub').textContent = sub;
     $('kEnv').textContent = S.env === 'prod' ? '운영' : '테스트';
-    $('kTrig').textContent = S.trig ? '30분 간격 작동' : '미작동 (서버 설정 필요)';
-    $('kBack').textContent = !S.ready ? '-' : S.backNext ? S.backNext + '부터 진행' : '완료';
+    $('kTrig').textContent = !S.trig ? '미작동 (서버 설정 필요)' : test && S.ready ? '테스트 환경 — 자동 수집 안 함' : '30분 간격 작동';
+    $('kBack').textContent = !S.ready ? '-' : test ? '운영 전환 후 시작' : S.backNext ? S.backNext + '부터 진행' : '완료';
+    $('runBtn').textContent = test ? '테스트 조회' : '즉시 수집';
     $('kLast').textContent = S.lastOk ? dt(S.lastOk) : '-';
     ['runBtn', 'chkBtn', 'certBtn', 'flatBtn', 'chargeBtn', 'loginBtn'].forEach(function (id) { $(id).disabled = !S.ready; });
     $('fLink').placeholder = S.link ? '저장됨 (' + S.link + ')' : '예: 팝빌이 보낸 링크아이디';
@@ -263,7 +266,7 @@ table.log td.r{text-align:right;font-family:var(--f-num);white-space:nowrap}
   function msg(t, kind) { var m = $('runMsg'); m.hidden = !t; m.textContent = t || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
 
   $('runBtn').addEventListener('click', function () {
-    busy(true); msg('홈택스 수집 중입니다. 최대 1분 정도 소요됩니다…');
+    busy(true); msg((S && S.env !== 'prod' ? '테스트 조회 중입니다.' : '홈택스 수집 중입니다.') + ' 최대 1분 정도 소요됩니다…');
     call('run', null, 120000).then(function (d) {
       if (d.status) S = d.status;
       busy(false); render();
