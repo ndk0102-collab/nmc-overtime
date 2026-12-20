@@ -1912,7 +1912,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
   function taxSplit(x) { var m = /공급가액 (-?[\d,]+) · 세액 (-?[\d,]+)/.exec(String(x.sum || '')); return m ? [Number(m[1].replace(/,/g, '')), Number(m[2].replace(/,/g, ''))] : null; }
   function taxWhat(x) { var t = String(x.title || '').replace(/^\[[^\]]*\]\s*/, ''), i = t.indexOf(' — '); return i >= 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, '']; }
   function ledMap() { return S.taxLed || (S.D && S.D.led) || null; }   // v67: 가장 최근에 받은 장부 상태 표
-  function ledOf(x) { var k = String(x.no || '').replace(/\D/g, ''), L = ledMap(); return k.length === 24 && L ? L[k] || null : null; }
+  function ledOf(x) { var k = String(x.no || '').replace(/[^0-9A-Za-z]/g, ''), L = ledMap(); return k.length === 24 && L ? L[k] || null : null; }   // v145: 발행 사이트 승인번호는 영문이 섞임
   function ledHtml(x) {
     var e = ledOf(x);
     if (!e) return /^\[(매입|매출)\]/.test(x.title) && String(x.date) >= '2026-01-01' ? '<span class="pill seen">반영 대기</span>' : '<span class="due none">—</span>';
@@ -1946,7 +1946,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
     var L = taxL(x);
     if (!L.length) {
       if (/^\[(못 엶|확인|같은 계산서)\]/.test(x.title)) return '';
-      return '<p class="tln">품목 · 수량: ' + (/국세청 메일 자동\(서버가 엶\)/.test(x.how) ? '계산서에 품목 행이 없습니다.' : '금액만 기재된 알림 메일로 품목 · 수량 확인 불가. 동일 계산서가 국세청 메일(암호화 첨부)로 수신되면 서버가 판독해 반영합니다.') + '</p>';
+      return '<p class="tln">품목 · 수량: ' + (/서버가 엶\)/.test(x.how) ? '계산서에 품목 행이 없습니다.' : '금액만 기재된 알림 메일로 품목 · 수량 확인 불가. 동일 계산서가 국세청 메일(암호화 첨부)로 수신되거나 발행 사이트 링크의 XML을 자동 수집 폴더에 넣으면(파일 이름 앞에 이 건 번호) 서버가 판독해 반영합니다.') + '</p>';
     }
     var day = String(x.date || '').slice(5, 10), showD = L.some(function (l) { return l[0] && l[0] !== day; }), showS = L.some(function (l) { return l[2]; });
     var sa = 0, st = 0, ka = 0, kt = 0;
@@ -2206,7 +2206,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
         : '<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td>' + (free ? '' : '<td></td>') + '<td></td></tr>';
     }
     h += '</tbody></table><table class="tvt"><colgroup><col style="width:30mm"><col><col style="width:62mm"></colgroup><tr><th>합계금액</th><td>' + mn(inv.total) + '</td><td class="say">이 금액을 ' + (inv.purpose || '영수') + ' 함</td></tr></table>' +
-      '<p class="tvn">국세청 전자세금계산서(메일로 받은 원본)를 관리 프로그램이 판독한 내용으로 출력한 보관용 사본입니다. 원본은 홈택스에서 승인번호로 조회할 수 있습니다.' +
+      '<p class="tvn">국세청 전자세금계산서(' + (/발행 사이트/.test(String(x.how || '')) ? '발행 사이트에서 받은 표준 XML' : '메일로 받은 원본') + ')를 관리 프로그램이 판독한 내용으로 출력한 보관용 사본입니다. 원본은 홈택스에서 승인번호로 조회할 수 있습니다.' +
       (L.length && x && x.td && x.td.Ln > L.length ? ' 품목 ' + x.td.Ln + '줄 중 ' + L.length + '줄 표시.' : '') + '</p></section>';
     return h;
   }
