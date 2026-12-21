@@ -142,6 +142,22 @@ button,input{font:inherit;color:inherit}
 .ownd-a{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
 .btn2{min-height:52px;padding:0 18px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink2);font-weight:800;font-size:16px;cursor:pointer}
 @media (max-width:370px){.ownr .ic{display:none}}
+/* v153 관리 화면 출퇴근 (2026-12-21) */
+.desk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:12px 14px;border:1px solid var(--line);border-left:6px solid var(--navy);border-radius:14px;background:#fff}
+.desk .dw{font-size:16px;font-weight:800;color:var(--navy)}
+.desk .dt{flex:1 1 auto;font-size:15px;font-weight:700;color:var(--ink2)}
+.desk .dt b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.desk button{min-height:46px;padding:0 18px;border:0;border-radius:12px;background:var(--navy);color:#fff;font-weight:800;font-size:16px;cursor:pointer}
+.desk button.deskout{background:#7A3A14}
+.desk button:disabled{opacity:.55}
+.deskd{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:16px 12px}
+.deskd-bg{position:fixed;inset:0;background:rgba(15,23,42,.55)}
+.deskd-p{position:relative;width:100%;max-width:440px;padding:22px 20px 18px;border-top:6px solid var(--navy);border-radius:20px;background:#fff;box-shadow:0 14px 44px rgba(15,23,42,.38);outline:none;text-align:center}
+.deskd-p h2{margin:0 0 6px;font-size:21px;font-weight:800;color:var(--navy);line-height:1.4}
+.deskd-p .q{margin:0 0 6px;font-size:19px;font-weight:800;color:var(--ink)}
+.deskd-p .s{margin:0 0 16px;font-size:14.5px;font-weight:600;color:var(--muted)}
+.deskd-a{display:flex;justify-content:center;gap:8px}
+.deskd-a .btn{min-width:130px}
 </style>
 </head>
 <body>
@@ -166,6 +182,7 @@ button,input{font:inherit;color:inherit}
   </section>
 
   <div id="menu" hidden>
+    <div class="desk" id="deskBar" hidden></div>
     <label class="mfind"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
       <input id="mq" type="search" placeholder="메뉴 찾기 (예: 명세서 · 급여 · ㄱㄹㅊ)" autocomplete="off" enterkeyhint="go" aria-label="메뉴 찾기"></label>
     <div class="grid" id="groups"></div>
@@ -185,6 +202,10 @@ button,input{font:inherit;color:inherit}
     <p class="err" id="ownErr" role="alert"></p>
     <div class="ownd-a"><button type="button" class="btn2" data-ownx>취소</button><button type="submit" class="btn" id="ownSave">저장</button></div>
   </form>
+</div>
+<div class="deskd" id="deskDlg" hidden>
+  <div class="deskd-bg"></div>
+  <div class="deskd-p" role="dialog" aria-modal="true" aria-labelledby="deskT" tabindex="-1" id="deskBox"></div>
 </div>
 <p class="toast" id="toast" role="status" hidden></p>
 
@@ -231,7 +252,7 @@ button,input{font:inherit;color:inherit}
     if (!t) { show('login'); return; }
     show('menu');
     post({ action: 'stock.call', fn: 'apiForm', args: [], token: t }).then(function (d) {
-      if (d && d.admin === true) { pushCheck(); liveSum(); return; }
+      if (d && d.admin === true) { pushCheck(); liveSum(); deskInit(); return; }
       setToken(''); show('login', ERR.expired);
     }, function (e) { if (String(e && e.message) !== 'net') { setToken(''); show('login', ERR.expired); } });
   }
@@ -336,6 +357,65 @@ button,input{font:inherit;color:inherit}
     });
   });
   /* ── 대분류 → 소분류 (2026-11-25 10:11 지시 "전체카테고리 -소카테고리로 해서 좀 정리를 하자. 정렬도 하고 전체적으로 체계적으로"): 목록은 menu.js ── */
+  /* v153 관리 화면 출퇴근 (2026-12-21 지시: 사무실 직원이 관리자 페이지에 들어오면 바로 인사와 함께 '출근하셨습니까?' → [확인] = 출근 기록,
+     끌 때는 [퇴근하기]를 누르고 끄도록): 로그인 계정에 연결된 이름이 '관리 화면 출퇴근' 대상이면 (직원 설정)
+     들어올 때 오늘 출근 기록이 없으면 인사 창 → [확인] = 출근, 위 칸의 [퇴근하기] = 퇴근. 기록은 출퇴근부(위치 기록과 같은 시트)로 */
+  var DESK = null, deskBusy = false;
+  function deskTok() { var A = window.NMCAuth && window.NMCAuth.get && window.NMCAuth.get(); return A && A.t ? A.t : ''; }
+  function deskCall(fn) { return post({ action: 'att.desk', fn: fn, token: deskTok() }); }
+  function deskWho(d) { return e(d.name) + (d.title ? ' ' + e(d.title) : '') + '님'; }
+  function deskPaint() {
+    var d = DESK, bar = $('deskBar');
+    if (!d || !d.on) { bar.hidden = true; bar.innerHTML = ''; return; }
+    var t = d.deskIn ? '출근 <b>' + e(d.deskIn) + '</b>' + (d.deskOut && d.deskOut >= d.deskIn ? ' · 퇴근 <b>' + e(d.deskOut) + '</b>' : '') : '오늘 출근 기록 전';
+    bar.innerHTML = '<span class="dw">' + deskWho(d) + '</span><span class="dt">' + t + '</span>' +
+      (d.deskIn ? '<button type="button" class="deskout" data-desk="out">퇴근하기</button>' : '<button type="button" data-desk="in">출근하기</button>');
+    bar.hidden = false;
+  }
+  function deskOpen(html) {
+    var box = $('deskBox');
+    box.innerHTML = html;
+    $('deskDlg').hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    var b = box.querySelector('.btn'); if (b) b.focus(); else box.focus();
+  }
+  function deskClose() { $('deskDlg').hidden = true; document.documentElement.style.overflow = ''; }
+  function deskAsk(kind) {
+    var d = DESK; if (!d || !d.on) return;
+    if (kind === 'in') deskOpen('<h2 id="deskT">안녕하세요, ' + deskWho(d) + '.</h2><p class="q">출근하셨습니까?</p><p class="s">[확인]을 누르면 지금 시각으로 출근이 기록됩니다.</p>' +
+      '<div class="deskd-a"><button type="button" class="btn2" data-desk="x">나중에</button><button type="button" class="btn" data-desk="goin">확인</button></div>');
+    else deskOpen('<h2 id="deskT">퇴근하시겠습니까?</h2><p class="s">[퇴근 기록]을 누르면 지금 시각으로 퇴근이 기록됩니다. 기록한 뒤 화면을 닫으시면 됩니다.</p>' +
+      '<div class="deskd-a"><button type="button" class="btn2" data-desk="x">취소</button><button type="button" class="btn" data-desk="goout">퇴근 기록</button></div>');
+  }
+  function deskGo(fn) {
+    if (deskBusy) return;
+    deskBusy = true;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-desk]'), function (b) { b.disabled = true; });
+    deskCall(fn).then(function (d) {
+      deskBusy = false; DESK = d; deskPaint();
+      var tm = d && d.made ? d.made.time : '';
+      if (fn === 'in') { deskClose(); say('출근 ' + tm + ' 기록했습니다.'); }
+      else deskOpen('<h2 id="deskT">수고하셨습니다.</h2><p class="q">퇴근 ' + e(tm) + ' 기록했습니다.</p><p class="s">이제 화면을 닫으셔도 됩니다.</p><div class="deskd-a"><button type="button" class="btn" data-desk="x">확인</button></div>');
+    }, function (err) {
+      deskBusy = false;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-desk]'), function (b) { b.disabled = false; });
+      say(String(err && err.message) === 'net' ? ERR.net : '기록하지 못했습니다. 다시 눌러 주십시오.');
+    });
+  }
+  function deskInit() {
+    if (!deskTok()) return;
+    deskCall('state').then(function (d) { DESK = d; deskPaint(); if (d && d.on && !d.deskIn) deskAsk('in'); }, function () { /* 출퇴근은 보조 — 못 받으면 메뉴만 */ });
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-desk]') : null;
+    if (!b) { if (ev.target && ev.target.classList && ev.target.classList.contains('deskd-bg') && !deskBusy) deskClose(); return; }
+    var k = b.getAttribute('data-desk');
+    if (k === 'in' || k === 'out') deskAsk(k);
+    else if (k === 'goin') deskGo('in');
+    else if (k === 'goout') deskGo('out');
+    else if (k === 'x' && !deskBusy) deskClose();
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !$('deskDlg').hidden && !deskBusy) deskClose(); });
   function e(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   /* v96 대분류 이름 옆 담당자 자리 (menu.js가 이 탭에 적어 둔 이름으로 바로 채우고, 서버에서 받으면 다시 칠함) */
   function own(k) { var M = window.NMCMenu; return M && M.ownSlot ? M.ownSlot(k, 'own') : ''; }

@@ -144,7 +144,8 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
     <nav class="nav" aria-label="화면 이동" data-nmc-slot data-nmc-hub="manage.html" data-nmc-hub-name="관리자">
       <a class="nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>메뉴</span></a>
       <a href="admin.html">인사·급여</a>
-      <a href="pp.html">직원 화면</a>
+      <a href="overtime.html?t=pp">직원 화면</a>
+      <a href="rules.html">인사규정</a>
       <a id="loginLink" href="login.html?next=ppadm.html" hidden>관리자 로그인</a>
     </nav>
   </header>
@@ -682,7 +683,7 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
       b.innerHTML = '<p class="hint">성과점수 대상 = 잔업 명단 · 월급제 직원 (퇴사자 · 임원 제외). 확인자는 그 직원의 제출 기록을 확인할 사람입니다 (지정 안 하면 ' + ADMIN + '). 라인 책임자에게는 직원 화면에 라인 기록 탭이 생깁니다. 임원 여부 \'미정\'은 대상에 들어갑니다.</p>' +
         '<div class="tbox"><table class="t"><thead><tr><th>성명</th><th>부서</th><th>직급 · 호봉</th><th>직책</th><th>라인</th><th>확인자</th><th class="c">라인 책임자</th><th class="c">임원</th><th>화면 언어</th><th>상태</th><th>비고</th><th></th></tr></thead><tbody>' +
         d.emps.map(function (e) {
-          return '<tr><td class="nw"><b>' + esc(e.name) + '</b>' + (e.active ? '' : ' <span class="pill pg">명단 밖</span>') + '</td><td>' + esc(e.dept || '') + '</td><td class="nw">' + (e.grade ? esc((d.grades[e.grade] || e.grade)) + ' ' + esc(e.step) + '호봉' : (e.exec === 'Y' ? '' : '<span class="pill pb">미입력</span>')) + '</td>' +
+          return '<tr><td class="nw"><b>' + esc(e.name) + '</b>' + (e.active ? '' : ' <span class="pill pg">명단 밖</span>') + '</td><td>' + esc(e.dept || '') + '</td><td class="nw">' + (e.grade ? (e.grade.charAt(0) === 'P' ? '생산 ' : '') + esc((d.grades[e.grade] || e.grade)) + ' ' + esc(e.step) + '호봉' : (e.exec === 'Y' ? '' : '<span class="pill pb">미입력</span>')) + '</td>' +
             '<td>' + esc(e.position || '') + '</td><td>' + esc(e.line || '') + '</td><td class="nw">' + esc(e.confirmer || ADMIN) + '</td><td class="c">' + (e.leader === true || e.leader === 'Y' ? '예' : '') + '</td><td class="c">' + (e.exec === 'Y' ? '임원' : e.exec === '미정' ? '<span class="pill pw">미정</span>' : '') + '</td>' +
             '<td>' + esc(LANGN[e.lang] || e.lang || '') + '</td><td>' + esc(e.status || '재직') + '</td><td class="small">' + esc(e.note || '') + '</td><td><button class="btn sm ghost" type="button" data-emp="' + esc(e.name) + '">수정</button></td></tr>';
         }).join('') + '</tbody></table></div>';
@@ -735,7 +736,7 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
     var d = S.set, e = d.emps.filter(function (x) { return x.name === name; })[0]; if (!e) return;
     var others = d.emps.filter(function (x) { return x.name !== name && x.exec !== 'Y'; });
     var sel = function (id, list, v) { return '<select id="' + id + '">' + list.map(function (o) { var val = Array.isArray(o) ? o[0] : o, lab = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(val) + '"' + (String(v) === String(val) ? ' selected' : '') + '>' + esc(lab) + '</option>'; }).join('') + '</select>'; };
-    var grades = [['', '— (임원 · 미정)']].concat(Object.keys(d.grades).map(function (g) { return [g, g + ' ' + d.grades[g]]; }));
+    var grades = [['', '— (임원 · 미정)']].concat(Object.keys(d.grades).map(function (g) { return [g, (g.charAt(0) === 'P' ? '생산직 ' : '사무직 ') + g + ' ' + d.grades[g]]; }));   // v153 생산직 직급 P1~P7
     var h = '<div class="fg">' +
       '<label>성명</label><div><b>' + esc(name) + '</b></div>' +
       '<label for="mDept">부서</label><input type="text" id="mDept" maxlength="30" value="' + esc(e.dept || '') + '">' +

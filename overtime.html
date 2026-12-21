@@ -295,6 +295,13 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
 .ppqty{display:flex;align-items:center;gap:10px}
 .ppqty button{width:56px;height:50px;border-radius:12px;border:2px solid var(--line);background:#fff;font-size:24px;font-weight:800;cursor:pointer}
 .ppqty b{min-width:44px;text-align:center;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.ppman{margin:14px 0 4px;padding:14px;border:2px solid #9DB4CF;border-radius:16px;background:#F7FAFE}
+.ppmanh{margin:0 0 10px;font-size:18px;font-weight:800;color:var(--accent-strong)}
+.ppman .ppfld:first-of-type{margin-top:0}
+.ppmanq input{width:96px;min-height:50px;padding:0 8px;border-radius:12px;border:2px solid var(--line);background:#fff;text-align:center;font:inherit;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.ppmanq b.u{min-width:0;font-size:18px;color:var(--ink2)}
+.ppmanhint{margin:10px 2px 0}
+.ppman .ppgo{margin-top:12px}
 .ppchips{display:flex;flex-wrap:wrap;gap:6px}
 .ppchips button{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:#fff;font-size:15px;font-weight:800;cursor:pointer}
 .ppchips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -649,6 +656,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   /* ───────── 성과점수 (2026-12-21 지시: 잔업 앱 안에서 넣고 · 전체 현황에서 서로 보고 · 지정 계정이 확정하면 바로 쌓임) ───────── */
   var PP_TXT = {
     ko: {
+      ppManTitle: '점수 직접 넣기', ppManPts: '몇 점', ppManUnit: '점', ppManNote: '무엇을 했나요 (꼭 적어 주십시오)',
+      ppManHint: '점수표에 없는 일도 점수와 내용을 적어 제출합니다. 확정할 때 점수가 바뀔 수 있습니다.', ppManHintTop: '감점은 − 로 넣습니다.',
+      ppOrItem: '또는 점수표 항목에서 고르기', ppNeedPts: '점수를 {a}~{b} 사이로 넣어 주십시오', ppNeedNote: '무엇을 했는지 내용을 적어 주십시오',
       ppSeg: '성과점수', ppOt: '잔업 · 휴일 근무', ppKind: '넣을 것',
       ppYear: '올해 점수', ppTotal: '적립 합계', ppLeft: '100점까지', ppPend: '확정 전 {n}점 — 확정되면 더해집니다',
       ppDate: '날짜', ppItem: '항목', ppChange: '다른 항목 고르기', ppQty: '수량', ppOnceM: '한 달에 한 번', ppAmount: '금액 (원)',
@@ -677,6 +687,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       ppLineClose: '닫기', ppLinePick: '항목과 라인원을 고르십시오'
     },
     en: {
+      ppManTitle: 'Enter a score directly', ppManPts: 'Score', ppManUnit: '', ppManNote: 'What did you do? (required)',
+      ppManHint: 'Work that is not in the score table can be submitted too: enter the score and what you did. The score may be changed when it is finalized.', ppManHintTop: 'Use − for deductions.',
+      ppOrItem: 'Or choose an item from the score table', ppNeedPts: 'Enter a score from {a} to {b}', ppNeedNote: 'Write what you did',
       ppSeg: 'Performance score', ppOt: 'Overtime', ppKind: 'What to record',
       ppYear: 'This year', ppTotal: 'Accumulated', ppLeft: 'Left to 100', ppPend: 'Not final yet: {n} — added once finalized',
       ppDate: 'Date', ppItem: 'Item', ppChange: 'Choose another item', ppQty: 'Quantity', ppOnceM: 'Once a month', ppAmount: 'Amount (KRW)',
@@ -698,6 +711,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       ppLineClose: 'Close', ppLinePick: 'Choose items and line members'
     },
     th: {
+      ppManTitle: 'ใส่คะแนนเอง', ppManPts: 'คะแนน', ppManUnit: 'คะแนน', ppManNote: 'ทำอะไร (ต้องเขียน)',
+      ppManHint: 'งานที่ไม่มีในตารางคะแนนก็ส่งได้ ใส่คะแนนและสิ่งที่ทำ คะแนนอาจเปลี่ยนเมื่อยืนยัน',
+      ppOrItem: 'หรือเลือกรายการจากตารางคะแนน', ppNeedPts: 'ใส่คะแนน {a}–{b}', ppNeedNote: 'เขียนว่าทำอะไร',
       ppSeg: 'คะแนนผลงาน', ppOt: 'ทำงานล่วงเวลา', ppKind: 'บันทึกอะไร',
       ppYear: 'ปีนี้', ppTotal: 'สะสม', ppLeft: 'อีกถึง 100', ppPend: 'ยังไม่ยืนยัน {n} — จะรวมเมื่อยืนยันแล้ว',
       ppDate: 'วันที่', ppItem: 'รายการ', ppChange: 'เลือกรายการอื่น', ppQty: 'จำนวน', ppOnceM: 'เดือนละครั้ง', ppAmount: 'จำนวนเงิน (วอน)',
@@ -713,6 +729,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       ppCatA: 'ประโยชน์ของบริษัท', ppCatB: 'การผลิต · ก่อสร้าง', ppCatC: 'พัฒนาตนเอง'
     },
     vi: {
+      ppManTitle: 'Nhập điểm trực tiếp', ppManPts: 'Số điểm', ppManUnit: 'điểm', ppManNote: 'Bạn đã làm gì? (bắt buộc)',
+      ppManHint: 'Việc không có trong bảng điểm cũng gửi được: ghi số điểm và việc đã làm. Điểm có thể thay đổi khi chốt.',
+      ppOrItem: 'Hoặc chọn mục trong bảng điểm', ppNeedPts: 'Nhập điểm từ {a} đến {b}', ppNeedNote: 'Hãy ghi việc đã làm',
       ppSeg: 'Điểm thành tích', ppOt: 'Tăng ca', ppKind: 'Ghi gì',
       ppYear: 'Năm nay', ppTotal: 'Tích lũy', ppLeft: 'Còn đến 100', ppPend: 'Chưa chốt: {n} — sẽ cộng khi được chốt',
       ppDate: 'Ngày', ppItem: 'Hạng mục', ppChange: 'Chọn hạng mục khác', ppQty: 'Số lượng', ppOnceM: 'Mỗi tháng một lần', ppAmount: 'Số tiền (KRW)',
@@ -731,6 +750,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       ppLineStd: 'Dây chuyền này chưa có tiêu chuẩn tháng — chưa chọn được tỷ lệ lỗi · sản lượng', ppLineHad: 'đã ghi', ppLineClose: 'Đóng', ppLinePick: 'Hãy chọn hạng mục và thành viên'
     },
     my: {
+      ppManTitle: 'အမှတ်ကို ကိုယ်တိုင်ထည့်ရန်', ppManPts: 'အမှတ်', ppManUnit: 'မှတ်', ppManNote: 'ဘာလုပ်ခဲ့သလဲ (မဖြစ်မနေ ရေးပါ)',
+      ppManHint: 'အမှတ်ဇယားတွင် မပါသော အလုပ်ကိုလည်း အမှတ်နှင့် လုပ်ခဲ့သည်ကို ရေး၍ တင်နိုင်သည်။ အတည်ပြုချိန်တွင် အမှတ် ပြောင်းနိုင်သည်။',
+      ppOrItem: 'သို့မဟုတ် အမှတ်ဇယားမှ ရွေးပါ', ppNeedPts: 'အမှတ် {a}–{b} ထည့်ပါ', ppNeedNote: 'လုပ်ခဲ့သည်ကို ရေးပါ',
       ppSeg: 'စွမ်းဆောင်ရည်အမှတ်', ppOt: 'အချိန်ပို', ppKind: 'ဘာကို မှတ်မလဲ',
       ppYear: 'ယခုနှစ်', ppTotal: 'စုစုပေါင်း', ppLeft: '100 အထိ ကျန်', ppPend: 'အတည်မပြုရသေး {n} — အတည်ပြုပြီးမှ ပေါင်းမည်',
       ppDate: 'ရက်စွဲ', ppItem: 'အကြောင်းအရာ', ppChange: 'အခြားအကြောင်းအရာ ရွေးရန်', ppQty: 'အရေအတွက်', ppOnceM: 'တစ်လ တစ်ကြိမ်', ppAmount: 'ငွေပမာဏ (ဝမ်)',
@@ -746,6 +768,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       ppCatA: 'ကုမ္ပဏီ အကျိုး', ppCatB: 'ထုတ်လုပ်ရေး · ဆောက်လုပ်ရေး', ppCatC: 'ကိုယ်ပိုင် ဖွံ့ဖြိုးမှု'
     },
     mn: {
+      ppManTitle: 'Оноог шууд оруулах', ppManPts: 'Оноо', ppManUnit: 'оноо', ppManNote: 'Юу хийсэн бэ? (заавал)',
+      ppManHint: 'Онооны хүснэгтэд байхгүй ажлыг ч оноо, хийсэн ажлаа бичээд илгээнэ. Баталгаажуулах үед оноо өөрчлөгдөж болно.',
+      ppOrItem: 'Эсвэл онооны хүснэгтээс сонгох', ppNeedPts: '{a}–{b} оноо оруулна уу', ppNeedNote: 'Юу хийснээ бичнэ үү',
       ppSeg: 'Гүйцэтгэлийн оноо', ppOt: 'Илүү цаг', ppKind: 'Юу бүртгэх',
       ppYear: 'Энэ жил', ppTotal: 'Хуримтлал', ppLeft: '100 хүртэл', ppPend: 'Баталгаажаагүй {n} — баталгаажсаны дараа нэмэгдэнэ',
       ppDate: 'Огноо', ppItem: 'Төрөл', ppChange: 'Өөр төрөл сонгох', ppQty: 'Тоо', ppOnceM: 'Сард нэг удаа', ppAmount: 'Дүн (вон)',
@@ -1513,7 +1538,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   }
   function ppBlank(d) {
     var date = d && d.today && d.start && d.today >= d.start ? d.today : (d && d.start) || '';
-    return { who: d ? d.me : '', date: date, cat: S.ppF && S.ppF.cat ? S.ppF.cat : 'B', code: '', qty: 1, amount: '', cp: '', note: '', files: [] };
+    return { who: d ? d.me : '', date: date, cat: S.ppF && S.ppF.cat ? S.ppF.cat : 'B', code: '', qty: 1, amount: '', cp: '', note: '', files: [], man: '' };
   }
   function ppPut(d, keepBoards) {
     S.pp = d; S.ppErr = '';
@@ -1549,7 +1574,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   function ppMeta(r) {
     var a = [];
     if (r.unit === '금액' && r.amount !== '' && r.amount != null) a.push(n0(r.amount) + (S.lang === 'ko' ? '원' : ' KRW'));
-    else if (r.qty && Number(r.qty) > 1) a.push('× ' + r.qty);
+    else if (r.unit !== '점' && r.qty && Number(r.qty) > 1) a.push('× ' + r.qty);
     if (r.cp) a.push(r.cp);
     if (r.note) a.push(r.note);
     return a.join(' · ');
@@ -1570,6 +1595,24 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       '<button type="button" class="segbtn" data-act="rmode" data-v="ot" aria-pressed="' + (S.rmode !== 'pp') + '">' + esc(tr('ppOt')) + '</button>' +
       '<button type="button" class="segbtn" data-act="rmode" data-v="pp" aria-pressed="' + (S.rmode === 'pp') + '">' + esc(tr('ppSeg')) + '</button></div>';
   }
+  /** v153 점수 직접 넣기 범위 (직원 1~100 · 지정 계정 -100~100) */
+  function ppManRange(P) { var m = (P && P.man) || {}; return { a: Number(m.min) || 1, b: Number(m.max) || 100 }; }
+  /** v153 (2026-12-21 지시 "항목 고르는거 … 그거 두고 애들이 헷갈리지않게 먼저 수기로 몇점 넣을수있도록 바로 보이도록") */
+  function ppManHtml(P, F, busy, early) {
+    var R = ppManRange(P);
+    return '<div class="ppman"><p class="ppmanh">' + esc(tr('ppManTitle')) + '</p>' +
+      '<div class="ppfld"><span>' + esc(tr('ppManPts')) + '</span><div class="ppqty ppmanq">' +
+        '<button type="button" data-act="ppman" data-v="-1" aria-label="−"' + (early ? ' disabled' : '') + '>−</button>' +
+        '<input type="text" id="ppMan" inputmode="' + (R.a < 0 ? 'text' : 'numeric') + '" maxlength="4" autocomplete="off" value="' + esc(F.man) + '" placeholder="0" aria-label="' + esc(tr('ppManPts')) + '"' + (early ? ' disabled' : '') + '>' +
+        '<button type="button" data-act="ppman" data-v="1" aria-label="+"' + (early ? ' disabled' : '') + '>+</button>' + (tr('ppManUnit') ? '<b class="u">' + esc(tr('ppManUnit')) + '</b>' : '') + '</div></div>' +
+      '<label class="ppfld"><span>' + esc(tr('ppManNote')) + '</span><textarea id="ppNote" maxlength="300"' + (early ? ' disabled' : '') + '>' + esc(F.note) + '</textarea></label>' +
+      '<div class="ppfld"><span>' + esc(tr('ppPhoto')) + '</span><div class="ppphotos">' +
+        F.files.map(function (f, i) { return '<div class="th">' + (f.thumb ? '<img src="' + f.thumb + '" alt="">' : '<span class="pdf">PDF</span>') + '<button type="button" data-act="ppunfile" data-v="' + i + '" aria-label="' + esc(tr('del')) + '">×</button></div>'; }).join('') +
+        (F.files.length < 4 ? '<button type="button" class="ppadd" data-act="ppfile"' + (early ? ' disabled' : '') + '>' + ICON.plus + '<span>' + esc(tr('ppPhotoAdd')) + '</span></button>' : '') +
+        '</div><input type="file" id="ppFile" accept="image/*,application/pdf" multiple hidden></div>' +
+      '<p class="hint ppmanhint">' + esc(tr('ppManHint')) + (P.top ? ' ' + esc(tr('ppManHintTop')) : '') + '</p>' +
+      '<button type="button" class="primary ppgo" data-act="ppsave"' + (busy || early ? ' disabled' : '') + '>' + esc(busy && S.ppBusy === 'save' ? tr('ppSaving') : tr(P.top ? 'ppSubmitTop' : 'ppSubmit')) + '</button></div>';
+  }
   /** 등록 › 성과점수 */
   function ppRecView() {
     var P = S.pp;
@@ -1581,7 +1624,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     if (P.top) h += '<p class="note">' + ICON.check + '<span>' + esc(tr('ppTopNote')) + '</span></p>';
     if (early) h += '<p class="note miss"><span>' + esc(tr('ppEarly', { d: P.start.replace(/-/g, '.') })) + '</span></p>';
     h += '<label class="ppfld"><span>' + esc(tr('ppDate')) + '</span><input type="date" id="ppDate" value="' + esc(F.date) + '" min="' + esc(P.start) + '" max="' + esc(P.today) + '"' + (early ? ' disabled' : '') + '></label>';
-    h += '<div class="ppfld"><span>' + esc(tr('ppItem')) + '</span>';
+    if (!it) h += ppManHtml(P, F, busy, early);   // v153 (2026-12-21) 점수 직접 넣기 — 먼저 보이게
+    h += '<div class="ppfld"><span>' + esc(tr(it ? 'ppItem' : 'ppOrItem')) + '</span>';
     if (it) {
       h += '<button type="button" class="ppit" aria-pressed="true" data-act="ppitem" data-v=""><span class="c">' + esc(it.code) + '</span>' + ppItemName(it.code, it.ko, it.local) +
         '<span class="p">' + (it.unit === '금액' ? n0(it.points) + ' / ' + n0(it.base) + (S.lang === 'ko' ? '원' : '') : n0(it.points)) + '</span></button>' +
@@ -1613,7 +1657,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       var est = ppEstOf(it, F);
       h += '<p class="ppest" id="ppEst">' + esc(tr('ppEst', { n: n0(est) })) + '</p>' + (it.cumulative ? '<p class="hint">' + esc(tr('ppEstCum')) + '</p>' : '');
     }
-    h += '<button type="button" class="primary ppgo" data-act="ppsave"' + (busy || early || !it ? ' disabled' : '') + '>' + esc(busy && S.ppBusy === 'save' ? tr('ppSaving') : tr(P.top ? 'ppSubmitTop' : 'ppSubmit')) + '</button></section>';
+    if (it) h += '<button type="button" class="primary ppgo" data-act="ppsave"' + (busy || early ? ' disabled' : '') + '>' + esc(busy && S.ppBusy === 'save' ? tr('ppSaving') : tr(P.top ? 'ppSubmitTop' : 'ppSubmit')) + '</button>';
+    h += '</section>';
     if (P.line && !P.top) h += '<button type="button" class="ghost printbtn" data-act="ppline">' + ICON.grid + '<span>' + esc(tr('ppLine')) + '</span></button>';
     if (S.ppLine) h += ppLineCard();
     return h;
@@ -1687,12 +1732,18 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     var P = S.pp, F = S.ppF, it = ppItem(F && F.code);
     if (!P || S.ppBusy) return;
     ppSyncForm();
-    if (!it) { toast(tr('ppPickItem')); return; }
     if (!F.date) { toast(tr('ppNeedDate')); return; }
+    if (!it) {   // v153 점수 직접 넣기 (코드 M · 수량 칸 = 점수)
+      var R = ppManRange(P), mv = String(F.man || '').trim().replace(/[−–]/g, '-'), pt = /^-?\d{1,3}$/.test(mv) ? Number(mv) : NaN;
+      if (!(pt >= R.a && pt <= R.b) || pt === 0) { toast(tr('ppNeedPts', { a: R.a, b: R.b })); var me = document.getElementById('ppMan'); if (me) me.focus(); return; }
+      if (!String(F.note || '').trim()) { toast(tr('ppNeedNote')); var ne = document.getElementById('ppNote'); if (ne) ne.focus(); return; }
+      it = { code: P.man && P.man.code || 'M', unit: '점' };
+      F.qty = pt;
+    }
     var amt = Number(String(F.amount || '').replace(/[^0-9]/g, '')) || 0;
     if (it.unit === '금액' && !(amt > 0)) { toast(tr('ppNeedAmt')); return; }
     if (it.cp && !String(F.cp || '').trim()) { toast(S.lang === 'ko' ? tr('ppNeedCp', { c: it.cp }) : tr('ppNeedCp', { c: ppCpLabel(it.cp) })); return; }
-    var rec = { code: it.code, event_date: F.date, qty: it.unit === '금액' ? '' : (it.unit === '월' || it.once === '월' ? 1 : Math.max(1, Number(F.qty) || 1)),
+    var rec = { code: it.code, event_date: F.date, qty: it.unit === '점' ? F.qty : it.unit === '금액' ? '' : (it.unit === '월' || it.once === '월' ? 1 : Math.max(1, Number(F.qty) || 1)),
       amount: it.unit === '금액' ? amt : '', counterparty: String(F.cp || '').trim(), note: String(F.note || '').trim() };
     S.ppBusy = 'save'; render();
     ppCall('otSave', { rec: rec, files: F.files.map(function (f) { return { name: f.name, type: f.type, data: f.data }; }) }, 150000).then(function (d) {
@@ -1739,8 +1790,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   function ppSyncForm() {
     var F = S.ppF;
     if (!F) return;
-    var d = document.getElementById('ppDate'), a = document.getElementById('ppAmt'), c = document.getElementById('ppCp'), n = document.getElementById('ppNote');
+    var d = document.getElementById('ppDate'), a = document.getElementById('ppAmt'), c = document.getElementById('ppCp'), n = document.getElementById('ppNote'), m = document.getElementById('ppMan');
     if (d) F.date = d.value;
+    if (m) F.man = m.value;
     if (a) F.amount = a.value;
     if (c) F.cp = c.value;
     if (n) F.note = n.value;
@@ -1869,6 +1921,14 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       case 'ppretry': S.ppErr = ''; ppLoad(); render(); return true;
       case 'ppcat': ppSyncForm(); S.ppF.cat = v; render(); return true;
       case 'ppitem': ppSyncForm(); S.ppF.code = v; S.ppF.qty = 1; S.ppF.amount = ''; S.ppF.cp = ''; render(); if (v) { var fm = document.querySelector('.ppform'); if (fm && fm.scrollIntoView) try { fm.scrollIntoView({ block: 'start' }); } catch (e) {} } return true;
+      case 'ppman': {   // v153 점수 직접 넣기 −/+
+        ppSyncForm();
+        var R2 = ppManRange(S.pp), cur = Number(String(S.ppF.man || '').replace(/[−–]/g, '-')) || 0, nv = cur + Number(v);
+        if (nv === 0) nv += Number(v);
+        nv = Math.max(R2.a, Math.min(R2.b, nv));
+        S.ppF.man = String(nv); var mi2 = document.getElementById('ppMan'); if (mi2) mi2.value = S.ppF.man;
+        return true;
+      }
       case 'ppqty': { ppSyncForm(); var q = Math.min(99, Math.max(1, (Number(S.ppF.qty) || 1) + Number(v))); S.ppF.qty = q; var qb = document.getElementById('ppQty'); if (qb) qb.textContent = q; ppEstPaint(); return true; }
       case 'ppproc': ppSyncForm(); S.ppF.cp = v; render(); return true;
       case 'ppfile': { var fi = document.getElementById('ppFile'); if (fi) fi.click(); return true; }
@@ -2131,7 +2191,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   document.addEventListener('input', function (ev) {
     if (ev.target && ev.target.id === 'missNote' && S.miss) { S.miss.note = ev.target.value; S.miss.dirty = true; }
     var id = ev.target && ev.target.id, F = S.ppF;   // 2026-12-21 성과점수 칸
-    if (!F || !/^pp(Amt|Cp|Note|Date)$/.test(id || '')) return;
+    if (!F || !/^pp(Amt|Cp|Note|Date|Man)$/.test(id || '')) return;
+    if (id === 'ppMan') { var mr = ppManRange(S.pp), mv2 = String(ev.target.value || '').replace(/[−–]/g, '-').replace(mr.a < 0 ? /[^0-9-]/g : /[^0-9]/g, '').replace(/(?!^)-/g, '').slice(0, 4); if (mv2 !== ev.target.value) ev.target.value = mv2; F.man = mv2; return; }
     if (id === 'ppAmt') {
       var raw = String(ev.target.value || '').replace(/[^0-9]/g, '').slice(0, 12);
       F.amount = raw; ev.target.value = raw ? n0(raw) : '';

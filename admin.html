@@ -691,7 +691,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   function viewTabs() {
     return '<nav class="tabs" role="tablist">' + TABS.map(function (t) {
       return '<button class="tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + '</button>';
-    }).join('') + '<a class="tab tab-link" href="ppadm.html">성과점수 관리</a>' + '</nav>';   // 2026-12-20 성과점수 — 인사·급여 안 한 칸 (지시서 4장)
+    }).join('') + '<a class="tab tab-link" href="ppadm.html">성과점수 관리</a>' + '<a class="tab tab-link" href="rules.html">인사규정</a>' + '</nav>';   // 2026-12-20 성과점수 — 인사·급여 안 한 칸 (지시서 4장)
   }
   function viewTab() {
     switch (S.tab) {
@@ -1024,7 +1024,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
           return v != null ? fmt(v) : '<span class="pill ok">계산</span>';
         }
         return '<tr><td class="name">' + esc(e.name) + '</td>' +
-          '<td style="white-space:nowrap">' + (sal ? '<span class="pill off">월급제</span>' : '잔업 앱') + (e.attOff ? ' <span class="pill off" title="출퇴근 기록에 나오지 않음">출퇴근 제외</span>' : '') + (e.attGeo ? ' <span class="pill ok" title="휴대폰 위치(회사 도착 · 출발)로 출퇴근 기록">위치 출퇴근</span>' : '') +
+          '<td style="white-space:nowrap">' + (sal ? '<span class="pill off">월급제</span>' : '잔업 앱') + (e.attOff ? ' <span class="pill off" title="출퇴근 기록에 나오지 않음">출퇴근 제외</span>' : '') + (e.attGeo ? ' <span class="pill ok" title="휴대폰 위치(회사 도착 · 출발)로 출퇴근 기록">위치 출퇴근</span>' : '') + (e.attDesk ? ' <span class="pill ok" title="관리자 첫 화면에서 출근 확인 · 퇴근하기">관리 화면 출퇴근</span>' : '') +
             (P.fixMin(e.outFix) != null ? ' <span class="pill ok" title="출퇴근부의 퇴근이 매일 이 시각">퇴근 ' + esc(e.outFix) + ' 고정</span>' : '') + '</td>' +
           '<td style="white-space:nowrap">' + qcCell(e.name) + '</td>' +
           '<td style="white-space:nowrap">' + (e.joined ? esc(dotDate(e.joined) || e.joined) : '<span class="pill bad">없음</span>') +
@@ -1302,7 +1302,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     return '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="et"><form class="modal-box" id="empForm" autocomplete="off">' +
       '<h3 id="et">' + esc(e.name) + ' — 급여 설정</h3>' +
       '<fieldset><legend>기본</legend><div class="form">' +
-      '<div class="checks">' + chk('active', '재직 중 (급여 계산에 포함)') + chk('attOff', '출퇴근 기록에서 뺌 (대표 등)') + chk('attGeo', '휴대폰 위치로 출퇴근 기록 (회사 도착 · 출발)') + '</div>' +
+      '<div class="checks">' + chk('active', '재직 중 (급여 계산에 포함)') + chk('attOff', '출퇴근 기록에서 뺌 (대표 등)') + chk('attGeo', '휴대폰 위치로 출퇴근 기록 (회사 도착 · 출발)') + chk('attDesk', '관리자 첫 화면에서 출근 확인 · 퇴근하기 (사무실)') + '</div>' +
       '<div class="field"><label for="f_outFix">퇴근 시각 고정 (출퇴근부)</label><input type="time" id="f_outFix" name="outFix" value="' + esc(P.fixMin(e.outFix) != null ? e.outFix : '') + '">' +
         '<div class="hint">넣으면 출퇴근부의 퇴근이 매일 이 시각으로 찍힙니다 (휴대폰 위치 대상이면 출근 = 그날 첫 도착). 비우면 정규 퇴근 시각 · 위치 기록대로입니다.</div></div>' +
       '<div class="field"><label for="f_nation">국적</label><select id="f_nation" name="nation">' + nations.join('') + '</select><div class="hint">선택하면 국민연금 적용 여부가 설정됩니다</div></div>' +
@@ -1345,7 +1345,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     Object.keys(P.EMP_DEFAULTS).forEach(function (k) { e[k] = base[k]; });
     e.name = base.name;
     var fd = form.elements;
-    ['active', 'np', 'hi', 'ltc', 'ei', 'otExemptOk', 'attOff', 'attGeo'].forEach(function (k) { if (fd[k]) e[k] = !!fd[k].checked; });
+    ['active', 'np', 'hi', 'ltc', 'ei', 'otExemptOk', 'attOff', 'attGeo', 'attDesk'].forEach(function (k) { if (fd[k]) e[k] = !!fd[k].checked; });
     ['nation', 'idno', 'joined', 'left', 'bank', 'account', 'holder', 'memo', 'outFix'].forEach(function (k) { if (fd[k]) e[k] = String(fd[k].value || '').trim(); });
     if (e.left) e.left = P.parseJoined(e.left) || e.left;   // v121 퇴사일 2026.11.30 · 20261130 → 2026-11-30 (못 읽으면 그대로 — 저장 전에 막음)
     if (fd.carry) e.memo = P.memoWith(e.memo, !!fd.carry.checked);   // 입사월 근무분 다음 달 합산 (메모 맨 앞 표시 글자)
