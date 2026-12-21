@@ -158,6 +158,12 @@ button,input{font:inherit;color:inherit}
 .deskd-p .s{margin:0 0 16px;font-size:14.5px;font-weight:600;color:var(--muted)}
 .deskd-a{display:flex;justify-content:center;gap:8px}
 .deskd-a .btn{min-width:130px}
+.deskd-t{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0 8px}
+.deskd-t label{font-size:16px;font-weight:800;color:var(--ink)}
+.deskd-t input{min-height:48px;padding:4px 10px;border:2px solid var(--line);border-radius:12px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--navy);background:#fff}
+.deskd-t input:focus{outline:3px solid var(--navy);outline-offset:1px}
+.deskd-p .er{margin:0 0 10px;font-size:14.5px;font-weight:800;color:#B42318;min-height:1em}
+.desk button.deskfix{background:#fff;color:var(--navy);border:2px solid var(--navy)}
 </style>
 </head>
 <body>
@@ -359,16 +365,27 @@ button,input{font:inherit;color:inherit}
   /* ── 대분류 → 소분류 (2026-11-25 10:11 지시 "전체카테고리 -소카테고리로 해서 좀 정리를 하자. 정렬도 하고 전체적으로 체계적으로"): 목록은 menu.js ── */
   /* v153 관리 화면 출퇴근 (2026-12-21 지시: 사무실 직원이 관리자 페이지에 들어오면 바로 인사와 함께 '출근하셨습니까?' → [확인] = 출근 기록,
      끌 때는 [퇴근하기]를 누르고 끄도록): 로그인 계정에 연결된 이름이 '관리 화면 출퇴근' 대상이면 (직원 설정)
-     들어올 때 오늘 출근 기록이 없으면 인사 창 → [확인] = 출근, 위 칸의 [퇴근하기] = 퇴근. 기록은 출퇴근부(위치 기록과 같은 시트)로 */
+     들어올 때 오늘 출근 기록이 없으면 인사 창 → [확인] = 출근, 위 칸의 [퇴근하기] = 퇴근. 기록은 출퇴근부(위치 기록과 같은 시트)로
+     v171 (2026-12-22 지시 "출근하셨습니까를 말고 오늘의 출근을 기록합니다 이렇게 적고 출근은 이미 했는데 컴퓨터를 늦게 킨거는
+     어떻게 하나 조정할수있도록 만들어주고. 퇴근도 마찬가지다. 수고하셨습니다 윤혜란실장님 또는 차혜경대리님 오늘의 퇴근을 기록합니다"):
+     창마다 시각 칸(처음 값 = 지금, 지금보다 뒤는 안 됨) — 실제 출근 · 퇴근 시각으로 바꿔 기록. 위 칸 [시각 고치기]로 이미 적은 시각도 고침.
+     조정 · 고침은 서버가 누른 시각과 함께 기록에 남김 */
   var DESK = null, deskBusy = false;
+  var DESK_ERR = { bad_time: '시각을 다시 확인해 주십시오.', bad_time_future: '지금보다 뒤 시각은 기록할 수 없습니다.', bad_time_early: '새벽 4시 전 시각은 기록할 수 없습니다.',
+    bad_time_order: '퇴근 시각은 출근 시각보다 늦어야 합니다.', bad_action: '서버가 아직 이 기능이 들어가기 전 버전입니다. 잠시 뒤 다시 해 주십시오.' };
+  function deskNow() { var t = new Date(); return ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); }
+  function deskField(id, label, val) {
+    return '<div class="deskd-t"><label for="' + id + '">' + label + '</label><input type="time" id="' + id + '" step="60" min="04:00" max="' + deskNow() + '" value="' + e(val) + '"></div>';
+  }
   function deskTok() { var A = window.NMCAuth && window.NMCAuth.get && window.NMCAuth.get(); return A && A.t ? A.t : ''; }
-  function deskCall(fn) { return post({ action: 'att.desk', fn: fn, token: deskTok() }); }
+  function deskCall(fn, more) { return post(Object.assign({ action: 'att.desk', fn: fn, token: deskTok() }, more || {})); }
   function deskWho(d) { return e(d.name) + (d.title ? ' ' + e(d.title) : '') + '님'; }
   function deskPaint() {
     var d = DESK, bar = $('deskBar');
     if (!d || !d.on) { bar.hidden = true; bar.innerHTML = ''; return; }
     var t = d.deskIn ? '출근 <b>' + e(d.deskIn) + '</b>' + (d.deskOut && d.deskOut >= d.deskIn ? ' · 퇴근 <b>' + e(d.deskOut) + '</b>' : '') : '오늘 출근 기록 전';
     bar.innerHTML = '<span class="dw">' + deskWho(d) + '</span><span class="dt">' + t + '</span>' +
+      (d.deskIn || d.deskOut ? '<button type="button" class="deskfix" data-desk="fix">시각 고치기</button>' : '') +
       (d.deskIn ? '<button type="button" class="deskout" data-desk="out">퇴근하기</button>' : '<button type="button" data-desk="in">출근하기</button>');
     bar.hidden = false;
   }
@@ -382,25 +399,47 @@ button,input{font:inherit;color:inherit}
   function deskClose() { $('deskDlg').hidden = true; document.documentElement.style.overflow = ''; }
   function deskAsk(kind) {
     var d = DESK; if (!d || !d.on) return;
-    if (kind === 'in') deskOpen('<h2 id="deskT">안녕하세요, ' + deskWho(d) + '.</h2><p class="q">출근하셨습니까?</p><p class="s">[확인]을 누르면 지금 시각으로 출근이 기록됩니다.</p>' +
-      '<div class="deskd-a"><button type="button" class="btn2" data-desk="x">나중에</button><button type="button" class="btn" data-desk="goin">확인</button></div>');
-    else deskOpen('<h2 id="deskT">퇴근하시겠습니까?</h2><p class="s">[퇴근 기록]을 누르면 지금 시각으로 퇴근이 기록됩니다. 기록한 뒤 화면을 닫으시면 됩니다.</p>' +
+    var now = deskNow();
+    if (kind === 'in') deskOpen('<h2 id="deskT">안녕하세요, ' + deskWho(d) + '.</h2><p class="q">오늘의 출근을 기록합니다.</p>' + deskField('deskTime', '출근 시각', now) +
+      '<p class="s">출근은 이미 했는데 컴퓨터를 늦게 켰다면, 위 시각을 실제 출근 시각으로 바꾼 뒤 [출근 기록]을 누르십시오.</p><p class="er" id="deskErr"></p>' +
+      '<div class="deskd-a"><button type="button" class="btn2" data-desk="x">나중에</button><button type="button" class="btn" data-desk="goin">출근 기록</button></div>');
+    else if (kind === 'out') deskOpen('<h2 id="deskT">수고하셨습니다, ' + deskWho(d) + '.</h2><p class="q">오늘의 퇴근을 기록합니다.</p>' + deskField('deskTime', '퇴근 시각', now) +
+      '<p class="s">실제 퇴근 시각이 다르면 위 시각을 바꾼 뒤 [퇴근 기록]을 누르십시오. 기록한 뒤 화면을 닫으시면 됩니다.</p><p class="er" id="deskErr"></p>' +
       '<div class="deskd-a"><button type="button" class="btn2" data-desk="x">취소</button><button type="button" class="btn" data-desk="goout">퇴근 기록</button></div>');
+    else deskOpen('<h2 id="deskT">오늘 기록한 시각을 고칩니다</h2><p class="s">' + deskWho(d) + ' · 바꿀 시각만 고친 뒤 [고치기]를 누르십시오. 이전 시각과 고친 시각은 기록에 남습니다.</p>' +
+      (d.deskIn ? deskField('deskFixIn', '출근 시각', d.deskIn) : '') + (d.deskOut ? deskField('deskFixOut', '퇴근 시각', d.deskOut) : '') + '<p class="er" id="deskErr"></p>' +
+      '<div class="deskd-a"><button type="button" class="btn2" data-desk="x">취소</button><button type="button" class="btn" data-desk="gofix">고치기</button></div>');
   }
+  function deskErr(err) {
+    var k = String(err && err.message || ''), box = $('deskErr');
+    var m = k === 'net' ? ERR.net : DESK_ERR[k] || '기록하지 못했습니다. 다시 눌러 주십시오.';
+    if (box && !$('deskDlg').hidden) box.textContent = m; else say(m);
+  }
+  function deskLock(on) { Array.prototype.forEach.call(document.querySelectorAll('[data-desk]'), function (b) { b.disabled = on; }); }
   function deskGo(fn) {
     if (deskBusy) return;
-    deskBusy = true;
-    Array.prototype.forEach.call(document.querySelectorAll('[data-desk]'), function (b) { b.disabled = true; });
-    deskCall(fn).then(function (d) {
+    var inp = $('deskTime'), tm = inp ? String(inp.value || '') : '';
+    if (inp && !/^\d{2}:\d{2}$/.test(tm)) { deskErr({ message: 'bad_time' }); return; }
+    deskBusy = true; deskLock(true);
+    deskCall(fn, tm ? { time: tm } : null).then(function (d) {
       deskBusy = false; DESK = d; deskPaint();
-      var tm = d && d.made ? d.made.time : '';
-      if (fn === 'in') { deskClose(); say('출근 ' + tm + ' 기록했습니다.'); }
-      else deskOpen('<h2 id="deskT">수고하셨습니다.</h2><p class="q">퇴근 ' + e(tm) + ' 기록했습니다.</p><p class="s">이제 화면을 닫으셔도 됩니다.</p><div class="deskd-a"><button type="button" class="btn" data-desk="x">확인</button></div>');
-    }, function (err) {
-      deskBusy = false;
-      Array.prototype.forEach.call(document.querySelectorAll('[data-desk]'), function (b) { b.disabled = false; });
-      say(String(err && err.message) === 'net' ? ERR.net : '기록하지 못했습니다. 다시 눌러 주십시오.');
-    });
+      var t = d && d.made ? d.made.time : tm;
+      if (fn === 'in') { deskClose(); say('출근 ' + t + ' 기록했습니다.'); }
+      else deskOpen('<h2 id="deskT">수고하셨습니다, ' + deskWho(d) + '.</h2><p class="q">오늘의 퇴근 ' + e(t) + '을 기록했습니다.</p><p class="s">이제 화면을 닫으셔도 됩니다.</p><div class="deskd-a"><button type="button" class="btn" data-desk="x">확인</button></div>');
+    }, function (err) { deskBusy = false; deskLock(false); deskErr(err); });
+  }
+  function deskFix() {
+    if (deskBusy) return;
+    var d = DESK, todo = [], a = $('deskFixIn'), b = $('deskFixOut');
+    if (a && a.value !== d.deskIn) todo.push(['in', a.value]);
+    if (b && b.value !== d.deskOut) todo.push(['out', b.value]);
+    if (!todo.length) { deskClose(); return; }
+    if (todo.some(function (x) { return !/^\d{2}:\d{2}$/.test(x[1]); })) { deskErr({ message: 'bad_time' }); return; }
+    // 퇴근을 앞당기고 출근도 바꾸는 경우: 출근부터 (서버가 순서를 확인)
+    deskBusy = true; deskLock(true);
+    var run = todo.reduce(function (p, x) { return p.then(function () { return deskCall(x[0], { time: x[1], fix: true }).then(function (r) { DESK = r; deskPaint(); }); }); }, Promise.resolve());
+    run.then(function () { deskBusy = false; deskClose(); say('시각을 고쳤습니다. 출근 ' + (DESK.deskIn || '—') + (DESK.deskOut ? ' · 퇴근 ' + DESK.deskOut : '')); },
+      function (err) { deskBusy = false; deskLock(false); deskErr(err); });
   }
   function deskInit() {
     if (!deskTok()) return;
@@ -410,7 +449,8 @@ button,input{font:inherit;color:inherit}
     var b = ev.target && ev.target.closest ? ev.target.closest('[data-desk]') : null;
     if (!b) { if (ev.target && ev.target.classList && ev.target.classList.contains('deskd-bg') && !deskBusy) deskClose(); return; }
     var k = b.getAttribute('data-desk');
-    if (k === 'in' || k === 'out') deskAsk(k);
+    if (k === 'in' || k === 'out' || k === 'fix') deskAsk(k);
+    else if (k === 'gofix') deskFix();
     else if (k === 'goin') deskGo('in');
     else if (k === 'goout') deskGo('out');
     else if (k === 'x' && !deskBusy) deskClose();
