@@ -127,7 +127,9 @@ ol.steps b { color: var(--blue-d); }
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   }
 
+  function byTime(evs) { return (evs || []).slice().sort(function (x, y) { return x.time < y.time ? -1 : x.time > y.time ? 1 : 0; }); }   // 2026-12-21: 관리자 입력(지난 시각)이 뒤에 붙어도 시각 순으로
   function dayOf(evs, date) {   // 그날 출근 = 첫 도착, 퇴근 = 마지막 출발 (관리자 화면과 같은 기준의 간단한 표시)
+    evs = byTime(evs);
     var a = evs.filter(function (e) { return e.kind === '도착'; }), b = evs.filter(function (e) { return e.kind === '출발'; });
     var fx = S.me && /^\d{2}:\d{2}$/.test(String(S.me.fix || '')) ? S.me.fix : '';   // 2026-12-21 퇴근 시각 고정 (관리자 「직원 설정」): 지난 날 퇴근 = 그 시각
     if (fx && a.length && a[0].time < fx) return { in: a[0].time, out: date && date < S.me.today ? fx : '', fix: fx };
@@ -173,9 +175,9 @@ ol.steps b { color: var(--blue-d); }
       app.innerHTML = '<header><h1>출퇴근 기록</h1></header>' + (S.err ? '<div class="card"><p class="msg err">' + esc(S.err) + '</p><button type="button" class="btn" data-act="reload">다시 불러오기</button></div>' : '<p class="muted">불러오는 중…</p>');
       bind(); return;
     }
-    var todayEv = (me.events || []).filter(function (e) { return e.date === me.today; }), td = dayOf(todayEv, me.today);
+    var todayEv = byTime((me.events || []).filter(function (e) { return e.date === me.today; })), td = dayOf(todayEv, me.today);
     var byDay = {};
-    (me.events || []).forEach(function (e) { (byDay[e.date] = byDay[e.date] || []).push(e); });
+    byTime(me.events).forEach(function (e) { (byDay[e.date] = byDay[e.date] || []).push(e); });
     var days = Object.keys(byDay).sort().reverse();
     var siteOk = me.site && me.site.set;
     app.innerHTML =
