@@ -353,6 +353,55 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
 .legend i.pp{background:#E3F2E8;border:1px solid #9CCFAE}
 .navbtn{position:relative}
 .navbadge{position:absolute;top:3px;left:calc(50% + 6px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--hol);color:#fff;font-size:12px;font-weight:800;line-height:20px}
+/* v154 생산직 직급 현황 (전원 공개 · 금액 없음) */
+.glmini{display:block;width:100%;margin:0 0 12px;padding:10px 14px 11px;border:2px solid #0F5132;border-radius:16px;background:#F2F8F4;text-align:left;cursor:pointer}
+.glmini .r1{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+.glmini .r2{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-top:7px}
+.glmini .k,.glme .k,.glnext .k{font-size:13px;font-weight:800;color:#0F5132}
+.glmini .gn b{font-size:17px}
+.glmini .s{margin-left:auto;font-size:17px;font-weight:800;color:#0F5132}
+.glmini .n{font-size:13px;font-weight:700;color:var(--ink2);white-space:nowrap}
+.glmini .glmb{flex:1 1 90px;min-width:90px;height:8px;border-radius:999px;background:#fff;border:1px solid #9CCFAE;overflow:hidden}
+.glmini .go{margin-left:auto;font-size:13px;font-weight:800;color:#0F5132;white-space:nowrap}
+.gn b{font-weight:800}
+.gn small{margin-left:6px;font-size:12px;font-weight:700;color:var(--muted)}
+.glme{padding:14px;border-radius:16px;background:#F2F8F4;border:2px solid #0F5132}
+.glcard .glme{margin:0 0 14px}
+.glmecard{margin:0 0 12px}
+.glme-t{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.glme-t .gn b{font-size:21px}
+.glme-t .s{margin-left:auto;font-size:22px;font-weight:800;color:#0F5132}
+.gldots{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 0}
+.gldots i{width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid #9CCFAE}
+.gldots i.on{background:#0F5132;border-color:#0F5132}
+.glsub{margin:4px 0 0;font-size:13px;font-weight:700;color:var(--muted)}
+.glbar{height:12px;margin:12px 0 5px;border-radius:999px;background:#fff;border:1px solid #9CCFAE;overflow:hidden}
+.glbar i,.glmb i,.glc u i{display:block;height:100%;background:#2E9E5B}
+.glpt{margin:0;font-size:14px;font-weight:700;color:var(--ink2)}
+.glpt b{font-size:18px;color:#0F5132}
+.glnext{margin:12px 0 0;padding-top:10px;border-top:1px dashed #9CCFAE}
+.glnext .gn{margin-left:8px}
+.glnext .gn b{font-size:16px}
+.glnext p{margin:4px 0 0;font-size:14px;line-height:1.5;color:var(--ink2)}
+.glad{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.glr{display:grid;grid-template-columns:108px minmax(0,1fr);border-top:1px solid var(--line)}
+.glr:first-child{border-top:0}
+.glr-l{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:10px 8px 10px 12px;background:#F7F9FC}
+.glr-l .c{font-size:12px;font-weight:800;color:var(--muted)}
+.glr-l .g{font-size:17px;font-weight:800;line-height:1.25}
+.glr-l small{font-size:11px;font-weight:700;color:var(--muted);line-height:1.3}
+.glr-l .n{margin-top:2px;font-size:12px;font-weight:800;color:#0F5132}
+.glr-p{display:flex;flex-wrap:wrap;align-content:center;align-items:center;gap:6px;padding:8px}
+.glr-p .z{padding:0 4px;color:#94A3B8;font-weight:600}
+.glr.empty .glr-l{background:#FAFBFD}
+.glr.empty .glr-l .g{color:#94A3B8}
+.glr.mine .glr-l{background:#E3F2E8}
+.glr.unset .glr-l .g{font-size:14px}
+.glc{display:inline-flex;flex-direction:column;min-width:80px;padding:6px 10px 7px;border-radius:12px;border:1px solid var(--line);background:#fff}
+.glc b{font-size:15px;font-weight:800;line-height:1.25}
+.glc em{font-style:normal;font-size:12px;font-weight:700;color:var(--muted)}
+.glc u{display:block;height:4px;margin-top:5px;border-radius:2px;background:#E8EEF5;overflow:hidden;text-decoration:none}
+.glc.me{border:2px solid #0F5132;background:#F2F8F4}
 @media print{
   .seg,.ppnoprint,.ppsum,.pppend{display:none!important}
   .ppboard{break-before:page;margin-top:8mm!important}
@@ -656,6 +705,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   /* ───────── 성과점수 (2026-12-21 지시: 잔업 앱 안에서 넣고 · 전체 현황에서 서로 보고 · 지정 계정이 확정하면 바로 쌓임) ───────── */
   var PP_TXT = {
     ko: {
+      /* v154 생산직 직급 현황 */
+      glTitle: '생산직 직급 현황', glMe: '내 위치', glOf: '{name} 위치', glStep: '{n}호봉', glStop: '정지선 {n}호봉', glAtStop: '정지선 도달',
+      glPts: '특별 승급 점수', glLeft: '{n}점 남음', glFull: '{n}점 도달', glNext: '다음 직급', glMinY: '이 직급에서 최소 {n}년', glEval: '평가',
+      glTopG: '가장 높은 직급입니다', glUnset: '직급 미정', glPpl: '{n}명', glSee: '모두 보기', glOff: '휴직',
+      glNote: '직급 · 호봉은 인사 기록 기준입니다. 막대는 특별 승급 점수(적립 합계)이며, 적립 {n}점마다 다음 1월 1일 1호봉 특별 승급입니다 (정지선까지).',
       ppManTitle: '점수 직접 넣기', ppManPts: '몇 점', ppManUnit: '점', ppManNote: '무엇을 했나요 (꼭 적어 주십시오)',
       ppManHint: '점수표에 없는 일도 점수와 내용을 적어 제출합니다. 확정할 때 점수가 바뀔 수 있습니다.', ppManHintTop: '감점은 − 로 넣습니다.',
       ppOrItem: '또는 점수표 항목에서 고르기', ppNeedPts: '점수를 {a}~{b} 사이로 넣어 주십시오', ppNeedNote: '무엇을 했는지 내용을 적어 주십시오',
@@ -687,6 +741,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       ppLineClose: '닫기', ppLinePick: '항목과 라인원을 고르십시오'
     },
     en: {
+      /* v154 생산직 직급 현황 */
+      glTitle: 'Production job grades', glMe: 'My position', glOf: "{name}'s position", glStep: 'Step {n}', glStop: 'Cap: step {n}', glAtStop: 'Cap reached',
+      glPts: 'Score toward a special step', glLeft: '{n} to go', glFull: '{n} reached', glNext: 'Next grade', glMinY: 'At least {n} years in this grade', glEval: 'evaluation',
+      glTopG: 'This is the highest grade', glUnset: 'Grade not set', glPpl: '{n}', glSee: 'See everyone', glOff: 'On leave',
+      glNote: 'Grades and steps follow HR records. The bar shows the accumulated score toward a special step; every {n} accumulated = one special step on the next January 1 (up to the cap).',
       ppManTitle: 'Enter a score directly', ppManPts: 'Score', ppManUnit: '', ppManNote: 'What did you do? (required)',
       ppManHint: 'Work that is not in the score table can be submitted too: enter the score and what you did. The score may be changed when it is finalized.', ppManHintTop: 'Use − for deductions.',
       ppOrItem: 'Or choose an item from the score table', ppNeedPts: 'Enter a score from {a} to {b}', ppNeedNote: 'Write what you did',
@@ -711,6 +770,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       ppLineClose: 'Close', ppLinePick: 'Choose items and line members'
     },
     th: {
+      /* v154 생산직 직급 현황 */
+      glTitle: 'ระดับตำแหน่งงานฝ่ายผลิต', glMe: 'ตำแหน่งของฉัน', glOf: 'ตำแหน่งของ {name}', glStep: 'ขั้น {n}', glStop: 'ขั้นสูงสุด {n}', glAtStop: 'ถึงขั้นสูงสุดแล้ว',
+      glPts: 'คะแนนสู่การขึ้นขั้นพิเศษ', glLeft: 'อีก {n} คะแนน', glFull: 'ครบ {n} คะแนน', glNext: 'ตำแหน่งถัดไป', glMinY: 'อยู่ตำแหน่งนี้อย่างน้อย {n} ปี', glEval: 'การประเมิน',
+      glTopG: 'เป็นตำแหน่งสูงสุดแล้ว', glUnset: 'ยังไม่กำหนดตำแหน่ง', glPpl: '{n} คน', glSee: 'ดูของทุกคน', glOff: 'ลาพักงาน',
+      glNote: 'ตำแหน่งและขั้นเป็นไปตามบันทึกฝ่ายบุคคล แถบแสดงคะแนนสะสมสู่การขึ้นขั้นพิเศษ ทุก {n} คะแนนสะสม = ขึ้นขั้นพิเศษ 1 ขั้นในวันที่ 1 มกราคมถัดไป (ไม่เกินขั้นสูงสุด)',
       ppManTitle: 'ใส่คะแนนเอง', ppManPts: 'คะแนน', ppManUnit: 'คะแนน', ppManNote: 'ทำอะไร (ต้องเขียน)',
       ppManHint: 'งานที่ไม่มีในตารางคะแนนก็ส่งได้ ใส่คะแนนและสิ่งที่ทำ คะแนนอาจเปลี่ยนเมื่อยืนยัน',
       ppOrItem: 'หรือเลือกรายการจากตารางคะแนน', ppNeedPts: 'ใส่คะแนน {a}–{b}', ppNeedNote: 'เขียนว่าทำอะไร',
@@ -729,6 +793,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       ppCatA: 'ประโยชน์ของบริษัท', ppCatB: 'การผลิต · ก่อสร้าง', ppCatC: 'พัฒนาตนเอง'
     },
     vi: {
+      /* v154 생산직 직급 현황 */
+      glTitle: 'Cấp bậc khối sản xuất', glMe: 'Vị trí của tôi', glOf: 'Vị trí của {name}', glStep: 'Bậc {n}', glStop: 'Tối đa bậc {n}', glAtStop: 'Đã đạt bậc tối đa',
+      glPts: 'Điểm nâng bậc đặc biệt', glLeft: 'Còn {n} điểm', glFull: 'Đã đủ {n} điểm', glNext: 'Cấp tiếp theo', glMinY: 'Tối thiểu {n} năm ở cấp này', glEval: 'đánh giá',
+      glTopG: 'Đây là cấp cao nhất', glUnset: 'Chưa xếp cấp', glPpl: '{n} người', glSee: 'Xem tất cả', glOff: 'Tạm nghỉ',
+      glNote: 'Cấp và bậc theo hồ sơ nhân sự. Thanh thể hiện điểm tích lũy để nâng bậc đặc biệt; mỗi {n} điểm tích lũy = nâng 1 bậc đặc biệt vào ngày 1 tháng 1 tới (không vượt bậc tối đa).',
       ppManTitle: 'Nhập điểm trực tiếp', ppManPts: 'Số điểm', ppManUnit: 'điểm', ppManNote: 'Bạn đã làm gì? (bắt buộc)',
       ppManHint: 'Việc không có trong bảng điểm cũng gửi được: ghi số điểm và việc đã làm. Điểm có thể thay đổi khi chốt.',
       ppOrItem: 'Hoặc chọn mục trong bảng điểm', ppNeedPts: 'Nhập điểm từ {a} đến {b}', ppNeedNote: 'Hãy ghi việc đã làm',
@@ -750,6 +819,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       ppLineStd: 'Dây chuyền này chưa có tiêu chuẩn tháng — chưa chọn được tỷ lệ lỗi · sản lượng', ppLineHad: 'đã ghi', ppLineClose: 'Đóng', ppLinePick: 'Hãy chọn hạng mục và thành viên'
     },
     my: {
+      /* v154 생산직 직급 현황 */
+      glTitle: 'ထုတ်လုပ်ရေး ရာထူးအဆင့်များ', glMe: 'ကျွန်ုပ်၏ နေရာ', glOf: '{name} ၏ နေရာ', glStep: 'အဆင့် {n}', glStop: 'အမြင့်ဆုံး အဆင့် {n}', glAtStop: 'အမြင့်ဆုံးအဆင့် ရောက်ပြီ',
+      glPts: 'အထူးအဆင့်တိုး အမှတ်', glLeft: '{n} မှတ် ကျန်', glFull: '{n} မှတ် ပြည့်ပြီ', glNext: 'နောက်ရာထူး', glMinY: 'ဤရာထူးတွင် အနည်းဆုံး {n} နှစ်', glEval: 'အကဲဖြတ်ချက်',
+      glTopG: 'အမြင့်ဆုံး ရာထူးဖြစ်သည်', glUnset: 'ရာထူး မသတ်မှတ်ရသေး', glPpl: '{n} ဦး', glSee: 'အားလုံးကို ကြည့်ရန်', glOff: 'ခွင့်ယူထား',
+      glNote: 'ရာထူးနှင့် အဆင့်သည် ဝန်ထမ်းမှတ်တမ်းအတိုင်း ဖြစ်သည်။ ဘားသည် အထူးအဆင့်တိုးအတွက် စုစုပေါင်းအမှတ်ကို ပြသည်။ စုစုပေါင်း {n} တိုင်း = နောက် ဇန်နဝါရီ 1 ရက်တွင် အထူးအဆင့် 1 ဆင့်တိုး (အမြင့်ဆုံးအဆင့်အထိ)။',
       ppManTitle: 'အမှတ်ကို ကိုယ်တိုင်ထည့်ရန်', ppManPts: 'အမှတ်', ppManUnit: 'မှတ်', ppManNote: 'ဘာလုပ်ခဲ့သလဲ (မဖြစ်မနေ ရေးပါ)',
       ppManHint: 'အမှတ်ဇယားတွင် မပါသော အလုပ်ကိုလည်း အမှတ်နှင့် လုပ်ခဲ့သည်ကို ရေး၍ တင်နိုင်သည်။ အတည်ပြုချိန်တွင် အမှတ် ပြောင်းနိုင်သည်။',
       ppOrItem: 'သို့မဟုတ် အမှတ်ဇယားမှ ရွေးပါ', ppNeedPts: 'အမှတ် {a}–{b} ထည့်ပါ', ppNeedNote: 'လုပ်ခဲ့သည်ကို ရေးပါ',
@@ -768,6 +842,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       ppCatA: 'ကုမ္ပဏီ အကျိုး', ppCatB: 'ထုတ်လုပ်ရေး · ဆောက်လုပ်ရေး', ppCatC: 'ကိုယ်ပိုင် ဖွံ့ဖြိုးမှု'
     },
     mn: {
+      /* v154 생산직 직급 현황 */
+      glTitle: 'Үйлдвэрлэлийн ажлын зэрэглэл', glMe: 'Миний байр', glOf: '{name}-ийн байр', glStep: '{n}-р шат', glStop: 'Дээд шат {n}', glAtStop: 'Дээд шатанд хүрсэн',
+      glPts: 'Тусгай шат ахих оноо', glLeft: '{n} оноо дутуу', glFull: '{n} оноонд хүрсэн', glNext: 'Дараагийн зэрэг', glMinY: 'Энэ зэрэгт дор хаяж {n} жил', glEval: 'үнэлгээ',
+      glTopG: 'Хамгийн дээд зэрэг', glUnset: 'Зэрэг тогтоогоогүй', glPpl: '{n} хүн', glSee: 'Бүгдийг харах', glOff: 'Чөлөөтэй',
+      glNote: 'Зэрэг, шат нь хүний нөөцийн бүртгэлээр. Зурвас нь тусгай шат ахих хуримтлагдсан оноог харуулна; хуримтлал {n} тутамд дараагийн 1-р сарын 1-нд 1 тусгай шат ахина (дээд шат хүртэл).',
       ppManTitle: 'Оноог шууд оруулах', ppManPts: 'Оноо', ppManUnit: 'оноо', ppManNote: 'Юу хийсэн бэ? (заавал)',
       ppManHint: 'Онооны хүснэгтэд байхгүй ажлыг ч оноо, хийсэн ажлаа бичээд илгээнэ. Баталгаажуулах үед оноо өөрчлөгдөж болно.',
       ppOrItem: 'Эсвэл онооны хүснэгтээс сонгох', ppNeedPts: '{a}–{b} оноо оруулна уу', ppNeedNote: 'Юу хийснээ бичнэ үү',
@@ -1125,6 +1204,10 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   }
 
   function afterRender() {
+    if (S.glScroll) {   // v154 내 위치에서 넘어오면 직급 현황으로 (잔업 표가 늦게 오면 그때 한 번 더)
+      var gc = document.getElementById('glcard');
+      if (gc) { gc.scrollIntoView({ block: 'start' }); if (S.months[S.viewYm] || S.tab !== 'all') S.glScroll = false; } else if (S.tab !== 'all') S.glScroll = false;
+    }
     var strip = root.querySelector('.days'), on = strip && strip.querySelector('[aria-pressed="true"]');
     if (on && on.offsetLeft + on.offsetWidth > strip.clientWidth) strip.scrollLeft = Math.max(0, on.offsetLeft - 8);
     var sc = document.getElementById('bscroll');
@@ -1203,13 +1286,13 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
 
   function viewRec() {
     if (S.ppOnly) return ppRecView();                                  // 월급제 이름 계정: 성과점수만
-    if (PP_ON && S.rmode === 'pp') return recSeg() + ppRecView();
+    if (PP_ON && S.rmode === 'pp') return glMe('mini') + recSeg() + ppRecView();   // v154 내 위치
     var ex = myEntry(S.date);
     var hol = isHol(S.date);
     var monthReady = !!S.months[ymOf(S.date)];
 
     var showCard = API && !standalone() && !S.hideInstall;
-    var h = (PP_ON ? recSeg() : '') + (showCard ? installCard() : '');
+    var h = (PP_ON ? glMe('mini') + recSeg() : '') + (showCard ? installCard() : '');   // v154 내 위치 (맨 위)
     h += '<section class="card"><div class="sechead"><h2 class="sec">' + esc(tr('pickDay')) + '</h2>' +
       '<button type="button" class="pickbtn" data-act="pickdate">' + ICON.cal + '<span>' + esc(tr('pickDate')) + '</span></button></div><div class="days">';
     // 이번 달 1일부터 오늘까지 전부 (달 초에는 최근 S.backDays일), 그 전 날짜는 '다른 날짜'에서
@@ -1434,13 +1517,13 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       }
     }
     h += '</div><p class="hint">' + esc(tr('tapToEdit', { n: S.backDays })) + '</p></section>';
-    return h + attMonthCard(ym) + ppMineCard();
+    return h + attMonthCard(ym) + glMeCard() + ppMineCard();   // v154 내 위치
   }
 
   function viewAll() {
     var ym = S.viewYm, list = S.months[ym];
     var h = monthBar(true) + ppApproveCard();
-    if (!list) return h + monthPending(ym);
+    if (!list) return h + monthPending(ym) + glCard();   // v154 직급 현황은 달 자료와 상관없이
     var PB = S.ppB[ym] || (S.pp && S.pp.board) || null, ppTot = {};
     if (PB) PB.rows.forEach(function (r) { ppTot[r.name] = r.total; });
     var names = S.employees.slice();
@@ -1490,7 +1573,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       ' · ' + esc(tr('printedAt')) + ' ' + printed + '</p></div><div class="bscroll" id="bscroll">' + t + '</div>';
     h += '<div class="legend"><span><i class="ot"></i>' + esc(tr('otLabel')) + '</span><span><i class="hol"></i>' + esc(tr('holBadge')) + '</span><span><i class="td"></i>' + esc(tr('todayMark')) + '</span>' +
       (PB ? '<span><i class="pp"></i>' + esc(tr('ppLegend')) + '</span>' : '') + '</div></section>';
-    return h + ppBoardCard(ym);
+    return h + glCard() + ppBoardCard(ym);   // v154 잔업 현황 → 생산직 직급 현황 → 성과점수 현황
   }
 
   function sheetLang() {
@@ -1719,6 +1802,58 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
           '<td' + (r.month < 0 ? ' class="neg"' : '') + '>' + (r.month ? n0(r.month) : '<span class="z">0</span>') + '</td><td>' + n0(r.year) + '</td><td class="t">' + n0(r.total) + '</td><td>' + n0(r.left) + '</td></tr>';
       }).join('') + '</tbody></table></div><p class="hint">' + esc(tr('ppBoardNote')) + '</p></section>';
     return h;
+  }
+  /* ── v154 생산직 직급 현황 (2026-12-21 지시: 각자 자기가 어디에 위치해 있는지, 잔업 현황처럼 모두가 서로 보면서 알 수 있도록 잔업 앱에):
+     전체 현황에 전원 공개 사다리 (높은 직급이 위), 등록 맨 위 · 내 기록에 내 위치. 금액 없음 ── */
+  function glData() { var P = S.pp; return P && P.ladder && P.ladder.grades && P.ladder.grades.length ? P.ladder : null; }
+  function glRow(L, name) { return name ? (L.rows || []).filter(function (r) { return r.name === name; })[0] || null : null; }
+  function glG(L, g) { return L.grades.filter(function (x) { return x.g === g; })[0] || null; }
+  function glPct(L, r) { var st = Number(L.step) || 100; return Math.max(0, Math.min(100, Math.round((Number(r.total) || 0) / st * 100))); }
+  function glGName(x) { return '<span class="gn"><b>' + esc(x.g + ' ' + x.ko) + '</b>' + (x.local && S.lang !== 'ko' ? '<small>' + esc(x.local) + '</small>' : '') + '</span>'; }
+  function glWho(L) { return S.adminAcct ? tr('glOf', { name: L.me }) : tr('glMe'); }
+  function glStepTxt(n) { return Number(n) ? tr('glStep', { n: n }) : '—'; }
+  /** 내 위치 — mini: 등록 맨 위 (누르면 전체 현황의 직급 현황), full: 호봉 칸 · 특별 승급 막대 · 다음 직급 */
+  function glMe(mode) {
+    var L = glData(), r = L && glRow(L, L.me), x = r && glG(L, r.g);
+    if (!x) return '';
+    var pct = glPct(L, r), st = Number(L.step) || 100, tot = Number(r.total) || 0, left = Math.max(0, st - tot), cur = Number(r.step) || 0, stop = Number(r.stop) || 0;
+    if (mode === 'mini') return '<button type="button" class="glmini ppnoprint" data-act="glgo"><span class="r1"><span class="k">' + esc(glWho(L)) + '</span>' + glGName(x) +
+      '<span class="s">' + esc(glStepTxt(cur)) + '</span></span><span class="r2"><span class="n">' + esc(tr('glPts')) + ' ' + n0(tot) + ' / ' + n0(st) + '</span>' +
+      '<span class="glmb" aria-hidden="true"><i style="width:' + pct + '%"></i></span><span class="go">' + esc(tr('glSee')) + ' ›</span></span></button>';
+    var dots = '';
+    for (var i = 1; i <= stop; i++) dots += '<i' + (i <= cur ? ' class="on"' : '') + '></i>';
+    var gi = L.grades.indexOf(x), up = gi > 0 ? L.grades[gi - 1] : null;
+    var h = '<div class="glme"><div class="glme-t"><span class="k">' + esc(glWho(L)) + '</span>' + glGName(x) + '<b class="s">' + esc(glStepTxt(cur)) + '</b></div>';
+    if (stop) h += '<div class="gldots" role="img" aria-label="' + esc(glStepTxt(cur) + ' · ' + tr('glStop', { n: stop })) + '">' + dots + '</div>' +
+      '<p class="glsub">' + esc(cur >= stop ? tr('glAtStop') : tr('glStop', { n: stop })) + '</p>';
+    h += '<div class="glbar" aria-hidden="true"><i style="width:' + pct + '%"></i></div>' +
+      '<p class="glpt"><span>' + esc(tr('glPts')) + '</span> <b>' + n0(tot) + '</b> / ' + n0(st) + ' · ' + esc(left > 0 ? tr('glLeft', { n: n0(left) }) : tr('glFull', { n: n0(st) })) + '</p>';
+    h += '<div class="glnext">' + (up ? '<span class="k">' + esc(tr('glNext')) + '</span>' + glGName(up) +
+      '<p>' + esc([x.years ? tr('glMinY', { n: x.years }) : '', tr('glEval'), up.req].filter(Boolean).join(' · ')) + '</p>' : '<p>' + esc(tr('glTopG')) + '</p>') + '</div>';
+    return h + '</div>';
+  }
+  function glMeCard() { var h = glMe('full'); return h ? '<section class="glmecard ppnoprint">' + h + '</section>' : ''; }
+  /** 전체 현황 › 생산직 직급 현황 (전원 공개) */
+  function glCard() {
+    var L = PP_ON && S.pp ? glData() : null;
+    if (!L) return '';
+    var by = {}, named = {};
+    (L.rows || []).forEach(function (r) { (by[r.g] = by[r.g] || []).push(r); named[r.name] = 1; });
+    var unset = (S.employees || []).filter(function (n) { return !named[n]; });
+    var chip = function (r) {
+      return '<span class="glc' + (r.name === L.me ? ' me' : '') + '"><b>' + esc(r.name) + '</b><em>' + esc(glStepTxt(r.step)) + (r.off ? ' · ' + esc(tr('glOff')) : '') + '</em>' +
+        '<u aria-hidden="true"><i style="width:' + glPct(L, r) + '%"></i></u></span>';
+    };
+    var h = '<section class="card glcard ppnoprint" id="glcard"><h2 class="sec">' + esc(tr('glTitle')) + '</h2>' + glMe('full') + '<ol class="glad">';
+    L.grades.forEach(function (x) {
+      var list = by[x.g] || [], mine = list.some(function (r) { return r.name === L.me; });
+      h += '<li class="glr' + (mine ? ' mine' : '') + (list.length ? '' : ' empty') + '"><div class="glr-l"><span class="c">' + esc(x.g) + '</span><span class="g">' + esc(x.ko) + '</span>' +
+        (x.local && S.lang !== 'ko' ? '<small>' + esc(x.local) + '</small>' : '') + (list.length ? '<span class="n">' + esc(tr('glPpl', { n: list.length })) + '</span>' : '') + '</div>' +
+        '<div class="glr-p">' + (list.length ? list.map(chip).join('') : '<span class="z">—</span>') + '</div></li>';
+    });
+    if (unset.length) h += '<li class="glr unset"><div class="glr-l"><span class="g">' + esc(tr('glUnset')) + '</span><span class="n">' + esc(tr('glPpl', { n: unset.length })) + '</span></div>' +
+      '<div class="glr-p">' + unset.map(function (n) { return '<span class="glc' + (n === L.me ? ' me' : '') + '"><b>' + esc(n) + '</b></span>'; }).join('') + '</div></li>';
+    return h + '</ol><p class="hint">' + esc(tr('glNote', { n: n0(L.step || 100) })) + '</p></section>';
   }
   /* ── 저장 · 확정 · 반려 · 취소 ── */
   function ppAfter(d, msg) {
@@ -2119,6 +2254,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
         else location.reload();
         return;
       case 'changeme': if (S.locked) return; S.me = null; S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null; store('nmc_ot_me', null); ppReset(); syncUrl(); render(); window.scrollTo(0, 0); if (S.adminAcct) ppLoad(true); return;
+      case 'glgo': S.tab = 'all'; S.glScroll = true; ensureMonth(S.viewYm); ppBoardEnsure(S.viewYm); render(); return;   // v154 내 위치 → 직급 현황
       case 'tab': S.tab = v; if (v !== 'rec') ensureMonth(S.viewYm); if (v === 'mine') ensureAtt(S.viewYm); if (v === 'all') ppBoardEnsure(S.viewYm); render(); window.scrollTo(0, 0); return;
       case 'day': setDate(v); return;
       case 'min': S.minutes = Number(v); render(); return;
