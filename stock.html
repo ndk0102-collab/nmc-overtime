@@ -1164,6 +1164,32 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #bxsave{word-break:keep-all;line-height:1.25;padding:6px 10px;flex-direction:column}
 #bxsave b{display:block;font-size:17px}
 #bxsave small{display:block;font-size:12.5px;font-weight:700;opacity:.92}
+/* v152 발주서 기타 품목 (2026-12-21) — 재고 아님 · 품명 · 수량 · 단가 직접 */
+.etcs{margin:14px 0 0;padding:12px;border:2px dashed #D9C48C;border-radius:14px;background:#FFFCF2}
+.etch{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 6px}
+.etch b{font-size:16px;font-weight:800}
+.etch small{font-size:13px;color:var(--muted)}
+.etr{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px 8px;padding:10px 0;border-top:1px solid #EFE4C6}
+.etr:first-of-type{border-top:0}
+.etf{display:flex;flex-direction:column;gap:3px;min-width:0;grid-column:span 2}
+.etf.nm{grid-column:span 3}
+.etf.qt,.etf.un{grid-column:span 1}
+.etf span{font-size:12px;font-weight:700;color:var(--muted)}
+.etf input{width:100%;min-height:46px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:#fff;font:inherit;font-size:16px}
+.etf.amt b{display:flex;align-items:center;min-height:46px;font-size:16px;font-weight:800;color:var(--ink)}
+.etdel{grid-column:span 1;align-self:end;justify-self:end;color:var(--bad)}
+.etadd{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.etadd>span{font-size:13px;font-weight:700;color:var(--muted)}
+.etsum{margin-top:10px}
+.ett{width:100%;border-collapse:collapse;font-size:14.5px}
+.ett th,.ett td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.ett th:first-child,.ett td:first-child{text-align:left;white-space:normal}
+.ett th{font-size:12.5px;color:var(--muted);font-weight:700}
+.ett small{display:block;font-size:12.5px;color:var(--muted)}
+.fmetc{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:#FFF7E0;font-size:14.5px}
+.pfe{margin-top:10px}
+@media (max-width:760px){.etr{grid-template-columns:repeat(6,minmax(0,1fr))}.etf,.etf.qt,.etf.un{grid-column:span 2}.etf.nm{grid-column:span 4}.etdel{grid-column:span 2}}
+@media (max-width:420px){.etf,.etf.qt,.etf.un{grid-column:span 3}.etf.nm{grid-column:span 6}.etf.amt{grid-column:span 3}.etdel{grid-column:span 3}}
 /* v73 (2026-11-28) 출고 화면 두 칸 [발주서 관리] [출고 관리] · 발주서 등록(담기) — 크게 · 한눈에 */
 .otabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;background:#DFE5EC;border-radius:14px}
 .otab{position:relative;min-height:54px;border:0;border-radius:10px;background:transparent;font-size:17px;font-weight:800;color:var(--ink2);cursor:pointer}
@@ -1788,6 +1814,7 @@ div.shbhd{cursor:default}
   var UI_VER = '3-앱';
   var TABS = [['cal', '현황'], ['sum', '기간별'], ['log', '재고 기록'], ['ana', '분석']];   // v82 재고 현황 = 현황(지금 재고 → 그 달 생산 · 출고 → 달력) · 기간별 · 재고 기록   // v79 달력   // v77 재고 현황: 현재고 먼저 · 분석은 재무 메뉴로 열 때만 보임
   var ERR = {
+    etc_name: '기타 품목의 품명을 써 주십시오.', etc_qty: '기타 품목의 수량을 확인해 주십시오 (0보다 큰 숫자).', etc_price: '기타 품목의 단가는 원 단위 숫자로 써 주십시오.',   // v152
     need_cust: '거래처를 입력해 주십시오.',
     future_date: '실적은 금일 이후 일자로 등록할 수 없습니다. 향후 출고분은 출고예정으로 등록해 주십시오.',
     past_plan: '예정 일자는 금일 이후로 입력해 주십시오.',
@@ -6342,7 +6369,8 @@ div.shbhd{cursor:default}
       mode: p.mode === 'replace' ? 'replace' : p.mode === 'rest' ? 'rest' : 'add', remove: p.mode === 'replace' ? (p.remove || []) : [],
       skipped: p.lines.length - ls.length, note: p.note || '',
       ack: p.mode === 'add' && S.poRev && S.poRev.R && S.poRev.R.overlap ? 1 : 0,   // 겹친 것을 보고 '별도 주문'을 고름 — 없으면 서버가 겹침을 다시 확인 (v61)
-      lines: ls.map(function (l) { return { zone: l.zone || '', prod: l.prod, color: l.color, kg: l.kg, price: l.price == null ? '' : l.price, note: l.note || '', pack: l.pack || '' }; }) };
+      lines: ls.map(function (l) { return { zone: l.zone || '', prod: l.prod, color: l.color, kg: l.kg, price: l.price == null ? '' : l.price, note: l.note || '', pack: l.pack || '' }; }),
+      etc: etcOut(p.etc) };   // v152 기타 품목
   }
   /* ───────── v73 발주서 관리 · 담아서 한 번에 등록 (2026-11-28 10:36 지시) ─────────
      "받은발주서라고 하지말고 발주서관리로 하고 발주서등록할수있도록 만들어놓고 들어오는 발주서 너가 자동으로 읽기도하고 못읽으면 우리가 그때는
@@ -6739,6 +6767,7 @@ div.shbhd{cursor:default}
       body += '<div class="pmda">' + pmActs(x, recs) + (done ? pmStmtHtml(x) : '') + '</div>';   // v76 거래명세서 줄
     }
     h += '<section class="card pmdbody">' + body + '</section>';
+    if (!ed) h += etcViewHtml(x);   // v152 기타 품목
     var f = (x.fids || []).filter(Boolean);
     if (x.pseudo) h += pmAdoptHtml(x);   // v76 발주서 붙이기
     else if (f.length) h += '<section class="card pmdpv"><h3 class="pmdpvh">' + (pmSms(x) ? '받은 문자 (원본)' : '발주서 원본') + '</h3><div class="pmpv" id="pmpv" data-po="' + esc(x.id) + '"></div></section>';
@@ -6845,6 +6874,99 @@ div.shbhd{cursor:default}
         (d ? '<b>출고와 다름</b>(' + esc(d.why.join(' · ')) + ') <button type="button" class="link" data-act="pmstfix" data-v="' + esc(no) + '"' + (S.busy ? ' disabled' : '') + '>명세서 맞추기</button>' : '출고와 같음') + '</p>';
     }).join('') + (none ? '<p class="pmst none">이 발주서의 출고 ' + none + '줄은 거래명세서에 없음</p>' : '');
   }
+  /* ── v152 발주서 기타 품목 (2026-12-21 지시 "발주서 등록 할때 기타 항목을 넣어서 거기에 바인더며 프라이머며 이런걸 등록할수 있으니까 단가하고 다 우리가 알아서 수기로 작성할수있도록")
+     재고 품목이 아닌 것(바인더 · 프라이머 · 운송비 등)을 품명 · 규격 · 수량 · 단위 · 단가를 직접 써서 발주서에 함께 둡니다.
+     재고 · 출고 기록에는 들어가지 않고(물표 없음), 그 발주서의 출고로 거래명세서를 만들면 '기타 항목' 줄로 함께 들어갑니다(서버 apiStmtDraft). ── */
+  var ETC_NAMES = ['바인더', '프라이머', '운송비'];
+  var ETC_UNITS = ['kg', '통', '말', '개', '식'];
+  function etcNum(v) { var t = String(v == null ? '' : v).replace(/[^0-9.]/g, ''); return t === '' || isNaN(Number(t)) ? null : Number(t); }
+  function etcQ(v) { var n = Number(v); return isFinite(n) ? (Math.round(n * 1000) / 1000).toLocaleString('ko-KR') : ''; }
+  function etcAmt(l) { var q = etcNum(l.qty), p = etcNum(l.price); return q != null && p != null ? Math.round(q * p) : null; }
+  function etcClean(list) { return (list || []).filter(function (l) { return String(l.name || '').trim() || etcNum(l.qty) != null; }); }   // 빈 줄은 뺌
+  function etcOut(list) {
+    return etcClean(list).map(function (l) {
+      var p = etcNum(l.price);
+      return { name: String(l.name || '').trim(), spec: String(l.spec || '').trim(), qty: etcNum(l.qty), unit: String(l.unit || '').trim(), price: p == null ? '' : p, note: String(l.note || '').trim() };
+    });
+  }
+  function etcWhy(list) { return etcClean(list).some(function (l) { return !String(l.name || '').trim() || !(etcNum(l.qty) > 0); }) ? '기타 품목: 품명과 수량을 써 주십시오.' : ''; }
+  function etcSumTxt(list) {
+    var ls = etcClean(list), tot = 0, miss = 0;
+    ls.forEach(function (l) { var a = etcAmt(l); if (a == null) miss++; else tot += a; });
+    return ls.length ? ls.length + '건' + (tot ? ' · 공급가 ' + fmt(tot) + '원' : '') + (miss ? ' · 단가 빈 줄 ' + miss + '건(거래명세서에서 넣음)' : '') : '';
+  }
+  function etcList(ctx) {
+    if (ctx === 'fm') { var V = S.poRev; if (!V) return null; if (!V.plan.etc) V.plan.etc = []; return V.plan.etc; }
+    if (ctx === 'pm') return S.pmEtc ? S.pmEtc.list : null;
+    return null;
+  }
+  /** 기타 품목 칸 (ctx = 'fm' 발주서 등록 · 'pm' 발주서 상세에서 고치기) */
+  function etcEditHtml(ctx, list) {
+    var h = '<div class="etcs" id="etcs-' + ctx + '"><div class="etch"><b>기타 품목</b><small>재고 아님 · 바인더 · 프라이머 · 운송비 등 — 품명 · 수량 · 단가를 직접 씁니다 (물표 없음)</small></div>';
+    list.forEach(function (l, i) {
+      var id = ctx + '|' + i, a = etcAmt(l), pv = etcNum(l.price);
+      h += '<div class="etr">' +
+        '<label class="etf nm"><span>품명</span><input type="text" maxlength="40" data-etc="' + id + '|name" value="' + esc(l.name || '') + '" placeholder="예: 바인더" autocomplete="off"></label>' +
+        '<label class="etf"><span>규격</span><input type="text" maxlength="40" data-etc="' + id + '|spec" value="' + esc(l.spec || '') + '" placeholder="예: 20kg" autocomplete="off"></label>' +
+        '<label class="etf qt"><span>수량</span><input type="text" inputmode="decimal" maxlength="12" data-etc="' + id + '|qty" value="' + esc(l.qty == null ? '' : String(l.qty)) + '" autocomplete="off"></label>' +
+        '<label class="etf un"><span>단위</span><input type="text" maxlength="10" list="etc-units" data-etc="' + id + '|unit" value="' + esc(l.unit || '') + '" placeholder="통" autocomplete="off"></label>' +
+        '<label class="etf"><span>단가 (원)</span><input type="text" inputmode="numeric" maxlength="16" data-etc="' + id + '|price" value="' + (pv == null ? '' : fmt(pv)) + '" placeholder="비워도 됨" autocomplete="off"></label>' +
+        '<div class="etf amt"><span>공급가</span><b id="etcamt-' + ctx + '-' + i + '">' + (a == null ? '—' : fmt(a) + '원') + '</b></div>' +
+        '<button type="button" class="link etdel" data-act="etcdel" data-v="' + id + '">빼기</button></div>';
+    });
+    h += '<div class="etadd"><span>넣기</span>' + ETC_NAMES.map(function (n) { return '<button type="button" class="chip" data-act="etcadd" data-v="' + ctx + '|' + n + '">+ ' + esc(n) + '</button>'; }).join('') +
+      '<button type="button" class="chip" data-act="etcadd" data-v="' + ctx + '|">+ 직접 쓰기</button></div>';
+    h += '<p class="hint etsum" id="etcsum-' + ctx + '"' + (etcClean(list).length ? '' : ' hidden') + '>' + esc(etcSumTxt(list)) + ' · 부가세 별도 · 이 발주서로 거래명세서를 만들면 기타 항목으로 함께 들어갑니다</p>';
+    return h + '<datalist id="etc-units">' + ETC_UNITS.map(function (u) { return '<option value="' + u + '">'; }).join('') + '</datalist></div>';
+  }
+  /** 칸을 고칠 때: 다시 그리지 않고 금액 · 합계만 */
+  function etcInput(el, key) {
+    var k = key.split('|'), L = etcList(k[0]), l = L && L[Number(k[1])], f = k[2];
+    if (!l) return;
+    if (f === 'price') { var d = String(el.value).replace(/[^0-9]/g, '').slice(0, 13), v = d ? Number(d).toLocaleString('ko-KR') : ''; if (v !== el.value) el.value = v; l.price = d; }
+    else if (f === 'qty') { var q = String(el.value).replace(/[^0-9.]/g, ''); if (q !== el.value) el.value = q; l.qty = q; }
+    else l[f] = el.value;
+    var a = etcAmt(l), ae = document.getElementById('etcamt-' + k[0] + '-' + k[1]), se = document.getElementById('etcsum-' + k[0]);
+    if (ae) ae.textContent = a == null ? '—' : fmt(a) + '원';
+    if (se) { se.hidden = !etcClean(L).length; se.textContent = etcSumTxt(L) + ' · 부가세 별도 · 이 발주서로 거래명세서를 만들면 기타 항목으로 함께 들어갑니다'; }
+  }
+  function etcAdd(v) {
+    var k = String(v || '').split('|'), L = etcList(k[0]);
+    if (!L) return;
+    if (L.length >= 20) { toast('기타 품목은 20줄까지입니다'); return; }
+    L.push({ name: k[1] || '', spec: '', qty: k[1] === '운송비' ? '1' : '', unit: k[1] === '운송비' ? '식' : k[1] ? '통' : '', price: '', note: '' });
+    render();
+    var el = document.querySelector('[data-etc="' + k[0] + '|' + (L.length - 1) + '|' + (k[1] ? (k[1] === '운송비' ? 'price' : 'qty') : 'name') + '"]');
+    if (el) { try { el.focus({ preventScroll: false }); } catch (e) { el.focus(); } }
+  }
+  /** 발주서 상세: 기타 품목 (보기 · 고치기) */
+  function etcViewHtml(x) {
+    var L = x.etc || [], E = S.pmEtc && S.pmEtc.id === x.id ? S.pmEtc : null;
+    if (x.pseudo || x.state === '취소' || x.state === '읽는 중') return '';
+    if (E) return '<section class="card pmetc">' + etcEditHtml('pm', E.list) + '<div class="two mt12"><button type="button" class="primary" data-act="pmetcsave"' + (S.busy ? ' disabled' : '') + '>기타 품목 저장</button>' +
+      '<button type="button" class="ghost" data-act="pmetcx">닫기</button></div></section>';
+    var h = '<section class="card pmetc"><div class="etch"><b>기타 품목</b><small>재고 아님 · 거래명세서에 기타 항목으로</small></div>';
+    if (L.length && !pmOwn(x)) h += '<table class="ett"><thead><tr><th>품명 · 규격</th><th>수량</th><th>단가</th><th>공급가</th></tr></thead><tbody>' + L.map(function (l) {
+      var a = etcAmt(l);
+      return '<tr><td><b>' + esc(l.name) + '</b>' + (l.spec || l.note ? '<small>' + esc([l.spec, l.note].filter(Boolean).join(' · ')) + '</small>' : '') + '</td><td>' + esc(etcQ(l.qty) + ' ' + (l.unit || '')) + '</td>' +
+        '<td>' + (l.price === '' || l.price == null ? '—' : fmt(l.price)) + '</td><td>' + (a == null ? '—' : fmt(a)) + '</td></tr>';
+    }).join('') + '</tbody></table>';
+    else if (L.length) h += '<p class="hint" style="margin:0">' + esc(etcSumTxt(L)) + ' — 위 발주서 양식에 함께 찍혀 있습니다.</p>';
+    else h += '<p class="hint" style="margin:0">없음</p>';
+    return h + '<button type="button" class="ghost wide mt8" data-act="pmetcedit" data-v="' + esc(x.id) + '">' + (L.length ? '기타 품목 고치기' : '+ 기타 품목 넣기 (바인더 · 프라이머 등)') + '</button></section>';
+  }
+  function pmEtcSave() {
+    var E = S.pmEtc;
+    if (!E || S.busy) return;
+    var why = etcWhy(E.list);
+    if (why) { toast(why); return; }
+    S.busy = true; render();
+    call('apiPoEtc', E.id, etcOut(E.list)).then(function (r) {
+      S.busy = false; S.pmEtc = null;
+      if (r && r.item) poListPut(r.item);
+      render(); toastOk('기타 품목을 저장했습니다');
+    }, function (e) { S.busy = false; render(); failed(e); });
+  }
   /** 자체 발주서 양식 (기록에서 그림 — 출고와 늘 같음) */
   function pmFormHtml(x, recs, stk) {
     var w = x.wait || null, lines;
@@ -6875,6 +6997,12 @@ div.shbhd{cursor:default}
       });
     });
     h += '</tbody><tfoot><tr><td colspan="3">합계 ' + lines.length + '건 · ' + grpKgH(lines) + '</td></tr></tfoot></table>';
+    var XE = x.etc || [];   // v152 기타 품목 (재고 아님)
+    if (XE.length) h += '<table class="pfi pfe"><thead><tr><th class="pfn">No</th><th>기타 품목 (재고 아님)</th><th class="pfq">수량 · 단가</th></tr></thead><tbody>' + XE.map(function (l, i) {
+      var a = etcAmt(l);
+      return '<tr><td class="pfn">' + (i + 1) + '</td><td class="pfit"><b>' + esc(l.name) + '</b>' + (l.spec || l.note ? '<small>' + esc([l.spec, l.note].filter(Boolean).join(' · ')) + '</small>' : '') + '</td>' +
+        '<td class="pfq"><b>' + esc(etcQ(l.qty) + ' ' + (l.unit || '')) + '</b><small>' + (l.price === '' || l.price == null ? '단가 미정' : fmt(l.price) + '원' + (a != null ? ' · ' + fmt(a) + '원' : '')) + '</small></td></tr>';
+    }).join('') + '</tbody></table>';
     if (x.note) h += '<p class="pfm"><b>비고</b> ' + esc(x.note) + '</p>';
     return h + '</div>';
   }
@@ -7283,7 +7411,7 @@ div.shbhd{cursor:default}
     o = o || {};
     var ship = o.kind === 'ship';
     S.poRev = { kind: ship ? 'ship' : 'new', id: '', item: { id: '', name: '', fids: [] }, R: { draft: {}, issues: [], overlap: null }, from: o.from || S.pane,
-      plan: { date: o.date || '', cust: o.cust || '', site: o.site || '', addr: '', poNo: '', lines: [], mode: 'add', remove: [], note: '' },
+      plan: { date: o.date || '', cust: o.cust || '', site: o.site || '', addr: '', poNo: '', lines: [], mode: 'add', remove: [], note: '', etc: [] },
       noDate: false, sim: null, simBusy: false, busy: false, docDate: '', text: '', textOpen: false, read: null, entry: '', entErr: '', bad: [], zone: '', pick: { prod: '', color: '', kg: '' }, calOpen: false, done: null };
     if (ship && !isYmd(S.poRev.plan.date)) S.poRev.plan.date = S.today;
     S.outMode = 'porev'; S.sheet = null;
@@ -7297,6 +7425,7 @@ div.shbhd{cursor:default}
   function formFromRead(item, R, prev) {
     var plan = JSON.parse(JSON.stringify((R && R.plan) || { lines: [] }));
     plan.lines = plan.lines || []; plan.mode = plan.mode || 'add'; plan.remove = plan.remove || [];
+    plan.etc = JSON.parse(JSON.stringify((item && item.etc) || plan.etc || []));   // v152 기타 품목
     if (plan.date && plan.date < S.today) plan.date = '';
     if (prev && prev.plan) {   // 새 발주서 화면에서 파일을 올렸으면 먼저 쓴 거래처 · 현장 · 날짜 · 품목은 판독에 없을 때 남김
       var q = prev.plan;
@@ -7305,6 +7434,7 @@ div.shbhd{cursor:default}
       if (!plan.date && isYmd(q.date) && q.date >= S.today && !prev.noDate) plan.date = q.date;
       if (!plan.lines.length && q.lines.length) plan.lines = q.lines;
       if (!plan.note && q.note) plan.note = q.note;
+      if (!plan.etc.length && q.etc && q.etc.length) plan.etc = q.etc;
     }
     S.poRev = { kind: 'po', id: item.id, item: item, R: R || { draft: {}, issues: [] }, plan: plan, from: 'po', noDate: false, sim: null, simBusy: false, busy: false,
       docDate: (R && R.draft && R.draft.date) || '', text: '', textOpen: false, read: null, entry: '', entErr: '', bad: [], zone: '', pick: { prod: '', color: '', kg: '' }, calOpen: false, done: null };
@@ -7317,6 +7447,7 @@ div.shbhd{cursor:default}
   function formFromWait(x) {
     var plan = JSON.parse(JSON.stringify(x.wait || { lines: [] }));
     plan.date = ''; plan.mode = 'add'; plan.remove = []; plan.note = plan.note || '';
+    plan.etc = JSON.parse(JSON.stringify(x.etc || []));   // v152 기타 품목
     plan.lines = (plan.lines || []).map(function (l) { l.stated = true; l.kg = Number(l.kg) || 0; l.unit = l.unit || 'kg'; poUnits(l); return l; });
     S.poRev = { kind: 'wait', id: x.id, item: x, R: { draft: {}, issues: [], overlap: null, plan: plan }, plan: plan, from: 'po', noDate: false, wait: true, sim: null, simBusy: false, busy: false,
       docDate: '', text: '', textOpen: false, read: null, entry: '', entErr: '', bad: [], zone: '', pick: { prod: '', color: '', kg: '' }, calOpen: false, done: null };
@@ -7383,7 +7514,7 @@ div.shbhd{cursor:default}
     if (V.kind === 'ship') { if (!isYmd(p.date) || p.date > S.today) return '출고일을 고르십시오(오늘까지).'; return ''; }
     if (!V.noDate && !isYmd(p.date)) return '출고일을 고르십시오. 아직 모르면 ‘날짜 미정’을 고르십시오.';
     if (!V.noDate && V.kind !== 'new' && p.date < S.today) return '출고일은 오늘 이후로 고르십시오.';
-    return '';
+    return etcWhy(p.etc);   // v152 기타 품목
   }
 
   /* ── 등록 화면 ── */
@@ -7517,6 +7648,7 @@ div.shbhd{cursor:default}
           h += '<ul class="polines">' + g.lines.map(function (x) { return gone[x.i] ? poGoneHtml(x.l) : poLineHtml(x.l, x.i, V, x.i); }).join('') + '</ul>';
         });
       } else h += '<p class="fmempty">담은 품목이 없습니다. 위에서 제품 → 색을 누르고 수량을 정해 ‘담기’를 누르십시오.</p>';
+      if (!ship) h += etcEditHtml('fm', p.etc || (p.etc = []));   // v152 기타 품목 (바인더 · 프라이머 등)
       h += '</section>';
     }
     // 3. 메모 · 계산 · 등록
@@ -7591,6 +7723,9 @@ div.shbhd{cursor:default}
       '<p class="fmbig">' + (p.date && !wait ? esc(fmtDate(p.date)) + ' · ' : '') + esc(p.cust || '') + (p.site ? ' · ' + esc(p.site) : '') + '</p>' +
       '<p>' + ls.length + '건 · ' + grpKgH(ls, function (l) { return Number(l.kg) || 0; }) + (wait ? '' : ' · 물표 ' + poPallets(ls) + '장' + poTbTxt(ls)) + '</p>' +
       '<ul class="fmdl">' + ls.map(function (l) { return '<li><span class="sw" style="background:' + labTint(l.prod, l.color) + '"></span>' + (l.zone ? '<small class="pz">' + esc(poZoneName(l.zone)) + '</small>' : '') + esc((PROD3_NAME[l.prod] || l.prod) + ' ' + l.color) + '<b>' + fmt(l.kg) + ' kg</b>' + (isSbr(l.prod) ? '<small>' + packName(l.pack) + '</small>' : '') + '</li>'; }).join('') + '</ul>';
+    var dEtc = etcClean(p.etc);   // v152 기타 품목
+    if (dEtc.length) h += '<p class="fmetc"><b>기타 품목 ' + dEtc.length + '건</b> — ' + dEtc.map(function (l) { return esc(l.name + (l.spec ? ' ' + l.spec : '') + ' ' + etcQ(etcNum(l.qty)) + (l.unit || '')); }).join(', ') +
+      ' · 거래명세서에 기타 항목으로 들어갑니다</p>';
     if (D.notes && D.notes.length) h += '<ul class="poiss info">' + D.notes.map(function (t) { return '<li>' + esc(poIssTxt(t)) + '</li>'; }).join('') + '</ul>';
     if (!wait && !past && D.sim) h += poCalcHtml(D.sim, ls);
     if (!wait && ids.length) {
@@ -10715,6 +10850,11 @@ div.shbhd{cursor:default}
       case 'fmdate': fmSetDate(v); return;
       case 'fmcal': if (S.poRev) { fmSync(); S.poRev.calOpen = !S.poRev.calOpen; S.poRev.calYm = ((isYmd(S.poRev.plan.date) && !S.poRev.noDate) ? S.poRev.plan.date : S.today).slice(0, 7); render(); } return;
       case 'fmsave': formSave(); return;
+      case 'etcadd': etcAdd(v); return;   // v152 기타 품목
+      case 'etcdel': { var edk = String(v || '').split('|'), EL = etcList(edk[0]); if (EL) { EL.splice(Number(edk[1]), 1); render(); } return; }
+      case 'pmetcedit': { var px = pmById(v); if (!px) return; S.pmEtc = { id: v, list: JSON.parse(JSON.stringify(px.etc || [])) }; if (!S.pmEtc.list.length) S.pmEtc.list.push({ name: '', spec: '', qty: '', unit: '', price: '', note: '' }); render(); return; }
+      case 'pmetcx': S.pmEtc = null; render(); return;
+      case 'pmetcsave': pmEtcSave(); return;
       case 'fmclose': formClose(); return;
       case 'fmcx': if (S.poRev && S.poRev.kind === 'po') {
         if (!S.poRev.cxAsk) { S.poRev.cxAsk = true; render(); return; }
@@ -11013,6 +11153,8 @@ div.shbhd{cursor:default}
   document.addEventListener('input', function (ev) {
     var el = ev.target;
     if (!el || !el.getAttribute) return;
+    var ek = el.getAttribute('data-etc');   // v152 기타 품목 칸
+    if (ek) { etcInput(el, ek); return; }
     var k = el.getAttribute('data-in');
     if (k === 'qty') { onQty(el); return; }
     if (k === 'cust') {

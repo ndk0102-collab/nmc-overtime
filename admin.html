@@ -1024,7 +1024,8 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
           return v != null ? fmt(v) : '<span class="pill ok">계산</span>';
         }
         return '<tr><td class="name">' + esc(e.name) + '</td>' +
-          '<td style="white-space:nowrap">' + (sal ? '<span class="pill off">월급제</span>' : '잔업 앱') + (e.attOff ? ' <span class="pill off" title="출퇴근 기록에 나오지 않음">출퇴근 제외</span>' : '') + (e.attGeo ? ' <span class="pill ok" title="휴대폰 위치(회사 도착 · 출발)로 출퇴근 기록">위치 출퇴근</span>' : '') + '</td>' +
+          '<td style="white-space:nowrap">' + (sal ? '<span class="pill off">월급제</span>' : '잔업 앱') + (e.attOff ? ' <span class="pill off" title="출퇴근 기록에 나오지 않음">출퇴근 제외</span>' : '') + (e.attGeo ? ' <span class="pill ok" title="휴대폰 위치(회사 도착 · 출발)로 출퇴근 기록">위치 출퇴근</span>' : '') +
+            (P.fixMin(e.outFix) != null ? ' <span class="pill ok" title="출퇴근부의 퇴근이 매일 이 시각">퇴근 ' + esc(e.outFix) + ' 고정</span>' : '') + '</td>' +
           '<td style="white-space:nowrap">' + qcCell(e.name) + '</td>' +
           '<td style="white-space:nowrap">' + (e.joined ? esc(dotDate(e.joined) || e.joined) : '<span class="pill bad">없음</span>') +
             (P.carryOf(e) ? ' <span class="pill ok" title="입사한 달 근무분은 다음 달 급여에 합산">다음 달 합산</span>' : '') + '</td>' +
@@ -1302,6 +1303,8 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<h3 id="et">' + esc(e.name) + ' — 급여 설정</h3>' +
       '<fieldset><legend>기본</legend><div class="form">' +
       '<div class="checks">' + chk('active', '재직 중 (급여 계산에 포함)') + chk('attOff', '출퇴근 기록에서 뺌 (대표 등)') + chk('attGeo', '휴대폰 위치로 출퇴근 기록 (회사 도착 · 출발)') + '</div>' +
+      '<div class="field"><label for="f_outFix">퇴근 시각 고정 (출퇴근부)</label><input type="time" id="f_outFix" name="outFix" value="' + esc(P.fixMin(e.outFix) != null ? e.outFix : '') + '">' +
+        '<div class="hint">넣으면 출퇴근부의 퇴근이 매일 이 시각으로 찍힙니다 (휴대폰 위치 대상이면 출근 = 그날 첫 도착). 비우면 정규 퇴근 시각 · 위치 기록대로입니다.</div></div>' +
       '<div class="field"><label for="f_nation">국적</label><select id="f_nation" name="nation">' + nations.join('') + '</select><div class="hint">선택하면 국민연금 적용 여부가 설정됩니다</div></div>' +
       txt('idno', '생년월일 또는 사번', '명세서에 들어갑니다 (근로자 확인용)', ' maxlength="30"') +
       txt('joined', '입사일', '예: 2024-03-02', ' maxlength="20"') +
@@ -1343,7 +1346,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     e.name = base.name;
     var fd = form.elements;
     ['active', 'np', 'hi', 'ltc', 'ei', 'otExemptOk', 'attOff', 'attGeo'].forEach(function (k) { if (fd[k]) e[k] = !!fd[k].checked; });
-    ['nation', 'idno', 'joined', 'left', 'bank', 'account', 'holder', 'memo'].forEach(function (k) { if (fd[k]) e[k] = String(fd[k].value || '').trim(); });
+    ['nation', 'idno', 'joined', 'left', 'bank', 'account', 'holder', 'memo', 'outFix'].forEach(function (k) { if (fd[k]) e[k] = String(fd[k].value || '').trim(); });
     if (e.left) e.left = P.parseJoined(e.left) || e.left;   // v121 퇴사일 2026.11.30 · 20261130 → 2026-11-30 (못 읽으면 그대로 — 저장 전에 막음)
     if (fd.carry) e.memo = P.memoWith(e.memo, !!fd.carry.checked);   // 입사월 근무분 다음 달 합산 (메모 맨 앞 표시 글자)
     ['base', 'hourly', 'bonus', 'dorm', 'insBase', 'otExemptUsed', 'family', 'kids', 'taxRatio'].forEach(function (k) {
@@ -1653,6 +1656,10 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   }
   /** 사람마다 근거 문장: 위치 기록이 시작된 사람은 그날부터 실측 */
   function ioBasisFor(r, T) {
+    var fx = r && r.fix ? ' 이 사람은 「직원 설정」의 퇴근 시각 고정에 따라 퇴근을 매일 ' + r.fix + '으로 찍습니다' + (r.since ? ' (위치 기록 날은 출근 = 그날 첫 도착, 근무시간 = 출근부터 ' + r.fix + '까지에서 점심 1시간을 뺀 시간)' : '') + '.' : '';
+    return ioBasisFor0(r, T) + fx;
+  }
+  function ioBasisFor0(r, T) {
     var last = T.days[T.days.length - 1];
     if (!r || !r.since || r.since > last) return ioBasis(T);
     var s = '출근 · 퇴근 시각은 ' + (r.since > T.days[0] ? dotDate(r.since) + '부터 ' : '') + '휴대폰 위치 기록(회사 반경 도착 · 출발 시각)입니다. 출근 = 그날 첫 도착, 퇴근 = 마지막 출발이며, 근무시간은 회사에 있던 시간에서 점심(12:00~13:00)과 외출을 뺀 시간입니다. 「관리자 입력」은 기록이 빠진 날 관리자가 사유와 함께 넣은 시각입니다.';
@@ -1672,7 +1679,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       return '<th class="n' + (isHol(dt) ? ' hol' : '') + '" scope="col">' + dayHead(dt) + '</th>';
     }).join('') + '<th class="sum1" scope="col">출근</th><th class="sum1" scope="col">연차</th><th class="sum1" scope="col">결근</th><th class="sum1" scope="col">근무시간</th></tr>';
     var body = T.rows.map(function (r) {
-      return '<tr' + (r.salaried ? ' class="sal"' : '') + '><td class="name"><button class="linkish" data-io="' + esc(r.name) + '">' + esc(r.name) + '</button>' + (r.salaried ? ' <span class="pill off">월급제</span>' : '') + (r.since ? ' <span class="pill ok" title="휴대폰 위치 기록">위치</span>' : '') + '</td>' +
+      return '<tr' + (r.salaried ? ' class="sal"' : '') + '><td class="name"><button class="linkish" data-io="' + esc(r.name) + '">' + esc(r.name) + '</button>' + (r.salaried ? ' <span class="pill off">월급제</span>' : '') + (r.since ? ' <span class="pill ok" title="휴대폰 위치 기록">위치</span>' : '') + (r.fix ? ' <span class="pill ok" title="퇴근 시각 고정 (직원 설정)">퇴근 ' + esc(r.fix) + '</span>' : '') + '</td>' +
         r.days.map(function (x) {
           var cls = (isHol(x.d) ? 'hol' : '') + (x.t === 'future' ? ' future' : '') + (x.t === 'pre' || x.t === 'post' ? ' prejoin' : '');
           var tip = x.note || (x.t === 'pre' ? '입사 전' : x.t === 'post' ? '퇴사' : '');
@@ -1787,9 +1794,14 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   function geoAutoUrl(key, t) { return API + '?fn=geo&t=' + t + '&k=' + key; }
   function ioGeoBasisAll(T) {
     var g = T.rows.filter(function (r) { return r.since && r.since <= T.days[T.days.length - 1]; });
-    if (!g.length) return '';
+    if (!g.length) return ioFixBasisAll(T);
     return ' ● 표시한 사람(' + g.map(function (r) { return r.name + (r.since > T.days[0] ? ' ' + dotDate(r.since) + '부터' : ''); }).join(', ') +
-      ')은 휴대폰 위치 기록(회사 반경 도착 · 출발 시각)입니다 — 출근 = 그날 첫 도착, 퇴근 = 마지막 출발, 「없음」 = 그날 위치 기록 없음, — = 한쪽 기록이 빠짐.';
+      ')은 휴대폰 위치 기록(회사 반경 도착 · 출발 시각)입니다 — 출근 = 그날 첫 도착, 퇴근 = 마지막 출발, 「없음」 = 그날 위치 기록 없음, — = 한쪽 기록이 빠짐.' + ioFixBasisAll(T);
+  }
+  /** 퇴근 시각 고정인 사람 (직원 설정) — 인쇄 · 엑셀 근거 글 */
+  function ioFixBasisAll(T) {
+    var f = T.rows.filter(function (r) { return r.fix; });
+    return f.length ? ' ' + f.map(function (r) { return r.name + ' 퇴근 ' + r.fix; }).join(', ') + ' — 「직원 설정」의 퇴근 시각 고정(매일 같은 시각).' : '';
   }
   function geoCard() {
     var G = geoD(), ppl = geoPeople();

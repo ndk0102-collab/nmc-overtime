@@ -756,7 +756,7 @@ body.pvon{overflow:hidden}
     o = o || {};
     var mode = o.qty != null && o.price != null ? 'qp' : 'amt';
     return { k: 'x', lid: o.lid || '', name: o.name || '', spec: o.spec || '', qty: o.qty == null ? '' : String(o.qty), unit: o.unit || '', price: o.price == null ? '' : String(o.price),
-      supply: o.supply == null ? '' : String(o.supply), cat: o.cat || '기타', memo: o.memo || '', mode: mode };
+      supply: o.supply == null ? '' : String(o.supply), cat: o.cat || '기타', memo: o.memo || '', mode: mode, po: o.po || '' };   // po: 발주서 기타 품목에서 온 줄 (2026-12-21)
   }
   function loadDraft(ids) {
     S.F = null; S.busy = true; render();
@@ -765,6 +765,7 @@ body.pvon{overflow:hidden}
       var F = blankForm();
       F.from = 'box'; F.date = d.date; F.cust = d.cust; F.site = d.site; F.addr = d.addr || ''; F.linked = d.linked || []; F.boxType = d.type;   // v60: 발주서의 현장 주소
       F.lines = d.lines.map(function (l0) {   // 규격 1-4mm · SBR 포장은 비고 (2026-11-24, 서버 초안의 예전 자동 규격도 바꿈)
+        if (l0.k === 'x') { var xl = xLine(l0); if (l0.qty != null && l0.qty !== '') xl.mode = 'qp'; return xl; }   // 2026-12-21 발주서 기타 품목 (바인더 · 프라이머 등) → 기타 항목 줄
         var l = stdLine(Object.assign({ k: 's' }, l0, SPEC_CHIPS.indexOf(l0.prod) >= 0 ? { spec: SPEC_STD } : {})), o = sLine({ rid: l.rid, prod: l.prod, color: l.color, name: l.name, spec: l.spec, qty: l.qty, price: l.price, psrc: l.psrc, memo: l.memo });
         o.specAuto = o.spec === specDef(o.prod, o.color);
         return o;
@@ -1347,6 +1348,7 @@ body.pvon{overflow:hidden}
       lines: F.lines.map(function (l) {
         if (l.k === 's') return { k: 's', rid: l.rid, prod: l.prod, color: l.color, name: String(l.name).trim(), spec: String(l.spec).trim(), qty: num(l.qty), price: num(l.price), memo: String(l.memo).trim() };
         var o = { k: 'x', lid: l.lid, name: String(l.name).trim(), spec: String(l.spec).trim(), unit: String(l.unit).trim(), cat: l.cat, memo: String(l.memo).trim() };
+        if (l.po) o.po = l.po;   // 발주서 기타 품목 (같은 줄이 다른 명세서에 또 들어가지 않게)
         if (l.mode === 'qp') { o.qty = num(l.qty); o.price = num(l.price); } else o.supply = num(l.supply);
         return o;
       }) };

@@ -92,7 +92,8 @@
     bank: '', account: '', holder: '', memo: '',
     left: '',   // v121 퇴사일 (2026-12-10 지시: 퇴사한 직원은 퇴사한 달까지 급여, 다음 달부터 뺌): 이 날까지 근무. 비면 재직 중
     attOff: false,  // 2026-12-19 출퇴근 기록에서 뺌 (대표 등 — 「직원 설정」에서 켜고 끔)
-    attGeo: false   // 2026-12-19 휴대폰 위치(회사 도착 · 출발)로 출퇴근 기록 — 첫 기록 날부터 실측 시각
+    attGeo: false,  // 2026-12-19 휴대폰 위치(회사 도착 · 출발)로 출퇴근 기록 — 첫 기록 날부터 실측 시각
+    outFix: ''      // 2026-12-21 퇴근 시각 고정 'HH:MM' (출퇴근부의 퇴근이 매일 이 시각 — 위치 기록 대상이면 출근 = 그날 첫 도착). 비면 정규 퇴근 · 위치 기록대로
   };
 
   /* 국민연금 사업장 적용 제외 국적 (국민연금공단 국가별 적용 현황) — 우즈베키스탄은 E-9 협정 면제 */
@@ -741,6 +742,8 @@
   var IO_LUNCH = [720, 780];   // 점심 12:00~13:00
   function hmMin(s, d) { var m = /^(\d{1,2}):(\d{2})$/.exec(String(s == null ? '' : s).trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : d; }
   function minHm(t) { t = Math.max(0, Math.round(t)); return pad2(Math.floor(t / 60) % 24) + ':' + pad2(t % 60); }
+  /** 퇴근 시각 고정 'HH:MM' → 분 (없거나 잘못되면 null) */
+  function fixMin(s) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(s == null ? '' : s).trim()) ? hmMin(String(s).trim(), null) : null; }
   function lunchIn(a, b) { return Math.max(0, Math.min(b, IO_LUNCH[1]) - Math.max(a, IO_LUNCH[0])); }
   /** t부터 w분 일한 뒤의 시각 (점심은 건너뜀) */
   function workAfter(t, w) {
@@ -769,7 +772,8 @@
     if (o.left && date > o.left) { r.t = 'post'; return r; }
     if (o.today && date > o.today) { r.t = 'future'; return r; }
     var cfg = o.cfg || config({});
-    var IN = hmMin(cfg.inTime, 480), OUT = hmMin(cfg.outTime, 1020), OTS = hmMin(cfg.otStart, 1050);
+    var FIX = fixMin(o.fix);   // 퇴근 시각 고정 (직원 설정) — 정규 퇴근 대신 이 시각, 잔업 기록으로 늘리지 않음
+    var IN = hmMin(cfg.inTime, 480), OUT = FIX != null && FIX > IN ? FIX : hmMin(cfg.outTime, 1020), OTS = hmMin(cfg.otStart, 1050);
     var ot = Math.max(0, Number(o.ot) || 0), notes = [];
     var atts = (o.atts || []).filter(function (a) { var k = a && ATT_KINDS[a.kind]; return k && k !== 'adj'; });
     var full = atts.filter(function (a) { var k = ATT_KINDS[a.kind]; return k === 'day' || k === 'paid'; })[0];
@@ -781,6 +785,7 @@
     if (dayType(date, o.holidays || [], cfg) !== 'weekday') {
       if (!ot) { r.t = 'off'; return r; }
       r.t = 'hol'; r.in = minHm(IN); r.out = minHm(workAfter(IN, ot)); r.work = ot; r.ot = ot; r.note = '휴일 근무';
+      if (FIX != null && FIX > IN) { r.out = minHm(FIX); r.work = FIX - IN - lunchIn(IN, FIX); }
       return r;
     }
     var tin = IN, tout = OUT, gone = 0, timed = true;
@@ -799,7 +804,8 @@
       else { gone += m; notes.push((w.length ? w.join(' · ') : '지각·조퇴') + ' ' + minTxt(m)); }
     });
     var work = Math.max(0, (tout - tin) - lunchIn(tin, tout) - gone);
-    if (ot) {
+    if (ot && FIX != null && FIX > IN) r.ot = ot;   // 퇴근 고정: 시각 · 근무시간은 고정 시각 그대로
+    else if (ot) {
       if (tout < OUT) notes.push('잔업 기록 ' + hrs(ot) + '시간 (일찍 간 날 — 확인 필요)');
       else tout = OTS + ot;
       work += ot; r.ot = ot;
@@ -862,6 +868,21 @@
     var lateNotes = atts.filter(function (a) { return a.kind === '지각·조퇴' && Number(a.min); }).map(function (a) {
       var w = attWhy(a.memo); return (w.length ? w.join(' · ') : '지각·조퇴') + ' ' + minTxt(Number(a.min)) + ' (근태 기록)';
     });
+    var FIX = fixMin(o.fix), arr = FIX == null ? [] : (o.evs || []).filter(function (e) { return e && e.kind === '도착' && /^\d{2}:\d{2}$/.test(e.time); })
+      .map(function (e) { return hmMin(e.time, 0); }).sort(function (a, b) { return a - b; });
+    if (arr.length && arr[0] < FIX) {   // 퇴근 시각 고정 (직원 설정, 2026-12-21): 출근 = 그날 첫 도착, 퇴근 = 고정 시각 — 출발 · 잠깐 나갔다 온 기록과 관계없이
+      var fsrc = [], a0 = arr[0], pmH = !!half && /오후/.test(half.memo || '') && !/오전/.test(half.memo || ''), end = pmH ? Math.max(a0, IO_LUNCH[0]) : FIX;
+      (o.evs || []).forEach(function (e) { if (e && e.src && fsrc.indexOf(e.src) < 0) fsrc.push(e.src); });
+      r.t = 'geo'; r.half = !!half; r.src = fsrc.join(' · '); r.in = minHm(a0);
+      if (o.today && date === o.today) { notes.push('근무 중'); r.workUnknown = true; }
+      else { r.out = minHm(end); r.work = Math.max(0, end - a0 - lunchIn(a0, end)); }
+      if (hol) notes.unshift('휴일 출근');
+      if (half) notes.push(halfTxt(half));
+      notes = notes.concat(lateNotes);
+      if (adm.length) notes.push('관리자 입력: ' + adm.join(', '));
+      r.note = notes.join(' · ');
+      return r;
+    }
     if (!vs.length) {
       if (hol) { r.t = 'off'; if (ot) r.note = '휴일 근무 기록 ' + hrs(ot) + '시간 · 위치 기록 없음'; return r; }
       if (o.today && date === o.today) { r.t = 'wait'; r.note = half ? halfTxt(half) : ''; return r; }
@@ -914,8 +935,9 @@
     var rows = (names || []).map(function (nm) {
       var e = employee(settings[nm] || { name: nm }), J = parseJoined(e.joined), L = leftOf(e);
       var since = e.attGeo && geo.since ? String(geo.since[nm] || '') : '';   // 위치 기록 대상: 첫 기록 날부터 실측, 그 전은 계산
+      var fix = fixMin(e.outFix) != null ? String(e.outFix).trim() : '';   // 퇴근 시각 고정 (직원 설정)
       var list = days.map(function (dt) {
-        var o = { cfg: cfg, holidays: d.holidays || [], ot: (ot[nm] || {})[dt], atts: (att[nm] || {})[dt], join: J, left: L, today: d.today || '' };
+        var o = { cfg: cfg, holidays: d.holidays || [], ot: (ot[nm] || {})[dt], atts: (att[nm] || {})[dt], join: J, left: L, today: d.today || '', fix: fix };
         if (since && dt >= since) { o.evs = (gev[nm] || {})[dt] || []; return geoDay(dt, o); }
         return inOutDay(dt, o);
       });
@@ -930,7 +952,7 @@
         if (x.t === 'none') s.missing++;
         s.work += x.work; s.ot += x.ot;
       });
-      return { name: nm, salaried: workers.indexOf(nm) < 0 && !!settings[nm], join: J, left: L, days: list, sum: s, geo: !!e.attGeo, since: since };
+      return { name: nm, salaried: workers.indexOf(nm) < 0 && !!settings[nm], join: J, left: L, days: list, sum: s, geo: !!e.attGeo, since: since, fix: fix };
     });
     return { ym: ym, days: days, cfg: cfg, rows: rows };
   }
@@ -951,6 +973,6 @@
     maskAccount: maskAccount, nextMonthDay: nextMonthDay, monthLabel: monthLabel, monthDays: monthDays, fixedAmt: fixedAmt,
     CARRY_TAG: CARRY_TAG, carryOf: carryOf, memoText: memoText, memoWith: memoWith, carryPrev: carryPrev, ymShift: ymShift,
     leftOf: leftOf, goneIn: goneIn,
-    inOutDay: inOutDay, inOutMonth: inOutMonth, hmMin: hmMin, minHm: minHm, attWhy: attWhy, geoDay: geoDay, geoVisits: geoVisits
+    inOutDay: inOutDay, inOutMonth: inOutMonth, hmMin: hmMin, minHm: minHm, attWhy: attWhy, geoDay: geoDay, geoVisits: geoVisits, fixMin: fixMin
   };
 });

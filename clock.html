@@ -127,8 +127,10 @@ ol.steps b { color: var(--blue-d); }
     }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   }
 
-  function dayOf(evs) {   // 그날 출근 = 첫 도착, 퇴근 = 마지막 출발 (관리자 화면과 같은 기준의 간단한 표시)
+  function dayOf(evs, date) {   // 그날 출근 = 첫 도착, 퇴근 = 마지막 출발 (관리자 화면과 같은 기준의 간단한 표시)
     var a = evs.filter(function (e) { return e.kind === '도착'; }), b = evs.filter(function (e) { return e.kind === '출발'; });
+    var fx = S.me && /^\d{2}:\d{2}$/.test(String(S.me.fix || '')) ? S.me.fix : '';   // 2026-12-21 퇴근 시각 고정 (관리자 「직원 설정」): 지난 날 퇴근 = 그 시각
+    if (fx && a.length && a[0].time < fx) return { in: a[0].time, out: date && date < S.me.today ? fx : '', fix: fx };
     return { in: a.length ? a[0].time : '', out: b.length ? b[b.length - 1].time : '' };
   }
   function autoUrl(t) { return API + '?fn=geo&t=' + t + '&k=' + S.k; }
@@ -171,7 +173,7 @@ ol.steps b { color: var(--blue-d); }
       app.innerHTML = '<header><h1>출퇴근 기록</h1></header>' + (S.err ? '<div class="card"><p class="msg err">' + esc(S.err) + '</p><button type="button" class="btn" data-act="reload">다시 불러오기</button></div>' : '<p class="muted">불러오는 중…</p>');
       bind(); return;
     }
-    var todayEv = (me.events || []).filter(function (e) { return e.date === me.today; }), td = dayOf(todayEv);
+    var todayEv = (me.events || []).filter(function (e) { return e.date === me.today; }), td = dayOf(todayEv, me.today);
     var byDay = {};
     (me.events || []).forEach(function (e) { (byDay[e.date] = byDay[e.date] || []).push(e); });
     var days = Object.keys(byDay).sort().reverse();
@@ -179,7 +181,7 @@ ol.steps b { color: var(--blue-d); }
     app.innerHTML =
       '<header><h1>출퇴근 기록</h1><small>' + esc(me.company || '') + '</small></header>' +
       '<section class="card"><div class="who"><b>' + esc(me.name) + '</b><span class="muted">' + md(me.today) + ' ' + esc(me.now || '') + ' 기준</span></div>' +
-      '<div class="today"><div><small>출근 (첫 도착)</small><strong>' + (td.in || '—') + '</strong></div><div><small>퇴근 (마지막 출발)</small><strong>' + (td.out || '—') + '</strong></div></div>' +
+      '<div class="today"><div><small>출근 (첫 도착)</small><strong>' + (td.in || '—') + '</strong></div><div><small>' + (me.fix ? '퇴근 (' + esc(me.fix) + ' 고정)' : '퇴근 (마지막 출발)') + '</small><strong>' + (td.out || (td.fix ? '근무 중' : '—')) + '</strong></div></div>' +
       (todayEv.length ? '<p class="muted" style="margin:6px 0 0;font-size:14px">오늘 기록: ' + todayEv.map(function (e) { return esc(e.time + ' ' + e.kind + ' (' + srcTxt(e.src) + ')'); }).join(' · ') + '</p>' : '<p class="muted" style="margin:6px 0 0;font-size:14px">오늘 기록이 아직 없습니다.</p>') +
       '<div class="btns"><button type="button" class="btn big in" data-punch="in"' + (S.busy || !siteOk ? ' disabled' : '') + '>' + (S.busy === 'in' ? '<span class="spin"></span>' : '') + '출근</button>' +
       '<button type="button" class="btn big out" data-punch="out"' + (S.busy || !siteOk ? ' disabled' : '') + '>' + (S.busy === 'out' ? '<span class="spin"></span>' : '') + '퇴근</button></div>' +
@@ -193,7 +195,7 @@ ol.steps b { color: var(--blue-d); }
       (S.os === 'ios' ? iosSteps() : androidSteps()) +
       '<p class="tip">확인: 설정한 다음 회사에 들어오거나 나가면 위 \'오늘 기록\'에 <b>위치 자동</b>이 생깁니다 (이 화면을 다시 열면 보입니다).</p></section>' +
       '<section class="card"><h2>최근 2주 기록</h2>' + (days.length ? '<table><thead><tr><th>날짜</th><th>출근</th><th>퇴근</th><th>기록</th></tr></thead><tbody>' +
-        days.map(function (d) { var x = dayOf(byDay[d]); return '<tr><td>' + md(d) + '</td><td>' + (x.in || '—') + '</td><td>' + (x.out || '—') + '</td><td class="muted" style="font-size:13px">' + byDay[d].map(function (e) { return esc(e.time + ' ' + e.kind); }).join(', ') + '</td></tr>'; }).join('') +
+        days.map(function (d) { var x = dayOf(byDay[d], d); return '<tr><td>' + md(d) + '</td><td>' + (x.in || '—') + '</td><td>' + (x.out || (x.fix && d === me.today ? '근무 중' : '—')) + '</td><td class="muted" style="font-size:13px">' + byDay[d].map(function (e) { return esc(e.time + ' ' + e.kind); }).join(', ') + '</td></tr>'; }).join('') +
         '</tbody></table>' : '<p class="muted">아직 기록이 없습니다.</p>') + '</section>' +
       '<p class="foot">회사 반경에 들어오고 나간 시각만 기록됩니다. 회사 밖 위치 · 이동 경로는 기록하지 않습니다. 이 화면 주소와 위 두 주소는 본인 전용입니다 — 다른 사람에게 보내지 마십시오.<br>' +
       (S.os === 'ios' ? '이 화면을 홈 화면에 두려면: Safari 아래 공유 버튼(네모에 위 화살표) → [홈 화면에 추가].' : '이 화면을 홈 화면에 두려면: Chrome 오른쪽 위 [⋮] → [홈 화면에 추가].') + '</p>';

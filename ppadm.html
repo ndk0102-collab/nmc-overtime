@@ -139,7 +139,7 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
   <header class="top">
     <div>
       <h1><span>NMC</span>성과점수 관리</h1>
-      <p class="sub">인사규정 제7장의2 · 별표 9 — 기록 확인 · 월 확정 · 적립과 특별 승급 판정 · 현황판 · 설정</p>
+      <p class="sub">인사규정 제7장의2 · 별표 9 — 기록 확정 · 적립과 특별 승급 판정 · 현황판 · 설정 (2026-12-21부터 직원 기록 · 확정은 잔업 앱 안에서, 확정 즉시 집계)</p>
     </div>
     <nav class="nav" aria-label="화면 이동" data-nmc-slot data-nmc-hub="manage.html" data-nmc-hub-name="관리자">
       <a class="nmc-menu" href="manage.html" data-nmc-menu aria-haspopup="dialog" aria-label="전체 메뉴" title="전체 메뉴"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg><span>메뉴</span></a>
@@ -153,7 +153,6 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
   <div id="main" hidden>
     <div class="tabs" role="tablist" id="tabs">
       <button class="tab" role="tab" data-p="wait" aria-selected="true">확정 대기<span class="cnt" id="cWait" hidden></span></button>
-      <button class="tab" role="tab" data-p="close" aria-selected="false">월 확정</button>
       <button class="tab" role="tab" data-p="acc" aria-selected="false">적립 · 승급</button>
       <button class="tab" role="tab" data-p="board" aria-selected="false">현황판</button>
       <button class="tab" role="tab" data-p="year" aria-selected="false">연말 처리</button>
@@ -173,7 +172,7 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
       </div>
       <div class="row" style="margin:0 0 8px">
         <label class="f"><input type="checkbox" id="chkAll"> 전체 선택</label>
-        <button class="btn sm" type="button" id="bConf" disabled>선택 확인</button>
+        <button class="btn sm" type="button" id="bConf" disabled hidden>선택 확인</button>
         <button class="btn sm ok" type="button" id="bFin" disabled>선택 확정</button>
         <button class="btn sm red" type="button" id="bRej" disabled>선택 반려</button>
         <span class="small" id="selInfo"></span>
@@ -196,15 +195,15 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
     <section class="pane panel" id="pAcc" hidden>
       <div class="row" style="margin:0 0 6px"><h2 style="margin:0">적립 · 승급</h2><span style="flex:1"></span>
         <label class="f">연도 <select id="aYear"></select></label><button class="btn ghost" type="button" id="csvBtn">엑셀 내려받기</button></div>
-      <p class="hint" id="aHint">월 확정된 점수만 셉니다. 판정은 지금까지의 적립 합계로 다음 1월 1일 판정을 미리 계산한 값(연말 예상)입니다.</p>
+      <p class="hint" id="aHint">확정된 점수만 셉니다 (확정 즉시 반영). 판정은 지금까지의 적립 합계로 다음 1월 1일 판정을 미리 계산한 값(연말 예상)입니다.</p>
       <div class="tbox"><table class="t" id="aTable"></table></div>
     </section>
 
     <!-- 현황판 -->
     <section class="pane panel" id="pBoard" hidden>
       <div class="row" style="margin:0 0 6px"><h2 style="margin:0">현황판</h2><span style="flex:1"></span>
-        <label class="f">확정분 <select id="bYm"></select></label><button class="btn" type="button" id="printBtn">인쇄</button></div>
-      <p class="hint">직원 화면 › 성과점수 › 현황 탭에 월 확정과 동시에 게시됩니다. 금액은 현황판에 나오지 않습니다. 인쇄는 A4 세로 1장입니다.</p>
+        <label class="f">기준 달 <select id="bYm"></select></label><button class="btn" type="button" id="printBtn">인쇄</button></div>
+      <p class="hint">직원 화면(잔업 앱 › 전체 현황 › 성과점수 현황)에 확정 즉시 게시됩니다. 금액은 현황판에 나오지 않습니다. 인쇄는 A4 세로 1장입니다.</p>
       <div id="printArea">
         <p class="ptitle" id="pTitle"></p>
         <p class="psub" id="pSub" hidden></p>
@@ -340,8 +339,7 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
       var c = d.counts || {}, wait = (c['제출'] || 0) + (c['확인'] || 0);
       var cw = $('cWait'); cw.hidden = !wait; cw.textContent = wait;
       $('wKpi').innerHTML =
-        '<div class="kpi"><div class="k">확정할 달</div><div class="v">' + d.open.slice(0, 4) + '년 ' + Number(d.open.slice(5, 7)) + '월</div></div>' +
-        '<div class="kpi' + (d.today > d.openDue ? ' bad' : '') + '"><div class="k">월 확정 기한</div><div class="v">' + md(d.openDue) + '</div></div>' +
+        '<div class="kpi' + (wait ? ' bad' : '') + '"><div class="k">확정 대기</div><div class="v">' + n0(wait) + '건</div></div>' +
         '<div class="kpi"><div class="k">제출 · 확인</div><div class="v">' + n0(c['제출'] || 0) + ' · ' + n0(c['확인'] || 0) + '건</div></div>' +
         '<div class="kpi' + (d.unconfirmed ? ' bad' : '') + '"><div class="k">미확인 (제출 후 7일 넘음)</div><div class="v">' + n0(d.unconfirmed) + '건</div></div>' +
         '<div class="kpi' + (d.appeals ? ' warn' : '') + '"><div class="k">이의</div><div class="v">' + n0(d.appeals) + '건</div></div>';
@@ -376,7 +374,6 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
         '<td class="formula">' + esc(r.formula) + '</td><td class="n"><b>' + (r.points > 0 ? '+' : '') + n0(r.points) + '</b></td>' +
         '<td class="nw"><span class="pill p' + esc(r.status) + '">' + esc(r.status) + '</span>' + (r.finalMonth ? '<br><span class="small">' + Number(r.finalMonth.slice(5, 7)) + '월분</span>' : '') + (r.reject ? '<br><span class="small" title="' + esc(r.reject) + '">사유 있음</span>' : '') + '</td>' +
         '<td>' + flags + '</td><td><div class="acts">' +
-        (r.status === '제출' ? '<button class="btn sm" type="button" data-a="ok">확인</button>' : '') +
         ((r.status === '제출' || r.status === '확인') ? '<button class="btn sm ok" type="button" data-a="fin">확정</button>' : '') +
         ((r.status === '제출' || r.status === '확인' || (r.status === '확정' && !S.closed(r.finalMonth))) ? '<button class="btn sm red" type="button" data-a="rej">반려</button>' : '') +
         (can ? '<button class="btn sm ghost" type="button" data-a="ed">수정</button>' : '') +
@@ -483,7 +480,7 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
         else if (r && r.pointsSet) rec.points = '';
         readFiles($('eFile').files).then(function (files) {
           $('eGo').disabled = true;
-          return api('adminSave', { rec: rec, reason: why, files: files }, 120000).then(function () { closeModal(); toast(nu ? '기록했습니다 (확인 상태).' : '저장했습니다.'); loadWait(); });
+          return api('adminSave', { rec: rec, reason: why, files: files }, 120000).then(function () { closeModal(); toast(nu ? '기록했습니다 (바로 확정).' : '저장했습니다.'); loadWait(); });
         }).catch(function (e) { $('eGo').disabled = false; m.hidden = false; m.className = 'msg bad'; m.textContent = errText(e); });
       });
     });
@@ -579,7 +576,7 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
     $('aTable').innerHTML = '<tbody><tr><td class="empty">불러오는 중입니다…</td></tr></tbody>';
     api('accrual', { year: $('aYear').value }).then(function (d) {
       ACC = d;
-      $('aHint').textContent = '월 확정된 점수만 셉니다 (' + (d.closed.length ? d.closed.map(function (k) { return Number(k.slice(5, 7)) + '월'; }).join(' · ') + ' 확정분' : '확정된 달 없음') + '). 판정은 지금까지의 적립 합계로 다음 1월 1일 판정을 미리 계산한 값(연말 예상)입니다.' + (d.profit == null ? ' 전년 영업이익 미입력 — 연말 처리 탭에서 넣으면 보류 여부가 반영됩니다.' : '');
+      $('aHint').textContent = '확정된 점수만 셉니다 (확정 즉시 반영). 판정은 지금까지의 적립 합계로 다음 1월 1일 판정을 미리 계산한 값(연말 예상)입니다.' + (d.profit == null ? ' 전년 영업이익 미입력 — 연말 처리 탭에서 넣으면 보류 여부가 반영됩니다.' : '');
       var H = ['성명', '부서 · 라인', '직급 · 호봉', 'Q1', 'Q2', 'Q3', 'Q4', '그 해 점수', '전년 이월', '적립 합계', '연말 예상 판정', '차기 이월', '월 인상액', '일시금', '가점', '특별승진 대상', '100점까지'];
       var h = '<thead><tr>' + H.map(function (x, i) { return '<th' + (i >= 3 && i !== 10 && i !== 15 ? ' class="n"' : '') + '>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + d.rows.map(function (r) {
         return '<tr><td class="nw"><b>' + esc(r.name) + '</b>' + (r.status === '휴직' ? ' <span class="pill pg">휴직</span>' : '') + '</td><td>' + esc(r.dept || '') + '</td><td class="nw">' + (r.grade ? esc(r.gradeName || r.grade) + ' ' + esc(r.step) + '호봉' : '<span class="pill pb">미입력</span>') + (r.stopline ? ' <span class="pill pg">정지선</span>' : '') + '</td>' +
@@ -614,10 +611,10 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
     var go = function () {
       $('bTable').innerHTML = '<tbody><tr><td class="empty">불러오는 중입니다…</td></tr></tbody>';
       return api('board', { ym: sel.value }).then(function (d) {
-        if (!d.basis) { $('bTable').innerHTML = '<tbody><tr><td class="empty">아직 월 확정된 달이 없습니다.</td></tr></tbody>'; $('pTitle').textContent = ''; $('printBtn').disabled = true; return; }
+        if (!d.rows.length) { $('bTable').innerHTML = '<tbody><tr><td class="empty">성과점수 대상 직원이 없습니다.</td></tr></tbody>'; $('pTitle').textContent = ''; $('printBtn').disabled = true; return; }
         $('printBtn').disabled = false;
-        $('pTitle').textContent = '성과점수 현황 — ' + d.basis.slice(0, 4) + '년 ' + Number(d.basis.slice(5, 7)) + '월 확정분';
-        $('pSub').textContent = '확정일 ' + String(d.closedAt).slice(0, 10) + ' · 적립 합계 순 · 인사규정 제57조의4';
+        $('pTitle').textContent = '성과점수 현황 — ' + d.basis.slice(0, 4) + '년 ' + Number(d.basis.slice(5, 7)) + '월 기준';
+        $('pSub').textContent = '확정된 점수 · 출력 ' + new Date().toLocaleDateString('ko-KR') + ' · 적립 합계 순 · 인사규정 제57조의4';
         var H = ['성명', '부서 · 라인', '당월', 'Q1', 'Q2', 'Q3', 'Q4', '그 해 점수', '전년 이월', '적립 합계', '100점까지', '순위', '특별승진 대상'];
         $('bTable').innerHTML = '<thead><tr>' + H.map(function (x, i) { return '<th' + (i >= 2 && i <= 11 ? ' class="n"' : i === 12 ? ' class="c"' : '') + '>' + x + '</th>'; }).join('') + '</tr></thead><tbody>' + d.rows.map(function (r) {
           return '<tr><td class="nw"><b>' + esc(r.name) + '</b>' + (r.status ? ' <span class="pill pg">' + esc(r.status) + '</span>' : '') + '</td><td>' + esc(r.dept || '') + '</td><td class="n">' + n0(r.month) + '</td>' +
@@ -626,13 +623,11 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
         }).join('') + '</tbody>';
       }, function (e) { $('bTable').innerHTML = '<tbody><tr><td class="empty">' + esc(errText(e)) + '</td></tr></tbody>'; });
     };
-    if (sel.options.length) return go();
-    return api('months').then(function (m) {
-      S.months = m;
-      var closed = m.rows.filter(function (r) { return r.closedAt; });
-      sel.innerHTML = closed.length ? closed.map(function (r) { return '<option value="' + r.ym + '">' + r.ym.slice(0, 4) + '년 ' + Number(r.ym.slice(5, 7)) + '월</option>'; }).join('') : '<option value="">확정된 달 없음</option>';
-      return go();
-    }, function (e) { $('bTable').innerHTML = '<tbody><tr><td class="empty">' + esc(errText(e)) + '</td></tr></tbody>'; });
+    if (!sel.options.length) {   // v152: 확정 즉시 반영 — 기록 시작 달부터 이번 달까지
+      var now = new Date(), cur = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2);
+      sel.innerHTML = monthsFrom(cur < '2027-01' ? '2027-01' : cur).map(function (k) { return '<option value="' + k + '">' + k.slice(0, 4) + '년 ' + Number(k.slice(5, 7)) + '월</option>'; }).join('');
+    }
+    return go();
   }
   $('bYm').addEventListener('change', loadBoard);
   $('printBtn').addEventListener('click', function () { window.print(); });
