@@ -5,15 +5,18 @@
   계산서 화면을 회사 서버로 보냅니다. 서버가 화면을 읽어 확인한 뒤 공문함 · 장부에 넣습니다.
   (GitHub 자동 작업이 하는 일과 같습니다 — GitHub 컴퓨터는 해외에 있어 이 사이트에 접속하지 못합니다.)
 
-  · 작업 스케줄러가 30분마다(이 사용자가 로그인해 있을 때) 창 없이 실행합니다. 처리할 건이 없으면 서버에 한 번 묻고 끝납니다.
-  · 인증: 이 컴퓨터에서 만든 열쇠(이 윈도우 사용자만 풀 수 있게 잠가 둠). 서버에는 열쇠의 해시만 있습니다.
-  · 비밀번호 칸 · 주민번호 칸에는 아무것도 넣지 않습니다. 승인 · 거부 · 발행 같은 단추는 누르지 않습니다. 파일을 받지 않습니다.
+  · 작업 스케줄러가 30분마다 창 없이 실행합니다. 설치 때 관리자 확인([예])을 받으면 로그인하지 않아도 실행하고(절전 중이면 깨워서),
+    못 받으면 이 사용자가 로그인해 있을 때만 실행합니다. 처리할 건이 없으면 서버에 한 번 묻고 끝납니다.
+  · 인증: 이 컴퓨터에서 만든 열쇠(이 컴퓨터에서만 풀리게 잠가 사용자 폴더에 둠 — 로그인 없이 도는 작업도 풀 수 있게). 서버에는 열쇠의 해시만 있습니다.
+  · 비밀번호 칸 · 주민번호 칸에는 아무것도 넣지 않습니다. 승인 · 거부 · 발행 같은 단추는 누르지 않습니다. 사이트에서 파일을 받지 않습니다.
+  · 새 판: 작업은 run.ps1을 실행합니다. run.ps1과 이 파일은 저장소 main의 inv-pc/latest.txt(커밋 · 파일별 SHA-256)를 보고,
+    다르면 그 커밋의 파일을 받아 SHA-256이 맞을 때만 바꿉니다(다음 실행부터 적용).
   · 이 컴퓨터에 남기는 것: 이 프로그램이 있는 폴더의 열쇠 파일(key.dat, 잠김)과 실행 기록(log.txt — 사이트 이름과 결과만). 브라우저는 매번 빈 임시 프로필로 열고 지웁니다.
-  · 내려받는 것 없음: 윈도우에 들어 있는 PowerShell과 이미 깔린 Chrome(없으면 Edge)만 씁니다.
+  · 따로 까는 것 없음: 윈도우에 들어 있는 PowerShell과 이미 깔린 Chrome(없으면 Edge)만 씁니다.
 
-  사용:  (없음) 한 번 실행 · -Setup 처음 설치(연결 신청 → 작업 스케줄러 등록 → 승인 기다림 → 한 번 읽기) · -Pair · -Install · -Uninstall · -Status
+  사용:  (없음) 한 번 실행 · -Setup 설치(연결 신청 → 승인 기다림 → 작업 스케줄러 등록 · 시험 실행) · -Pair · -Install · -Uninstall · -Status
 #>
-param([switch]$Pair, [switch]$Install, [switch]$Uninstall, [switch]$Status, [switch]$Setup)
+param([switch]$Pair, [switch]$Install, [switch]$Uninstall, [switch]$Status, [switch]$Setup, [switch]$Elevated, [string]$TaskUser = '')
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -28,6 +31,9 @@ New-Item -ItemType Directory -Force -Path $Home0 | Out-Null
 $KeyFile = Join-Path $Home0 'key.dat'
 $LogFile = Join-Path $Home0 'log.txt'
 $TaskName = 'NMC 계산서 읽기'
+$Repo = 'https://raw.githubusercontent.com/ndk0102-collab/nmc-overtime/'
+$Mode = $(try { if ([Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0 -and $OnWin) { '로그인 없이' } else { '로그인 상태' } } catch { '' })   # 세션 0 = 로그인 없이 도는 작업
+$Ver = $(try { if ($PSCommandPath) { (Get-FileHash -Algorithm SHA256 -LiteralPath $PSCommandPath).Hash.Substring(0, 7).ToLowerInvariant() } else { '' } } catch { '' })
 $T0 = Get-Date
 $Hosts = @{ ecount = '(^|\.)ecount\.com$'; taxbill365 = '(^|\.)taxbill365\.com$'; unipost = '(^|\.)unipost\.co\.kr$'; smartbill = '(^|\.)smartbill\.co\.kr$'; bolta = '(^|\.)bolta\.io$' }
 $Names = @{ ecount = '이카운트'; taxbill365 = 'TaxBill365'; unipost = '유니포스트'; smartbill = '스마트빌'; bolta = '볼타' }
@@ -51,22 +57,33 @@ function Sha256Hex([string]$s) {
   try { $h = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($s)) } finally { $sha.Dispose() }
   return (($h | ForEach-Object { $_.ToString('x2') }) -join '')
 }
-function Lock-Text([string]$s) {
+function Lock-Text([string]$s) {   # 이 컴퓨터에서만 풀림(DPAPI LocalMachine). 파일은 사용자 폴더 안이라 이 사용자 · 관리자만 읽음
   if ($OnWin) {
     Add-Type -AssemblyName System.Security
-    $b = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($s), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
-    return 'dpapi:' + [Convert]::ToBase64String($b)
+    $b = [Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($s), $null, [Security.Cryptography.DataProtectionScope]::LocalMachine)
+    return 'dpapim:' + [Convert]::ToBase64String($b)
   }
   return 'plain:' + $s   # 윈도우가 아닌 곳(작업 공간 시험)만
 }
 function Unlock-Text([string]$t) {
-  if ($t.StartsWith('dpapi:')) {
+  if ($t.StartsWith('dpapim:') -or $t.StartsWith('dpapi:')) {
     Add-Type -AssemblyName System.Security
-    $b = [Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($t.Substring(6)), $null, [Security.Cryptography.DataProtectionScope]::CurrentUser)
+    $m = $(if ($t.StartsWith('dpapim:')) { [Security.Cryptography.DataProtectionScope]::LocalMachine } else { [Security.Cryptography.DataProtectionScope]::CurrentUser })
+    $b = [Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($t.Substring($t.IndexOf(':') + 1)), $null, $m)
     return [Text.Encoding]::UTF8.GetString($b)
   }
   if ($t.StartsWith('plain:') -and -not $OnWin) { return $t.Substring(6) }
   throw 'key-format'
+}
+function Fix-KeyScope {   # 예전 열쇠(이 사용자 잠금)를 이 컴퓨터 잠금으로 다시 잠금 — 같은 열쇠라 다시 승인할 필요 없음
+  if (-not $OnWin -or -not (Test-Path -LiteralPath $KeyFile)) { return }
+  try {
+    $t = (Get-Content -LiteralPath $KeyFile -Raw).Trim()
+    if (-not $t.StartsWith('dpapi:')) { return }
+    $k = Unlock-Text $t
+    Set-Content -LiteralPath $KeyFile -Value (Lock-Text $k) -Encoding ASCII
+    Say '열쇠를 이 컴퓨터 잠금으로 바꿈 (로그인 없이 실행 대비)'
+  } catch { }
 }
 function Get-Key([switch]$Make) {
   if (Test-Path -LiteralPath $KeyFile) { return (Unlock-Text ((Get-Content -LiteralPath $KeyFile -Raw).Trim())) }
@@ -571,6 +588,40 @@ function Read-One($it) {   # 한 건 → @{ html; note } 또는 @{ fail; note; h
   }
 }
 
+function Update-Self {   # 저장소 main의 inv-pc/latest.txt = "커밋 SHA256(nmc-inv.ps1) SHA256(run.ps1)" — 다르면 그 커밋의 파일을 받아 해시가 맞을 때만 바꿈(다음 실행부터)
+  if ($Test -or -not $OnWin) { return }
+  try {
+    $t = [string]$env:NMC_INV_LATEST   # run.ps1이 이미 받아 둔 것
+    if (-not $t) { $t = [string](Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -Uri ($Repo + 'main/inv-pc/latest.txt')).Content }
+    $t = $t.Trim()
+    if ($t -notmatch '^([0-9a-f]{40})\s+([0-9a-f]{64})\s+([0-9a-f]{64})$') { return }
+    $c = $Matches[1]
+    $want = @(@{ f = 'nmc-inv.ps1'; h = $Matches[2] }, @{ f = 'run.ps1'; h = $Matches[3] })
+    foreach ($w in $want) {
+      $dst = Join-Path $Home0 $w.f
+      $cur = $(if (Test-Path -LiteralPath $dst) { (Get-FileHash -Algorithm SHA256 -LiteralPath $dst).Hash.ToLowerInvariant() } else { '' })
+      if ($cur -eq $w.h) { continue }
+      $tmp = $dst + '.new'
+      Invoke-WebRequest -UseBasicParsing -TimeoutSec 60 -Uri ($Repo + $c + '/inv-pc/' + $w.f) -OutFile $tmp
+      if ((Get-FileHash -Algorithm SHA256 -LiteralPath $tmp).Hash.ToLowerInvariant() -ne $w.h) { Remove-Item -LiteralPath $tmp -Force; Say ($w.f + ' 새 판 파일 확인 실패 — 바꾸지 않음'); continue }
+      Move-Item -LiteralPath $tmp -Destination $dst -Force
+      Say ($w.f + ' 새 판(' + $c.Substring(0, 7) + ')으로 바꿈 — 다음 실행부터 적용')
+    }
+  } catch { Say ('새 판 확인 건너뜀: ' + (([string]$_.Exception.Message) -replace '\s+', ' ')) }
+}
+function Run-Locked {   # 한 번에 하나만 (로그인 없이 도는 작업과 창에서 돌린 것이 겹치지 않게 — 전역 이름)
+  $mtx = $null
+  try { $mtx = New-Object Threading.Mutex($false, 'Global\NMC-inv-reader') } catch { $mtx = New-Object Threading.Mutex($false, 'Local\NMC-inv-reader') }
+  $have = $false
+  try { $have = $mtx.WaitOne(0) } catch [Threading.AbandonedMutexException] { $have = $true }
+  if (-not $have) { Say '이미 실행 중입니다'; $mtx.Dispose(); return }
+  try {
+    Say ('실행 시작 · ' + $Mode + ' · 판 ' + $Ver)
+    Fix-KeyScope
+    Run-Once
+  } finally { try { $mtx.ReleaseMutex() } catch { }; $mtx.Dispose() }
+}
+
 function Run-Once {
   $key = Get-Key
   if (-not $key) { Say '연결 열쇠가 없습니다 (-Pair로 연결 신청부터)'; return }
@@ -612,7 +663,7 @@ function Run-Once {
     Stop-Browser
   }
   $ms = [long]((Get-Date) - $T0).TotalMilliseconds
-  try { [void](Api 'done' @{ dk = $key; run = $tag; n = $n; ok = $ok; ms = $ms; note = ($prod + $(if ($ck) { ' · 시험 ' + $ckOk + '/' + $ck } else { '' })) }) } catch { }
+  try { [void](Api 'done' @{ dk = $key; run = $tag; n = $n; ok = $ok; ms = $ms; note = ($prod + ' · 판 ' + $Ver + ' · ' + $Mode + $(if ($ck) { ' · 시험 ' + $ckOk + '/' + $ck } else { '' })) }) } catch { }
   Say ('끝: ' + $ok + '/' + $n + $(if ($ck) { ' · 시험 ' + $ckOk + '/' + $ck } else { '' }) + ' · ' + [int]($ms / 1000) + '초')
 }
 
@@ -625,35 +676,99 @@ function Do-Pair {
   if ($r.paired) { Say ('이미 연결된 컴퓨터입니다: ' + $dh.Substring(0, 10) + ' (' + $name + ')') }
   else { Say ('연결 신청 번호: ' + $dh.Substring(0, 10) + ' (' + $name + ') — 30분 안에 편집기 invDevs()에서 같은 번호를 확인한 뒤 invDevOk()') }
 }
-function Do-Install {
-  if (-not $OnWin) { throw 'windows-only' }
+function Me-User { if ($env:USERDOMAIN) { return ($env:USERDOMAIN + '\' + $env:USERNAME) } else { return [string]$env:USERNAME } }
+function Is-Admin { try { return (New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator) } catch { return $false } }
+function Log-Since([datetime]$t0) {   # 기록(log.txt)에서 t0 뒤의 줄
+  if (-not (Test-Path -LiteralPath $LogFile)) { return @() }
+  $k = $t0.ToString('yyyy-MM-dd HH:mm:ss')
+  return @(Get-Content -LiteralPath $LogFile -Encoding UTF8 | Where-Object { $_.Length -ge 19 -and $_.Substring(0, 19) -ge $k })
+}
+function New-Task([string]$user, [switch]$NoLogon) {   # 작업 스케줄러 등록 — NoLogon: 로그인하지 않아도 실행(S4U, 비밀번호 저장 안 함 · 관리자 권한 필요) · 절전 중이면 깨움
   $ps = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
-  $self = $PSCommandPath
-  $arg = '--headless "' + $ps + '" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + $self + '"'
-  $action = New-ScheduledTaskAction -Execute (Join-Path $env:WINDIR 'System32\conhost.exe') -Argument $arg -WorkingDirectory $Home0
-  $user = $(if ($env:USERDOMAIN) { $env:USERDOMAIN + '\' + $env:USERNAME } else { $env:USERNAME })
-  $t1 = New-ScheduledTaskTrigger -AtLogOn -User $user
-  try { $t2 = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(2)) -RepetitionInterval (New-TimeSpan -Minutes 30) }
-  catch { $t2 = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(2)) -RepetitionInterval (New-TimeSpan -Minutes 30) -RepetitionDuration (New-TimeSpan -Days 3650) }
-  $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 20) -MultipleInstances IgnoreNew
-  $pr = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-  $desc = '발행 사이트(TaxBill365 등) 세금계산서 화면을 30분마다 읽어 회사 서버로 보냅니다. 창 없이 실행. 끄려면 이 작업을 사용 안 함으로.'
-  try { Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($t1, $t2) -Settings $set -Principal $pr -Description $desc -Force | Out-Null }
-  catch {
-    $t2 = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(2)) -RepetitionInterval (New-TimeSpan -Minutes 30) -RepetitionDuration (New-TimeSpan -Days 3650)
-    Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($t1, $t2) -Settings $set -Principal $pr -Description $desc -Force | Out-Null
+  $run = Join-Path $Home0 'run.ps1'
+  $target = $(if (Test-Path -LiteralPath $run) { $run } else { $PSCommandPath })
+  $psArg = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $target + '"'
+  if ($NoLogon) { $action = New-ScheduledTaskAction -Execute $ps -Argument $psArg -WorkingDirectory $Home0 }
+  else { $action = New-ScheduledTaskAction -Execute (Join-Path $env:WINDIR 'System32\conhost.exe') -Argument ('--headless "' + $ps + '" ' + $psArg) -WorkingDirectory $Home0 }
+  $start = (Get-Date).AddMinutes(2)
+  if ($NoLogon) { $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -WakeToRun -ExecutionTimeLimit (New-TimeSpan -Minutes 20) -MultipleInstances IgnoreNew }
+  else { $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 20) -MultipleInstances IgnoreNew }
+  $pr = New-ScheduledTaskPrincipal -UserId $user -LogonType $(if ($NoLogon) { 'S4U' } else { 'Interactive' }) -RunLevel Limited
+  $desc = '발행 사이트(TaxBill365 등) 세금계산서 화면을 30분마다 읽어 회사 서버로 보냅니다' + $(if ($NoLogon) { ' — 로그인하지 않아도 실행, 절전 중이면 깨워서 실행' } else { ' — 로그인해 있을 때' }) + '. 창 없이 실행. 끄려면 이 작업을 사용 안 함으로.'
+  foreach ($k in 0, 1) {
+    if ($k -eq 0) { $rep = New-ScheduledTaskTrigger -Once -At $start -RepetitionInterval (New-TimeSpan -Minutes 30) }   # 기간 없음 = 계속
+    else { $rep = New-ScheduledTaskTrigger -Once -At $start -RepetitionInterval (New-TimeSpan -Minutes 30) -RepetitionDuration (New-TimeSpan -Days 3650) }
+    $trig = $(if ($NoLogon) { @($rep) } else { @((New-ScheduledTaskTrigger -AtLogOn -User $user), $rep) })
+    try { Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trig -Settings $set -Principal $pr -Description $desc -Force | Out-Null; break }
+    catch { if ($k -eq 1) { throw } }
   }
   $t = Get-ScheduledTask -TaskName $TaskName
-  Say ('작업 스케줄러 등록: ' + $TaskName + ' · 상태 ' + $t.State + ' · 반복 ' + ((@($t.Triggers) | ForEach-Object { [string]$_.Repetition.Interval + '/' + [string]$_.Repetition.Duration }) -join ' '))
+  return ([string]$t.State + ' · ' + $(if ($NoLogon) { '로그인 없이도' } else { '로그인했을 때' }) + ' · 30분마다')
 }
-function Do-Setup {   # 처음 설치: 연결 신청 → 작업 스케줄러 등록 → 서버 승인 기다림(최대 20분) → 한 번 읽기
-  Say ('설치를 시작합니다 — 이 컴퓨터: ' + [string]$env:COMPUTERNAME)
+function Install-Elevated {   # 관리자 창(설치 창이 띄움)에서: 로그인 없이 도는 작업 등록 → 한 번 돌려 확인 → 안 되면 로그인했을 때 도는 작업으로 → 결과를 install.txt에
+  $res = Join-Path $Home0 'install.txt'
+  $out = ''
+  try {
+    if (-not $TaskUser) { throw '사용자 이름 없음' }
+    $info = New-Task $TaskUser -NoLogon
+    $t0 = Get-Date
+    Start-ScheduledTask -TaskName $TaskName
+    $end = (Get-Date).AddMinutes(4)
+    $fin = $false
+    Start-Sleep -Seconds 5
+    while ((Get-Date) -lt $end) {
+      $i = Get-ScheduledTaskInfo -TaskName $TaskName
+      if ($i.LastRunTime -ge $t0.AddSeconds(-5) -and [string](Get-ScheduledTask -TaskName $TaskName).State -ne 'Running') { $fin = $true; break }
+      Start-Sleep -Seconds 3
+    }
+    $i = Get-ScheduledTaskInfo -TaskName $TaskName
+    $lines = Log-Since $t0
+    $ran = @($lines | Where-Object { $_ -like '*실행 시작 · 로그인 없이*' }).Count -gt 0
+    $talk = @($lines | Where-Object { $_ -like '*처리할 건*' -or $_ -like '*서버가 이 컴퓨터를 승인하지 않았습니다*' }).Count -gt 0
+    if ($fin -and $ran -and $talk) { $out = 'ok · ' + $info + ' · ' + $t0.ToString('yyyy-MM-dd HH:mm:ss') }
+    else {
+      $why = $(if (-not $fin) { '시험 실행이 끝나지 않음' } elseif (-not $ran) { '시험 실행이 시작되지 않음 (결과 0x' + ([uint32]$i.LastTaskResult).ToString('X') + ')' } else { 'server/key: ' + ([string]($lines | Select-Object -Last 1)) })
+      try { Stop-ScheduledTask -TaskName $TaskName } catch { }
+      $info2 = New-Task $TaskUser
+      $out = 'fallback · ' + $info2 + ' · ' + $why
+    }
+  } catch { $out = 'fail · ' + (([string]$_.Exception.Message) -replace '\s+', ' ') }
+  try { Set-Content -LiteralPath $res -Value $out -Encoding UTF8 } catch { }
+}
+function Do-Install {   # 로그인 없이 도는 작업은 관리자 확인이 한 번 필요 — 사용자 계정 컨트롤 창 → [예]
+  if (-not $OnWin) { throw 'windows-only' }
+  $me = Me-User
+  $res = Join-Path $Home0 'install.txt'
+  Remove-Item -LiteralPath $res -Force -ErrorAction SilentlyContinue
+  $p0 = Get-Date
+  if (Is-Admin) { $script:TaskUser = $me; Install-Elevated }
+  else {
+    Say '로그인하지 않아도 돌게 하려면 관리자 확인이 한 번 필요합니다. 화면에 [사용자 계정 컨트롤] 창이 뜨면 [예]를 누르십시오. (확인 뒤 시험으로 한 번 읽느라 1~3분 걸립니다)'
+    try {
+      $ps = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
+      [void](Start-Process -FilePath $ps -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $PSCommandPath + '"'), '-Install', '-Elevated', '-TaskUser', ('"' + $me + '"')))
+    } catch { Say ('관리자 확인을 받지 못했습니다: ' + (([string]$_.Exception.Message) -replace '\s+', ' ')) }
+  }
+  $r = $(if (Test-Path -LiteralPath $res) { ([string](Get-Content -LiteralPath $res -Raw -Encoding UTF8)).Trim() } else { '' })
+  if ($r.StartsWith('ok')) {
+    Say ('작업 스케줄러 등록: ' + $TaskName + ' · ' + $r.Substring(5))
+    Log-Since $p0 | Where-Object { $_ -notlike '*관리자 확인이 한 번 필요*' } | ForEach-Object { [Console]::Out.WriteLine('  (시험) ' + $_.Substring(21)) }
+    return 'nologon'
+  }
+  if ($r.StartsWith('fallback')) { Say ('로그인 없이 실행은 이 컴퓨터에서 안 되어, 로그인했을 때 도는 작업으로 등록했습니다 — ' + $r); return 'logon' }
+  if ($r) { Say ('관리자 창 등록 실패: ' + $r) }
+  $info = New-Task $me
+  Say ('작업 스케줄러 등록: ' + $TaskName + ' · ' + $info + ' (로그인했을 때만)')
+  return 'logon'
+}
+function Do-Setup {   # 설치: 연결 신청 → 서버 승인 기다림(최대 20분) → 작업 스케줄러 등록(관리자 확인 → 로그인 없이) · 시험 실행
+  Say ('설치를 시작합니다 — 이 컴퓨터: ' + [string]$env:COMPUTERNAME + ' · 판 ' + $Ver)
   $b = Find-Browser
   if (-not $b) { Say 'Chrome이나 Edge를 찾지 못했습니다. 설치를 멈춥니다.'; return }
   Say ('브라우저: ' + $b)
   Do-Pair
-  if ($OnWin) { try { Do-Install } catch { Say ('작업 스케줄러 등록 실패: ' + (([string]$_.Exception.Message) -replace '\s+', ' ')) } }
-  Say '서버 승인을 기다립니다 (최대 20분). 이 창은 그대로 두십시오.'
+  Fix-KeyScope
+  Say '서버 승인을 확인합니다 (최대 20분). 이 창은 그대로 두십시오.'
   $key = Get-Key
   $end = (Get-Date).AddMinutes(20)
   $ok = $false
@@ -662,36 +777,34 @@ function Do-Setup {   # 처음 설치: 연결 신청 → 작업 스케줄러 등
     catch { $m = [string]$_.Exception.Message; if ($m -ne 'api:auth') { Say ('서버 확인 중 오류: ' + $m) } }
     Start-Sleep -Seconds 10
   }
-  if (-not $ok) { Say '아직 승인되지 않았습니다. 승인되면 이 컴퓨터가 30분마다 저절로 읽습니다. 창을 닫으셔도 됩니다.'; return }
-  Say '승인되었습니다. 지금 한 번 읽어 봅니다.'
-  Run-Once
-  Say '설치가 끝났습니다. 이 컴퓨터가 켜져 있고 로그인되어 있으면 30분마다 저절로 읽습니다. 창을 닫으셔도 됩니다.'
+  if (-not $ok) { Say '아직 승인되지 않았습니다. 승인된 뒤 이 설치를 한 번 더 실행해 주십시오.'; return }
+  Say '승인되어 있습니다.'
+  $how = 'logon'
+  if ($OnWin) { try { $how = Do-Install } catch { Say ('작업 스케줄러 등록 실패: ' + (([string]$_.Exception.Message) -replace '\s+', ' ')) } }
+  if ($how -ne 'nologon') { Say '지금 한 번 읽어 봅니다.'; Run-Locked }
+  Say $(if ($how -eq 'nologon') { '설치가 끝났습니다. 이 컴퓨터가 켜져 있으면(절전 포함) 로그인하지 않아도 30분마다 저절로 읽고, 새 판도 저절로 받습니다. 창을 닫으셔도 됩니다.' } else { '설치가 끝났습니다. 이 컴퓨터가 켜져 있고 로그인되어 있으면 30분마다 저절로 읽고, 새 판도 저절로 받습니다. 창을 닫으셔도 됩니다.' })
 }
 function Do-Uninstall {
   if ($OnWin) { try { Unregister-ScheduledTask -TaskName $TaskName -Confirm:$false; Say '작업 스케줄러 등록을 지웠습니다' } catch { Say '등록된 작업이 없습니다' } }
 }
 function Do-Status {
   Say ('열쇠: ' + $(if (Test-Path -LiteralPath $KeyFile) { '있음 · 번호 ' + (Sha256Hex (Get-Key)).Substring(0, 10) } else { '없음' }))
-  if ($OnWin) { try { $t = Get-ScheduledTask -TaskName $TaskName; $i = Get-ScheduledTaskInfo -TaskName $TaskName; Say ('작업: ' + $t.State + ' · 마지막 ' + $i.LastRunTime + ' (결과 ' + $i.LastTaskResult + ') · 다음 ' + $i.NextRunTime) } catch { Say '작업: 등록 안 됨' } }
+  if ($OnWin) { try { $t = Get-ScheduledTask -TaskName $TaskName; $i = Get-ScheduledTaskInfo -TaskName $TaskName; Say ('작업: ' + $t.State + ' · ' + $t.Principal.LogonType + ' · 마지막 ' + $i.LastRunTime + ' (결과 ' + $i.LastTaskResult + ') · 다음 ' + $i.NextRunTime) } catch { Say '작업: 등록 안 됨' } }
+  Say ('판: ' + $Ver + ' · ' + $Mode)
   $b = Find-Browser; Say ('브라우저: ' + $(if ($b) { $b } else { '없음' }))
   if (Test-Path -LiteralPath $LogFile) { Get-Content -LiteralPath $LogFile -Encoding UTF8 | Select-Object -Last 12 | ForEach-Object { [Console]::Out.WriteLine('  ' + $_) } }
 }
 
 if ($Test -and $env:NMC_INV_LIB -eq '1') { return }   # 시험: 함수만 불러옴
-$mtx = New-Object Threading.Mutex($false, 'Local\NMC-inv-reader')
-$have = $false
-try { $have = $mtx.WaitOne(0) } catch [Threading.AbandonedMutexException] { $have = $true }
-if (-not $have) { Say '이미 실행 중입니다'; exit 0 }
 try {
-  if ($Setup) { Do-Setup }
+  if ($Install -and $Elevated) { Install-Elevated }
+  elseif ($Setup) { Do-Setup }
   elseif ($Pair) { Do-Pair }
-  elseif ($Install) { Do-Install }
+  elseif ($Install) { [void](Do-Install) }
   elseif ($Uninstall) { Do-Uninstall }
   elseif ($Status) { Do-Status }
-  else { Run-Once }
+  else { Update-Self; Run-Locked }
 } catch {
   Say ('중단: ' + (([string]$_.Exception.Message) -replace '\s+', ' '))
-} finally {
-  try { $mtx.ReleaseMutex() } catch { }
 }
 exit 0
