@@ -1156,6 +1156,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .bxdel{margin-left:auto;padding:0 10px!important;min-width:0}
 .bxwas{display:block;margin-top:4px;font-size:12.5px;color:var(--warn)}
 .bxadd{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px 0}
+.bxetc{padding:0 12px}   /* v172 [수정] 칸의 기타 품목 — 상세 화면의 수정 칸은 PC에서도 좁으므로 늘 두 줄 배치 */
+.bxetc>.hint{margin:6px 0 0}
+.bxetc .etr{grid-template-columns:repeat(6,minmax(0,1fr))}
+.bxetc .etf,.bxetc .etf.qt,.bxetc .etf.un,.bxetc .etf.amt{grid-column:span 2}
+.bxetc .etf.nm{grid-column:span 4}
+.bxetc .etdel{grid-column:span 2}
+@media (max-width:420px){.bxetc .etf,.bxetc .etf.qt,.bxetc .etf.un,.bxetc .etf.amt,.bxetc .etdel{grid-column:span 3}.bxetc .etf.nm{grid-column:span 6}}
 #bxmsg{padding:0 12px}
 .bxnote{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:var(--accent-soft);font-size:14px;font-weight:600}
 .bxerr{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:var(--bad-soft);color:var(--bad);font-size:14px;font-weight:700}
@@ -1717,6 +1724,8 @@ div.shbhd{cursor:default}
 .shbl b{flex:none;font-variant-numeric:tabular-nums}
 .shbl small.bad{flex:none;color:var(--bad);font-weight:800;font-size:13px}
 .shcf{margin:0 12px 10px}
+.shetc{margin:0;padding:6px 12px 8px;font-size:14px;color:#7A5A00;background:#FFFCF2;border-top:1px dashed #E5D3A0}   /* v172 기타 품목 (재고 아님) */
+.shetc b{font-weight:800;margin-right:4px}
 .shedh{margin:0;padding:6px 12px;font-size:13px;color:var(--muted);background:#FAFBFC;border-bottom:1px solid var(--soft)}
 .shz+.shz{border-top:2px solid var(--line)}
 .shzh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px 2px}
@@ -3303,7 +3312,49 @@ div.shbhd{cursor:default}
     if (!x) return [];
     return x.out.concat(x.plan).filter(function (r) { return isSale(r.type) && bxKeyOf(day, r) === key; });
   }
-  function bxOpen(idsStr, dayArg, po0) {   // v75: dayArg · po0 = 발주서 상세에서 연 수정
+  /* v172 (2026-12-22 지시 "출고관리에서 이제 수정으로 들어가서 고칠때도 기타넣어서 내가 직접 수기로 넣어서 만들수 있게"):
+     [수정] 칸 아래에 기타 품목(재고 아님 · 바인더 · 프라이머 · 운송비 등 — 품명 · 규격 · 수량 · 단위 · 단가 직접)을 두고, 같은 [저장]으로 함께 저장.
+     기타 품목은 그 출고의 발주서에 붙습니다(서버 apiPoEtc). 발주서가 없는 출고면 저장할 때 자체 발주서를 만들어 붙입니다(apiPoAdopt). */
+  function bxEtcInit(B) {
+    B.etc = null; B.etcPo = ''; B.etcPseudo = false; B.etc0 = '[]'; B.etcWait = false;
+    if (!S.poList) { B.etcWait = true; poLoad(true); return; }
+    var x = B.etcHint ? pmById(B.etcHint) : null;
+    if (!x || x.pseudo || x.state !== '넣음') {
+      var idx = pmRecIdx(), pid = '';
+      B.ids.some(function (id) { pid = idx[id] || ''; return !!pid; });
+      x = pid ? pmById(pid) : null;
+    }
+    if (x && (x.pseudo || x.state !== '넣음')) x = null;
+    B.etcPo = x ? x.id : '';
+    B.etcPseudo = !x;
+    B.etc = JSON.parse(JSON.stringify((x && x.etc) || []));
+    B.etc0 = JSON.stringify(etcOut(B.etc));
+  }
+  function bxEtcChanged(B) { return !!(B && B.etc && JSON.stringify(etcOut(B.etc)) !== B.etc0); }
+  function bxEtcHtml(B) {
+    if (B.etcWait && S.poList) bxEtcInit(B);
+    if (B.etcWait) return '<div class="bxetc"><p class="hint">기타 품목: 발주서 목록을 불러오는 중…</p></div>';
+    if (!B.etc) return '';
+    return '<div class="bxetc">' + etcEditHtml('bx', B.etc) +
+      (B.etcPseudo && etcClean(B.etc).length ? '<p class="hint">이 출고에는 발주서가 없어, 저장하면 자체 발주서를 만들어 기타 품목을 함께 둡니다.</p>' : '') + '</div>';
+  }
+  /** 저장: 그 발주서에 기타 품목 (발주서가 없으면 자체 발주서를 먼저 만듦). 실패해도 출고 저장은 그대로 → { err } */
+  function bxEtcSave(B, ids) {
+    var list = etcOut(B.etc), pid0 = B.etcPo;
+    var first = pid0 ? Promise.resolve(pid0) : call('apiPoAdopt', { groups: [{ ids: ids.slice(), via: '', to: '' }] }).then(function (a) {
+      if (a && a.items) { S.poList = { items: a.items, wait: a.wait || [], total: a.total || 0 }; S.pmIdx = null; }
+      var m = (a && a.made && a.made[0]) || null;
+      if (!m) throw new Error('not_found');
+      return m.id;
+    });
+    return first.then(function (pid) {
+      return call('apiPoEtc', pid, list).then(function (x) {
+        if (x && x.item) poListPut(x.item);
+        return { id: pid, n: list.length, made: !pid0 };
+      });
+    }).then(null, function (e) { return { err: e }; });
+  }
+  function bxOpen(idsStr, dayArg, po0, poHint) {   // v75: dayArg · po0 = 발주서 상세에서 연 수정 · v172 poHint = 기타 품목을 붙일 발주서
     if (S.boxEd && bxCount().n && S.boxEd.date0 === S.calDay) { toast('수정 중인 상자를 먼저 저장하거나 취소해 주십시오'); return; }
     var want = String(idsStr || '').split(',').filter(String), day = dayArg || S.calDay;
     var r0 = recOf(want[0]);
@@ -3315,6 +3366,9 @@ div.shbhd{cursor:default}
     S.boxEd.zones = S.boxEd.lines.some(function (l) { return l.zone; });
     S.boxEd.ztags = {};
     S.boxEd.lines.forEach(function (l) { if (l.zone && l.ztag && !S.boxEd.ztags[l.zone]) S.boxEd.ztags[l.zone] = l.ztag; });
+    S.boxEd.etcHint = poHint || (po0 && !/^R:/.test(po0) ? po0 : '');   // v172 기타 품목
+    bxEtcInit(S.boxEd);
+    S.pmEtc = null;   // 발주서 상세의 '기타 품목 고치기'와 겹치지 않게
     render();
     setTimeout(function () { var el = document.getElementById('bxed'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30);
   }
@@ -3327,7 +3381,7 @@ div.shbhd{cursor:default}
     S.boxEd = null; S.poShow = null; S.poRev = null; S.pane = 'ship';   // v73: 고치기는 출고 관리 달력의 그 상자
     S.outMode = 'cal'; S.calDay = r.date; S.calYm = r.date.slice(0, 7); S.sheet = null;
     var rows = bxRowsOf(r.date, bxKeyOf(r.date, r));
-    bxOpen(rows.map(function (x) { return x.id; }).join(','));
+    bxOpen(rows.map(function (x) { return x.id; }).join(','), '', '', poId);   // v172 기타 품목은 이 발주서에
   }
   function bxChanged(l) {
     if (!l.id) return true;
@@ -3336,14 +3390,15 @@ div.shbhd{cursor:default}
   }
   /** 바뀐 곳 수: 줄(고침 · 뺌 · 더함) + 상자(거래처 · 현장 · 날짜) */
   function bxCount() {
-    var B = S.boxEd, c = { edit: 0, add: 0, del: 0, head: 0, n: 0 };
+    var B = S.boxEd, c = { edit: 0, add: 0, del: 0, head: 0, etc: 0, n: 0 };
     if (!B) return c;
     B.lines.forEach(function (l) { if (!l.id) { if (!l.del) c.add++; } else if (l.del) c.del++; else if (bxChanged(l)) c.edit++; });
     var r0 = recOf(B.ids[0]) || {};
     if (B.cust.trim() !== String(r0.cust || '').trim()) c.head++;
     if (B.po.trim() !== String(r0.po || '').trim()) c.head++;
     if (B.date !== B.date0) c.head++;
-    c.n = c.edit + c.add + c.del + c.head;
+    if (bxEtcChanged(B)) c.etc = 1;   // v172 기타 품목
+    c.n = c.edit + c.add + c.del + c.head + c.etc;
     return c;
   }
   /** 저장 전에 막을 것: 거래처 · 날짜 · kg · 같은 색 다른 제품 */
@@ -3359,6 +3414,8 @@ div.shbhd{cursor:default}
       if (!/^\d+$/.test(q) || Number(q) <= 0) out.push((B.lines.indexOf(l) + 1) + '번째 행 kg을 숫자로 입력해 주십시오.');
       if (!S.byKey[l.prod + '|' + l.color] && !(l.id && l.prod === l.o.prod && l.color === l.o.color)) out.push((B.lines.indexOf(l) + 1) + '번째 행 제품 · 색을 선택해 주십시오.');
     });
+    var ew = B.etc ? etcWhy(B.etc) : '';   // v172 기타 품목: 품명 · 수량
+    if (ew) out.push(ew);
     return out;
   }
   function bxSelProd(i, l) {
@@ -3400,6 +3457,7 @@ div.shbhd{cursor:default}
     });
     h += '</ul><div class="bxadd"><button type="button" class="ghost sm" data-act="bxadd">+ 행 추가</button>' +
       (B.zones ? '' : '<button type="button" class="link" data-act="bxzones">구분(놀이터1 등) 지정</button>') + '</div>';
+    h += bxEtcHtml(B);   // v172 기타 품목 (바인더 · 프라이머 · 운송비 등 직접)
     h += '<div id="bxmsg">' + bxMsgHtml(probs) + '</div>';
     h += '<div class="two bxa"><button type="button" class="ghost" data-act="bxcancel"' + (B.busy ? ' disabled' : '') + '>취소</button>' +
       '<button type="button" class="primary" id="bxsave" data-act="bxsave"' + (B.busy || probs.length || !c.n ? ' disabled' : '') + '>' + bxSaveTxt(c) + '</button></div>';
@@ -3408,7 +3466,7 @@ div.shbhd{cursor:default}
   function bxSaveTxt(c) {
     if (S.boxEd && S.boxEd.busy) return '저장 중…';
     if (!c.n) return '변경 사항 없음';
-    return '<b>저장</b><small>' + [c.edit ? c.edit + '건 수정' : '', c.add ? c.add + '건 추가' : '', c.del ? c.del + '건 삭제' : '', c.head ? '거래처·현장·날짜' : ''].filter(String).join(' · ') + '</small>';
+    return '<b>저장</b><small>' + [c.edit ? c.edit + '건 수정' : '', c.add ? c.add + '건 추가' : '', c.del ? c.del + '건 삭제' : '', c.head ? '거래처·현장·날짜' : '', c.etc ? '기타 품목' : ''].filter(String).join(' · ') + '</small>';
   }
   function bxMsgHtml(probs) {
     var B = S.boxEd, h = '';
@@ -3469,27 +3527,45 @@ div.shbhd{cursor:default}
       var same = l.id && l.zone === l.o.zone && (!isSbr(l.prod) || l.pack === l.o.pack) && isSbr(l.prod) === isSbr(l.o.prod);
       return { id: l.id, prod: l.prod, color: l.color, qty: cleanNum(l.qty), memo: same ? l.memo0 : bxMemoOf(l) };
     });
-    if (!lines.length && !B.confirmAll) { B.confirmAll = true; B.err = '건을 모두 삭제했습니다. 저장하면 이 상자의 ' + B.ids.length + '건을 모두 삭제합니다. 맞으면 저장을 한 번 더 누르십시오.'; bxPaint(); return; }
+    var stockN = c.n - c.etc;   // v172: 기타 품목만 바꾸면 출고 기록은 그대로 (apiBoxSave 없이)
+    if (stockN && !lines.length && !B.confirmAll) { B.confirmAll = true; B.err = '건을 모두 삭제했습니다. 저장하면 이 상자의 ' + B.ids.length + '건을 모두 삭제합니다' + (c.etc ? '(기타 품목은 저장하지 않습니다)' : '') + '. 맞으면 저장을 한 번 더 누르십시오.'; bxPaint(); return; }
     B.busy = true; B.err = '';
     bxPaint();
     var past = isPlan(B.type) && B.date < S.today && B.date !== B.date0;   // v75: 출고예정을 지난 날짜로 = 저장 뒤 그날로 옮겨 확정 (apiMove)
     var back = !isPlan(B.type) && B.date > S.today && B.date !== B.date0, mv = past || back;   // v76: 나간 출고를 앞날로 = 저장 뒤 그날로 옮겨 출고예정으로 (apiMove)
     var body = { ids: B.ids.slice(), sig: B.sig, date: mv ? B.date0 : B.date, cust: B.cust.trim(), po: B.po.trim(), lines: lines };
-    call('apiBoxSave', body).then(function (r) {
+    var step1 = !stockN ? Promise.resolve({ box: { ids: B.ids.slice() }, onlyEtc: true }) : call('apiBoxSave', body).then(function (r) {
       var bx0 = (r && r.box) || {};
       apply(r);
       if (!mv || !lines.length) return r;
       return call('apiMove', { ids: (bx0.ids && bx0.ids.length ? bx0.ids : B.ids).slice(), date: B.date }).then(function (r2) { apply(r2); r.conv = r2 && r2.conv; r.stf2 = (r2 && r2.stFollow) || []; return r; });
+    });
+    step1.then(function (r) {
+      if (!c.etc || !lines.length) return r;
+      var bx1 = (r && r.box) || {};
+      return bxEtcSave(B, bx1.ids && bx1.ids.length ? bx1.ids : B.ids).then(function (e) { r.etcRes = e; return r; });
     }).then(function (r) {
-      var bx = (r && r.box) || {}, fin = mv ? B.date : body.date;
+      var bx = (r && r.box) || {}, fin = mv ? B.date : body.date, er = (r && r.etcRes) || null;
       S.boxEd = null;
       if (fin !== S.calDay) { S.calDay = fin; S.calYm = fin.slice(0, 7); }
-      if (B.po0) { if (/^R:/.test(B.po0)) S.pmOpen = (bx.ids && bx.ids.length) ? 'R:' + bx.ids.join(',') : ''; if (S.poList) poLoad(true); }
+      if (B.po0) { if (/^R:/.test(B.po0)) S.pmOpen = er && !er.err && er.made ? er.id : (bx.ids && bx.ids.length) ? 'R:' + bx.ids.join(',') : ''; if (S.poList && !r.onlyEtc) poLoad(true); }
+      if (er && er.made && !er.err) poCheck(true);   // 발주서 없는 출고 목록에서 빠지게
       render();
       var parts = [bx.changed ? bx.changed + '건 수정' : '', bx.added ? bx.added + '건 추가' : '', bx.removed ? bx.removed + '건 삭제' : ''].filter(String);   // v76
       if (r && r.conv) parts.push(r.conv + '건은 그날 출고로 확정');
       if (back && lines.length) parts.push(lines.length + '건을 ' + pmMd(B.date) + ' 출고예정으로 되돌림(재고 다시 늘어남)');
-      toastOk((parts.length ? '수정했습니다: ' + parts.join(' · ') : '수정했습니다') + (lines.length && !back ? ' · 물표도 이대로 출력됩니다' : '') + stfTxt(((r && r.stFollow) || []).concat((r && r.stf2) || [])));
+      if (er && !er.err && !r.onlyEtc) parts.push('기타 품목 ' + (er.n ? er.n + '건 저장' : '모두 뺌') + (er.made ? '(자체 발주서를 만들어 붙임)' : ''));
+      var stNo = '', ids1 = (bx.ids && bx.ids.length ? bx.ids : B.ids);
+      if (er && !er.err && er.n) ids1.some(function (id) { stNo = (S.stmt || {})[id] || ''; return !!stNo; });
+      if (er && er.err) {
+        if (isAuth(er.err)) { failed(er.err); return; }
+        toast((r.onlyEtc ? '' : '출고는 저장했으나 ') + '기타 품목은 저장하지 못했습니다: ' + (String((er.err && er.err.message) || '') === 'po_linked' ? '이 출고는 이미 다른 발주서에 들어 있습니다. 발주서 상세의 기타 품목에서 넣어 주십시오.' : errText(er.err)));
+        return;
+      }
+      var msg = r.onlyEtc ? (er && er.n ? '기타 품목 ' + er.n + '건을 저장했습니다' + (er.made ? ' (자체 발주서를 만들어 붙임)' : '') : '기타 품목을 모두 뺐습니다')
+        : (parts.length ? '수정했습니다: ' + parts.join(' · ') : '수정했습니다') + (lines.length && !back ? ' · 물표도 이대로 출력됩니다' : '') + stfTxt(((r && r.stFollow) || []).concat((r && r.stf2) || []));
+      if (stNo) msg += ' · 거래명세서 No. ' + stNo + '는 이미 발행되어 있습니다 — [거래명세서]를 누르면 새로 넣은 기타 품목을 그 명세서에 더합니다';
+      toastOk(msg);
     }, function (e) {
       if (!S.boxEd) return;
       B.busy = false;
@@ -6898,6 +6974,7 @@ div.shbhd{cursor:default}
   function etcList(ctx) {
     if (ctx === 'fm') { var V = S.poRev; if (!V) return null; if (!V.plan.etc) V.plan.etc = []; return V.plan.etc; }
     if (ctx === 'pm') return S.pmEtc ? S.pmEtc.list : null;
+    if (ctx === 'bx') return S.boxEd && S.boxEd.etc ? S.boxEd.etc : null;   // v172 출고 [수정] 칸의 기타 품목
     return null;
   }
   /** 기타 품목 칸 (ctx = 'fm' 발주서 등록 · 'pm' 발주서 상세에서 고치기) */
@@ -6929,6 +7006,7 @@ div.shbhd{cursor:default}
     var a = etcAmt(l), ae = document.getElementById('etcamt-' + k[0] + '-' + k[1]), se = document.getElementById('etcsum-' + k[0]);
     if (ae) ae.textContent = a == null ? '—' : fmt(a) + '원';
     if (se) { se.hidden = !etcClean(L).length; se.textContent = etcSumTxt(L) + ' · 부가세 별도 · 이 발주서로 거래명세서를 만들면 기타 항목으로 함께 들어갑니다'; }
+    if (k[0] === 'bx') { S.boxEd.err = ''; bxPaint(); }   // v172 저장 단추 · 알림만 다시
   }
   function etcAdd(v) {
     var k = String(v || '').split('|'), L = etcList(k[0]);
@@ -8883,8 +8961,17 @@ div.shbhd{cursor:default}
     h += zs.map(function (z) {
       return '<div class="shz">' + (many ? shZoneHead(z, ed) : '') + '<ul class="shbl' + (ed ? ' shed' : '') + '">' + z.rows.map(function (r) { return ed ? shRowEd(rowsD, r, zs) : row0(r); }).join('') + '</ul></div>';
     }).join('');
+    if (S.admin) h += shEtcLine(g.rows);   // v172 그 발주서의 기타 품목 (보기만 — 고치기는 발주서 상세 [수정])
     if (plan && S.admin) h += '<button type="button" class="primary sm shcf" data-act="confirmgrp" data-v="' + ids + '">' + (g.rows.length > 1 ? '확정 · ' + g.rows.length + '건' : '확정') + '</button>';
     return h + '</div>';
+  }
+  /** v172 출고 관리 상자 아래: 그 출고의 발주서에 붙은 기타 품목 (재고 아님) */
+  function shEtcLine(rows) {
+    var idx = pmRecIdx(), pid = '';
+    rows.some(function (r) { pid = idx[r.id] || ''; return !!pid; });
+    var x = pid ? pmById(pid) : null, L = etcClean((x && x.etc) || []);
+    if (!L.length) return '';
+    return '<p class="shetc"><b>기타 품목</b>' + esc(L.map(function (l) { return l.name + (l.spec ? ' ' + l.spec : '') + ' ' + etcQ(etcNum(l.qty)) + (l.unit || ''); }).join(' · ')) + '</p>';
   }
   /* v83 확정하지 않은 지난 출고예정 — 누르면 가장 이른 그 날짜로 */
   function shLateStrip() {
@@ -10792,7 +10879,7 @@ div.shbhd{cursor:default}
   }
   function toast(text) { showToast('<span>' + esc(text) + '</span>', String(text || '').length > 60 ? 7000 : 0); }
   function toastOk(text) {
-    showToast(ICON.check + '<span>' + esc(text) + '</span>');
+    showToast(ICON.check + '<span>' + esc(text) + '</span>', String(text || '').length > 60 ? 7000 : 0);   // v172 긴 알림은 읽을 시간을 더
   }
 
   function openSheet(s) {

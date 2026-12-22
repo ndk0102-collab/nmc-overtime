@@ -62,7 +62,7 @@ b,td,th,.num{font-variant-numeric:tabular-nums}
 .btn.sm{min-height:40px;padding:0 12px;font-size:14.5px}
 .btn.wide{width:100%}
 .btn:disabled{opacity:.5;cursor:default}
-.btn:focus-visible,.chip:focus-visible,.nav:focus-visible,.ent:focus-visible,.link:focus-visible,.x:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
+.btn:focus-visible,.chip:focus-visible,.nav:focus-visible,.ent:focus-visible,.link:focus-visible,button.x:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
 .link{border:0;background:none;padding:6px 0;color:var(--blue);font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;font-size:15px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
 .tools .btn{flex:1 1 130px}
@@ -162,7 +162,7 @@ select.inp{padding-right:30px}
 .lh b{font-size:14px;font-weight:800;color:var(--vc)}
 .ln.x .lh b{color:#7A5C17}
 .lh small{flex:1;font-size:12.5px;color:var(--muted)}
-.x{flex-shrink:0;width:38px;height:38px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:18px;font-weight:800;line-height:1;cursor:pointer;color:var(--muted)}
+button.x{flex-shrink:0;width:38px;height:38px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:18px;font-weight:800;line-height:1;cursor:pointer;color:var(--muted)}
 .lg{display:grid;grid-template-columns:1.25fr 1fr;gap:8px}
 .lg2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
 .lg3{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:8px}
@@ -773,9 +773,26 @@ body.pvon{overflow:hidden}
       F.lines.forEach(function (l, i) { var src = d.lines[i]; if (src.psrc === 'last') { var a = priceOf(F.cust, l.prod, l.color); l.pat = a && a.at ? a.at : ''; } });
       S.F = F;
       if (!F.lines.length && F.linked.length === 1) { toast('이 출고는 이미 거래명세서 No. ' + F.linked[0] + '로 발행했습니다.'); openStmt(F.linked[0]); return; }
+      // v172 (2026-12-22): 출고는 이미 한 명세서에 있고, 발주서에 새로 넣은 기타 품목만 남았으면 → 그 명세서를 고치는 칸으로 열고 기타 줄을 더함 (확인 후 저장)
+      if (F.linked.length === 1 && F.lines.length && F.lines.every(function (l) { return l.k === 'x' && l.po; })) { addEtcTo(F.linked[0], F.lines); return; }
       render();
       if (F.lines.length && !formCheck()) openPreview();   // 물표(출고 상자)에서 오면 저장 전에 먼저 미리보기 (2026-11-21)
     }, function (e) { S.busy = false; if (!isAuth(e)) { S.F = blankForm(); S.F.err = errText(e); } render(); });
+  }
+  /** v172 발행한 명세서 no에 발주서 기타 품목 줄(xs)을 더해 고치는 칸으로 엶 — 저장은 사람이 확인 후 */
+  function addEtcTo(no, xs) {
+    S.busy = true; render();
+    detGet(no).then(function (st) {
+      S.busy = false;
+      if (!st || st.state === '취소') { toast('거래명세서 No. ' + no + '는 취소되어 기타 품목을 더할 수 없습니다.'); openStmt(no); return; }
+      editFrom(st, false);
+      var have = {};
+      S.F.lines.forEach(function (l) { if (l.k === 'x' && l.po) have[l.po] = 1; });
+      var add = xs.filter(function (l) { return !have[l.po]; });
+      add.forEach(function (l) { if (S.F.lines.length < MAX_LINES) S.F.lines.push(l); });
+      render();
+      toast(add.length ? '거래명세서 No. ' + no + '에 발주서 기타 품목 ' + add.length + '건을 더했습니다. 단가를 확인하고 아래 [미리보기 · 수정 저장]을 눌러 주십시오.' : '이 출고는 이미 거래명세서 No. ' + no + '로 발행했습니다.');
+    }, function (e) { S.busy = false; render(); if (!isAuth(e)) toast(errText(e)); });
   }
   function editFrom(st, useCur) {
     var F = blankForm();
