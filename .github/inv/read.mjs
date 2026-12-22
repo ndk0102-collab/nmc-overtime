@@ -110,19 +110,20 @@ const MARK_GO = () => {
   return (pick.tagName + ' ' + txt(pick)).replace(/\s+/g, ' ').slice(0, 24);
 };
 
-async function frames(ctx) {
+async function frames(ctx, site) {   // 그 사이트 주소의 프레임만 훑음 (광고 프레임 등은 건너뜀)
   const out = [];
   for (const p of ctx.pages()) for (const f of p.frames()) {
+    if (!allowed(site, f.url())) continue;
     let s = null;
     try { s = await f.evaluate(SCAN); } catch (e) { s = null; }
     if (s) out.push({ f, s, url: f.url() });
   }
   return out;
 }
-async function findInv(ctx, ms) {
+async function findInv(ctx, ms, site) {
   const end = Date.now() + ms;
   for (;;) {
-    const fs = await frames(ctx), hit = fs.find((x) => x.s.inv);
+    const fs = await frames(ctx, site), hit = fs.find((x) => x.s.inv);
     if (hit || Date.now() > end) return { hit, fs };
     await sleep(1500);
   }
@@ -144,10 +145,10 @@ async function readOne(br, it) {
       try { const r = await page.goto(it.url, { waitUntil: 'commit', timeout: 60000 }); st = r ? r.status() || 200 : 200; }
       catch (e) { gerr = (String((e && e.message) || '').match(/net::ERR_[A-Z_]+|Timeout \d+ms/) || ['other'])[0]; await sleep(3000); }
     }
-    if (!st) return { fail: 'open', note: 'goto ' + gerr + ' · ' + (await probe(hostOf(it.url))) };
+    if (!st) { const pr = await probe(hostOf(it.url)); return { fail: /tls (timeout|ECONNRESET|ECONNREFUSED)/.test(pr) ? 'blocked' : 'open', note: 'goto ' + gerr + ' · ' + pr }; }   // 해외 접속을 막는 곳(연결이 아예 안 됨) = blocked
     if (st === 403 || st === 451 || st === 429) return { fail: 'blocked', note: 'http ' + st };
     await settle(page);
-    let got = await findInv(ctx, it.site === 'ecount' ? 30000 : 4000);
+    let got = await findInv(ctx, it.site === 'ecount' ? 30000 : 4000, it.site);
     if (!got.hit && it.biz) {   // 사업자번호를 넣어야 열리는 곳
       if (got.fs.some((x) => x.s.pw)) return { fail: 'pw', note: 'password', html: await page.content().catch(() => '') };
       if (got.fs.some((x) => x.s.expired)) return { fail: 'expired', note: diag(got.fs, notes, dlg) };
@@ -171,7 +172,7 @@ async function readOne(br, it) {
       if (!done) return { fail: 'nobiz_in', note: diag(got.fs, notes, dlg), html: await page.content().catch(() => '') };
       await sleep(1500);
       for (const p of ctx.pages()) await settle(p);
-      got = await findInv(ctx, 25000);
+      got = await findInv(ctx, 25000, it.site);
     }
     if (got.hit) {
       const html = await got.hit.f.content();
