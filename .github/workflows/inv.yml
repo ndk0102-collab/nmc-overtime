@@ -5,6 +5,7 @@ name: inv
 on:
   schedule:
     - cron: '17,47 * * * *'
+    - cron: '2 18 * * *'
   push:
     branches: [main]
     paths: ['.github/workflows/inv.yml', '.github/inv/**']
@@ -17,6 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   read:
+    if: github.event.schedule != '2 18 * * *'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -31,3 +33,27 @@ jobs:
         run: node .github/inv/read.mjs
         env:
           NMC_API: https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec
+
+  # 유지 (2026-12-22 승인): GitHub는 공개 저장소에 60일 동안 활동이 없으면 예약 실행을 멈춥니다.
+  # 하루 한 번(한국 시각 03:02) 예약 실행 때만, 저장소의 마지막 변경이 45일 넘게 지났으면 빈 기록 하나를 남깁니다.
+  # 이 일에만 저장소 쓰기 권한을 줍니다(위 읽기 작업은 읽기 권한뿐).
+  keep:
+    if: github.event_name == 'schedule' && github.event.schedule == '2 18 * * *'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/workflows
+      - name: 45일 동안 변경이 없으면 빈 기록
+        run: |
+          last=$(git log -1 --format=%ct)
+          days=$(( ($(date +%s) - last) / 86400 ))
+          echo "마지막 변경: ${days}일 전"
+          if [ "$days" -lt 45 ]; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit --allow-empty -m '유지: 45일 동안 변경 없음 — 30분 자동 작업이 멈추지 않도록 남기는 빈 기록'
+          git push origin HEAD:main
