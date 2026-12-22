@@ -1,0 +1,33 @@
+# 발행 사이트 계산서 화면 읽기 (2026-12-22)
+# 회사 서버가 준 알림 메일 링크를 브라우저로 열어 계산서 화면을 서버로 보냅니다 (.github/inv/read.mjs).
+# 인증은 실행마다 GitHub가 서명한 토큰(OIDC)뿐입니다. 실행 기록에는 사이트 이름과 결과만 남깁니다.
+name: inv
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  push:
+    branches: [main]
+    paths: ['.github/workflows/inv.yml', '.github/inv/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: inv
+  cancel-in-progress: false
+jobs:
+  read:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/inv
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 계산서 화면 읽기
+        run: node .github/inv/read.mjs
+        env:
+          NMC_API: https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec
