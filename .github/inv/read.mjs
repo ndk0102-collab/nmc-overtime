@@ -9,6 +9,8 @@
 // · 비밀번호 칸이 있는 화면, 주민등록번호 칸에는 아무것도 넣지 않습니다. 승인 · 거부 · 발행 같은 단추는 누르지 않습니다. 파일을 받지 않습니다.
 import { execSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import tls from 'node:tls';
+import dns from 'node:dns/promises';
 
 const API = process.env.NMC_API || '';
 const AUD = 'nmc-inv';
@@ -142,7 +144,7 @@ async function readOne(br, it) {
       try { const r = await page.goto(it.url, { waitUntil: 'commit', timeout: 60000 }); st = r ? r.status() || 200 : 200; }
       catch (e) { gerr = (String((e && e.message) || '').match(/net::ERR_[A-Z_]+|Timeout \d+ms/) || ['other'])[0]; await sleep(3000); }
     }
-    if (!st) return { fail: 'open', note: 'goto ' + gerr };
+    if (!st) return { fail: 'open', note: 'goto ' + gerr + ' · ' + (await probe(hostOf(it.url))) };
     if (st === 403 || st === 451 || st === 429) return { fail: 'blocked', note: 'http ' + st };
     await settle(page);
     let got = await findInv(ctx, it.site === 'ecount' ? 30000 : 4000);
@@ -183,6 +185,25 @@ async function readOne(br, it) {
   } finally {
     await ctx.close().catch(() => {});
   }
+}
+/** 열리지 않을 때: 이름 찾기 · 보안 연결(443)이 되는지만 (막힘인지 느림인지) */
+async function probe(host) {
+  if (!host) return '주소 없음';
+  let ip = '';
+  try { ip = (await dns.lookup(host)).address ? 'dns ok' : 'dns ?'; } catch (e) { return 'dns ' + String((e && e.code) || 'fail'); }
+  const t0 = Date.now();
+  const r = await new Promise((res) => {
+    const so = tls.connect({ host, port: 443, servername: host, timeout: 15000 }, () => { res('tls ok ' + (Date.now() - t0) + 'ms'); so.destroy(); });
+    so.on('timeout', () => { res('tls timeout 15s'); so.destroy(); });
+    so.on('error', (e) => { res('tls ' + String((e && e.code) || 'error')); });
+  });
+  let h = '';
+  try {
+    const c = new AbortController(), tm = setTimeout(() => c.abort(), 20000), t1 = Date.now();
+    const x = await fetch('https://' + host + '/', { signal: c.signal, redirect: 'manual' });
+    clearTimeout(tm); h = 'http ' + x.status + ' ' + (Date.now() - t1) + 'ms';
+  } catch (e) { h = 'http ' + (e && e.name === 'AbortError' ? 'timeout 20s' : String((e && e.cause && e.cause.code) || 'error')); }
+  return [ip, r, h].join(' · ');
 }
 /** 화면 요약 (서버의 비공개 기록 시트에만): 프레임마다 주소(경로까지) · 표 수 · 입력 칸, 넣은 칸 · 누른 단추, 알림 창 글 */
 function diag(fs, notes, dlg, hit) {
