@@ -67,7 +67,7 @@ ol.steps b { color: var(--blue-d); }
   'use strict';
   var API = String(window.NMC_API || ''), KEY_STORE = 'nmc_geo_k';
   var app = document.getElementById('app');
-  var S = { k: '', me: null, err: '', msg: null, busy: '', os: /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'android' };
+  var S = { k: '', me: null, err: '', msg: null, busy: '', os: /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'android', iv: '27' };   // iv = 아이폰 iOS 버전 순서 (27 이상 · 26 이하)
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -137,20 +137,26 @@ ol.steps b { color: var(--blue-d); }
   }
   function autoUrl(t) { return API + '?fn=geo&t=' + t + '&k=' + S.k; }
   function copyBox(id, v) { return '<div class="copy"><input id="' + id + '" type="text" readonly value="' + esc(v) + '" aria-label="복사할 주소"><button type="button" class="btn small" data-copy="' + id + '">복사</button></div>'; }
-  function iosSteps() {
-    return '<ol class="steps">' +
-      '<li>아래 <b>[도착용 주소]</b>의 [복사]를 누릅니다.</li>' +
-      '<li>「<b>단축어</b>」 앱을 엽니다 (아이폰 기본 앱 — 지웠다면 App Store에서 \'단축어\' 설치).</li>' +
-      '<li>화면 맨 아래 가운데 <b>[자동화]</b>를 누르고, 오른쪽 위 <b>[+]</b>를 누릅니다 (처음이면 화면 가운데 [새로운 자동화]).</li>' +
-      '<li>목록에서 <b>[도착]</b>을 누릅니다.</li>' +
-      '<li><b>[위치]</b> 옆 \'선택\'을 누르고, 위쪽 검색창에 회사 주소를 넣어 회사를 고릅니다. 지도에서 핀이 회사 건물에 있는지 보고, 반경을 150~200m 정도로 맞춘 뒤 오른쪽 위 <b>[완료]</b>.</li>' +
-      '<li>아래쪽에서 <b>[즉시 실행]</b>을 고르고(\'실행 후 확인\'이 아님) 오른쪽 위 <b>[다음]</b>.</li>' +
-      '<li><b>[새로운 빈 자동화]</b>(또는 [동작 추가])를 누르고, 위쪽 검색창에 <b>URL 콘텐츠 가져오기</b>를 쳐서 누릅니다.</li>' +
-      '<li>파란 글자 <b>[URL]</b>을 누르고 복사한 도착용 주소를 붙여 넣습니다.</li>' +
-      '<li>그 동작 상자 오른쪽의 <b>[&gt;]</b>(펼치기)를 눌러 <b>[방법]</b>을 GET에서 <b>POST</b>로 바꿉니다. 오른쪽 위 <b>[완료]</b>.</li>' +
-      '<li>같은 순서로 하나 더 만듭니다: 4번에서 <b>[출발]</b>, 8번에 <b>[출발용 주소]</b>.</li>' +
-      '<li>iOS 27이면 한 번 더: 자동화 목록 오른쪽 위 [편집] → 그 자동화의 ⓘ → [개인정보 보호] → <b>\'잠겨 있을 때 실행 허용\'</b>을 켭니다. (iOS 버전: 설정 → 일반 → 정보)</li>' +
-      '</ol><p class="tip">처음 만들 때 위치 사용을 물으면 허용합니다. 설정 → 개인정보 보호 및 보안 → 위치 서비스가 켜져 있어야 합니다. 휴대폰이 알리는 데 몇 분 늦을 수 있습니다.</p>';
+  function iosSteps() {   // 2026-12-23: 아이폰도 회사 Wi-Fi 연결 = 출근, 연결 끊김 = 퇴근. 위치(도착 · 출발) 자동화는 회사를 나설 때 둘이 몇 초 간격으로 함께 찍히는 일이 있어 바꿈. iOS 27은 [자동화] 탭 대신 단축어 안에 자동화를 넣음 (편집 → 자동화)
+    var v27 = S.iv !== '26';
+    var seg = '<div class="seg" role="group" aria-label="iOS 버전"><button type="button" class="btn small" data-iv="27" aria-pressed="' + v27 + '">iOS 27 이상</button><button type="button" class="btn small" data-iv="26" aria-pressed="' + !v27 + '">iOS 26 이하</button></div>' +
+      '<p class="tip" style="margin:-4px 0 4px">iOS 버전 보는 곳: 아이폰 설정 → 일반 → 정보 → \'iOS 버전\'</p>';
+    var del = '<li><b>예전에 만든 위치 자동화부터 지웁니다.</b> 「단축어」 앱(아이폰 기본 앱)에 예전에 만든 <b>도착 · 출발</b> 자동화가 있으면 지웁니다. ' +
+      (v27 ? '단축어 앱 왼쪽 위 <b>[‹]</b>(뒤로)를 눌러 나오는 목록에서 <b>[자동화]</b> → 도착 · 출발 칸을 <b>길게 누르기 → [삭제]</b>.' : '화면 맨 아래 <b>[자동화]</b>에서 그 줄을 <b>왼쪽으로 밀기 → [삭제]</b>.') +
+      ' 남겨 두면 회사를 나설 때 도착 · 출발이 같이 찍힙니다.</li>';
+    var act = '<li><b>[동작 추가]</b>(또는 아래쪽 검색창)에 <b>URL</b>을 쳐서 <b>[URL의 콘텐츠 가져오기]</b>를 누릅니다. 파란 글자 <b>[URL]</b>을 누른 뒤 그 자리를 길게 눌러 <b>[붙여넣기]</b>. 그 동작 상자 오른쪽 <b>[&gt;]</b>(펼치기)를 눌러 <b>[방법]</b>을 GET에서 <b>POST</b>로 바꿉니다.</li>';
+    var body = v27
+      ? '<li>「단축어」 앱 첫 화면 오른쪽 위 <b>[+]</b>. 글 쓰는 칸(단축어 설명)이 나오면 쓰지 말고 <b>[편집]</b>을 누릅니다 (바로 편집 화면이 나오면 그대로).</li>' +
+        '<li><b>[자동화]</b> → 목록에서 <b>[Wi-Fi]</b> → <b>회사 Wi-Fi 이름</b>을 고르고 <b>\'연결\'</b>(연결될 때)을 고릅니다.</li>' + act +
+        '<li>맨 위 이름을 <b>출근</b>으로 바꾸고, 위쪽 <b>ⓘ</b> → <b>[개인정보 보호]</b> → <b>\'잠겨 있을 때 실행 허용\'</b>을 켭니다 (안 켜면 화면이 잠겨 있을 때 실행되지 않습니다). 오른쪽 위 <b>[완료]</b>.</li>'
+      : '<li>「단축어」 앱 맨 아래 <b>[자동화]</b> → 오른쪽 위 <b>[+]</b> (처음이면 가운데 [새로운 자동화]) → 목록에서 <b>[Wi-Fi]</b>.</li>' +
+        '<li>[네트워크] 옆 \'선택\'에서 <b>회사 Wi-Fi 이름</b>에 체크 → <b>\'연결\'</b>(연결될 때)만 체크 → <b>[즉시 실행]</b>(\'확인 후 실행\'이 아님) → 오른쪽 위 <b>[다음]</b> → <b>[새로운 빈 자동화]</b>.</li>' + act +
+        '<li>오른쪽 위 <b>[완료]</b>.</li>';
+    return seg + '<ol class="steps">' + del +
+      '<li>이 화면 아래 <b>[도착용 주소]</b> 오른쪽 <b>[복사]</b>를 누릅니다.</li>' + body +
+      '<li>같은 순서로 <b>퇴근</b>을 하나 더 만듭니다: <b>[출발용 주소]</b>를 복사하고, Wi-Fi에서 <b>\'연결 해제\'</b>(연결이 끊길 때)를 고릅니다.</li>' +
+      '<li>시험: 회사에서 <b>설정 → Wi-Fi 스위치를 끄고</b> 10초 뒤 <b>다시 켭니다</b>. 이 화면을 다시 열면 \'오늘 기록\'에 <b>위치 자동</b> 출발 · 도착이 생깁니다.</li>' +
+      '</ol><p class="tip">위치 사용을 물으면 허용합니다. 회사 Wi-Fi에 자동으로 붙게 돼 있어야 합니다 (설정 → Wi-Fi → 회사 Wi-Fi 이름 오른쪽 ⓘ → \'자동 연결\' 켬). Wi-Fi가 잠깐 끊겼다 붙는 것은 계산에서 이어 붙입니다 (출근 = 그날 첫 도착, 퇴근 = 마지막 출발).</p>';
   }
   function androidSteps() {   // 2026-12-23: 갤럭시는 회사 Wi-Fi 연결 = 출근, 연결 끊김 = 퇴근 (지오펜스보다 놓치는 일이 적음)
     return '<ol class="steps">' +
@@ -190,22 +196,23 @@ ol.steps b { color: var(--blue-d); }
       (S.msg ? '<p class="msg ' + S.msg.c + '" role="status">' + esc(S.msg.t) + '</p>' : '') +
       '<p class="tip">' + (siteOk ? '버튼은 자동 기록이 빠졌을 때 씁니다. 누르는 순간 휴대폰 위치로 회사 반경(' + esc(me.site.r) + 'm) 안인지 확인합니다.' : '회사 위치가 아직 설정되지 않아 버튼은 쓸 수 없습니다 (아래 자동 기록은 됩니다).') + '</p></section>' +
       '<section class="card"><h2>자동으로 기록되게 하기 (한 번만 설정)</h2>' +
-      '<p style="margin:0 0 6px">휴대폰이 회사에 들어오면 <b>도착(출근)</b>, 나가면 <b>출발(퇴근)</b>이 저절로 기록되게 휴대폰에 설정합니다.</p>' +
+      '<p style="margin:0 0 6px">휴대폰이 <b>회사 Wi-Fi에 연결되면 도착(출근)</b>, <b>연결이 끊기면 출발(퇴근)</b>이 저절로 기록되게 휴대폰에 설정합니다.</p>' +
       '<div class="seg" role="group" aria-label="휴대폰 종류"><button type="button" class="btn small" data-os="ios" aria-pressed="' + (S.os === 'ios') + '">아이폰</button><button type="button" class="btn small" data-os="android" aria-pressed="' + (S.os === 'android') + '">갤럭시 · 안드로이드</button></div>' +
       '<div class="lab">도착용 주소 (출근)</div>' + copyBox('u_in', autoUrl('in')) +
       '<div class="lab">출발용 주소 (퇴근)</div>' + copyBox('u_out', autoUrl('out')) +
       (S.os === 'ios' ? iosSteps() : androidSteps()) +
-      '<p class="tip">확인: 설정한 다음 회사에 들어오거나 나가면 위 \'오늘 기록\'에 <b>위치 자동</b>이 생깁니다 (이 화면을 다시 열면 보입니다).</p></section>' +
+      '<p class="tip">확인: 설정한 다음 회사 Wi-Fi에 연결되거나 끊기면 위 \'오늘 기록\'에 <b>위치 자동</b>이 생깁니다 (이 화면을 다시 열면 보입니다).</p></section>' +
       '<section class="card"><h2>최근 2주 기록</h2>' + (days.length ? '<table><thead><tr><th>날짜</th><th>출근</th><th>퇴근</th><th>기록</th></tr></thead><tbody>' +
         days.map(function (d) { var x = dayOf(byDay[d], d); return '<tr><td>' + md(d) + '</td><td>' + (x.in || '—') + '</td><td>' + (x.out || (x.fix && d === me.today ? '근무 중' : '—')) + '</td><td class="muted" style="font-size:13px">' + byDay[d].map(function (e) { return esc(e.time + ' ' + e.kind); }).join(', ') + '</td></tr>'; }).join('') +
         '</tbody></table>' : '<p class="muted">아직 기록이 없습니다.</p>') + '</section>' +
-      '<p class="foot">회사 반경에 들어오고 나간 시각만 기록됩니다. 회사 밖 위치 · 이동 경로는 기록하지 않습니다. 이 화면 주소와 위 두 주소는 본인 전용입니다 — 다른 사람에게 보내지 마십시오.<br>' +
+      '<p class="foot">회사에 도착 · 출발한 시각만 기록됩니다 (회사 Wi-Fi 연결 · 끊김, 버튼을 누를 때는 회사 반경 안인지). 회사 밖 위치 · 이동 경로는 기록하지 않습니다. 이 화면 주소와 위 두 주소는 본인 전용입니다 — 다른 사람에게 보내지 마십시오.<br>' +
       (S.os === 'ios' ? '이 화면을 홈 화면에 두려면: Safari 아래 공유 버튼(네모에 위 화살표) → [홈 화면에 추가].' : '이 화면을 홈 화면에 두려면: Chrome 오른쪽 위 [⋮] → [홈 화면에 추가].') + '</p>';
     bind();
   }
   function bind() {
     app.querySelectorAll('[data-punch]').forEach(function (b) { b.addEventListener('click', function () { punch(b.getAttribute('data-punch')); }); });
     app.querySelectorAll('[data-os]').forEach(function (b) { b.addEventListener('click', function () { S.os = b.getAttribute('data-os'); render(); }); });
+    app.querySelectorAll('[data-iv]').forEach(function (b) { b.addEventListener('click', function () { S.iv = b.getAttribute('data-iv'); render(); }); });
     app.querySelectorAll('[data-act="reload"]').forEach(function (b) { b.addEventListener('click', function () { S.err = ''; render(); load(); }); });
     app.querySelectorAll('[data-copy]').forEach(function (b) {
       b.addEventListener('click', function () {
