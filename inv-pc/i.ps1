@@ -9,9 +9,9 @@ try {
   New-Item -ItemType Directory -Force -Path $d | Out-Null
   $p = Join-Path $d 'nmc-inv.ps1'
   Write-Host 'Downloading the invoice reader ...'
-  Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/ndk0102-collab/nmc-overtime/1f4bee7138edef02f2902e3a7f1111373085ba14/inv-pc/nmc-inv.ps1' -OutFile $p
+  Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/ndk0102-collab/nmc-overtime/1919d19756d3e0afd008a7c6b5d638276767a06d/inv-pc/nmc-inv.ps1' -OutFile $p
   $h = (Get-FileHash -Algorithm SHA256 -LiteralPath $p).Hash.ToLowerInvariant()
-  if ($h -ne '164e224601e6db7eb2d7404ec355d83dbd19491c04aec3b21da1dfb4de29b2ab') { throw ('file check failed: ' + $h) }
+  if ($h -ne '3e38ceaec43abcbf0bd9bac4ea0883a769038b04ad104f4897aa8e00f79289e6') { throw ('file check failed: ' + $h) }
   Write-Host 'File check OK. Starting setup ...'
   & (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File $p -Setup
 } catch {
