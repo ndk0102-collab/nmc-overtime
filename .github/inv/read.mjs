@@ -85,7 +85,7 @@ const MARK_BIZ = () => {
   for (let i = 0; i + 2 < ins.length; i++) {
     if (ins[i].maxLength === 3 && ins[i + 1].maxLength === 2 && ins[i + 2].maxLength === 5) { [0, 1, 2].forEach((k) => ins[i + k].setAttribute('data-nmc-biz', String(k + 1))); return '3'; }
   }
-  const one = ins.find((e) => /사업자|biz|corp|saup|regno|business|등록\s*번호/i.test(lab(e)));
+  const one = ins.find((e) => /사업자|biz|corp|saup|regno|business|등록된?\s*번호/i.test(lab(e)));   // 볼타: '문서에 등록된 번호'
   if (one) { one.setAttribute('data-nmc-biz', '0'); return one.maxLength === 12 ? '1d' : '1'; }
   return '';
 };
@@ -137,8 +137,12 @@ async function readOne(br, it) {
   ctx.on('page', (p) => p.on('dialog', (d) => { dlg.push(d.message().replace(/\s+/g, ' ').slice(0, 60)); d.dismiss().catch(() => {}); }));
   try {
     const page = await ctx.newPage();
-    let st = 0;
-    try { const r = await page.goto(it.url, { waitUntil: 'domcontentloaded', timeout: 45000 }); st = r ? r.status() : 0; } catch (e) { return { fail: 'open', note: 'goto' }; }
+    let st = 0, gerr = '';
+    for (let k = 0; k < 2 && !st; k++) {   // 느린 곳 · 잠깐 끊김 → 한 번 더
+      try { const r = await page.goto(it.url, { waitUntil: 'commit', timeout: 60000 }); st = r ? r.status() || 200 : 200; }
+      catch (e) { gerr = (String((e && e.message) || '').match(/net::ERR_[A-Z_]+|Timeout \d+ms/) || ['other'])[0]; await sleep(3000); }
+    }
+    if (!st) return { fail: 'open', note: 'goto ' + gerr };
     if (st === 403 || st === 451 || st === 429) return { fail: 'blocked', note: 'http ' + st };
     await settle(page);
     let got = await findInv(ctx, it.site === 'ecount' ? 30000 : 4000);
