@@ -263,7 +263,7 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
       '<section class="card"><h2>첨부 파일</h2>' + names.map(function (x) { return '<div class="fl"><span>' + esc(x.n) + ' <small class="hint">' + kb(x.s) + '</small></span><button type="button" class="x" ' + x.a + ' aria-label="' + esc(x.n) + ' 삭제">×</button></div>'; }).join('') +
         '<p style="margin:8px 0 0"><button type="button" class="btn ghost sm" data-act="pick">파일 선택</button><input type="file" id="file" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls,.docx,.hwp,.hwpx"></p><p class="hint">견적서 등 5개까지, 한 개에 5MB까지 첨부할 수 있습니다.</p></section>' +
       '<section class="card"><h2>비고</h2><textarea class="inp" data-k="why" rows="2" maxlength="1000" aria-label="비고">' + esc(f.why) + '</textarea></section>' +
-      '<section class="card"><h2>결재선</h2><div class="steps"><div class="step"><b>작성</b><small>' + esc(S.I.me.n) + '</small></div>' + S.I.line.map(function (s) { return '<div class="step"><b>' + esc(s.t) + '</b><small>' + esc(s.n) + ' · ' + (s.e ? '프로그램 결재' : '서면 결재') + '</small></div>'; }).join('') + '</div></section>';
+      '<section class="card"><h2>결재선</h2><div class="steps"><div class="step"><b>담당</b><small>' + esc(S.I.me.n) + '</small></div>' + S.I.line.map(function (s) { return '<div class="step"><b>' + esc(s.t) + '</b><small>' + esc(s.n) + ' · ' + (s.e ? '프로그램 결재' : '서면 결재') + '</small></div>'; }).join('') + '</div></section>';
   }
   function save(submit) {
     if (S.busy) return;
@@ -318,7 +318,7 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
 
   /* ───────── 문서 보기 · 인쇄 ───────── */
   function docHtml(d) {
-    var ap = [{ t: '담당', n: d.by, st: d.no ? '기안' : '', at: '' }].concat(d.line.length ? d.line : S.I.line).filter(function (s, i) { return !i || s.n !== d.by; });
+    var ap = [{ t: '담당', n: d.by, st: d.no ? '기안' : '', at: '' }].concat(d.line.length ? d.line : S.I.line);
     var cell = function (s) { return s.st ? esc(s.n) + '<small>' + (s.st === '기안' ? '작성' : s.p ? '서면 결재' : '승인') + (s.at ? ' ' + esc(s.at.slice(5, 10).replace('-', '/')) : '') + '</small>' : ''; };
     var rows = d.rows.map(function (r, i) { return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.spec) + '</td><td class="r">' + fmt(r.qty) + '</td><td class="r">' + fmt(r.price) + '</td><td class="r">' + fmt(r.amt) + '</td><td>' + esc(r.memo) + '</td></tr>'; }).join('');
     return '<div class="pg"><div class="dh"><h1>' + esc(d.kind) + '</h1><table class="ap"><tr><th class="v" rowspan="2">결<br>재</th>' + ap.map(function (s) { return '<th>' + esc(s.t) + '</th>'; }).join('') + '</tr><tr>' + ap.map(function (s) { return '<td>' + cell(s) + '</td>'; }).join('') + '</tr></table></div>' +
