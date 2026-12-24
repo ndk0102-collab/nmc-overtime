@@ -116,6 +116,8 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
 .pg{display:flex;flex-direction:column;width:186mm;min-height:267mm;background:#fff;color:#111;font-family:var(--font);font-size:10.5pt;line-height:1.5}
 .paper .pg{width:210mm;min-height:297mm;padding:14mm 12mm}
 .pg .dh{display:flex;align-items:flex-start;justify-content:space-between;gap:6mm;margin:0 0 6mm}
+.pg .co{display:flex;align-items:center;gap:3mm}.pg .co img{display:block;height:13mm;width:auto}.pg .co b{font-size:13pt;font-weight:800;line-height:1.2;white-space:nowrap}.pg .co small{display:block;font-size:8.5pt;font-weight:400;color:#444}
+.pg .cn{break-before:avoid;margin:2mm 0 0;text-align:center;font-size:15pt;font-weight:800;letter-spacing:.12em}
 .pg h1{margin:3mm 0 0;font-size:25pt;font-weight:800;letter-spacing:.35em;line-height:1.2;white-space:nowrap}
 .pg table{width:100%;border-collapse:collapse;table-layout:fixed}
 .pg th,.pg td{border:.3mm solid #444;padding:1.7mm 2mm;vertical-align:middle;text-align:left;font-weight:400}
@@ -127,9 +129,9 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
 .pg .hd td,.pg .hd th{height:9mm}.pg .ti{font-weight:800}.pg .it td,.pg .it th{height:7.6mm;padding:1mm 1.6mm}.pg .it th{font-size:10pt}.pg .ft{margin-top:4mm}.pg .ft th,.pg .ft td{height:9mm}.pg .nt{height:13mm;white-space:pre-wrap}
 .pg .r{text-align:right}.pg .c{text-align:center}
 .pg .sec{margin:5mm 0 1.5mm;font-size:11pt;font-weight:800}
-.pg .bx{border:.3mm solid #444;padding:3mm;white-space:pre-wrap;min-height:40mm;flex:1 0 auto}
+.pg .bx{border:.3mm solid #444;padding:3mm;white-space:pre-wrap;min-height:24mm;flex:1 0 auto}
 .pg tr,.pg .ap{break-inside:avoid}
-.pg .end{margin:6mm 0 0;text-align:center;font-size:11.5pt;font-weight:700}
+.pg .end{break-after:avoid;margin:4mm 0 0;text-align:center;font-size:11.5pt;font-weight:700}
 .pg .pi{display:block;width:100%;min-height:26px;margin:-.6mm 0;padding:0 4px;border:0;border-radius:3px;background:#E8F0FB;font:inherit;color:inherit}
 .pg .pi:focus{outline:2px solid var(--vc);background:#fff}
 .pg .pi.r{text-align:right}.pg .pi.v{display:inline-block;width:auto}
@@ -169,7 +171,7 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
   var S = { I: null, tab: 'list', f: '', q: '', id: q0.get('id') || '', F: null, dirty: false, err: '', busy: false, loginErr: '', D: null, y: '' };
   var token = ''; try { token = sessionStorage.getItem(KEY) || ''; } catch (e) {}
   var PAYS = ['', '계좌이체', '법인카드', '현금', '자동이체', '기타'], F_MAX = 5, F_SIZE = 5 * 1024 * 1024, ROW_MAX = 12;
-  var ROW_MIN = 6, LB = { date: '작성일', dept: '부서', by: '작성자', title: '제목', cust: '거래처', due: '지출 예정일', name: '품목', spec: '규격', qty: '수량', price: '단가', memo: '비고' };
+  var LOGO = 'icons/nmc-logo-print.png', ROW_MIN = 6, LB = { date: '작성일', dept: '부서', by: '작성자', title: '제목', cust: '거래처', due: '지출 예정일', name: '품목', spec: '규격', qty: '수량', price: '단가', memo: '비고' };
   var ERR = {
     auth: '로그인 유효 시간이 지났습니다. 다시 로그인해 주십시오.', bad_pw: '비밀번호가 일치하지 않습니다.', locked: '비밀번호 입력 오류가 누적되어 15분 동안 잠겼습니다.', legacy_off: '공용 관리자 비밀번호는 사용하지 않습니다. 이메일로 로그인해 주십시오.',
     net: '인터넷 연결을 확인해 주십시오.', timeout: '응답이 지연되고 있습니다. 목록을 새로 열어 저장되었는지 먼저 확인해 주십시오.', bad_action: '서버가 아직 이 기능을 지원하지 않습니다.',
@@ -333,7 +335,7 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
       var c = function (k, max, x) { return '<td' + (x ? ' class="r"' : '') + '>' + (f ? '<input class="pi' + (x ? ' r' : '') + '" data-i="' + i + '" data-r="' + k + '" maxlength="' + max + '" value="' + esc(r[k]) + '"' + (x ? ' inputmode="decimal"' : '') + ' aria-label="' + (i + 1) + '번째 줄 ' + LB[k] + '" autocomplete="off">' : !r ? '' : x ? (r.price || k === 'qty' ? fmt(r[k]) : '') : esc(r[k])) + '</td>'; };
       return '<tr><td class="c">' + (i + 1) + '</td>' + c('name', 60) + c('spec', 40) + c('qty', 12, 1) + c('price', 16, 1) + '<td class="r num"' + (f ? ' data-amt="' + i + '">' + amtOf(r) : '>' + (r && r.amt ? fmt(r.amt) : '')) + '</td>' + c('memo', 60) + '</tr>';
     }).join('');
-    return '<div class="pg"><div class="dh"><h1>' + esc(d.kind) + '</h1><table class="ap"><tr><th class="v" rowspan="2">결<br>재</th><th>담당</th><th>검토</th><th>결재</th></tr><tr><td></td><td></td><td></td></tr></table></div>' +
+    return '<div class="pg"><div class="dh"><div class="br"><div class="co"><img src="' + LOGO + '" alt="NMC"><b>주식회사 남명<small>NMC Co., Ltd.</small></b></div><h1>' + esc(d.kind) + '</h1></div><table class="ap"><tr><th class="v" rowspan="2">결<br>재</th><th>담당</th><th>검토</th><th>결재</th></tr><tr><td></td><td></td><td></td></tr></table></div>' +
       '<table class="hd"><colgroup><col style="width:15%"><col style="width:35%"><col style="width:15%"><col style="width:35%"></colgroup>' +
       '<tr><th>문서번호</th><td>' + esc(d.no || (f ? '저장 시 발급' : '')) + '</td><th>작성일</th><td>' + v('date', 10, 'date') + '</td></tr><tr><th>부서</th><td>' + v('dept', 30) + '</td><th>작성자</th><td>' + v('by', 30) + '</td></tr><tr><th>제목</th><td colspan="3" class="ti">' + v('title', 80) + '</td></tr>' +
       (m ? '<tr><th>거래처</th><td>' + v('cust', 60) + '</td><th>지출 예정일</th><td>' + v('due', 10, 'date') + '</td></tr><tr><th>지출 방법</th><td>' + (f ? sel('pay', PAYS, f.pay, 'pi') : esc(d.pay)) + '</td><th>합계 금액</th><td class="num"><b data-t="total">' + won(d.total) + '</b></td></tr>' : '') + '</table>' +
@@ -341,7 +343,7 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
       (m ? '<p class="sec">지출 내역</p><table class="it"><colgroup><col style="width:6%"><col style="width:27%"><col style="width:15%"><col style="width:9%"><col style="width:13%"><col style="width:14%"><col style="width:16%"></colgroup><tr><th>No</th><th>품목</th><th>규격</th><th>수량</th><th>단가</th><th>금액</th><th>비고</th></tr>' + rows +
         '<tr><th colspan="5">공급가액</th><td class="r num" colspan="2" data-t="sup">' + won(d.sup) + '</td></tr><tr><th colspan="5">부가세 ' + (f ? sel('vat', ['별도', '포함', '없음'], f.vat, 'pi v') : '(' + esc(d.vat) + ')') + '</th><td class="r num" colspan="2" data-t="tax">' + won(d.tax) + '</td></tr><tr><th colspan="5">합계</th><td class="r num" colspan="2"><b data-t="total">' + won(d.total) + '</b></td></tr></table>' : '') +
       '<table class="ft"><colgroup><col style="width:15%"><col></colgroup><tr><th>비고</th><td class="nt">' + ta('why', 1000) + '</td></tr><tr><th>첨부</th><td>' + d.files.map(function (x, i) { return (i + 1) + '. ' + esc(x.name); }).join('<br>') + '</td></tr></table>' +
-      '<p class="end">위와 같이 ' + (d.kind === '품의서' ? '품의' : '기안') + '합니다.</p></div>';
+      '<p class="end">위와 같이 ' + (d.kind === '품의서' ? '품의' : '기안') + '합니다.</p><p class="cn">주식회사 남명</p></div>';
   }
   function won(n) { return n ? fmt(n) + '원' : ''; }
   function viewHtml(d) {
@@ -354,7 +356,8 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
   function fit() { var p = $('paper'); if (p) p.style.setProperty('--z', Math.min(1, (p.clientWidth - 8) / 794)); }
   function print(d) {
     printEl.innerHTML = docHtml(d); var t = document.title; document.title = (d.no || d.kind) + ' ' + d.title;
-    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { setTimeout(function () { window.print(); document.title = t; }, 60); });
+    var im = printEl.querySelector('img'), pic = !im || im.complete ? Promise.resolve() : new Promise(function (r) { im.onload = im.onerror = r; setTimeout(r, 2500); });   // 로고까지 불러온 뒤 인쇄
+    Promise.all([document.fonts && document.fonts.ready, pic]).then(function () { setTimeout(function () { window.print(); document.title = t; }, 60); });
   }
 
   /* ───────── 확인 창 ───────── */
