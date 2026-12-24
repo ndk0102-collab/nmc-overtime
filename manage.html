@@ -277,6 +277,16 @@ button,input{font:inherit;color:inherit}
         ' · 오늘 출고 ' + n(b.out.length, '곳') + (stw ? ' · 명세서 발행 대기 ' + n(stw, '건') : '') + (nin ? ' · 입고 ' + n(nin, '건') : ''); }
       if (ot) { ot.className = 'live'; ot.innerHTML = '오늘 출고 ' + n(b.out.length, '곳') + (b.late ? ' · <b class="r">지난 미확정 ' + b.late + '건</b>' : ''); }
     }, function () { /* 숫자는 보조 — 못 받으면 설명 그대로 */ });
+    post({ action: 'apv.call', fn: 'sum', args: [], token: getToken() }).then(function (a) {   // v180 품의서 · 기안서: 내가 결재할 것 · 결재 중 · 지출 대기
+      var el = $('apSum'); if (!el || !a) return;
+      var P = [];
+      if (a.ok) P.push('<b class="r">결재할 문서 ' + a.ok + '건</b>');
+      if (a.paper) P.push('서면 결재 기록 대기 <b>' + a.paper + '</b>건');
+      if (a.back) P.push('<b class="r">반려 ' + a.back + '건</b>');
+      if (!a.ok && !a.paper && a.wait) P.push('결재 중 <b>' + a.wait + '</b>건');
+      if (a.pay) P.push('지출 대기 <b>' + a.pay + '</b>건');
+      if (P.length) { el.className = 'live'; el.innerHTML = P.join(' · '); }
+    }, function () { /* 숫자는 보조 */ });
     call('apiWorkSum', []).then(function (w) {   // v58: 부서 업무 — 담당 · 처리 대기 · 기한 경과 · 오늘 일정
       if (!w || !w.depts || !w.depts.length) return;
       var M = window.NMCMenu, box = $('groups'), wk = box && box.querySelector('[data-g="work"] .subs');
@@ -472,7 +482,7 @@ button,input{font:inherit;color:inherit}
       return '<section class="sect" data-g="' + g.k + '" style="--c:' + g.c + ';--soft:' + g.s + '" aria-labelledby="h-' + g.k + '">' +
         '<div class="sh" tabindex="0"><span class="ic" aria-hidden="true">' + M.icon(g.k, 26) + '</span><div><h2 id="h-' + g.k + '">' + e(g.n) + own(g.k) + '</h2><p>' + e(g.d) + '</p></div></div>' +
         '<div class="subs">' + g.items.map(function (it) {
-          var id = it.k === 'today' ? ' id="tdSum"' : it.k === 'out' ? ' id="otSum"' : '';
+          var id = it.k === 'today' ? ' id="tdSum"' : it.k === 'out' ? ' id="otSum"' : it.k === 'apv' ? ' id="apSum"' : '';
           return '<a class="sub' + (it.w ? ' wide' : '') + '" data-k="' + e(it.k) + '"' + (it.dept ? ' data-dept="' + e(it.dept) + '"' : '') + ' href="' + e(M.href(it)) + '"><b>' + e(it.n) + '</b><small' + id + '>' + e(it.d) + '</small></a>';
         }).join('') + '</div></section>';
     }).join('');
