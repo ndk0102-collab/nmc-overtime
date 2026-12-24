@@ -326,6 +326,33 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
 #payTable td.chg { white-space: normal; min-width: 280px; }
 .bulkmsg { margin: 8px 0 10px; font-weight: 700; color: var(--ok); }
 .iconbtn.nmc-back { display: inline-flex; min-height: 36px; border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 6px 11px 6px 7px; font-size: inherit; font-weight: 700; }
+/* 연차 관리 (v184) */
+#lvTable th, #lvTable td, #lvDocs th, #lvDocs td { white-space: nowrap; }
+.lvq { padding: 8px 10px; border: 1px solid #B8C4D4; border-radius: 8px; font: inherit; min-width: 220px; }
+.lvb { width: 84px; padding: 4px 8px; border: 1px solid #B8C4D4; border-radius: 8px; font: inherit; text-align: right; }
+.lvts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.lvt { flex: 1 1 110px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: #F5F8FC; }
+.lvt small { display: block; color: var(--muted); font-weight: 700; } .lvt b { font-size: 21px; } .lvt.on { background: var(--blue); color: #fff; } .lvt.on small { color: #fff; }
+.lvadj { display: flex; flex-wrap: wrap; gap: 8px; } .lvadj input { padding: 8px 10px; border: 1px solid #B8C4D4; border-radius: 8px; font: inherit; } .lvadj [name=memo] { flex: 1 1 240px; }
+#lvMsg { margin: 0 0 12px; } #lvMsg .nbar { display: block; margin: 0; }
+.lved { padding: 14px; background: #EEF2F7; border-radius: 12px; }
+.lvp { width: 100%; max-width: 194mm; margin: 0 auto; padding: 8mm 6mm; background: #fff; color: #111; font-size: 11pt; line-height: 1.45; }
+.lvp .dh { display: flex; justify-content: space-between; align-items: flex-start; gap: 6mm; margin: 0 0 8mm; }
+.lvp h1 { margin: 3mm 0 0; font-size: 24pt; font-weight: 800; letter-spacing: .18em; line-height: 1.2; white-space: nowrap; }
+.lvp small { display: block; font-size: 8pt; font-weight: 400; letter-spacing: 0; color: #444; line-height: 1.2; } .lvp h1 small { font-size: 11pt; }
+.lvp table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.lvp th, .lvp td { border: .3mm solid #444; padding: 1.6mm 2.4mm; height: 13mm; text-align: left; vertical-align: middle; }
+.lvp th { background: #EEF1F5; text-align: center; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lvp .ap { width: auto; flex: none; } .lvp .ap th, .lvp .ap td { width: 27mm; height: auto; padding: 1mm; font-size: 10pt; } .lvp .ap th.v { width: 7mm; } .lvp .ap td { height: 21mm; }
+.lvp .wy td { height: 34mm; } .lvp .ks { display: flex; flex-wrap: wrap; gap: 4px 9mm; } .lvp .pr { display: flex; gap: 8px; align-items: center; } .lvp .w { white-space: pre; }
+.lvp .pi { width: 100%; min-height: 32px; padding: 0 6px; border: 0; border-radius: 4px; background: #E8F0FB; font: inherit; color: inherit; } .lvp .pi:focus { outline: 2px solid var(--blue); background: #fff; }
+.lvp .t1, .lvp .t2, .lvp .t4 { text-align: center; } .lvp .t1 { margin: 14mm 0 10mm; font-size: 13pt; font-weight: 700; } .lvp .t2 { margin: 0 0 10mm; font-size: 12pt; }
+.lvp .t3 { margin: 0 0 14mm; text-align: right; font-size: 12pt; } .lvp .t3 span { display: inline-block; min-width: 40mm; padding: 0 4mm; border-bottom: .3mm solid #444; text-align: center; font-weight: 700; } .lvp .t4 { margin: 0; font-size: 15pt; font-weight: 800; }
+@media print { .lvp { padding: 4mm; max-width: none; } }
+@media screen and (max-width: 760px) {
+  .lved { padding: 0; } .lvp { padding: 14px 10px; } .lvp .dh { flex-direction: column; } .lvp .ap { display: none; }
+  .lvp table, .lvp tbody { display: block; } .lvp colgroup { display: none; } .lvp tr { display: grid; grid-template-columns: 104px minmax(0, 1fr); } .lvp th, .lvp td { height: auto; min-height: 44px; } .lvp .pi { font-size: 16px; min-height: 40px; } .lvp .pr { flex-wrap: wrap; }
+}
 </style>
 <script src="nav.js"></script>
 <script src="auth.js?v=122"></script>
@@ -337,6 +364,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
 <div id="print" aria-hidden="true"></div>
 <script>window.NMC_API = "https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec";</script>
 <script src="payroll.js?v=v13"></script>
+<script src="leave.js?v=184"></script>
 <script>
 (function () {
   'use strict';
@@ -345,7 +373,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   var app = document.getElementById('app');
   var TOKEN_KEY = 'nmc_pay_token';
   var PTOKEN_KEY = 'nmc_payroll_token';   // 직원 급여 비밀번호 열쇠 (v59) — 이 탭에서만, 관리자 열쇠와 따로
-  var TAB0 = (/[?&]tab=(ot|att|inout|ledger|slips|staff|adjust|bank|config)(?:&|$)/.exec(location.search) || [])[1] || '';   // 전체 메뉴의 소분류(급여대장 · 명세서 · 은행 이체 …)로 바로 그 칸 (2026-11-25)
+  var TAB0 = (/[?&]tab=(ot|att|leave|inout|ledger|slips|staff|adjust|bank|config)(?:&|$)/.exec(location.search) || [])[1] || '';   // 전체 메뉴의 소분류(급여대장 · 명세서 · 은행 이체 …)로 바로 그 칸 (2026-11-25)
   var S = { token: '', ptoken: '', payNeed: '', payErr: '', payAt: '', payOff: false, lastYm: '', data: null, month: null, tab: TAB0 || 'ot', slip: '', busy: 0, err: '', edit: null, adjEdit: null, cell: null, attErr: '', attForm: null, io: '', geoLink: null, geoSite: false };
   try { S.token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { S.token = ''; }
   try { S.ptoken = sessionStorage.getItem(PTOKEN_KEY) || ''; } catch (e) { S.ptoken = ''; }
@@ -545,9 +573,10 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     NMCNav.hub('manage.html', '관리자');
     NMCNav.onBlock = toast;
     NMCNav.page({
-      get: function () { return { tab: S.tab, sheet: S.edit ? 'edit' : S.cell ? 'cell' : S.io ? 'io' : S.geoLink ? 'geolink' : '' }; },
+      get: function () { return { tab: S.tab, sheet: S.edit ? 'edit' : S.cell ? 'cell' : S.io ? 'io' : S.geoLink ? 'geolink' : LV.nav(), lv2: LV.nav2() }; },
       set: function (v) {
         v = v || {};
+        LV.setNav(v.sheet, v.lv2);
         if (v.sheet !== 'edit') S.edit = null;
         if (v.sheet !== 'cell') S.cell = null;
         if (v.sheet !== 'io') S.io = '';
@@ -559,6 +588,9 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     });
   }
   if (window.NMCNav) NMCNav.hub('manage.html', '관리자');
+
+  /* 연차 관리 (v184): leave.js — 잔여 연차 · 연차신청서 */
+  var LV = window.NMCLeave({ S: S, P: P, esc: esc, call: call, guard: guard, toast: toast, errText: errText, staff: staffList, isHol: isHol, print: printNow, render: render, recompute: recompute });
 
   function viewLogin() {
     return '<section class="login" aria-labelledby="lt">' +
@@ -687,7 +719,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     return '<div class="nbars">' + out.map(function (b) { return '<div class="nbar ' + b[0] + '">' + b[1] + '</div>'; }).join('') + '</div>';
   }
 
-  var TABS = [['ot', '잔업 기록'], ['att', '근태·연차'], ['inout', '출퇴근 기록'], ['ledger', '급여대장'], ['slips', '명세서'], ['staff', '직원 설정'], ['adjust', '추가·공제'], ['bank', '은행 이체 파일'], ['config', '기준·비밀번호']];
+  var TABS = [['ot', '잔업 기록'], ['att', '근태·연차'], ['leave', '연차 관리'], ['inout', '출퇴근 기록'], ['ledger', '급여대장'], ['slips', '명세서'], ['staff', '직원 설정'], ['adjust', '추가·공제'], ['bank', '은행 이체 파일'], ['config', '기준·비밀번호']];
   function viewTabs() {
     return '<nav class="tabs" role="tablist">' + TABS.map(function (t) {
       return '<button class="tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + '</button>';
@@ -702,6 +734,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       case 'config': return viewConfig();
       case 'ledger': return viewLedger();
       case 'att': return viewAtt();
+      case 'leave': return LV.view();
       case 'inout': return viewInout();
       default: return viewOt();
     }
@@ -1427,25 +1460,6 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     if (rec.kind === '연차 조정' && (!rec.days || Math.abs(rec.days) > 30 || Math.round(rec.days * 2) !== rec.days * 2)) return 'bad_days';
     return '';
   }
-  function leaveRowsHtml() {
-    var rows = S.month.rows.concat(S.month.others || []).filter(function (r) { return r.emp.active || r.leave; });   // 월급제(급여 계산 안 함)도 연차는 셈
-    return rows.map(function (r) {
-      var L = r.leave;
-      if (!L) {
-        return '<tr><td class="name">' + esc(r.name) + '</td><td colspan="7"><span class="muted">입사일이 없어 연차를 셀 수 없습니다 — </span>' +
-          '<button class="linkish" data-editemp="' + esc(r.name) + '">직원 설정에서 입사일 넣기</button></td></tr>';
-      }
-      var mOk = L.months.filter(function (x) { return x.ok; }).length;
-      var used = L.usedList.map(function (a) { return md(a.date) + ' ' + a.kind; }).join(', ');
-      return '<tr><td class="name">' + esc(r.name) + '</td><td>' + dotDate(L.joined) + '</td>' +
-        '<td>' + (L.firstYear ? '1년 미만 · 개근 ' + mOk + '/' + L.months.length + '달' : L.years + '년') + '</td>' +
-        '<td style="white-space:nowrap">' + dotDate(L.start) + ' ~ ' + dotDate(L.end) + '</td>' +
-        '<td class="n">' + L.accrued + '일</td><td class="n"' + (used ? ' title="' + esc(used) + '"' : '') + '>' + dayNum(L.used) + '일</td>' +
-        '<td class="n">' + (L.adj ? (L.adj > 0 ? '+' : '') + dayNum(L.adj) + '일' : '') + '</td>' +
-        '<td class="n' + (L.left < 0 ? ' neg' : '') + '"><b>' + dayNum(L.left) + '일</b></td></tr>' +
-        (L.note ? '<tr><td></td><td colspan="7" class="muted">⚠ ' + esc(L.note) + '</td></tr>' : '');
-    }).join('');
-  }
   function viewAtt() {
     var ym = S.month.ym, f = S.attForm || {}, names = attNames();
     var first = ym + '-01', last = ym + '-' + String(new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0)).getUTCDate());
@@ -1499,9 +1513,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
             '<td>' + attMark(a) + ' ' + esc(a.kind) + '</td><td class="n">' + esc(amt) + '</td><td>' + (a.by === '본인' ? '<span class="pill ok">본인 입력</span> ' : '') + esc(a.memo) + '</td><td class="muted" style="white-space:nowrap">' + esc(a.at) + '</td>' +
             '<td><button class="btn small danger" data-delatt="' + esc(a.id) + '">지우기</button></td></tr>';
         }).join('') + '</tbody></table></div>' : '<p class="muted">이번 달 근태 기록이 없습니다.</p>') +
-      '<h3 class="h3">연차 현황 <span class="muted" style="font-size:13px;font-weight:600">(' + esc(dotDate(S.month.leaveAsOf)) + ' 기준 · 입사일 기준)</span></h3>' +
-      '<div class="scroll"><table class="grid" id="leaveTable"><thead><tr><th>직원</th><th>입사일</th><th>근속</th><th>이번 연차 기간</th><th class="n">생긴 연차</th><th class="n">쓴 연차</th><th class="n">조정</th><th class="n">남은 연차</th></tr></thead><tbody>' +
-      leaveRowsHtml() + '</tbody></table></div>' +
+      '<h3 class="h3">연차 현황</h3><p class="muted">직원별 잔여 연차와 연차신청서는 <button type="button" class="linkish" data-tab="leave">연차 관리</button>에서 봅니다.</p>' +
       '<ul class="note">' +
       '<li><b>결근</b>: 그날 8시간 + 그 주(월~일) 주휴 8시간을 뺍니다. 한 주에 결근이 여러 날이어도 주휴는 한 번만 뺍니다 (근로기준법상 주휴수당은 그 주 개근 때만).</li>' +
       '<li><b>지각·조퇴</b>: 못 한 시간만큼만 뺍니다 (10분 단위). <b>무급 휴가</b>: 회사가 허락한 무급 휴가 — 그날 8시간만 빼고 주휴는 빼지 않습니다.</li>' +
@@ -1964,6 +1976,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     app.querySelectorAll('[data-io]').forEach(function (b) {   // 출퇴근 기록: 이름 → 한 사람 출퇴근부
       b.addEventListener('click', function () { S.io = b.getAttribute('data-io'); render(); });
     });
+    LV.bind(app);
     bindGeo();
     var iom = app.querySelector('.iomodal');
     if (iom) {
@@ -2202,7 +2215,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     switch (a) {
       case 'prev': load(shiftYm(m.ym, -1)); break;
       case 'next': load(shiftYm(m.ym, 1)); break;
-      case 'reload': load(m.ym).then(function () { toast('새로 불러왔습니다'); }); break;
+      case 'reload': LV.reset(); load(m.ym).then(function () { toast('새로 불러왔습니다'); }); break;
       case 'logout':
         if (S.ptoken) call('pay.logout', {}).catch(function () {});
         call('logout', {}).catch(function () {});
