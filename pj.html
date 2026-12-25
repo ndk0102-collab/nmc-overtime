@@ -710,7 +710,10 @@ select.inp{padding-right:30px}
     if (!d || S.tab !== 'list' || p.state === '취소') return;
     var x = S.shots[p.no], w = dwOf(p.no);
     if (x && x.at === d.at) return;
-    if (S.doc && S.doc.type === 'plan' && !S.noPlanPic || S.dw && w && (w.old || !w.th)) shot(p.no, d.at);
+    if (S.doc && S.doc.type === 'plan' && !S.noPlanPic || S.dw && w && (w.old || !w.th)) {
+      shot(p.no, d.at);
+      var f = $('dwFig'); if (f && !f.querySelector('img')) f.innerHTML = figIn(p);   // '불러오는 중'
+    }
   }
   function shot(no, at) {
     if (S.shotBusy === no) return;
