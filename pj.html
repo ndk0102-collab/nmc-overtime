@@ -300,6 +300,12 @@ select.inp{padding-right:30px}
 .sett2 .w2{grid-column:span 2}
 @media (max-width:640px){.sett2{grid-template-columns:1fr 1fr}}
 .ev.ord{background:var(--gold-soft);color:#7A5C17}
+/* v194 규격 단가 */
+.fgrid .fhalf{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:640px){.fgrid .fhalf{grid-template-columns:minmax(0,1fr)}}
+.prline{margin:8px 0 0}
+.prline b{color:var(--ink)}
+.prline .vatw{display:block;margin-top:5px;padding:7px 10px;border-radius:10px;background:var(--warn-soft);color:var(--ink2);font-weight:700}
 /* v192 저장한 도면 ↔ 공사 (2026-12-25) */
 .ent .entd.pic{width:112px;padding:0 0 4px;background:#fff;color:var(--vc);justify-content:flex-start;gap:2px}
 .entd.pic [data-dwpic]{display:block;width:100%;height:72px;background:#F3EEE4;overflow:hidden}
@@ -1485,10 +1491,10 @@ select.inp{padding-right:30px}
 
   /* 등록 · 수정 */
   function blankForm() {
-    return { no: '', name: '', cust: '', type: '', area: '', price: '', priceAuto: true, supply: '', supplyAuto: true, vat: 'ex', start: '', end: '', due: '', state: '미정', top: (S.I && S.I.tops && S.I.tops[0]) || '', loss: '0', memo: '', was: '', err: '', dw: null };
+    return { no: '', name: '', cust: '', type: '', area: '', price: '', priceAuto: true, supply: '', supplyAuto: true, vat: vatIn() ? 'in' : 'ex', vatAuto: true, priceBack: '', start: '', end: '', due: '', state: '미정', top: (S.I && S.I.tops && S.I.tops[0]) || '', loss: '0', memo: '', was: '', err: '', dw: null };
   }
   function formFrom(p) {
-    return { no: p.no, name: p.name, cust: p.cust, type: p.type, area: p.area ? String(p.area) : '', price: p.price != null ? String(p.price) : '', priceAuto: false,
+    return { no: p.no, name: p.name, cust: p.cust, type: p.type, area: p.area ? String(p.area) : '', price: p.price != null ? String(p.price) : '', priceAuto: false, priceBack: '',
       supply: String((p.vat === 'in' || (p.vat === 'none' && vatIn()) ? p.total : p.supply) || ''), supplyAuto: p.price != null && p.area > 0 && Math.round(p.area * p.price) === (p.vat === 'in' || (p.vat === 'none' && vatIn()) ? p.total : p.supply),
       vat: p.vat === 'none' && vatIn() ? 'in' : p.vat, start: p.start, end: p.end, due: p.due,
       state: p.state === '예정' ? '예정' : '미정', top: p.top, loss: String(p.loss || 0), memo: p.memo, was: p.state, err: '' };
@@ -1504,19 +1510,45 @@ select.inp{padding-right:30px}
     return { a: a, pr: pr, amt: ok ? amt : null, sup: ok ? sup : null, tax: tax, tot: ok ? tot : null };
   }
   function topLabel(t) { var x = S.I.set && S.I.set.prod && S.I.set.prod[t]; return t + (x ? ' (' + fq(x.r) + ' · ' + fq(x.b) + '%)' : ''); }
+  /* v194 규격 단가 (2026-12-25 지시 "프로젝트 등록할때 규격 넣으면 단가 자동으로 나오도록 해라. 물론 내가 수정을 하려해도 할수있도록")
+     단가는 '물량 산출 기준'의 규격표(기본 ㎡당 단가)에서 가져옴. 새 등록: 규격을 고르면 바로 들어가고, 규격을 바꾸면 새 규격 단가로 바뀜(직접 넣었던 값은 되돌리기 단추).
+     이미 등록한 공사의 수정: 계약 단가를 직접 넣었거나 완료한 공사는 그대로 두고 규격 단가를 알려만 줌. 기본 단가는 부가세 포함 금액 */
+  function basePr(name) { var x = specOf(name); return x && x.price != null ? Number(x.price) : null; }
+  function pickSpec(name) {
+    var F = S.F, was = F.type, b = basePr(name), cur = String(F.price).trim();
+    if (name === was) return;
+    F.type = name; F.priceBack = '';
+    if (F.priceAuto || cur === '') { F.price = b != null ? String(b) : ''; F.priceAuto = true; }
+    else if (was && b != null && (!F.no || (F.was !== '완료' && num(cur) === basePr(was)))) {   // 앞 규격의 단가 → 새 규격 단가로, 되돌릴 수 있게 (등록한 공사는 앞 규격의 기본 단가 그대로였을 때만)
+      if (num(cur) !== b) F.priceBack = cur;
+      F.price = String(b); F.priceAuto = true;
+    }
+  }
+  function priceLine(F) {
+    var b = basePr(F.type), v = num(F.price), same = b != null && v === b, h;
+    if (!F.type) return '규격을 선택하면 ㎡당 단가가 자동으로 들어갑니다.';
+    if (b == null) return '이 규격은 기본 단가가 아직 없습니다. 단가를 직접 입력해 주십시오. \'물량 산출 기준\'의 규격에 기본 단가를 넣어 두면 다음부터 자동으로 들어갑니다.';
+    if (same && F.no && !F.priceAuto) h = '이 규격의 기본 단가(' + won(b) + ')와 같습니다.';
+    else if (same) h = '기본 단가 <b>' + won(b) + '</b>이 들어갔습니다. 계약 단가가 다르면 단가 칸을 눌러 고치십시오.' +
+      (F.priceBack ? ' <button type="button" class="link" data-act="prback">' + (F.no ? '원래 단가 ' : '직접 입력했던 ') + (isNaN(num(F.priceBack)) ? esc(F.priceBack) : won(num(F.priceBack))) + '으로 되돌리기</button>' : '');
+    else h = (v == null ? '단가가 비어 있습니다. ' : isNaN(v) ? '단가는 숫자로 입력해 주십시오. ' : F.no ? '이 공사의 계약 단가입니다. ' : '직접 입력한 단가입니다. ') + '이 규격의 기본 단가는 ' + won(b) + '입니다. <button type="button" class="link" data-act="prbase">' + won(b) + ' 넣기</button>';
+    if (same && F.vat !== 'in') h += '<span class="vatw">기본 단가는 부가세가 포함된 금액입니다. 지금은 ' + (F.vat === 'ex' ? '\'부가세 별도\'로 되어 있어 10%가 더해집니다.' : '\'부가세 없음\'으로 되어 있습니다.') + '</span>';
+    return h;
+  }
   function editHtml() {
     var F = S.F;
     if (!F) return '<p class="wait">…</p>';
+    if (!F.no && F.vatAuto && vatIn()) F.vat = 'in';
     var M = formAmt(F), grps = (S.I.grps || ['체육', '놀이', '기타']);
     var h = '<section class="card"><h2>' + (F.no ? '프로젝트 수정 <small>' + esc(F.no) + '</small>' : '새 프로젝트 등록') + '</h2><div class="fgrid">' +
       '<label class="fld wf"><span>공사명</span><input class="inp" data-f="name" maxlength="80" value="' + esc(F.name) + '" placeholder="예: ○○초등학교 놀이터 바닥 포장"></label>' +
-      '<label class="fld w2"><span>발주처</span><input class="inp" data-f="cust" maxlength="60" list="custList" value="' + esc(F.cust) + '" placeholder="거래처 이름" autocomplete="off"></label>' +
-      '<label class="fld wm"><span>규격</span><select class="inp" data-f="type"><option value="">선택</option>' + grps.map(function (g) {
+      '<div class="fhalf"><label class="fld"><span>발주처</span><input class="inp" data-f="cust" maxlength="60" list="custList" value="' + esc(F.cust) + '" placeholder="거래처 이름" autocomplete="off"></label>' +
+      '<label class="fld"><span>규격</span><select class="inp" data-f="type"><option value="">선택</option>' + grps.map(function (g) {
         var xs = specs().filter(function (x) { return x.grp === g; });
         return xs.length ? '<optgroup label="' + esc(g === '체육' ? '체육시설탄성포장재' : g === '놀이' ? '어린이놀이시설탄성포장재' : '기타') + '">' + xs.map(function (x) {
-          return '<option value="' + esc(x.name) + '"' + (x.name === F.type ? ' selected' : '') + '>' + esc(short(x.name) + (x.code ? ' · ' + x.code : '')) + '</option>';
+          return '<option value="' + esc(x.name) + '"' + (x.name === F.type ? ' selected' : '') + '>' + esc(short(x.name) + (x.code ? ' · ' + x.code : '') + (x.price != null ? ' · ' + won(x.price) : '')) + '</option>';
         }).join('') + '</optgroup>' : '';
-      }).join('') + '</select></label></div>';
+      }).join('') + '</select></label></div></div>';
     if (!F.no) {   // v192 등록하면서 저장한 도면 넣기
       h += '<h2 style="margin-top:16px">도면 <small>선택 · 나중에 공사 화면에서 연결해도 됩니다</small></h2>';
       if (F.dw) h += '<div class="dwpick"><span class="im">' + (F.dw.th ? dwImg(F.dw.th) : '그림 없음') + '</span><div><b>' + esc(F.dw.name) + '</b><small>탄성포장 ' + f2(F.dw.area) + '㎡' + (F.dw.filled ? ' · 아래 면적 칸에 넣었습니다' : '') + '</small>' +
@@ -1527,8 +1559,9 @@ select.inp{padding-right:30px}
     h += '<datalist id="custList">' + (S.I.names || []).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
     h += '<h2 style="margin-top:16px">금액</h2><div class="fgrid">' +
       '<label class="fld"><span>면적 <small>㎡</small></span><input class="inp r" inputmode="decimal" data-f="area" value="' + esc(F.area) + '" placeholder="0"></label>' +
-      '<label class="fld"><span>㎡당 단가 <small>원' + (F.priceAuto && specOf(F.type) && specOf(F.type).price != null ? ' · 규격 기본 단가' : '') + '</small></span><input class="inp r" inputmode="numeric" data-f="price" value="' + esc(F.price) + '" placeholder="0"></label>' +
+      '<label class="fld"><span>㎡당 단가 <small>원' + (F.vat === 'in' ? ' · 부가세 포함' : F.vat === 'ex' ? ' · 부가세 별도' : '') + '</small></span><input class="inp r" inputmode="numeric" data-f="price" value="' + esc(F.price) + '" placeholder="0"></label>' +
       '<label class="fld"><span>' + (F.vat === 'in' ? '합계 금액' : '공급가액') + ' <small>' + (F.supplyAuto ? '면적 × 단가 자동' : '직접 입력') + (F.vat === 'in' ? ' · 부가세 포함' : '') + '</small></span><input class="inp r" inputmode="numeric" data-f="supply" id="fSupply" value="' + esc(F.supplyAuto ? (M.amt != null ? String(M.amt) : '') : F.supply) + '" placeholder="0"></label></div>' +
+      '<p class="hint prline" id="fPrice" aria-live="polite">' + priceLine(F) + '</p>' +
       '<div class="calc" id="fCalc">' + calcLine(F, M) + '</div>' +
       '<div class="chips" style="margin-top:10px" role="group" aria-label="부가세"><button type="button" class="chip" aria-pressed="' + (F.vat === 'ex' || !F.vat) + '" data-act="vat" data-v="ex">부가세 별도 (10%)</button>' +
       (vatIn() ? '<button type="button" class="chip" aria-pressed="' + (F.vat === 'in') + '" data-act="vat" data-v="in">부가세 포함</button>' : '<button type="button" class="chip" aria-pressed="' + (F.vat === 'none') + '" data-act="vat" data-v="none">부가세 없음</button>') + '</div>' +
@@ -1562,7 +1595,8 @@ select.inp{padding-right:30px}
   }
   function updAmt() {
     if (!S.F) return;
-    var M = formAmt(S.F), c = $('fCalc'), t = $('fTot'), s = $('fSupply');
+    var M = formAmt(S.F), c = $('fCalc'), t = $('fTot'), s = $('fSupply'), pl = $('fPrice');
+    if (pl) pl.innerHTML = priceLine(S.F);
     if (c) c.innerHTML = calcLine(S.F, M);
     if (t) t.innerHTML = totHtml(M);
     if (s && S.F.supplyAuto && document.activeElement !== s) s.value = M.amt != null ? String(M.amt) : '';
@@ -1706,7 +1740,7 @@ select.inp{padding-right:30px}
       '<label class="fld"><span>모델명</span><input class="inp" data-x="code" maxlength="30" value="' + esc(f.code) + '"></label>' +
       '<label class="fld"><span>물품식별번호</span><input class="inp" data-x="gid" maxlength="30" inputmode="numeric" value="' + esc(f.gid) + '"></label>' +
       '<label class="fld"><span>총 두께 <small>mm</small></span><input class="inp r" inputmode="decimal" data-x="total" value="' + esc(f.total) + '"></label>' +
-      '<label class="fld"><span>기본 ㎡당 단가 <small>원</small></span><input class="inp r" inputmode="numeric" data-x="price" value="' + esc(f.price) + '"></label>' +
+      '<label class="fld"><span>기본 ㎡당 단가 <small>원 · 부가세 포함</small></span><input class="inp r" inputmode="numeric" data-x="price" value="' + esc(f.price) + '"></label>' +
       '<label class="fld"><span>메모</span><input class="inp" data-x="memo" maxlength="200" value="' + esc(f.memo) + '"></label></div>' +
       '<h2 style="margin:6px 0 2px;font-size:16px">층 (위에서 아래로 시공 순서)</h2><p class="hint" style="margin-top:0">하부 칩 · 상부 칼라칩: 두께(mm) × 밀도 (상부는 밀도 · 바인더를 비우면 제품별 값, 하부는 밀도를 비우면 규격 칸 기본값). 그 밖의 층: ㎡당 소요량(kg/㎡). 바인더 % 는 칩 무게 대비. 발주 이름은 자재 발주서에 쓰는 이름(비우면 층 이름).</p>' +
       '<div>' + X.layers.map(function (L, i) {
@@ -2022,7 +2056,9 @@ select.inp{padding-right:30px}
         S.busy = true; render();
         call('apiConfirm', [{ ids: o.ship.ids, date: today() }]).then(function () { reloadPj('출고를 확정했습니다 (오늘). 재고에서 빠졌습니다.'); }, failed);
         return;
-      case 'vat': if (S.F) { S.F.vat = v; render(); } return;
+      case 'vat': if (S.F) { S.F.vat = v; S.F.vatAuto = false; render(); } return;
+      case 'prbase': if (S.F) { var pb = basePr(S.F.type); if (pb != null) { if (String(S.F.price).trim() !== '' && num(S.F.price) !== pb) S.F.priceBack = S.F.price; S.F.price = String(pb); S.F.priceAuto = true; render(); } } return;
+      case 'prback': if (S.F && S.F.priceBack) { S.F.price = S.F.priceBack; S.F.priceBack = ''; S.F.priceAuto = false; render(); } return;
       case 'fstate': if (S.F) { S.F.state = v; render(); } return;
       case 'supauto': if (S.F) { S.F.supplyAuto = true; render(); } return;
       case 'save': save(); return;
@@ -2120,7 +2156,7 @@ select.inp{padding-right:30px}
     if (f === 'q') { S.q = el.value; var pr = document.getElementById('pjRows'); if (pr) pr.innerHTML = pjRowsHtml(); else render(); return; }   // 칸은 그대로(한글 조합 유지), 목록만
     if (!S.F || !f) return;
     if (f === 'supply') { S.F.supply = el.value; S.F.supplyAuto = String(el.value).trim() === ''; updAmt(); return; }
-    if (f === 'price') { S.F.price = el.value; S.F.priceAuto = false; updAmt(); return; }
+    if (f === 'price') { S.F.price = el.value; S.F.priceAuto = false; S.F.priceBack = ''; updAmt(); return; }
     if (f === 'area') { S.F.area = el.value; updAmt(); return; }
     if (f === 'name' || f === 'cust' || f === 'loss' || f === 'memo') { S.F[f] = el.value; return; }
   });
@@ -2141,9 +2177,7 @@ select.inp{padding-right:30px}
     }
     if (!S.F || !f) return;
     if (f === 'type') {
-      S.F.type = el.value;
-      var sp = specOf(el.value);
-      if ((S.F.priceAuto || String(S.F.price).trim() === '') && sp && sp.price != null) { S.F.price = String(sp.price); S.F.priceAuto = true; }
+      pickSpec(el.value);
       render(); return;
     }
     if (f === 'start') { S.F.start = el.value; if (S.F.end && S.F.end < S.F.start) S.F.end = ''; return; }
