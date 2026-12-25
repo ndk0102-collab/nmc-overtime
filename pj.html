@@ -300,7 +300,44 @@ select.inp{padding-right:30px}
 .sett2 .w2{grid-column:span 2}
 @media (max-width:640px){.sett2{grid-template-columns:1fr 1fr}}
 .ev.ord{background:var(--gold-soft);color:#7A5C17}
+/* v192 저장한 도면 ↔ 공사 (2026-12-25) */
+.ent .entd.pic{width:112px;padding:0 0 4px;background:#fff;color:var(--vc);justify-content:flex-start;gap:2px}
+.entd.pic [data-dwpic]{display:block;width:100%;height:72px;background:#F3EEE4;overflow:hidden}
+.entd.pic [data-dwpic] img{display:block;width:100%;height:100%;object-fit:cover}
+@media (max-width:520px){.ent .entd.pic{width:88px}.entd.pic [data-dwpic]{height:62px}}
+.dwtop{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:14px;align-items:start;margin-top:4px}
+.dwtop .kv{grid-template-columns:1fr;margin-top:0}
+@media (max-width:640px){.dwtop{grid-template-columns:1fr}.dwtop .kv{grid-template-columns:1fr 1fr}}
+.dwfig{position:relative;display:flex;align-items:center;justify-content:center;min-height:150px;border:1px solid var(--line);border-radius:12px;background:#F3EEE4;overflow:hidden;color:var(--muted);font-size:14px;font-weight:700;text-decoration:none}
+.dwfig img{display:block;width:100%;max-height:300px;object-fit:contain;background:#F3EEE4}
+.dwfig em{position:absolute;left:8px;right:8px;bottom:8px;padding:5px 9px;border-radius:9px;background:rgba(15,23,42,.78);color:#fff;font-size:12.5px;font-style:normal;font-weight:700;text-align:center}
+.dwfig:focus-visible,.dwc:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
+.dwgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:10px 0 6px}
+@media (max-width:520px){.dwgrid{grid-template-columns:1fr 1fr;gap:8px}}
+.dwc{display:flex;flex-direction:column;padding:0 0 10px;border:2px solid var(--line);border-radius:14px;background:#fff;font:inherit;color:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.dwc .im{display:flex;align-items:center;justify-content:center;aspect-ratio:3/2;margin-bottom:7px;background:#F3EEE4;color:var(--muted);font-size:13px}
+.dwc .im img{width:100%;height:100%;object-fit:cover;display:block}
+.dwc b,.dwc small,.dwc em{margin:0 10px}
+.dwc b{font-size:15px;font-weight:800;overflow-wrap:anywhere}
+.dwc small{color:var(--muted);font-size:12.5px}
+.dwc em{align-self:flex-start;margin-top:5px;padding:1px 8px;border-radius:999px;background:var(--soft);color:var(--muted);font-size:12px;font-style:normal;font-weight:700;overflow-wrap:anywhere}
+.dwc em.on{background:var(--vsoft);color:var(--vc)}
+.dwc[aria-pressed=true]{border-color:var(--vc);box-shadow:0 0 0 3px var(--vsoft)}
+.dwc[aria-pressed=true] b::before{content:'✓ ';color:var(--ok)}
+.dwnote{flex:1 1 100%;margin:0;padding:8px 11px;border-radius:10px;background:var(--warn-soft);color:var(--ink2);font-size:14px;font-weight:700}
+.dwpick{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:14px}
+.dwpick .im{display:flex;align-items:center;justify-content:center;height:100px;border-radius:10px;background:#F3EEE4;overflow:hidden;color:var(--muted);font-size:12.5px}
+.dwpick .im img{width:100%;height:100%;object-fit:cover;display:block}
+.dwpick b{display:block;font-size:16px;overflow-wrap:anywhere}
+.dwpick small{display:block;color:var(--muted);font-size:13.5px}
+.dwpick .tools{margin-top:6px}
+@media (max-width:430px){.dwpick{grid-template-columns:104px minmax(0,1fr)}.dwpick .im{height:76px}}
+.dtools .ck{display:inline-flex;align-items:center;gap:7px;min-height:40px;font-size:14.5px;font-weight:700}
+.dtools .ck input{width:20px;height:20px}
 /* 문서 (시공계획서 · 발주서) */
+.doc .plan{display:flex;align-items:center;justify-content:center;margin:0 0 4px;padding:1mm;min-height:60mm;border:1px solid #666;background:#fff;color:#444;break-inside:avoid}
+.doc .plan img{display:block;max-width:100%;max-height:118mm;object-fit:contain}
+.doc .plan img.lo{max-width:110mm;max-height:75mm}
 .dtools{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
 .doc{background:#fff;color:#111;max-width:210mm;margin:0 auto 20px;padding:14mm 12mm;border:1px solid var(--line);border-radius:6px;font-size:12.5px;line-height:1.5;word-break:keep-all}
 .doc h1{margin:0 0 2px;text-align:center;font-size:25px;font-weight:800;letter-spacing:.3em}
@@ -324,8 +361,8 @@ select.inp{padding-right:30px}
   body{background:#fff}
   .bar,.savebar,.toast,#sheet,.dtools{display:none!important}
   .wrap{max-width:none;padding:0}
-  .doc{border:0;border-radius:0;margin:0;padding:0;max-width:none;font-size:11.5px}
-  .doc h3{break-after:avoid}
+  .doc{border:0;border-radius:0;margin:0;padding:0 .6mm;max-width:none;font-size:11.5px}
+  .doc h3,.doc h3 + .note{break-after:avoid}
   .doc tr{break-inside:avoid}
 }
 </style>
@@ -371,7 +408,8 @@ select.inp{padding-right:30px}
     authed: false, loginErr: '', err: '', loading: false,
     tab: /^(list|cal|new|spec)$/.test(q0.get('view') || '') ? q0.get('view') : 'list',
     I: null, list: [], flt: 'act', q: '', ym: '',
-    cur: null, curLoading: '', F: null, busy: false, arm: '', sheet: null, set: null, setMsg: '', pay: null, cf: null, doc: null, go: q0.get('go') || ''
+    cur: null, curLoading: '', F: null, busy: false, arm: '', sheet: null, set: null, setMsg: '', pay: null, cf: null, doc: null, go: q0.get('go') || '',
+    dw: null, dwErr: '', dwBusy: false, shots: {}, shotBusy: '', shotNext: '', printWait: false   // v192 저장한 도면
   };
   var token = '';
   try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
@@ -577,6 +615,7 @@ select.inp{padding-right:30px}
     bad_loss: '할증은 0 ~ 30% 사이로 입력해 주십시오.', bad_date: '날짜를 확인해 주십시오 (예정은 오늘부터 2년 안쪽).', future_date: '오늘 이후 날짜는 넣을 수 없습니다.',
     need_amount: '공사 금액(공급가액)을 먼저 입력해 주십시오.', pj_void: '취소된 프로젝트입니다. 먼저 복원해 주십시오.',
     bad_doc: '도면 파일을 저장하지 못했습니다 (형식 또는 크기 확인).', no_doc: '저장된 도면이 없습니다.',
+    pj_has: '이 공사에 다른 도면이 먼저 저장되었습니다. 다시 확인해 주십시오.', pj_none: '해당 공사가 없습니다. 다른 곳에서 삭제되었을 수 있습니다.',
     bad_spec: '규격 값을 확인해 주십시오 (층 이름 · 숫자 범위).', dup_spec: '같은 이름의 규격이 이미 있습니다.',
     spec_used: '이 규격을 쓰는 프로젝트가 있어 이름을 바꾸거나 삭제할 수 없습니다.', bad_set: '설정 값을 확인해 주십시오.',
     bad_calc: '산출 설정 값을 확인해 주십시오 (밀도 0.05 ~ 3 · 바인더 0 ~ 100%).', bad_item: '재고품목에 없는 품목입니다. 품목을 다시 골라 주십시오.',
@@ -621,6 +660,153 @@ select.inp{padding-right:30px}
     });
   }
   function isAuth(e) { return String(e && e.message) === 'auth'; }
+
+  /* ───────── v192 저장한 도면 ↔ 공사 (2026-12-25 지시 "저장된 도면이 프로그램에 그대로 저장이되고 … 공사 계획과 연결시킬수있도록") ─────────
+     도면 화면에서 「저장」한 도면 목록(서버 dwg.call)을 받아 두고: 공사 줄 · 공사 화면에 작은 그림, 「저장한 도면에서 선택」 창, 공사 등록 때 도면 넣기.
+     시공계획서의 큰 그림은 도면 화면을 보이지 않는 틀로 열어 그 자리에서 받음(늘 지금 도면 그대로) */
+  function dwg(fn, args) {
+    return post({ action: 'dwg.call', fn: fn, args: args || [] }).catch(function (e) {
+      if (isAuth(e)) { setToken(''); S.authed = false; S.loginErr = ERR.auth; closeSheet(); render(); }
+      throw e;
+    });
+  }
+  var dwThen = [];
+  function loadDw(then) {
+    if (then) dwThen.push(then);
+    if (S.dwBusy) return;
+    S.dwBusy = true;
+    var end = function () { S.dwBusy = false; var q = dwThen; dwThen = []; paintDw(); q.forEach(function (f) { f(); }); };
+    dwg('list').then(function (d) { S.dw = (d && d.docs) || []; S.dwErr = ''; end(); }, function (e) { S.dwErr = String((e && e.message) || e); end(); });
+  }
+  function dwOf(no) { return (S.dw || []).filter(function (d) { return d.pj === no; })[0] || null; }
+  function dwById(id) { return (S.dw || []).filter(function (d) { return d.id === id; })[0] || null; }
+  function dwDay(t) { var m = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/.exec(String(t || '')); return m ? (m[1] === today() ? '오늘 ' + m[2] : (m[1].slice(0, 4) === today().slice(0, 4) ? '' : m[1].slice(0, 4) + '년 ') + dayKo(m[1]).replace(/ \(.\)$/, '')) + ' 저장' : ''; }
+  var DWSVG = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z"/><path d="M3 12h7v7"/><path d="M14 5v6h7"/></svg>';
+  function dwImg(src, alt, cls) { return '<img alt="' + esc(alt || '') + '"' + (cls ? ' class="' + cls + '"' : '') + ' src="' + esc(src) + '">'; }
+  /** 공사 화면의 도면 그림: 새로 받은 큰 그림 > 저장된 작은 그림 */
+  function figIn(p) {
+    var d = p.design, x = S.shots[p.no], w = dwOf(p.no);
+    if (!d) return '';
+    if (x && x.url && x.at === d.at) return dwImg(x.url, '공사 도면');
+    var wait = S.shotBusy === p.no || S.shotNext === p.no;
+    if (w && w.th) return dwImg(w.th, '공사 도면') + (w.old ? '<em>' + (wait ? '색을 바꾼 그림으로 다시 그리는 중…' : '색상을 바꾸기 전 그림입니다') + '</em>' : '');
+    return '<span>' + (wait || (!S.dw && !S.dwErr) ? '도면 그림을 불러오는 중…' : '누르면 도면이 열립니다') + '</span>';
+  }
+  /** 받아 온 그림만 갈아 끼움(입력 중인 칸은 그대로) */
+  function paintDw() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dwpic]'), function (el) {
+      var w = dwOf(el.getAttribute('data-dwpic')), a = el.parentNode;
+      if (w && w.th) { el.innerHTML = dwImg(w.th); a.classList.add('pic'); }
+    });
+    var p = S.cur && S.cur.pj, f = $('dwFig'), g = $('planPic');
+    if (p && f) f.innerHTML = figIn(p);
+    if (p && g) g.innerHTML = planIn(p);
+    if (S.sheet && S.sheet.type === 'dw') renderSheet();
+    wantShot();
+  }
+  /** 그림을 새로 받을 일이 있는지: 공사 화면에서 그림이 없거나(예전 도면) 색만 바뀐 때 · 시공계획서를 열었을 때 */
+  function wantShot() {
+    var p = S.cur && S.cur.pj, d = p && p.design;
+    if (!d || S.tab !== 'list' || p.state === '취소') return;
+    var x = S.shots[p.no], w = dwOf(p.no);
+    if (x && x.at === d.at) return;
+    if (S.doc && S.doc.type === 'plan' && !S.noPlanPic || S.dw && w && (w.old || !w.th)) shot(p.no, d.at);
+  }
+  function shot(no, at) {
+    if (S.shotBusy === no) return;
+    if (S.shotBusy) { S.shotNext = no; return; }
+    S.shotBusy = no; S.shotNext = '';
+    var f = document.createElement('iframe'), t = 0, on;
+    var end = function (m) {
+      clearTimeout(t); window.removeEventListener('message', on); S.shotBusy = '';
+      setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 0);
+      S.shots[no] = m.url && /^data:image\/jpeg;base64,/.test(m.url) ? { at: at, url: m.url, mw: Number(m.mw) || 0, mh: Number(m.mh) || 0 } : { at: at, err: String(m.err || 'server') };
+      var w = dwOf(no);
+      if (m.url && m.th && w && (w.old || !w.th)) { w.th = m.th; w.old = false; dwg('pic', ['P|' + no, m.th, m.at || '']).catch(function () {}); }
+      paintDw();
+      if (S.printWait) { S.printWait = false; setTimeout(function () { window.print(); }, 350); }
+      if (S.shotNext) { S.shotNext = ''; wantShot(); }
+    };
+    on = function (ev) { if (ev.origin === location.origin && ev.source === f.contentWindow && ev.data && ev.data.nmcShot === 1) end(ev.data); };
+    window.addEventListener('message', on);
+    t = setTimeout(function () { end({ err: 'timeout' }); }, 45000);
+    f.title = '도면 그림 준비'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+    f.style.cssText = 'position:fixed;left:-3000px;top:0;width:1200px;height:800px;border:0;visibility:hidden';
+    f.src = 'sketchbook/?pj=' + encodeURIComponent(no) + '&shot=1';
+    document.body.appendChild(f);
+  }
+  /** 시공계획서 그림: 큰 그림이 올 때까지는 작은 그림 */
+  function planIn(p) {
+    var x = S.shots[p.no], w = dwOf(p.no), wait = S.shotBusy === p.no || S.shotNext === p.no || !x || x.at !== p.design.at;
+    if (x && x.url && x.at === p.design.at) return dwImg(x.url, '도면');
+    if (w && w.th && !w.old) return dwImg(w.th, '도면', 'lo');
+    return '<span>' + (wait ? '도면 그림을 준비하는 중입니다…' : '도면 그림을 불러오지 못했습니다. 도면 화면에서 확인해 주십시오.') + '</span>';
+  }
+
+  /** 창: 저장한 도면에서 선택 (mode pj = 이 공사에 연결, form = 등록 양식에 넣기) */
+  function openDw(mode) { openSheet({ type: 'dw', title: '저장한 도면에서 선택', mode: mode, f: {}, q: '', seg: '', sel: '' }); loadDw(); }
+  function dwCardsHtml(X) {
+    if (!S.dw) return '<p class="wait">' + (S.dwErr ? '' : '저장한 도면을 불러오는 중…') + '</p>';
+    var no = X.mode === 'pj' && S.cur ? S.cur.pj.no : '', q = X.q.trim().toLowerCase();
+    var L = S.dw.filter(function (d) { return !no || d.pj !== no; }), free = L.filter(function (d) { return !d.pj; }).length;
+    var seg = X.seg || (free ? 'no' : 'all');
+    var rows = L.filter(function (d) { return (seg === 'all' || !d.pj) && (!q || (d.name + ' ' + d.no + ' ' + d.pj + ' ' + d.pjName).toLowerCase().indexOf(q) >= 0); });
+    var h = '<div class="chips" role="group" aria-label="보기">' + [['no', '연결 안 된 도면', free], ['all', '전체', L.length]].map(function (x) {
+      return '<button type="button" class="chip" aria-pressed="' + (seg === x[0]) + '" data-act="dwseg" data-v="' + x[0] + '">' + x[1] + '<small>' + x[2] + '</small></button>';
+    }).join('') + '</div>';
+    if (!rows.length) return h + '<p class="empty">' + (L.length ? '찾는 도면이 없습니다.' : '저장한 도면이 아직 없습니다. 위 메뉴 \'도면\'에서 그린 뒤 도면 화면 위쪽 「저장」을 누르면 여기에 나옵니다.') + '</p>';
+    return h + '<div class="dwgrid">' + rows.map(function (d) {
+      return '<button type="button" class="dwc" aria-pressed="' + (X.sel === d.id) + '" data-act="dwsel" data-v="' + esc(d.id) + '"><span class="im">' + (d.th ? dwImg(d.th) : '그림 없음') + '</span>' +
+        '<b>' + esc(d.name) + '</b><small>' + esc([d.area ? f2(d.area) + '㎡' : '면적 없음', dwDay(d.mod)].filter(String).join(' · ')) + '</small>' +
+        '<em class="' + (d.pj ? 'on' : '') + '">' + (d.pj ? '공사 ' + esc(d.pj + ' ' + d.pjName) : '연결 안 됨') + '</em></button>';
+    }).join('') + '</div>';
+  }
+  function dwSheet(X) {
+    return (S.dwErr ? '<p class="err" role="alert">저장한 도면을 불러오지 못했습니다: ' + esc(errText(S.dwErr)) + '</p>' : '') +
+      '<input class="find" style="margin-top:0" type="search" data-x="q" value="' + esc(X.q) + '" placeholder="도면 이름 · 공사 이름 찾기" aria-label="도면 찾기"><div id="dwCards">' + dwCardsHtml(X) + '</div>';
+  }
+  /** 고른 도면에 대해 먼저 알려 줄 것 */
+  function dwNotes(X) {
+    var d = dwById(X.sel), p = X.mode === 'pj' && S.cur ? S.cur.pj : null, o = [];
+    if (!d) return [];
+    if (!(d.area > 0)) return ['!탄성포장 면적이 0㎡ 인 도면은 연결할 수 없습니다. 도면 화면에서 「면 잡기」로 포장 구역을 만들어 저장해 주십시오.'];
+    if (p && p.design) o.push('이 공사에는 지금 「' + (p.design.name || p.name) + '」 도면이 있습니다. 바꾸면 그 도면은 저장한 도면 목록에 따로 남습니다.');
+    if (d.pj) o.push('공사 ' + d.pj + ' 「' + d.pjName + '」에 연결된 도면입니다. 같은 내용의 복사본을 만들어 연결하며, 그 공사의 도면은 그대로 남습니다.');
+    if (p && p.area && Math.abs(d.area - p.area) >= 0.5) o.push('계약 면적 ' + f2(p.area) + '㎡ · 도면 면적 ' + f2(d.area) + '㎡ 입니다. 물량은 도면 면적으로 산출합니다.');
+    return o;
+  }
+  function dwFoot(X) {
+    var d = dwById(X.sel), N = dwNotes(X), bad = N.length && N[0].charAt(0) === '!', p = X.mode === 'pj' && S.cur ? S.cur.pj : null;
+    return N.map(function (t) { return '<p class="dwnote">' + esc(t.replace(/^!/, '')) + '</p>'; }).join('') + '<button type="button" class="btn ghost" data-act="shclose">닫기</button>' +
+      '<button type="button" class="btn" data-act="dwgo"' + (!d || bad || S.busy ? ' disabled' : '') + '>' + (S.busy ? '연결하는 중…' : !d ? '도면을 선택해 주십시오' : X.mode === 'form' ? '이 도면 넣기' : p && p.design ? '이 도면으로 바꾸기' : '이 공사에 연결') + '</button>';
+  }
+  function formDw(d) {
+    var F = S.F;
+    if (!F || !d) return;
+    F.dw = { id: d.id, name: d.name, area: d.area, th: d.th, pj: d.pj, pjName: d.pjName, mod: d.mod };
+    if (String(F.area).trim() === '' && d.area > 0) { F.area = String(rnd(d.area, 2)); F.dw.filled = true; }
+  }
+  function dwGo() {
+    var X = S.sheet, d = X && dwById(X.sel), p = S.cur && S.cur.pj;
+    if (!d || S.busy) return;
+    if (X.mode === 'form') { formDw(d); closeSheet(); render(); return; }
+    if (!p) return;
+    S.busy = true; X.err = ''; renderSheet();
+    dwg('link', [d.id, p.no, !!p.design, !!d.pj]).then(function () {
+      closeSheet(); loadDw(); reloadPj('「' + d.name + '」 도면을 이 공사에 연결했습니다. 물량 산출에 바로 반영됩니다.');
+    }, function (e) {
+      S.busy = false;
+      if (isAuth(e)) return;
+      if (S.sheet) { S.sheet.err = errText(e); renderSheet(); } else toast(errText(e));
+      loadDw(); if (String(e && e.message) === 'pj_has') reloadPj();
+    });
+  }
+  function dwOff() {
+    var p = S.cur && S.cur.pj;
+    if (!p || S.busy) return;
+    S.busy = true; render();
+    dwg('unlink', ['P|' + p.no]).then(function () { loadDw(); reloadPj('도면 연결을 끊었습니다. 도면은 저장한 도면 목록에 남아 있습니다.'); }, failed);
+  }
   function setUrl(qs) { if (window.NMCNav) return; try { history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '')); } catch (e) {} }   // nav.js가 있으면 칸마다 주소를 nav가 정함
   /* 뒤로 = 온 길로 한 걸음 (2026-11-22 지시, 공통 nav.js): 기록에 남는 것 = 칸(목록 · 일정 · 등록 · 규격) · 열어 본 프로젝트 · 그 안의 서류 · 창 */
   function navGet() {
@@ -670,6 +856,13 @@ select.inp{padding-right:30px}
         var no = q0.get('no');
         if (no && S.tab === 'list') openPj(no);
         else if (S.tab === 'new' && !S.F) S.F = blankForm();
+        var dwId = S.tab === 'new' && !q0.get('no') ? (q0.get('dw') || '').slice(0, 40) : '';   // v192 도면 화면에서 '새 공사를 등록하면서 연결'
+        loadDw(!dwId ? null : function () {
+          var x = dwById(dwId);
+          if (!x || !S.F || S.F.no || S.tab !== 'new') { if (!x) toast(S.dwErr ? '저장한 도면을 불러오지 못했습니다: ' + errText(S.dwErr) : '그 도면을 찾지 못했습니다. \'저장한 도면에서 선택\'을 눌러 주십시오.'); return; }
+          formDw(x); if (!String(S.F.name).trim()) S.F.name = x.name;
+          render();
+        });
       }
       render();
       navStart();
@@ -735,6 +928,7 @@ select.inp{padding-right:30px}
     else if (S.tab === 'new') h = editHtml();
     else h = specHtml();
     root.innerHTML = h;
+    if (S.authed && S.I) wantShot();
     if (window.NMCNav) NMCNav.sync();
     if (S.authed && S.I && S.tab === 'new' && S.F) { saveEl.innerHTML = saveBarHtml(); saveEl.hidden = false; }
     if (!S.authed) { var pw = $('pw'); if (pw) pw.focus(); }
@@ -809,8 +1003,9 @@ select.inp{padding-right:30px}
     if (p.state === '예정' && p.start) { var n = daysBetween(t, p.start); dd = n > 0 ? 'D-' + n : n === 0 ? '오늘 시작' : (p.end && daysBetween(t, p.end) >= 0 ? '시공 중' : '종료일 지남'); }
     else if (p.state !== '완료' && p.state !== '취소' && p.due) { var m = daysBetween(t, p.due); dd = '납기 ' + (m >= 0 ? 'D-' + m : (-m) + '일 지남'); }
     var fl = p.state === '취소' ? '' : '<span class="fl">' + flags(p).map(function (f) { return '<i class="' + f[1] + '">' + (f[1] === 'ok' ? '✓ ' : '') + esc(f[0]) + '</i>'; }).join('') + '</span>';
-    var dcell = p.state === '취소' ? '' : '<a class="entd' + (p.design ? ' on' : '') + '" href="' + esc(sketchUrl(p.no)) + '" title="' + (p.design ? '도면 열기 · 고치기' : '이 프로젝트 도면 잡기') + '">' +
-      '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z"/><path d="M3 12h7v7"/><path d="M14 5v6h7"/></svg>' +
+    var dw = p.design ? dwOf(p.no) : null, pic = dw && dw.th;
+    var dcell = p.state === '취소' ? '' : '<a class="entd' + (p.design ? ' on' : '') + (pic ? ' pic' : '') + '" href="' + esc(sketchUrl(p.no)) + '" title="' + (p.design ? '도면 열기 · 고치기' : '이 프로젝트 도면 잡기') + '">' +
+      (pic ? '<span data-dwpic="' + esc(p.no) + '">' + dwImg(pic) + '</span>' : p.design ? '<span data-dwpic="' + esc(p.no) + '">' + DWSVG + '</span>' : DWSVG) +
       '<span>' + (p.design ? '도면' : '도면 잡기') + '</span></a>';
     return '<div class="ent' + (p.state === '취소' ? ' void' : '') + '"><button type="button" class="entm" data-act="open" data-v="' + esc(p.no) + '">' +
       '<span class="no ' + stCls(p.state) + '">' + esc(p.state) + '<i>' + esc(p.no.slice(2)) + '</i></span>' +
@@ -909,7 +1104,7 @@ select.inp{padding-right:30px}
     ];
   }
   var NEXT = {
-    design: ['도면을 잡아 주십시오. 도면 화면에서 저장하면 이 프로젝트에 들어갑니다.', '도면 잡기'],
+    design: ['도면을 연결해 주십시오. 저장해 둔 도면을 선택하거나 새로 그릴 수 있습니다.', '도면 칸으로'],
     color: ['도면 구역의 색상을 정해 주십시오.', '색상 정하기'],
     qty: ['물량 산출 기준(상부 칩 제품 · 밀도 · 바인더 %, 하부 칩)을 확인해 주십시오.', '물량 보기'],
     plan: ['시공계획서(물량 산출 근거)를 확인해 주십시오.', '시공계획서 보기'],
@@ -1029,13 +1224,14 @@ select.inp{padding-right:30px}
     var d = p.design;
     var h = '<section class="card" id="secDesign"><h2>도면 · 색상 ' + (d ? '<small>저장 ' + esc(d.at) + (d.by ? ' · ' + esc(d.by) + ' 화면' : '') + '</small>' : '') + '</h2>';
     if (!d) {
-      h += '<p class="hint">아직 도면이 없습니다. \'도면 잡기\'를 누르면 이 프로젝트의 도면 화면이 열립니다. 도면 화면 위쪽 \'프로젝트에 저장\'(저장 단추 · Ctrl+S 도 같음)을 누르면 여기에 저장되고, \'색상 정하기\'로 넘어갈 수 있습니다.</p>' +
-        (p.state !== '취소' ? '<div class="tools"><a class="btn" href="' + esc(sketchUrl(p.no)) + '">도면 잡기</a></div>' : '');
+      h += '<p class="hint">아직 도면이 없습니다. 이미 저장해 둔 도면이 있으면 \'저장한 도면에서 선택\'으로 이 공사에 연결하고, 새로 그리려면 \'도면 잡기\'를 눌러 주십시오. 도면 화면 위쪽 \'프로젝트에 저장\'(Ctrl+S)을 누르면 여기에 들어옵니다.</p>' +
+        (p.state !== '취소' ? '<div class="tools"><button type="button" class="btn" data-act="dwpick" data-v="pj">저장한 도면에서 선택</button><a class="btn ghost" href="' + esc(sketchUrl(p.no)) + '">도면 잡기 (새로 그리기)</a></div>' : '');
       return h + '</section>';
     }
     var dif = p.area ? d.total - p.area : 0, colored = (d.byColor || []).reduce(function (a, c) { return a + c.area; }, 0), un = Math.max(0, d.total - colored);
-    h += '<div class="kv"><div><span>도면 이름</span><b>' + esc(d.name || '-') + '</b></div><div><span>탄성포장 면적 (도면)</span><b>' + f2(d.total) + '㎡</b></div>' +
-      '<div><span>계약 면적</span><b>' + (p.area ? f2(p.area) + '㎡' : '-') + '</b></div></div>';
+    h += '<div class="dwtop"><a class="dwfig" id="dwFig" href="' + esc(sketchUrl(p.no)) + '" title="누르면 도면이 열립니다">' + figIn(p) + '</a>' +
+      '<div class="kv"><div><span>도면 이름</span><b>' + esc(d.name || '-') + '</b></div><div><span>탄성포장 면적 (도면)</span><b>' + f2(d.total) + '㎡</b></div>' +
+      '<div><span>계약 면적</span><b>' + (p.area ? f2(p.area) + '㎡' : '-') + '</b></div></div></div>';
     if (p.area && Math.abs(dif) >= 0.05) h += '<div class="warnbox">도면 면적이 계약 면적보다 ' + f2(Math.abs(dif)) + '㎡ ' + (dif > 0 ? '넓습니다' : '좁습니다') + '. 물량은 도면 면적으로 산출합니다.</div>';
     if (un >= 0.05) h += '<div class="warnbox">색이 정해지지 않은 면적 ' + f2(un) + '㎡ — \'색상 정하기\'에서 정해 주십시오.</div>';
     if (d.byColor && d.byColor.length) {
@@ -1044,7 +1240,9 @@ select.inp{padding-right:30px}
       }).join('') + '</tbody></table></div>';
     }
     h += '<p class="hint">구역 ' + (d.rows || []).filter(function (r) { return r.kind !== 'excl'; }).length + '곳 · 배합 ' + (d.byMix || []).length + '가지 · 색 ' + (d.byColor || []).length + '가지</p>';
-    if (p.state !== '취소') h += '<div class="tools"><a class="btn ghost" href="' + esc(sketchUrl(p.no)) + '">도면 고치기</a><a class="btn" href="' + esc(mixUrl(p.no)) + '">색상 정하기</a></div>';
+    if (p.state !== '취소') h += '<div class="tools"><a class="btn ghost" href="' + esc(sketchUrl(p.no)) + '">도면 고치기</a><a class="btn" href="' + esc(mixUrl(p.no)) + '">색상 정하기</a></div>' +
+      '<div class="tools"><button type="button" class="btn ghost sm" data-act="dwpick" data-v="pj"' + (S.busy ? ' disabled' : '') + '>다른 도면으로 바꾸기</button>' +
+      '<button type="button" class="btn ' + (S.arm === 'dwoff' ? 'danger' : 'ghost') + ' sm" data-act="dwoff"' + (S.busy ? ' disabled' : '') + '>' + (S.arm === 'dwoff' ? '한 번 더 누르면 연결 끊기 (도면은 목록에 남음)' : '도면 연결 끊기') + '</button></div>';
     return h + '</section>';
   }
   function fq0(v) { return v == null || v === '' ? '없음' : fq(v); }
@@ -1210,7 +1408,7 @@ select.inp{padding-right:30px}
   function docHtml() {
     var p = S.cur.pj;
     var h = '<div class="dtools"><button type="button" class="btn ghost sm" data-act="docback">‹ 프로젝트로</button><button type="button" class="btn sm" data-act="print">인쇄 · PDF 저장</button></div>';
-    if (S.doc.type === 'plan') return h + planDoc(p);
+    if (S.doc.type === 'plan') return (p.design ? h.replace(/<\/div>$/, '<label class="ck"><input type="checkbox" data-act="planpic"' + (S.noPlanPic ? '' : ' checked') + '>도면 그림 넣기</label></div>') : h) + planDoc(p);
     var o = ordOf(p, S.doc.id);
     return h + (o ? poDoc(p, o) : '<p class="empty">발주서를 찾을 수 없습니다.</p>');
   }
@@ -1227,6 +1425,7 @@ select.inp{padding-right:30px}
       '<th>납기</th><td>' + esc(p.due || '-') + '</td></tr>' +
       '<tr><th>시공 면적</th><td>' + f2(Q.A) + '㎡ (' + (Q.src === 'design' ? '도면' : '계약') + ')' + (p.area && Q.src === 'design' ? '<br><small>계약 ' + f2(p.area) + '㎡</small>' : '') + '</td>' +
       '<th>계약 금액</th><td>' + won(p.total) + '<br><small>공급가액 ' + won(p.supply) + vatTxt(p) + '</small></td></tr></tbody></table>';
+    if (p.design && !S.noPlanPic) h += sec('도면') + '<div class="plan" id="planPic">' + planIn(p) + '</div><p class="note">' + esc([p.design.name ? '도면 이름 ' + p.design.name : '', '탄성포장 ' + f2(p.design.total) + '㎡', '저장 ' + String(p.design.at || '').slice(0, 16)].filter(String).join(' · ')) + '</p>';
     if (!sp) return h + '<p>규격표에 \'' + esc(p.type) + '\'이(가) 없습니다.</p></article>';
     if (!(Q.A > 0)) return h + '<p>면적이 없어 물량을 산출하지 못했습니다.</p></article>';
     h += sec('층 구성 · ㎡당 소요량') + '<table><thead><tr><th>층 (시공 순서)</th><th class="r">두께</th><th class="r">밀도</th><th class="r">㎡당 소요량</th><th class="r">바인더</th></tr></thead><tbody>' +
@@ -1283,7 +1482,7 @@ select.inp{padding-right:30px}
 
   /* 등록 · 수정 */
   function blankForm() {
-    return { no: '', name: '', cust: '', type: '', area: '', price: '', priceAuto: true, supply: '', supplyAuto: true, vat: 'ex', start: '', end: '', due: '', state: '미정', top: (S.I && S.I.tops && S.I.tops[0]) || '', loss: '0', memo: '', was: '', err: '' };
+    return { no: '', name: '', cust: '', type: '', area: '', price: '', priceAuto: true, supply: '', supplyAuto: true, vat: 'ex', start: '', end: '', due: '', state: '미정', top: (S.I && S.I.tops && S.I.tops[0]) || '', loss: '0', memo: '', was: '', err: '', dw: null };
   }
   function formFrom(p) {
     return { no: p.no, name: p.name, cust: p.cust, type: p.type, area: p.area ? String(p.area) : '', price: p.price != null ? String(p.price) : '', priceAuto: false,
@@ -1315,6 +1514,13 @@ select.inp{padding-right:30px}
           return '<option value="' + esc(x.name) + '"' + (x.name === F.type ? ' selected' : '') + '>' + esc(short(x.name) + (x.code ? ' · ' + x.code : '')) + '</option>';
         }).join('') + '</optgroup>' : '';
       }).join('') + '</select></label></div>';
+    if (!F.no) {   // v192 등록하면서 저장한 도면 넣기
+      h += '<h2 style="margin-top:16px">도면 <small>선택 · 나중에 공사 화면에서 연결해도 됩니다</small></h2>';
+      if (F.dw) h += '<div class="dwpick"><span class="im">' + (F.dw.th ? dwImg(F.dw.th) : '그림 없음') + '</span><div><b>' + esc(F.dw.name) + '</b><small>탄성포장 ' + f2(F.dw.area) + '㎡' + (F.dw.filled ? ' · 아래 면적 칸에 넣었습니다' : '') + '</small>' +
+        (F.dw.pj ? '<small>공사 ' + esc(F.dw.pj + ' ' + F.dw.pjName) + '의 도면을 복사해서 연결합니다</small>' : '') +
+        '<div class="tools"><button type="button" class="btn ghost sm" data-act="dwpick" data-v="form">바꾸기</button><button type="button" class="btn ghost sm" data-act="dwclear">빼기</button></div></div></div>';
+      else h += '<div class="tools" style="margin-top:6px"><button type="button" class="btn ghost" data-act="dwpick" data-v="form">저장한 도면에서 선택</button></div>';
+    }
     h += '<datalist id="custList">' + (S.I.names || []).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>';
     h += '<h2 style="margin-top:16px">금액</h2><div class="fgrid">' +
       '<label class="fld"><span>면적 <small>㎡</small></span><input class="inp r" inputmode="decimal" data-f="area" value="' + esc(F.area) + '" placeholder="0"></label>' +
@@ -1384,10 +1590,16 @@ select.inp{padding-right:30px}
     var p = { no: F.no, name: F.name.trim(), cust: F.cust.trim(), type: F.type, area: F.area, price: F.price, supply: F.supplyAuto ? '' : F.supply, vat: F.vat,
       start: F.start, end: F.end, due: F.due, top: F.top, loss: F.loss, memo: F.memo };
     if (F.was !== '완료') p.state = F.state;
+    var dw = !F.no && F.dw, dwEr = '';
     call('apiPjSave', [p]).then(function (d) {
+      if (!dw) return d;
+      return dwg('link', [dw.id, d.pj.no, false, !!dw.pj]).then(function () { return call('apiPjGet', [d.pj.no]); }).then(function (g) {
+        d.pj = g.pj; d.list = (d.list || S.list).map(function (x) { return x.no === g.pj.no ? g.pj : x; }); loadDw(); return d;
+      }, function (e) { dwEr = errText(e); return d; });
+    }).then(function (d) {
       S.F = null; S.tab = 'list'; S.cur = { pj: d.pj, led: null }; S.cf = cfFrom(d.pj); S.doc = null;
       setUrl('no=' + encodeURIComponent(d.pj.no));
-      applied(d, F.no ? '수정했습니다.' : d.pj.no + ' 프로젝트를 등록했습니다. 다음은 도면 잡기입니다.');
+      applied(d, F.no ? '수정했습니다.' : d.pj.no + ' 프로젝트를 등록했습니다. ' + (dwEr ? '도면은 연결하지 못했습니다: ' + dwEr : dw ? '도면 「' + dw.name + '」을 연결했습니다.' : '다음은 도면 연결입니다.'));
       window.scrollTo(0, 0);
       if (d.pj.led) call('apiPjGet', [d.pj.no]).then(function (g) { if (S.cur && S.cur.pj.no === g.pj.no) { S.cur = g; render(); } }, function () {});
     }, function (e) { S.busy = false; if (!isAuth(e)) { F.err = errText(e); } render(); });
@@ -1456,8 +1668,9 @@ select.inp{padding-right:30px}
     var X = S.sheet;
     if (!X) { closeSheet(); return; }
     var ob = sheetEl.querySelector('.sbody'), keep = ob ? ob.scrollTop : 0;
-    var h = '<div class="sheet' + (X.type === 'gen' || X.type === 'ord' || X.type === 'spec' ? ' wide' : '') + '" role="dialog" aria-modal="true"><div class="shead"><h2>' + esc(X.title) + '</h2><button type="button" class="x" data-act="shclose" aria-label="닫기">×</button></div><div class="sbody">';
+    var h = '<div class="sheet' + (X.type === 'gen' || X.type === 'ord' || X.type === 'spec' || X.type === 'dw' ? ' wide' : '') + '" role="dialog" aria-modal="true"><div class="shead"><h2>' + esc(X.title) + '</h2><button type="button" class="x" data-act="shclose" aria-label="닫기">×</button></div><div class="sbody">';
     if (X.type === 'done') h += doneSheet(X);
+    else if (X.type === 'dw') h += dwSheet(X);
     else if (X.type === 'spec') h += specSheet(X);
     else if (X.type === 'gen') h += genSheet(X);
     else if (X.type === 'ord') h += ordSheet(X);
@@ -1469,7 +1682,9 @@ select.inp{padding-right:30px}
       X.type === 'gen' ? '<button type="button" class="btn gold" data-act="gensave"' + dis + '>' + (S.busy ? '만드는 중…' : '발주서 만들기 (작성 중)') + '</button>' :
       X.type === 'ord' ? '<button type="button" class="btn" data-act="ordsave"' + dis + '>' + (S.busy ? '저장 중…' : '저장') + '</button>' :
       '<button type="button" class="btn ok" data-act="recvsave"' + (dis || (X.miss ? ' disabled' : '')) + '>' + (S.busy ? '처리 중…' : '입고 확인') + '</button>';
-    h += '</div><div class="sfoot"><button type="button" class="btn ghost" data-act="shclose">닫기</button>' + foot + '</div></div>';
+    h += '</div><div class="sfoot">' + (X.type === 'dw' ? dwFoot(X) : '<button type="button" class="btn ghost" data-act="shclose">닫기</button>' + foot) + '</div></div>';
+    var ae = document.activeElement, fq1 = ae && ae.getAttribute && ae.getAttribute('data-x') === 'q' && X.type === 'dw';   // 찾기 칸에 치는 중이면 칸은 두고 카드만
+    if (fq1 && $('dwCards')) { $('dwCards').innerHTML = dwCardsHtml(X); sheetEl.querySelector('.sfoot').innerHTML = dwFoot(X); return; }
     sheetEl.innerHTML = h; sheetEl.hidden = false;
     var nb = sheetEl.querySelector('.sbody');
     if (nb && keep) nb.scrollTop = keep;
@@ -1602,11 +1817,11 @@ select.inp{padding-right:30px}
   function stepGo(k) {
     var p = S.cur && S.cur.pj;
     if (!p) return;
-    if (k === 'design') { location.href = sketchUrl(p.no); return; }
-    if (k === 'color') { location.href = p.design ? mixUrl(p.no) : sketchUrl(p.no); return; }
+    if (k === 'design' && p.design) { location.href = sketchUrl(p.no); return; }
+    if (k === 'color' && p.design) { location.href = mixUrl(p.no); return; }
     if (k === 'plan') { S.doc = { type: 'plan' }; render(); window.scrollTo(0, 0); return; }
     if (k === 'sched') { S.F = formFrom(p); S.tab = 'new'; setUrl('view=new&no=' + encodeURIComponent(p.no)); render(); window.scrollTo(0, 0); return; }
-    var id = { qty: 'secQty', order: 'secOrd', ship: 'secOrd', done: 'secState', pay: 'secPay' }[k], el = id && $(id);
+    var id = { design: 'secDesign', color: 'secDesign', qty: 'secQty', order: 'secOrd', ship: 'secOrd', done: 'secState', pay: 'secPay' }[k], el = id && $(id);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   /** 발주서 줄 확인 (화면에서 먼저) */
@@ -1691,7 +1906,16 @@ select.inp{padding-right:30px}
       case 'step': stepGo(v); return;
       case 'doc': if (p) { S.doc = { type: v, id: el.getAttribute('data-i') || '' }; render(); window.scrollTo(0, 0); } return;
       case 'docback': S.doc = null; render(); return;
-      case 'print': window.print(); return;
+      case 'print':
+        if (S.doc && S.doc.type === 'plan' && p && p.design && !S.noPlanPic && (S.shotBusy === p.no || S.shotNext === p.no)) { S.printWait = true; toast('도면 그림을 준비하는 중입니다. 준비되면 인쇄 창이 열립니다.'); return; }
+        window.print(); return;
+      case 'planpic': S.noPlanPic = !el.checked; render(); return;
+      case 'dwpick': if (!S.busy) openDw(v === 'form' ? 'form' : 'pj'); return;
+      case 'dwseg': if (S.sheet) { S.sheet.seg = v; renderSheet(); } return;
+      case 'dwsel': if (S.sheet && !S.busy) { S.sheet.sel = S.sheet.sel === v ? '' : v; S.sheet.err = ''; renderSheet(); } return;
+      case 'dwgo': if (S.sheet) dwGo(); return;
+      case 'dwoff': if (p && !S.busy && arm2('dwoff')) dwOff(); return;
+      case 'dwclear': if (S.F) { if (S.F.dw && S.F.dw.filled && num(S.F.area) === rnd(S.F.dw.area, 2)) S.F.area = ''; S.F.dw = null; render(); } return;
       case 'st':
         if (!p || S.busy) return;
         S.busy = true; render();
@@ -1849,6 +2073,7 @@ select.inp{padding-right:30px}
     if (!X) return false;
     if (el.hasAttribute('data-x')) {
       var k = el.getAttribute('data-x'), was = X.f[k];
+      if (X.type === 'dw') { if (X.q === el.value) return true; X.q = el.value; if ($('dwCards')) $('dwCards').innerHTML = dwCardsHtml(X); return true; }
       X.f[k] = el.value;
       if (X.type === 'ord' && k === 'sup' && was !== el.value) {
         var ow = own();
