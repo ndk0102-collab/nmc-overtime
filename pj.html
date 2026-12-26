@@ -557,7 +557,7 @@ select.inp{padding-right:30px}
         (d.byColor || []).forEach(function (c) {
           var kg = c.area * top.t * top.r * k, kgI = Math.round(kg), nb = Math.ceil(kgI / bag), st = NM2ST[c.code] || c.name, item = p.top + '|' + st;
           colored += c.area;
-          out.colors.push({ code: c.code, name: c.name, hex: c.hex, area: c.area, kg: kg, bags: nb, bkg: nb * bag, st: st, item: item, ok: hasItem(item) });
+          out.colors.push({ code: c.code, name: c.name, hex: hexOf(c), area: c.area, kg: kg, bags: nb, bkg: nb * bag, st: st, item: item, ok: hasItem(item) });
         });
         (d.byMix || []).forEach(function (m) {
           var tb = m.mix.reduce(function (a, x) { return a + x.bags; }, 0) || 1, kg = m.area * top.t * top.r * k;
@@ -581,13 +581,16 @@ select.inp{padding-right:30px}
     out.own = oo; out.mat = mo;
     return out;
   }
+  /** 저장한 도면에는 저장하던 때의 색 값이 들어 있음 — 그 뒤에 색 값을 고친 칩은 지금 값으로 보임 */
+  var HEXNOW = { NM10: '#249691' };
+  function hexOf(c) { return HEXNOW[c.code] || c.hex || '#999999'; }
   function colorName(code) {
     var d = S.cur && S.cur.pj.design, c = d && (d.byColor || []).filter(function (x) { return x.code === code; })[0];
     return c ? c.name : '';
   }
   function colorHex(code) {
     var d = S.cur && S.cur.pj.design, c = d && (d.byColor || []).filter(function (x) { return x.code === code; })[0];
-    return c && c.hex ? c.hex : '#999999';
+    return c ? hexOf(c) : '#999999';
   }
   /** 단가: 지난 발주서에서 기억한 값 → (자사 고무칩) 재고품목 기준 단가 */
   function priceOf(sup, key) {
@@ -1245,7 +1248,7 @@ select.inp{padding-right:30px}
     if (un >= 0.05) h += '<div class="warnbox">색이 정해지지 않은 면적 ' + f2(un) + '㎡ — \'색상 정하기\'에서 정해 주십시오.</div>';
     if (d.byColor && d.byColor.length) {
       h += '<div class="tw"><table class="t"><thead><tr><th>색상</th><th class="r">면적</th><th class="r">비율</th></tr></thead><tbody>' + d.byColor.map(function (c) {
-        return '<tr><td><span class="sw" style="background:' + esc(c.hex || '#999') + '"></span>' + esc(c.code) + ' ' + esc(c.name) + '</td><td class="r">' + f2(c.area) + '㎡</td><td class="r">' + f1(c.area * 100 / (d.total || 1)) + '%</td></tr>';
+        return '<tr><td><span class="sw" style="background:' + esc(hexOf(c)) + '"></span>' + esc(c.code) + ' ' + esc(c.name) + '</td><td class="r">' + f2(c.area) + '㎡</td><td class="r">' + f1(c.area * 100 / (d.total || 1)) + '%</td></tr>';
       }).join('') + '</tbody></table></div>';
     }
     h += '<p class="hint">구역 ' + (d.rows || []).filter(function (r) { return r.kind !== 'excl'; }).length + '곳 · 배합 ' + (d.byMix || []).length + '가지 · 색 ' + (d.byColor || []).length + '가지</p>';
