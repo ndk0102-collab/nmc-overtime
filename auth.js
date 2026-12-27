@@ -125,7 +125,7 @@
     check: function () {
       if (!A) return Promise.resolve(null);
       return post({ action: 'auth.call', fn: 'me', token: A.t }).then(function (d) {
-        A.role = d.role; A.name = d.name; A.link = d.link || ''; A.qc = d.qc === true || d.admin === true; if (typeof d.top === 'boolean') A.top = d.top; if (Number(d.exp) > 0) A.exp = Number(d.exp); ls(KEY, JSON.stringify(A)); syncOld(A); return A;   // qc = 생산 · 품질관리 출입 (2026-12-03) · top (v122)
+        A.role = d.role; A.name = d.name; A.link = d.link || ''; A.qc = d.qc === true || d.admin === true; A.jr = d.jr === true; if (typeof d.top === 'boolean') A.top = d.top; if (Number(d.exp) > 0) A.exp = Number(d.exp); ls(KEY, JSON.stringify(A)); syncOld(A); return A;   // qc = 생산 · 품질관리 출입 (2026-12-03) · top (v122)
       }, function (e) { if (String(e && e.message) === 'auth') clear(); throw e; });
     },
     state: state,

@@ -66,7 +66,7 @@ button{font:inherit;color:inherit}
 .adminbar button:focus-visible{outline:3px solid #F4B400;outline-offset:2px}
 
 .big{display:flex;align-items:center;gap:14px;min-height:118px;padding:18px 14px 18px 18px;border-radius:22px;background:var(--c);color:#fff;text-decoration:none;box-shadow:0 6px 16px rgba(15,23,42,.16)}
-.big.ot{--c:var(--ot)}.big.st{--c:var(--st)}.big.qc{--c:#5B3E96}.big.mg{--c:#1B3A6B}
+.big.ot{--c:var(--ot)}.big.st{--c:var(--st)}.big.qc{--c:#5B3E96}.big.mg{--c:#1B3A6B}.big.jr{--c:#3F3D8F}
 .big .bic{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:58px;height:58px;border-radius:16px;background:rgba(255,255,255,.18)}
 .big .t{display:flex;flex-direction:column;flex:1;min-width:0}
 .big b{font-size:26px;font-weight:800;line-height:1.25;letter-spacing:-.01em}
@@ -169,6 +169,12 @@ button{font:inherit;color:inherit}
       <span class="t"><b>품질관리</b><small>작업지시서 · 일일 기록 · 롯트 조회 · <span lang="vi">Quản lý chất lượng</span></small></span>
       <svg class="chev" aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
     </a>
+    <!-- v210 업무일지: 작성 대상자로 지정된 직원 계정에만 보임 (관리자 계정은 '관리자' 안의 업무 → 업무일지) -->
+    <a class="big jr" href="journal.html" style="display:none">
+      <span class="bic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14.5 3v4.5H19"/><path d="M9 12h7M9 16h7"/></svg></span>
+      <span class="t"><b>업무일지</b><small>하루 한 장 작성 · 작성한 일지 목록</small></span>
+      <svg class="chev" aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+    </a>
     <!-- 2026-12-15: 칸 이름을 'ad'로 두면 휴대폰의 광고 차단 기능이 광고로 보고 숨김 → 'mg' -->
     <a class="big mg" href="manage.html">
       <span class="bic" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
@@ -215,6 +221,7 @@ button{font:inherit;color:inherit}
   function qcTiles(a) {
     var allow = !a || a.role === '관리자' || a.qc !== false;
     [].forEach.call(document.querySelectorAll('.big.st, .big.qc'), function (el) { el.style.display = allow ? '' : 'none'; });
+    document.querySelector('.big.jr').style.display = a && a.jr && a.role === '직원' ? '' : 'none';   // v210 업무일지 작성 대상자
   }
   function check() {
     var a = window.NMCAuth && NMCAuth.get();   // v96 이메일 로그인 계정
