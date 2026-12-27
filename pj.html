@@ -679,13 +679,16 @@ select.inp{padding-right:30px}
       throw e;
     });
   }
+  /* 작은 그림을 그린 색상표 판(도면 화면이 그림 설명 칸에 적음). 칩 색상값을 바꾸기 전에 그린 그림이면 새로 그림. 색상값을 바꿀 때 도면 화면의 NMC_PV 와 함께 올림 */
+  var PICV = 2;
+  function picV(t) { var m = /^data:image\/jpeg;base64,\/9j\/\/gAI([A-Za-z0-9+\/]{8})/.exec(t), v = m && /^NMC#(\d)/.exec(atob(m[1])); return v ? Number(v[1]) : 1; }
   var dwThen = [];
   function loadDw(then) {
     if (then) dwThen.push(then);
     if (S.dwBusy) return;
     S.dwBusy = true;
     var end = function () { S.dwBusy = false; var q = dwThen; dwThen = []; paintDw(); q.forEach(function (f) { f(); }); };
-    dwg('list').then(function (d) { S.dw = (d && d.docs) || []; S.dwErr = ''; end(); }, function (e) { S.dwErr = String((e && e.message) || e); end(); });
+    dwg('list').then(function (d) { S.dw = (d && d.docs) || []; S.dw.forEach(function (w) { if (w.pj && w.th && picV(w.th) < PICV) w.old = true; }); S.dwErr = ''; end(); }, function (e) { S.dwErr = String((e && e.message) || e); end(); });
   }
   function dwOf(no) { return (S.dw || []).filter(function (d) { return d.pj === no; })[0] || null; }
   function dwById(id) { return (S.dw || []).filter(function (d) { return d.id === id; })[0] || null; }
