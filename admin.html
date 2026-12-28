@@ -371,8 +371,8 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
 <div id="app"></div>
 <div id="print" aria-hidden="true"></div>
 <script>window.NMC_API = "https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec";</script>
-<script src="payroll.js?v=v215"></script>
-<script src="leave.js?v=215"></script>
+<script src="payroll.js?v=v216"></script>
+<script src="leave.js?v=216"></script>
 <script>
 (function () {
   'use strict';
@@ -1534,12 +1534,13 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<li><span class="pill ok">본인 입력</span> = 직원이 잔업 앱에서 직접 적은 「정규시간에 빠진 시간」(늦게 옴 · 일찍 감 · 중간에 나감). 관리자가 적은 것과 똑같이 월급에서 빼며, 틀렸으면 여기서 지우십시오. 직원은 자기가 적은 것만 고치고 지울 수 있습니다.</li></ul>';
   }
   function slipLeaveHtml(r) {
-    var a = r.att || { paid: [], half: [] }, L = r.leave, bits = [];
+    var a = r.att || { paid: [], half: [] }, L = r.leave, bits = [], plan = 0;   // plan = 그 달 뒤로 잡혀 있는 연차
+    if (L) L.usedList.forEach(function (x) { if (x.date > (S.month.leaveAsOf || '')) plan += x.kind === '반차' ? 0.5 : 1; });
     if (a.paid.length) bits.push('연차 ' + a.paid.map(function (d) { return md(d); }).join(', '));
     if (a.half.length) bits.push('반차 ' + a.half.map(function (d) { return md(d); }).join(', '));
     if (!L && !bits.length) return '';
     return '<div class="slip-days"><b>연차 Annual leave</b> ' +
-      (L ? '남은 연차 <b>' + dayNum(L.left) + '일</b> left (' + dotDate(L.start) + ' ~ ' + dotDate(L.end) + ' · 생긴 ' + L.accrued + ' · 쓴 ' + dayNum(L.used) + (L.adj ? ' · 조정 ' + (L.adj > 0 ? '+' : '') + dayNum(L.adj) : '') + ')' : '') +
+      (L ? '남은 연차 <b>' + dayNum(L.left) + '일</b> left (' + dotDate(L.start) + ' ~ ' + dotDate(L.end) + ' · 생긴 ' + L.accrued + ' · 쓴 ' + dayNum(L.used - plan) + (plan ? ' · 예정 ' + dayNum(plan) : '') + (L.adj ? ' · 조정 ' + (L.adj > 0 ? '+' : '') + dayNum(L.adj) : '') + ')' : '') +
       (bits.length ? (L ? ' — ' : '') + '이번 달 This month: ' + esc(bits.join(' · ')) : '') + '</div>';
   }
 
