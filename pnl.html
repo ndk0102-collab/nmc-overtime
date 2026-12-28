@@ -908,7 +908,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
 
   /* ── 매입 보고 (매입 장부: 세금계산서 · 카드 · 통장 자동 수집 + 직접 입력 + 입고) ── */
   var BUY_ORDER = ['칼라칩 관련', 'SBR·폐타이어 관련', '시공 관련', '사무실 관련'];
-  function buysOf(m) { return m ? m.rows.filter(function (e) { return e.kind === '매입'; }) : []; }
+  function buysOf(m) { var a = m ? m.rows.filter(function (e) { return e.kind === '매입'; }) : []; if (m && LEDH[m.ym]) a.hid = 1; return a; }
   function catsOf(rows) {
     var o = {}, order = BUY_ORDER.slice();
     rows.forEach(function (e) { var c = e.cat || '분류 없음'; if (order.indexOf(c) < 0) order.push(c); var x = o[c] || (o[c] = { s: 0, t: 0, a: 0, n: 0 }); x.s += e.supply; x.t += e.tax; x.a += e.total; x.n++; });
@@ -924,7 +924,8 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     });
     out.forEach(function (row) { row.c[5] = tot.s ? pctTxt(row.c[1], tot.s) : ''; });
     out.push({ c: ['합계', tot.s, tot.t, tot.a, tot.n + '건', tot.s ? '100.0%' : '', P ? ptot : null, P ? tot.s - ptot : null], k: 'fin' });
-    return { head: ['분류', '공급가액', '세액', '합계 (부가세 포함)', '건수', '구성비', '전월 공급가액', '증감'], rows: out };
+    return { head: ['분류', '공급가액', '세액', '합계 (부가세 포함)', '건수', '구성비', '전월 공급가액', '증감'], rows: out,
+      note: rows.hid || (prows && prows.hid) ? '직원 급여는 인사·급여 권한이 있는 계정에서만 표시됩니다(이 표의 합계에서 제외).' : '' };
   }
   function buyVendSpec(rows) {
     var by = {};
@@ -1080,10 +1081,12 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
   /* ───────── 달 자료 (v95: 저장하지 않아도 출고 · 매출 장부 · 급여대장으로 저절로 계산) ─────────
      MON[달] = 불러오는 중인 약속, MD[달] = 받은 자료 { ym, saved, L, X(장부 매출), set, pay, rows(그 달 장부 줄), meta }
      확정 저장한 달(records)은 저장한 숫자 그대로. 장부는 해마다 한 번(apiLed), 업체별 출고는 해마다 한 번(apiStats). */
+  var LEDH = {};   // v222: 서버가 급여대장 줄을 뺀 달 (인사·급여 권한이 없는 계정)
   var MON = {}, MD = {}, LED = {}, SD = {}, SDP = {}, SDERR = {}, GEN = 0;
   function recSettings(rec) { return Object.assign({}, S, rec.s || {}, { fixed: Object.assign({}, S.fixed, (rec.s || {}).fixed || {}), prices: Object.assign({}, S.prices, (rec.s || {}).prices || {}) }); }
   function ledYear(y) {
     if (!LED[y]) LED[y] = post({ action: 'stock.call', fn: 'apiLed', args: [y] }).then(function (d) {
+      (d && d.payHid || []).forEach(function (k) { LEDH[k] = 1; });
       return (d && d.rows || []).map(function (a) {
         return { id: a[0], date: String(a[1] || ''), kind: String(a[2] || ''), cat: String(a[3] || ''), sub: String(a[4] || ''), cust: String(a[5] || ''), desc: String(a[6] || ''),
           qty: a[7], unit: a[8] || '', supply: num(a[10]), tax: num(a[11]), total: num(a[12]), pay: String(a[13] || ''), proof: String(a[14] || ''), src: String(a[15] || '') };

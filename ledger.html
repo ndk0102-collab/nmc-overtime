@@ -767,12 +767,19 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     return h + '</ul></section>';
   }
 
+  /** v222: 서버가 급여대장 줄을 뺀 달이 이 기간(또는 견주는 지난 기간)에 있으면 합계에서 빠졌다고 알림 */
+  function payNote(d, c) {
+    var hid = (d && d.payHid) || [], hit = function (a, b) { return a && b && hid.some(function (k) { return k >= a.slice(0, 7) && k <= b.slice(0, 7); }); };
+    return hit(c.a, c.b) || hit(c.la, c.lb) ? '<p class="note">직원 급여는 인사·급여 권한이 있는 계정에서만 표시됩니다(이 합계에서 제외).</p>' : '';
+  }
+
   /* 매입 · 입고 */
   function buyHtml(d, per, c, recv) {
     var T = buySum(d, c.a, c.b, recv), L = buySum(d, c.la, c.lb, recv);
     var h = '<section class="card head"><p class="k">' + (recv ? '입고 금액' : '매입') + '<small>공급가액' + (recv ? ' · 매입에 자동 반영' : ' · 입고분 포함') + '</small></p><p class="big" id="headAmt">' + won(T.supply) + '</p>' +
       '<p class="note">' + T.n + '건' + (T.tax ? ' · 부가세 포함 합계 ' + won(T.total) : '') + '</p>';
     if (T.unpaid) h += '<p class="note">미지급금 <b>' + won(T.unpaid) + '</b></p>';
+    if (!recv) h += payNote(d, c);
     h += yoyHtml(T.supply, L.supply, c, true) + '</section>';
     if (recv) {
       h += '<section class="card"><h2>입고 구분별</h2><ul class="rows">';
@@ -902,7 +909,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var h = '<section class="card head"><p class="k">매출 · 매입 종합<small>공급가액 · ' + esc(span(c.a, c.b)) + '</small></p><div class="tiles" style="margin-top:8px">' +
       tile('매출', sT.tot, sL.tot, false, sT.est ? '추정 ' + Math.max(1, Math.round(sT.est / sT.tot * 100)) + '% 포함' : '') +
       tile('매입', bT.supply, bL.supply, true, bT.unpaid ? '미지급금 ' + won(bT.unpaid) : '') +
-      tile('매출 − 매입 차액', gT, gL, false, '') + '</div>' +
+      tile('매출 − 매입 차액', gT, gL, false, '') + '</div>' + payNote(d, c) +
       '<p class="hint">매출 = 출고 매출(단가 × 중량, 단가 미입력분은 기준 단가로 추정) + 직접 등록 매출(시공 · 기타). 매입 = 등록 매입(입고 포함). 매출 − 매입 차액은 손익계산서상 이익과 다릅니다(인건비 · 전력비 · 이자는 매입 등록분만 반영, 재고 증감 · 감가상각 미반영). <a class="link" href="pnl.html">손익계산서 →</a></p></section>';
     // 아래 칸: 년 = 달마다, 반기·분기 = 달마다, 월 = 날마다(기록 있는 날)
     var r = range(per, S.at), list = [];
