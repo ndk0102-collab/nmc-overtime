@@ -1850,8 +1850,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   function ppLoad(quiet) {
     if (!PP_ON || S.ppLoading || !(S.me || S.adminAcct)) return;
     S.ppLoading = true;
-    ppCall('otInit', { ym: '' }).then(function (d) { S.ppLoading = false; ppPut(d, true); render(); },
-      function (e) { S.ppLoading = false; if (!S.pp) S.ppErr = ppErrText(e); if (!quiet) render(); });
+    var me = S.me || '';   // 받는 사이 다른 직원을 골랐으면(관리자) 그 직원 것으로 다시 받음
+    ppCall('otInit', { ym: '' }).then(function (d) { S.ppLoading = false; if ((S.me || '') !== me) { ppLoad(quiet); return; } ppPut(d, true); render(); },
+      function (e) { S.ppLoading = false; if ((S.me || '') !== me) { ppLoad(quiet); return; } if (!S.pp) S.ppErr = ppErrText(e); if (!quiet) render(); });
   }
   function ppReset() { S.pp = null; S.ppErr = ''; S.ppB = {}; S.ppF = null; S.ppLine = null; }
   function ppBoardEnsure(ym) {
