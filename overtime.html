@@ -1815,7 +1815,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     var A = S.av;
     if (A.need === 'forbidden') return slipMsg('직원 급여명세서는 최고 관리자 계정에서만 봅니다.');
     if (A.need === 'pay_unset') return slipMsg('직원 급여 비밀번호가 아직 정해지지 않았습니다. 인사·급여 화면에서 먼저 정해 주십시오.', '<a class="avgo" href="admin.html?tab=slips">인사·급여 화면으로</a>');
-    return '<section class="card avgate"><h2 class="sec">직원 급여 비밀번호</h2><p class="muted">직원 급여명세서를 보려면 인사·급여 화면과 같은 비밀번호를 넣으십시오.</p>' +
+    return '<section class="card avgate"><h2 class="sec">직원 급여 비밀번호</h2><p class="muted">모든 직원의 급여명세서를 볼 수 있는 관리자 계정에서만 묻습니다. 인사·급여 화면과 같은 비밀번호를 넣으십시오.</p><p class="avtx"><b>직원은 비밀번호 없이 봅니다.</b> 본인 아이디로 들어가 「급여명세서」를 누르면 본인 것만 바로 보입니다.</p>' +
       '<form id="avForm"><label class="vh" for="avPw">직원 급여 비밀번호</label><input type="password" id="avPw" autocomplete="current-password" maxlength="100" placeholder="직원 급여 비밀번호"' + (A.busy ? ' disabled' : '') + '>' +
       (A.err ? '<p class="averr" role="alert">' + esc(A.err) + '</p>' : '') +
       '<label class="avchk"><input type="checkbox" id="avKeep"' + (A.keep ? ' checked' : '') + (A.busy ? ' disabled' : '') + '><span>이 기기에서는 다음부터 비밀번호 없이 보기</span></label><p class="hint" style="margin-top:4px">' + esc(AV_WARN) + '</p>' +
