@@ -266,6 +266,28 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:16px;background:#DCE4EE}
 .segbtn{min-height:52px;padding:4px 6px;border:0;border-radius:12px;background:transparent;font-size:16px;font-weight:800;color:var(--ink2);line-height:1.25;cursor:pointer}
 .segbtn[aria-pressed="true"]{background:#fff;color:var(--accent-strong);box-shadow:0 1px 3px rgba(15,23,42,.18)}
+.seg.s3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.s3 .segbtn{padding:4px 3px;font-size:15px;overflow-wrap:anywhere}
+/* 내 기록 › 급여명세서 (2026-12-28) */
+.sltop{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px}
+.slst{display:inline-flex;align-items:center;min-height:30px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:800;background:#FEF3C7;color:#7A4A00}
+.slst.fin{background:#D9F0E1;color:#0F5132}
+.sldate{font-size:14px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums}
+.slk{margin:14px 0 0;font-size:14px;font-weight:800;color:var(--muted)}
+.slnet{margin:0;font-size:clamp(28px,9vw,38px);font-weight:800;line-height:1.25;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.slnet small{margin-left:4px;font-size:17px;font-weight:700;color:var(--muted)}
+.slnote{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--soft);color:var(--ink2);font-size:14px;line-height:1.55}
+.sllist{margin:0;padding:0;list-style:none}
+.sllist li{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #EDF1F6}
+.sllist li:first-child{border-top:0;padding-top:0}
+.sllist .n{min-width:0}
+.sllist .n b{display:block;font-size:16px;font-weight:700;line-height:1.35}
+.sllist .n small{display:block;margin-top:2px;font-size:13px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
+.sllist .a{flex-shrink:0;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.35}
+.sllist .a.neg{color:var(--hol)}
+.sllist li.sum{border-top:2px solid var(--line);padding-bottom:0}
+.sllist li.sum .n b,.sllist li.sum .a{font-weight:800;font-size:17px}
+.sheet.slsheet{max-width:640px;padding:12px}
 .ppsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .ppsum div{padding:12px 10px 10px;border-radius:18px;background:#fff;border:1px solid var(--line)}
 .ppsum span{display:block;font-size:13px;font-weight:800;color:var(--muted)}
@@ -870,6 +892,65 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   };
   Object.keys(PP_TXT).forEach(function (l) { if (I18N[l]) Object.keys(PP_TXT[l]).forEach(function (k) { I18N[l][k] = PP_TXT[l][k]; }); });
   ['th', 'vi', 'my', 'mn'].forEach(function (l) { Object.keys(PP_TXT.en).forEach(function (k) { if (I18N[l] && I18N[l][k] == null) I18N[l][k] = PP_TXT.en[k]; }); });   // 빠진 말 = 영어
+  /* ───────── 내 기록 › 급여명세서 (2026-12-28) ───────── */
+  var SL_TXT = {
+    ko: { slKind: '볼 것', slOt: '잔업 기록', slTab: '급여명세서', slNet: '실지급액', slPayDate: '지급일 {d}', slEst: '확정 전', slFin: '확정',
+      slNowNote: '{d}까지 등록된 잔업 · 휴일 근무 · 근태로 계산한 금액입니다. 기본급과 주휴수당은 이번 달 전체 금액이며, 기록이 더 들어오면 금액이 바뀝니다.',
+      slWaitNote: '{m} 근무가 끝나 계산한 금액입니다. 회사에서 확정할 때 바뀔 수 있습니다.', slFinNote: '회사에서 확정한 급여명세서입니다 ({d} 확정).',
+      slHold: '{m} 급여명세서는 아직 확정되지 않았습니다. 회사에서 확정하면 이 화면에 보입니다.', slBefore: '급여명세서는 {m}분부터 볼 수 있습니다.',
+      slOff: '급여명세서 보기가 꺼져 있습니다. 사무실에 문의해 주십시오.', slNone: '이 달의 급여 자료가 없습니다. 사무실에 문의해 주십시오.',
+      slCarry: '입사한 달에 일한 급여는 다음 달 급여에 합해서 지급합니다 (지급일 {d}).', slPay: '지급', slDed: '공제', slGross: '지급 합계', slDedSum: '공제 합계', slNoDed: '공제 항목이 없습니다.',
+      slHours: '근무 · 연차', slOtH: '연장 근무', slNightH: '야간 근무', slHolH: '휴일 근무', slLeft: '남은 연차', slDays: '{n}일', slLeaveSub: '생긴 {a} · 쓴 {b} · 예정 {c}',
+      slForm: '명세서 양식 보기 · 인쇄', slPrint: '인쇄 · PDF 저장', slPriv: '본인 계정으로 로그인했을 때만 보입니다. 같이 쓰는 휴대폰 · 컴퓨터에서는 본 뒤에 로그아웃해 주십시오.',
+      slCode: '이 계정은 확인 코드 없이 로그인하도록 되어 있어 급여명세서를 볼 수 없습니다. 사무실에 문의해 주십시오.', slErr: '급여명세서를 불러오지 못했습니다.',
+      slAdm: '직원 급여명세서는 인사·급여 화면의 「명세서」에서 봅니다.', slAdmGo: '명세서 화면으로' },
+    en: { slKind: 'What to view', slOt: 'Overtime', slTab: 'Payslip', slNet: 'Net pay', slPayDate: 'Pay date {d}', slEst: 'Not final', slFin: 'Final',
+      slNowNote: 'Calculated from overtime, holiday work and attendance recorded up to {d}. Basic pay and weekly holiday pay are for the whole month. The amount changes when more records are added.',
+      slWaitNote: 'This is the calculated amount for {m}. It may change when the company finalizes it.', slFinNote: 'This payslip was finalized by the company ({d}).',
+      slHold: 'The payslip for {m} is not final yet. It will appear here after the company finalizes it.', slBefore: 'Payslips are available from {m}.',
+      slOff: 'Payslip viewing is turned off. Please ask the office.', slNone: 'There is no pay data for this month. Please ask the office.',
+      slCarry: 'Pay for the month you joined is added to the next month\'s pay (pay date {d}).', slPay: 'Earnings', slDed: 'Deductions', slGross: 'Total earnings', slDedSum: 'Total deductions', slNoDed: 'No deductions.',
+      slHours: 'Work hours · Leave', slOtH: 'Overtime', slNightH: 'Night work', slHolH: 'Holiday work', slLeft: 'Annual leave left', slDays: '{n} day(s)', slLeaveSub: 'earned {a} · used {b} · planned {c}',
+      slForm: 'View payslip form · Print', slPrint: 'Print · Save as PDF', slPriv: 'Shown only when you are logged in with your own account. On a shared phone or computer, log out after viewing.',
+      slCode: 'This account logs in without a code, so the payslip cannot be shown. Please ask the office.', slErr: 'Could not load the payslip.' },
+    th: { slKind: 'เลือกดู', slOt: 'โอที', slTab: 'สลิปเงินเดือน', slNet: 'เงินที่ได้รับจริง', slPayDate: 'วันจ่ายเงิน {d}', slEst: 'ยังไม่ยืนยัน', slFin: 'ยืนยันแล้ว',
+      slNowNote: 'คำนวณจากโอที งานวันหยุด และการมาทำงานที่บันทึกถึง {d} ค่าจ้างพื้นฐานและค่าจ้างวันหยุดประจำสัปดาห์เป็นยอดของทั้งเดือน เมื่อมีบันทึกเพิ่ม ยอดเงินจะเปลี่ยน',
+      slWaitNote: 'เป็นยอดที่คำนวณของ {m} อาจเปลี่ยนเมื่อบริษัทยืนยัน', slFinNote: 'สลิปเงินเดือนที่บริษัทยืนยันแล้ว ({d})',
+      slHold: 'สลิปเงินเดือนของ {m} ยังไม่ได้ยืนยัน เมื่อบริษัทยืนยันแล้วจะแสดงที่นี่', slBefore: 'ดูสลิปเงินเดือนได้ตั้งแต่ {m}',
+      slOff: 'ปิดการดูสลิปเงินเดือนอยู่ กรุณาถามสำนักงาน', slNone: 'ไม่มีข้อมูลเงินเดือนของเดือนนี้ กรุณาถามสำนักงาน',
+      slCarry: 'ค่าจ้างของเดือนที่เริ่มงานจะจ่ายรวมกับเดือนถัดไป (วันจ่ายเงิน {d})', slPay: 'รายได้', slDed: 'รายการหัก', slGross: 'รวมรายได้', slDedSum: 'รวมรายการหัก', slNoDed: 'ไม่มีรายการหัก',
+      slHours: 'ชั่วโมงทำงาน · วันลา', slOtH: 'โอที', slNightH: 'งานกลางคืน', slHolH: 'งานวันหยุด', slLeft: 'ลาพักร้อนคงเหลือ', slDays: '{n} วัน', slLeaveSub: 'ได้รับ {a} · ใช้แล้ว {b} · วางแผนไว้ {c}',
+      slForm: 'ดูแบบฟอร์มสลิป · พิมพ์', slPrint: 'พิมพ์ · บันทึก PDF', slPriv: 'แสดงเฉพาะเมื่อเข้าสู่ระบบด้วยบัญชีของคุณ ถ้าใช้โทรศัพท์หรือคอมพิวเตอร์ร่วมกับคนอื่น กรุณาออกจากระบบหลังดู',
+      slCode: 'บัญชีนี้เข้าสู่ระบบโดยไม่ใช้รหัสยืนยัน จึงดูสลิปเงินเดือนไม่ได้ กรุณาถามสำนักงาน', slErr: 'โหลดสลิปเงินเดือนไม่ได้' },
+    vi: { slKind: 'Xem gì', slOt: 'Tăng ca', slTab: 'Phiếu lương', slNet: 'Thực lĩnh', slPayDate: 'Ngày trả lương {d}', slEst: 'Chưa xác nhận', slFin: 'Đã xác nhận',
+      slNowNote: 'Tính theo tăng ca, làm ngày nghỉ và chuyên cần đã ghi đến {d}. Lương cơ bản và lương nghỉ tuần là của cả tháng. Khi có thêm bản ghi, số tiền sẽ thay đổi.',
+      slWaitNote: 'Đây là số tiền đã tính cho {m}. Có thể thay đổi khi công ty xác nhận.', slFinNote: 'Phiếu lương đã được công ty xác nhận ({d}).',
+      slHold: 'Phiếu lương {m} chưa được xác nhận. Khi công ty xác nhận, phiếu sẽ hiện ở đây.', slBefore: 'Có thể xem phiếu lương từ {m}.',
+      slOff: 'Đang tắt xem phiếu lương. Hãy hỏi văn phòng.', slNone: 'Không có dữ liệu lương của tháng này. Hãy hỏi văn phòng.',
+      slCarry: 'Lương của tháng vào làm được trả chung với lương tháng sau (ngày trả lương {d}).', slPay: 'Khoản được trả', slDed: 'Khoản trừ', slGross: 'Tổng được trả', slDedSum: 'Tổng khoản trừ', slNoDed: 'Không có khoản trừ.',
+      slHours: 'Giờ làm · Nghỉ phép', slOtH: 'Tăng ca', slNightH: 'Làm đêm', slHolH: 'Làm ngày nghỉ', slLeft: 'Phép năm còn lại', slDays: '{n} ngày', slLeaveSub: 'được cấp {a} · đã nghỉ {b} · dự kiến {c}',
+      slForm: 'Xem mẫu phiếu lương · In', slPrint: 'In · Lưu PDF', slPriv: 'Chỉ hiện khi đăng nhập bằng tài khoản của bạn. Nếu dùng chung điện thoại hoặc máy tính, hãy đăng xuất sau khi xem.',
+      slCode: 'Tài khoản này đăng nhập không cần mã xác nhận nên không xem được phiếu lương. Hãy hỏi văn phòng.', slErr: 'Không tải được phiếu lương.' },
+    my: { slKind: 'ကြည့်ရန်', slOt: 'အချိန်ပို', slTab: 'လစာစာရွက်', slNet: 'လက်ခံရမည့် လစာ', slPayDate: 'လစာပေးရက် {d}', slEst: 'အတည်မပြုရသေး', slFin: 'အတည်ပြုပြီး',
+      slNowNote: '{d} အထိ ထည့်ထားသော အချိန်ပို၊ ပိတ်ရက်အလုပ်၊ တက်ရောက်မှုအရ တွက်ထားသည်။ အခြေခံလစာနှင့် အပတ်စဉ်ပိတ်ရက်ကြေးသည် တစ်လလုံးအတွက် ဖြစ်သည်။ မှတ်တမ်း ထပ်ထည့်လျှင် ငွေပမာဏ ပြောင်းပါမည်။',
+      slWaitNote: '{m} အတွက် တွက်ထားသော ငွေပမာဏ ဖြစ်သည်။ ကုမ္ပဏီက အတည်ပြုသောအခါ ပြောင်းနိုင်သည်။', slFinNote: 'ကုမ္ပဏီက အတည်ပြုပြီးသော လစာစာရွက် ဖြစ်သည် ({d})။',
+      slHold: '{m} လစာစာရွက်ကို အတည်မပြုရသေးပါ။ ကုမ္ပဏီက အတည်ပြုပြီးလျှင် ဤနေရာတွင် မြင်ရပါမည်။', slBefore: 'လစာစာရွက်ကို {m} မှစ၍ ကြည့်နိုင်သည်။',
+      slOff: 'လစာစာရွက် ကြည့်ခြင်းကို ပိတ်ထားသည်။ ရုံးခန်းသို့ မေးပါ။', slNone: 'ဤလအတွက် လစာအချက်အလက် မရှိပါ။ ရုံးခန်းသို့ မေးပါ။',
+      slCarry: 'အလုပ်ဝင်သောလ၏ လစာကို နောက်လ လစာနှင့် ပေါင်းပေးပါမည် (လစာပေးရက် {d})။', slPay: 'ရငွေ', slDed: 'ဖြတ်ငွေ', slGross: 'ရငွေ စုစုပေါင်း', slDedSum: 'ဖြတ်ငွေ စုစုပေါင်း', slNoDed: 'ဖြတ်ငွေ မရှိပါ။',
+      slHours: 'အလုပ်ချိန် · ခွင့်', slOtH: 'အချိန်ပို', slNightH: 'ညအလုပ်', slHolH: 'ပိတ်ရက် အလုပ်', slLeft: 'ကျန်သော နှစ်စဉ်ခွင့်', slDays: '{n} ရက်', slLeaveSub: 'ရရှိ {a} · သုံးပြီး {b} · စီစဉ်ထား {c}',
+      slForm: 'လစာစာရွက် ပုံစံ ကြည့်ရန် · ပုံနှိပ်ရန်', slPrint: 'ပုံနှိပ်ရန် · PDF သိမ်းရန်', slPriv: 'သင့်အကောင့်ဖြင့် ဝင်ထားမှသာ မြင်ရသည်။ ဖုန်း သို့မဟုတ် ကွန်ပျူတာကို အတူသုံးလျှင် ကြည့်ပြီးနောက် ထွက်ပါ။',
+      slCode: 'ဤအကောင့်သည် အတည်ပြုကုဒ်မပါဘဲ ဝင်သောကြောင့် လစာစာရွက် ကြည့်၍ မရပါ။ ရုံးခန်းသို့ မေးပါ။', slErr: 'လစာစာရွက်ကို ဖွင့်၍ မရပါ။' },
+    mn: { slKind: 'Юу харах', slOt: 'Илүү цаг', slTab: 'Цалингийн хуудас', slNet: 'Гарт олгох цалин', slPayDate: 'Цалин олгох өдөр {d}', slEst: 'Баталгаажаагүй', slFin: 'Баталгаажсан',
+      slNowNote: '{d} хүртэл бүртгэсэн илүү цаг, амралтын өдрийн ажил, ирцээр тооцсон дүн. Үндсэн цалин ба долоо хоногийн амралтын хөлс нь бүтэн сарынх. Бүртгэл нэмэгдвэл дүн өөрчлөгдөнө.',
+      slWaitNote: '{m}: тооцоолсон дүн. Компани баталгаажуулахад өөрчлөгдөж болно.', slFinNote: 'Компани баталгаажуулсан цалингийн хуудас ({d}).',
+      slHold: '{m}: цалингийн хуудас баталгаажаагүй байна. Компани баталгаажуулсны дараа энд харагдана.', slBefore: 'Цалингийн хуудас харагдаж эхлэх сар: {m}.',
+      slOff: 'Цалингийн хуудас харах боломж хаалттай байна. Оффист хандана уу.', slNone: 'Энэ сарын цалингийн мэдээлэл алга. Оффист хандана уу.',
+      slCarry: 'Ажилд орсон сарын цалинг дараа сарын цалинтай нэгтгэж олгоно (олгох өдөр {d}).', slPay: 'Олголт', slDed: 'Суутгал', slGross: 'Нийт олголт', slDedSum: 'Нийт суутгал', slNoDed: 'Суутгал алга.',
+      slHours: 'Ажилласан цаг · Амралт', slOtH: 'Илүү цаг', slNightH: 'Шөнийн ажил', slHolH: 'Амралтын өдрийн ажил', slLeft: 'Үлдсэн ээлжийн амралт', slDays: '{n} өдөр', slLeaveSub: 'олгосон {a} · авсан {b} · төлөвлөсөн {c}',
+      slForm: 'Цалингийн хуудасны маягт · Хэвлэх', slPrint: 'Хэвлэх · PDF хадгалах', slPriv: 'Зөвхөн өөрийн бүртгэлээр нэвтэрсэн үед харагдана. Утас, компьютерээ бусадтай хамт ашигладаг бол үзсэний дараа гарна уу.',
+      slCode: 'Энэ бүртгэл баталгаажуулах кодгүй нэвтэрдэг тул цалингийн хуудас харах боломжгүй. Оффист хандана уу.', slErr: 'Цалингийн хуудсыг ачаалж чадсангүй.' }
+  };
+  Object.keys(SL_TXT).forEach(function (l) { if (I18N[l]) Object.keys(SL_TXT[l]).forEach(function (k) { I18N[l][k] = SL_TXT[l][k]; }); });
   /* 기록 칸 이름 (서버 점수표의 한국어 이름 → 영어) · 공정 · 라인 항목 */
   var PP_CP_EN = { '거래처명': 'Customer name', '사업명': 'Project name', '인증명': 'Certification name', '지정 품목명': 'Product name', '출원번호': 'Application No.',
     '등록번호': 'Registration No.', '제안명': 'Proposal title', '공정명': 'Process', '현장명': 'Site name', '자격명': 'Qualification', '과정명': 'Course name', '급수': 'Level' };
@@ -914,7 +995,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     boardYm: null, boardScroll: null,
     att: {}, attLoading: {}, attErr: {}, attOff: false, miss: null, busyMiss: false,   // 정규시간에 빠진 시간 (이 사람 · 달마다)
     locked: false, noLink: false, askLogin: false,   // v96 로그인: 이름 고정(계정) · 이름 연결 안 됨 · 로그인 안내 띠(전환 기간)
-    rmode: 'ot', pp: null, ppErr: '', ppB: {}, ppBLoad: {}, ppF: null, ppBusy: '', ppAllAsk: false, ppOnly: false, ppLine: null, ppImg: null, ppX: ''   // 2026-12-21 성과점수
+    rmode: 'ot', pp: null, ppErr: '', ppB: {}, ppBLoad: {}, ppF: null, ppBusy: '', ppAllAsk: false, ppOnly: false, ppLine: null, ppImg: null, ppX: '',   // 2026-12-21 성과점수
+    mseg: '', slip: {}, slLoad: {}   // 2026-12-28 내 기록의 칸('' 잔업 기록 · pp 성과점수 · slip 급여명세서) · 급여명세서(달마다, 이 화면을 닫으면 사라짐)
   };
 
   function T() { return I18N[S.lang] || I18N.ko; }
@@ -1113,7 +1195,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     apiPost('apiAttMineSave', [S.me, { date: date, min: min, why: st.why.slice(), note: st.note }]).then(function (r) {
       S.busy = false; S.busyMiss = false;
       S.att[r.ym] = r.att || [];
-      S.miss = null;
+      S.miss = null; slipStale();
       toastOk(tr(had ? 'missUpdated' : 'missSaved') + ' · ' + fmtDate(date) + ' · ' + minTxt(min));
     }, function (err) {
       S.busy = false; S.busyMiss = false;
@@ -1130,7 +1212,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     apiPost('apiAttMineDel', [S.me, own.id]).then(function (r) {
       S.busy = false; S.busyMiss = false;
       S.att[r.ym] = r.att || [];
-      S.miss = null;
+      S.miss = null; slipStale();
       toastOk(tr('missDeleted') + ' · ' + fmtDate(date));
     }, function (err) {
       S.busy = false; S.busyMiss = false;
@@ -1197,6 +1279,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     if (S.sheet === 'pick') h += sheetPick();
     if (S.sheet === 'missdel') h += sheetMissDel();
     if (/^pp/.test(S.sheet || '')) h += sheetPp();   // 2026-12-21 성과점수 창
+    if (S.sheet === 'slip') h += sheetSlip();   // 2026-12-28 급여명세서 양식
     if (S.toast) h += '<div class="toast' + (main ? ' up' : '') + '" role="status">' + S.toast + '</div>';
     root.innerHTML = h;
     afterRender();
@@ -1204,6 +1287,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   }
 
   function afterRender() {
+    if (S.tab === 'mine' && S.mseg === 'slip' && S.ready) slipEnsure(S.viewYm);   // 2026-12-28 급여명세서
+    if (S.sheet !== 'slip') slipPrintEnd();
     if (S.glScroll) {   // v154 내 위치에서 넘어오면 직급 현황으로 (잔업 표가 늦게 오면 그때 한 번 더)
       var gc = document.getElementById('glcard');
       if (gc) { gc.scrollIntoView({ block: 'start' }); if (S.months[S.viewYm] || S.tab !== 'all') S.glScroll = false; } else if (S.tab !== 'all') S.glScroll = false;
@@ -1488,9 +1573,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   }
 
   function viewMine() {
-    if (S.ppOnly) return ppSumCard(S.pp) + ppMineCard();
+    if (S.mseg === 'slip') return mineSeg() + slipView();   // 2026-12-28 잔업 기록 | 성과점수 | 급여명세서
+    if (S.ppOnly) return mineSeg() + ppSumCard(S.pp) + ppMineCard();
+    if (S.mseg === 'pp') return mineSeg() + ppMineView();
     var ym = S.viewYm, list = S.months[ym];
-    var h = monthBar(false);
+    var h = mineSeg() + monthBar(false);
     if (!list) return h + monthPending(ym);
     var mine = {}, ot = 0, hol = 0;
     list.forEach(function (e) { if (e.name === S.me) mine[e.date] = (mine[e.date] || 0) + e.minutes; });
@@ -1517,7 +1604,138 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       }
     }
     h += '</div><p class="hint">' + esc(tr('tapToEdit', { n: S.backDays })) + '</p></section>';
-    return h + attMonthCard(ym) + glMeCard() + ppMineCard();   // v154 내 위치
+    return h + attMonthCard(ym);
+  }
+  /** 내 기록의 칸 고르기 (월급제 계정: 성과점수 | 급여명세서) */
+  function mineSeg() {
+    if (!SL_ON) return '';
+    var L = S.ppOnly ? [['', 'ppSeg'], ['slip', 'slTab']] : [['', 'slOt'], ['pp', 'ppSeg'], ['slip', 'slTab']];
+    return '<div class="seg' + (L.length > 2 ? ' s3' : '') + '" role="group" aria-label="' + esc(tr('slKind')) + '">' + L.map(function (x) {
+      return '<button type="button" class="segbtn" data-act="mseg" data-v="' + x[0] + '" aria-pressed="' + (S.mseg === x[0]) + '">' + esc(tr(x[1])) + '</button>';
+    }).join('') + '</div>';
+  }
+  function ppMineView() {
+    if (!S.pp) return ppWaitCard();
+    return ppSumCard(S.pp) + glMeCard() + ppMineCard() || '<section class="card"><p class="muted">' + esc(tr('ppNotTarget')) + '</p></section>';
+  }
+
+  /* ───────── 내 기록 › 급여명세서 (서버 slip.call 'mine') ─────────
+     누구의 명세서인지는 서버가 로그인한 계정으로 정함 (화면이 이름을 보내지 않음). 확정한 달 = 보관한 명세서 그대로,
+     이번 달 · 확정 전 지난달 = 본인 자료를 받아 이 휴대폰에서 인사·급여와 같은 계산(payroll.js). 기기에 저장하지 않음. */
+  var SL_ON = !!API, slLibs = null;
+  function slipLib(src, name) {
+    return new Promise(function (res, rej) {
+      if (window[name]) { res(); return; }
+      var el = document.createElement('script');
+      el.src = src; el.onload = function () { if (window[name]) res(); else rej(new Error('net')); }; el.onerror = function () { el.remove(); rej(new Error('net')); };
+      document.head.appendChild(el);
+    });
+  }
+  function slipLibs() {
+    if (!slLibs) slLibs = Promise.all([slipLib('payroll.js?v=217', 'NMCPay'), slipLib('slip.js?v=217', 'NMCSlip')]).then(function () {
+      if (document.getElementById('slipCss')) return;
+      var st = document.createElement('style'); st.id = 'slipCss'; st.textContent = NMCSlip.CSS; document.head.appendChild(st);
+    }, function (e) { slLibs = null; throw e; });
+    return slLibs;
+  }
+  function slipCall(ym) {
+    var ctrl = window.AbortController ? new AbortController() : null, timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 45000) : null;
+    return fetch(API, { method: 'POST', body: JSON.stringify({ action: 'slip.call', fn: 'mine', ym: ym, token: authTok() || undefined }), cache: 'no-store', redirect: 'follow', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined })
+      .then(function (res) { if (!res.ok) throw new Error('http_' + res.status); return res.json(); })
+      .then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (r && r.ok) return r.data;
+        var c = (r && r.error) || 'bad_response';
+        if (c === 'login' || c === 'auth') authErr(c);
+        throw new Error(c);
+      }, function (err) { if (timer) clearTimeout(timer); throw err; });
+  }
+  /** 서버 답 → { st, doc } (확정 전이면 여기서 계산) */
+  function slipMake(d) {
+    var x = { st: d.st, from: d.from, at: d.at || '', today: d.today || '', pay: d.pay || '', doc: null };
+    if (d.st === 'fin') x.doc = d.doc;
+    else if (d.raw) {
+      var is = function (q) { return q.name === d.name; }, m = NMCPay.computeMonth(d.raw), r = m.rows.filter(is)[0], o = m.others.filter(is)[0];
+      if (r) { x.doc = NMCSlip.pack(m, r); x.doc.est = true; }
+      else if (o && o.carryTo) { x.st = 'carry'; x.pay = o.payDate; }
+      else x.st = 'none';
+    }
+    return x;
+  }
+  function slipLoad(ym) {
+    if (S.slLoad[ym]) return;
+    var me = S.me;
+    S.slLoad[ym] = true;
+    Promise.all([slipCall(ym), slipLibs()]).then(function (r) { return slipMake(r[0]); }).then(function (x) {
+      S.slLoad[ym] = false;
+      if (S.me !== me) return;
+      S.slip[ym] = x;
+      if (S.tab === 'mine' && S.mseg === 'slip') render();
+    }, function (e) {
+      S.slLoad[ym] = false;
+      if (S.slip[ym] && S.slip[ym].doc) S.slip[ym].old = false;   // 다시 받지 못하면 보이던 것을 그대로
+      else S.slip[ym] = { st: 'err', code: String((e && e.message) || e || '') };
+      if (S.tab === 'mine' && S.mseg === 'slip') render();
+    });
+  }
+  function slipEnsure(ym) { if (SL_ON && ym && S.me && !S.adminAcct && (!S.slip[ym] || S.slip[ym].old)) slipLoad(ym); }
+  /** 잔업 · 빠진 시간을 고쳤거나 앱을 다시 열었을 때: 다음에 볼 때 새로 받음 */
+  function slipStale() { Object.keys(S.slip).forEach(function (k) { S.slip[k].old = true; }); }
+  function slipMsg(t, btn) { return '<section class="card"><p class="muted" style="line-height:1.6">' + esc(t) + '</p>' + (btn || '') + '</section>'; }
+  function slipWon(n) { return n0(n) + '<small>' + (S.lang === 'ko' ? '원' : 'KRW') + '</small>'; }
+  function slipRows(list, sumKey, sum) {
+    return '<ul class="sllist">' + list.map(function (x) {
+      var how = NMCSlip.how(x, S.lang), nm = NMCSlip.label(x, S.lang), sub = [nm !== x.label ? x.label : '', how].filter(Boolean).join(' · ');
+      return '<li><span class="n"><b>' + esc(nm) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="a' + (x.amount < 0 ? ' neg' : '') + '">' + n0(x.amount) + '</span></li>';
+    }).join('') + '<li class="sum"><span class="n"><b>' + esc(tr(sumKey)) + '</b></span><span class="a">' + n0(sum) + '</span></li></ul>';
+  }
+  function slipView() {
+    if (S.adminAcct) return slipMsg(tr('slAdm'), '<a class="primary" href="admin.html?tab=slips" style="text-decoration:none">' + esc(tr('slAdmGo')) + '</a>');
+    var ym = S.viewYm, x = S.slip[ym], h = monthBar(true);
+    if (!x) return h + slipMsg(tr('loading'));
+    if (x.st === 'err') return h + slipMsg(x.code === 'slip_code' ? tr('slCode') : x.code === 'no_link' ? tr('noLink') : tr('slErr'), x.code === 'slip_code' || x.code === 'no_link' ? '' : '<button type="button" class="primary" data-act="slretry">' + esc(tr('retry')) + '</button>');
+    if (x.st === 'off') return h + slipMsg(tr('slOff'));
+    if (x.st === 'before') return h + slipMsg(tr('slBefore', { m: monthTitle(x.from) }));
+    if (x.st === 'hold') return h + slipMsg(tr('slHold', { m: monthTitle(ym) }));
+    if (x.st === 'carry') return h + slipMsg(tr('slCarry', { d: NMCSlip.dot(x.pay) }));
+    var d = x.doc;
+    if (!d) return h + slipMsg(tr('slNone'));
+    var fin = x.st === 'fin', H = d.hours, L = d.leave, li = function (k, v, sub) { return '<li><span class="n"><b>' + esc(tr(k)) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="a">' + esc(v) + '</span></li>'; };
+    h += '<section class="card"><div class="sltop"><span class="slst' + (fin ? ' fin' : '') + '">' + esc(tr(fin ? 'slFin' : 'slEst')) + '</span><span class="sldate">' + esc(tr('slPayDate', { d: NMCSlip.dot(d.payDate) })) + '</span></div>' +
+      '<p class="slk">' + esc(tr('slNet')) + '</p><p class="slnet">' + slipWon(d.net) + '</p>' +
+      '<p class="slnote">' + esc(fin ? tr('slFinNote', { d: NMCSlip.dot(x.at) }) : x.st === 'now' ? tr('slNowNote', { d: fmtDate(x.today || S.today) }) : tr('slWaitNote', { m: monthTitle(ym) })) + '</p></section>';
+    h += '<section class="card"><h2 class="sec">' + esc(tr('slPay')) + '</h2>' + slipRows(d.pay, 'slGross', d.gross) + '</section>';
+    h += '<section class="card"><h2 class="sec">' + esc(tr('slDed')) + '</h2>' + (d.ded.length ? slipRows(d.ded, 'slDedSum', d.dedTotal) : '<p class="muted">' + esc(tr('slNoDed')) + '</p>') + '</section>';
+    h += '<section class="card"><h2 class="sec">' + esc(tr('slHours')) + '</h2><ul class="sllist">' + li('slOtH', tr('hours', { h: NMCSlip.hrs(H.ot * 60) })) + (H.night ? li('slNightH', tr('hours', { h: NMCSlip.hrs(H.night * 60) })) : '') +
+      li('slHolH', tr('hours', { h: NMCSlip.hrs((H.hol + H.over) * 60) })) +
+      (L ? li('slLeft', tr('slDays', { n: NMCSlip.dayNum(L.left) }), tr('slLeaveSub', { a: NMCSlip.dayNum(L.accrued + L.adj), b: NMCSlip.dayNum(L.used), c: NMCSlip.dayNum(L.plan) }) + ' (' + NMCSlip.dot(L.start) + ' ~ ' + NMCSlip.dot(L.end) + ')') : '') + '</ul></section>';
+    return h + '<button type="button" class="ghost printbtn" data-act="slform">' + ICON.print + '<span>' + esc(tr('slForm')) + '</span></button><p class="hint">' + esc(tr('slPriv')) + '</p>';
+  }
+  function slipDoc() { var x = S.slip[S.viewYm]; return x && x.doc && window.NMCSlip ? x.doc : null; }
+  /** 명세서 양식 창 */
+  function sheetSlip() {
+    var d = slipDoc();
+    if (!d) return '';
+    return '<div class="overlay" data-act="close"><div class="sheet slsheet" data-act="noop" role="dialog" aria-modal="true" aria-label="' + esc(tr('slTab')) + '"><div class="slipdoc" lang="ko">' + NMCSlip.html(d) + '</div>' +
+      '<div class="two"><button type="button" class="ghost" data-act="close">' + esc(tr('closeBtn')) + '</button><button type="button" class="primary ppgo" style="margin:0" data-act="slprint">' + esc(tr('slPrint')) + '</button></div></div></div>';
+  }
+  /* 인쇄: 양식만 A4 세로 한 장으로 (전체 현황 인쇄는 A4 가로 그대로) */
+  function slipPrint() {
+    var d = slipDoc(), b = document.getElementById('slipprint'), p = document.getElementById('slipPage');
+    if (!d) return;
+    if (!b) { b = document.createElement('div'); b.id = 'slipprint'; b.className = 'slipdoc'; b.lang = 'ko'; document.body.appendChild(b); }
+    if (!p) { p = document.createElement('style'); p.id = 'slipPage'; document.head.appendChild(p); }
+    b.innerHTML = NMCSlip.html(d);
+    p.textContent = '@media print{@page{size:A4 portrait;margin:10mm}}';
+    document.body.classList.add('slipprinting');
+    setTimeout(function () { try { window.print(); } catch (e) { /* 인쇄를 못 여는 화면 */ } }, 60);
+  }
+  function slipPrintEnd() {
+    if (!document.body.classList.contains('slipprinting')) return;
+    document.body.classList.remove('slipprinting');
+    var b = document.getElementById('slipprint'), p = document.getElementById('slipPage');
+    if (b) b.innerHTML = '';
+    if (p) p.textContent = '';
   }
 
   function viewAll() {
@@ -2189,7 +2407,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   }
 
   function setMe(n) {
-    if (n !== S.me) { S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null; var keepWait = S.pp; ppReset(); if (keepWait && keepWait.top) S.pp = null; }
+    if (n !== S.me) { S.slip = {}; S.mseg = ''; S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null; var keepWait = S.pp; ppReset(); if (keepWait && keepWait.top) S.pp = null; }
     S.me = n;
     store('nmc_ot_me', n);
     S.tab = 'rec';
@@ -2209,7 +2427,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     S.busy = true;
     render();
     call('apiSave', S.me, date, minutes).then(function (r) {
-      S.busy = false;
+      S.busy = false; slipStale();
       S.months[r.ym] = r.entries;
       if (r.holidays) S.holidays = r.holidays;
       toastOk(tr(had ? 'updated' : 'saved') + ' · ' + fmtDate(date) + ' · ' + hrs(minutes));
@@ -2225,7 +2443,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     S.busy = true;
     render();
     call('apiDelete', S.me, date).then(function (r) {
-      S.busy = false;
+      S.busy = false; slipStale();
       S.months[r.ym] = r.entries;
       if (S.date === date) S.minutes = 0;
       toastOk(tr('deleted') + ' · ' + fmtDate(date));
@@ -2255,7 +2473,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
         return;
       case 'changeme': if (S.locked) return; S.me = null; S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null; store('nmc_ot_me', null); ppReset(); syncUrl(); render(); window.scrollTo(0, 0); if (S.adminAcct) ppLoad(true); return;
       case 'glgo': S.tab = 'all'; S.glScroll = true; ensureMonth(S.viewYm); ppBoardEnsure(S.viewYm); render(); return;   // v154 내 위치 → 직급 현황
-      case 'tab': S.tab = v; if (v !== 'rec') ensureMonth(S.viewYm); if (v === 'mine') ensureAtt(S.viewYm); if (v === 'all') ppBoardEnsure(S.viewYm); render(); window.scrollTo(0, 0); return;
+      case 'mseg': S.mseg = v; if (v === 'pp' && !S.pp) ppLoad(); render(); window.scrollTo(0, 0); return;   // 2026-12-28 내 기록의 칸
+      case 'slretry': delete S.slip[S.viewYm]; render(); return;
+      case 'slform': S.sheet = 'slip'; render(); return;
+      case 'slprint': slipPrint(); return;
+      case 'tab': S.tab = v; S.mseg = ''; if (v !== 'rec') ensureMonth(S.viewYm); if (v === 'mine') ensureAtt(S.viewYm); if (v === 'all') ppBoardEnsure(S.viewYm); render(); window.scrollTo(0, 0); return;
       case 'day': setDate(v); return;
       case 'min': S.minutes = Number(v); render(); return;
       case 'save': save(); return;
@@ -2278,7 +2500,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       case 'missaskdel': S.sheet = 'missdel'; render(); return;
       case 'missdel': S.sheet = null; missDel(); return;
       case 'attretry': { var ry = v || ymOf(S.date); S.attErr[ry] = ''; loadAtt(ry); render(); return; }
-      case 'refresh': S.monthErr[S.viewYm] = false; render(); loadMonth(S.viewYm); if (PP_ON) { delete S.ppB[S.viewYm]; ppLoad(true); ppBoardEnsure(S.viewYm); } return;
+      case 'refresh':
+        if (S.tab === 'mine' && S.mseg === 'slip') { delete S.slip[S.viewYm]; render(); return; }
+        S.monthErr[S.viewYm] = false; render(); loadMonth(S.viewYm); if (PP_ON) { delete S.ppB[S.viewYm]; ppLoad(true); ppBoardEnsure(S.viewYm); } return;
       case 'caledit':
         if (editable(v)) { S.tab = 'rec'; setDate(v); window.scrollTo(0, 0); }
         else toast(tr('tooOld', { n: S.backDays }));
@@ -2310,7 +2534,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
         setDate(v);
         return;
       case 'otherday':
-        S.tab = 'mine';
+        S.tab = 'mine'; S.mseg = '';
         S.viewYm = ymOf(S.date || S.today);
         ensureMonth(S.viewYm);
         render();
@@ -2349,6 +2573,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     installEvt = ev;
     if (S.lang && S.ready && S.me) render();
   });
+  window.addEventListener('afterprint', function () { setTimeout(slipPrintEnd, 1500); });   // 2026-12-28 급여명세서 인쇄 뒤 (휴대폰은 인쇄 창이 늦게 그려져 조금 뒤에)
   window.addEventListener('appinstalled', function () {
     installEvt = null;
     S.hideInstall = true;
@@ -2361,7 +2586,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     if (document.hidden || !S.ready || S.busy) return;
     call('apiInit').then(function (r) {
       var viewYm = S.viewYm;
-      applyInit(r);
+      applyInit(r); slipStale();
       if (viewYm !== ymOf(S.today) && S.months[viewYm]) loadMonth(viewYm);
       Object.keys(S.att).forEach(function (ym) { loadAtt(ym); });
       render();
@@ -2405,10 +2630,11 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     render();
     if (window.NMCNav) {   // 기록에 남는 것 = 아래 칸(등록 · 내 기록 · 전체 현황) · 열어 본 창(언어 · 날짜 고르기 · 삭제 확인 · 설치 안내)
       NMCNav.hub('./', tr('home'));
-      NMCNav.page({ get: function () { return { tab: S.tab || '', sheet: S.sheet || '' }; },
+      NMCNav.page({ get: function () { return { tab: S.tab || '', sheet: S.sheet || '', seg: S.tab === 'mine' ? S.mseg : '' }; },
         set: function (v) {
           v = v || {};
           if (S.sheet && S.sheet !== v.sheet) S.sheet = null;   // 창은 닫기만 (다시 열지는 않음)
+          S.mseg = /^(pp|slip)$/.test(v.seg || '') ? v.seg : '';
           if (v.tab && v.tab !== S.tab && /^(rec|mine|all)$/.test(v.tab)) { S.tab = v.tab; if (v.tab !== 'rec' && S.ready) ensureMonth(S.viewYm); }
           render();
         } });

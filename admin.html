@@ -150,6 +150,13 @@ legend { font-weight: 700; color: var(--blue); padding: 0 6px; }
 .slip-days { margin-top: 1.6mm; font-size: 7.4pt; color: #222; line-height: 1.3; }
 .slip-days b { font-weight: 700; }
 .slip-note { margin: 1mm 0 0; font-size: 6.9pt; color: #444; }
+/* 급여 확정 · 직원 앱 공개 (2026-12-28) */
+.slpbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin: 0 0 12px; word-break: keep-all; line-height: 1.55; }
+.slpbar > div:first-child { flex: 1 1 420px; min-width: 0; }
+.slpbar p { margin: 4px 0 0; }
+.slpbar .slpbtn { display: flex; flex-wrap: wrap; gap: 6px; }
+.slpbar .btn { background: #fff; }
+.slpbar .btn.primary { background: var(--blue); }
 
 /* print */
 #print { display: none; }
@@ -371,12 +378,13 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
 <div id="app"></div>
 <div id="print" aria-hidden="true"></div>
 <script>window.NMC_API = "https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec";</script>
-<script src="payroll.js?v=v216"></script>
+<script src="payroll.js?v=217"></script>
+<script src="slip.js?v=217"></script>
 <script src="leave.js?v=216"></script>
 <script>
 (function () {
   'use strict';
-  var P = window.NMCPay;
+  var P = window.NMCPay, SL = window.NMCSlip;
   var API = String(window.NMC_API || '');
   var app = document.getElementById('app');
   var TOKEN_KEY = 'nmc_pay_token';
@@ -419,6 +427,8 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     geo_kind: '도착 · 출발을 골라 주십시오.',
     geo_time: '시각을 확인해 주십시오 (예: 08:00).',
     geo_memo: '사유를 적어 주십시오 (예: 외근 — 현장, 휴대폰 두고 옴).',
+    slip_early: '그 달이 끝난 뒤에 확정할 수 있습니다.',
+    bad_doc: '명세서 자료가 맞지 않아 확정하지 못했습니다. [새로고침]을 누른 뒤 다시 하십시오.',
     server: '서버에서 처리하지 못했습니다. 잠시 후 다시 시도해 주십시오.'
   };
   function errText(e) { var c = String((e && e.message) || e || ''); return ERR[c] || ('처리하지 못했습니다: ' + c); }
@@ -550,7 +560,9 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       S.extErr = res[2].err || '';
       S.data = d;
       if (!S.slip || d.employees.indexOf(S.slip) < 0) S.slip = '';
+      SLP.src = 'calc';
       recompute();
+      slpLoad(d.ym);   // 2026-12-28 급여 확정 · 직원 앱 공개 상태 (뒤에서)
     });
   }
   function recompute() {
@@ -570,7 +582,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     if (!S.token) { app.innerHTML = viewLogin(); bindLogin(); return; }
     if (S.payNeed) { app.innerHTML = viewPay(); bindPay(); return; }
     if (!S.data) { app.innerHTML = viewWait(); bindWait(); return; }
-    app.innerHTML = viewTop() + viewBanners() + viewTabs() + '<main><section class="panel" id="panel">' + viewTab() + '</section></main>' + (S.edit ? viewEdit() : '') + (S.cell ? viewCell() : '') + (S.io && S.tab === 'inout' ? viewIo() : '') + (S.geoLink && S.tab === 'inout' ? viewGeoLink() : '');
+    app.innerHTML = viewTop() + viewBanners() + viewTabs() + '<main><section class="panel" id="panel">' + slpBox() + viewTab() + '</section></main>' + (S.edit ? viewEdit() : '') + (S.cell ? viewCell() : '') + (S.io && S.tab === 'inout' ? viewIo() : '') + (S.geoLink && S.tab === 'inout' ? viewGeoLink() : '');
     bindMain();
     navStart();
     if (window.NMCNav) NMCNav.sync();
@@ -973,42 +985,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   }
 
   /* 명세서 */
-  function slipHtml(r) {
-    var m = S.month, cfg = m.config, e = r.emp;
-    var ymT = ymTitle(m.ym);
-    var enMonth = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(m.ym.slice(5, 7)) - 1] + ' ' + m.ym.slice(0, 4);
-    function rows(list) {
-      return list.map(function (x) {
-        return '<tr><td class="lbl"><b>' + esc(x.label) + '</b>' + (x.en ? '<small>' + esc(x.en) + '</small>' : '') + '</td>' +
-          '<td class="how">' + esc(x.how || '') + '</td><td class="amt">' + fmt(x.amount) + '</td></tr>';
-      }).join('');
-    }
-    var days = r.hours.days.map(function (d) {
-      return md(d.date) + ' ' + P.hrs(d.minutes) + 'h' + (d.type === 'holiday' ? '(휴일)' : '');
-    }).join(' · ');
-    var hourTxt = '연장 ' + P.hrs(r.hours.ot * 60) + '시간' + (r.hours.night ? ' · 야간 ' + P.hrs(r.hours.night * 60) + '시간' : '') +
-      ' · 휴일 ' + P.hrs((r.hours.hol + r.hours.holOver) * 60) + '시간';
-    var acct = e.account ? esc(e.bank) + ' ' + esc(P.maskAccount(e.account)) + (e.holder ? ' (' + esc(e.holder) + ')' : '') : '미등록';
-    return '<article class="slip">' +
-      '<div class="slip-h"><div><div class="t1">' + ymT + ' 급여명세서</div><div class="t2">Payslip · ' + enMonth + '</div></div>' +
-      '<div style="text-align:right"><div class="co">' + esc(cfg.company) + '</div><div class="t2">지급일 Pay date <b>' + esc(m.payDate) + '</b></div></div></div>' +
-      '<div class="slip-who"><div>성명 Name&nbsp; <b>' + esc(r.name) + '</b></div>' +
-      '<div>생년월일·사번 ID&nbsp; <b>' + esc(e.idno || '-') + '</b></div>' +
-      '<div>국적 Nationality&nbsp; <b>' + esc(e.nation || '-') + '</b></div></div>' +
-      '<div class="slip-cols">' +
-      '<table class="slip-t"><caption>지급 내역 Earnings</caption><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><tr><th>항목</th><th>계산 방법</th><th>금액(원)</th></tr>' + rows(r.pay) +
-      '<tr class="sum"><td colspan="2">지급 합계 Total earnings</td><td class="amt">' + fmt(r.gross) + '</td></tr></table>' +
-      '<table class="slip-t"><caption>공제 내역 Deductions</caption><colgroup><col class="c1"><col class="c2"><col class="c3"></colgroup><tr><th>항목</th><th>계산 방법</th><th>금액(원)</th></tr>' + rows(r.ded) +
-      '<tr class="sum"><td colspan="2">공제 합계 Total deductions</td><td class="amt">' + fmt(r.dedTotal) + '</td></tr></table>' +
-      '</div>' +
-      '<div class="slip-net"><div>실지급액 Net pay&nbsp; <span class="v">' + fmt(r.net) + '원</span></div><div class="acct">입금 계좌 ' + acct + '</div></div>' +
-      '<div class="slip-days"><b>근무 기록 Work record</b> ' + hourTxt + (days ? ' — ' + esc(days) : '') + '</div>' +
-      slipLeaveHtml(r) +
-      '<p class="slip-note">통상시급 ' + P.fmtRate(r.hourly) + '원 기준 · 연장근로 ×' + cfg.otRate + ' · 야간(22시~) +' + cfg.nightAdd +
-      ' · 휴일 8시간까지 ×' + cfg.holRate + ', 8시간 넘으면 ×' + cfg.holOverRate +
-      (r.otExempt ? ' · 비과세 연장근로수당 ' + fmt(r.otExempt) + '원' : '') + '</p>' +
-      '</article>';
-  }
+  /* 명세서 한 장의 양식은 slip.js (잔업 앱 「내 기록 › 급여명세서」와 같은 양식) */
   function salOthers() { return (S.month.others || []).filter(function (r) { return !r.carryTo; }); }
   /** 입사한 달 근무분을 다음 달 급여에 합산하는 사람 (2026-11-30) — 급여대장 · 명세서 · 이체 파일 위 안내 */
   function carryNote() {
@@ -1018,15 +995,131 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       ' — 입사한 달 근무분은 <b>' + Number(c[0].carryTo.slice(5, 7)) + '월 급여에 합산</b>해 ' + esc(dotDate(c[0].payDate)) + '에 지급합니다. 이 달 급여대장 · 명세서 · 이체 파일에는 넣지 않습니다.</p>';
   }
   function viewSlips() {
-    var rows = S.month.rows;
-    var cur = rows.filter(function (r) { return r.name === S.slip; })[0] || rows[0];
-    return '<div class="toolbar"><h2>' + ymTitle(S.month.ym) + ' 급여명세서</h2>' +
+    var D = slipDocs(), cur = slipCur(D), fix = SLP.src === 'fix' && slpDocs().length, by = {}, chg = slpDiff().chg;
+    S.month.rows.forEach(function (r) { by[r.name] = r; });
+    return '<div class="toolbar"><h2>' + ymTitle(S.month.ym) + ' 급여명세서' + (fix ? ' <span class="pill ok">확정본</span>' : '') + '</h2>' +
       (cur ? '<button class="btn" data-act="printOne">이 명세서 인쇄</button>' : '') +
-      '<button class="btn primary" data-act="printSlips">전체 인쇄 (한 장에 2명)</button></div>' + carryNote() +
-      (cur ? '<div class="sliplayout"><div class="sliplist" role="list">' + rows.map(function (r) {
-        return '<button data-slip="' + esc(r.name) + '" aria-current="' + (r === cur) + '"><span>' + esc(r.name) + (r.warnings.length ? ' <span class="warnmark">⚠</span>' : '') + '</span><span class="num muted">' + fmt(r.net) + '</span></button>';
-      }).join('') + '</div><div class="slipview">' + slipHtml(cur) + '</div></div>' : '<p>직원이 없습니다.</p>');
+      '<button class="btn primary" data-act="printSlips">전체 인쇄 (한 장에 2명)</button></div>' + slpHtml() + carryNote() +
+      (cur ? '<div class="sliplayout"><div class="sliplist" role="list">' + D.map(function (d) {
+        var r = by[d.name];
+        return '<button data-slip="' + esc(d.name) + '" aria-current="' + (d === cur) + '"><span>' + esc(d.name) + (r && r.warnings.length ? ' <span class="warnmark">⚠</span>' : '') + (chg.indexOf(d.name) >= 0 ? ' <span class="pill bad">확정과 다름</span>' : '') + '</span><span class="num muted">' + fmt(d.net) + '</span></button>';
+      }).join('') + '</div><div class="slipview">' + SL.html(cur) + (chg.indexOf(cur.name) >= 0 ? slpOne(cur.name) : '') + '</div></div>' : '<p>직원이 없습니다.</p>');
   }
+
+  /* ───────── 급여 확정 · 직원 앱 공개 (2026-12-28 · 서버 slip.call) ─────────
+     확정 = 그 달 명세서를 지금 금액 그대로 보관. 직원은 잔업 앱 「내 기록 › 급여명세서」에서 본인 것만 봅니다.
+     확정한 뒤에 시급 · 계산 기준을 바꿔도 보관한 명세서는 그대로이고, 「다시 확정」을 눌러야 바뀝니다. */
+  var SLP = { st: null, ym: '', err: '', load: '', src: 'calc' };
+  function slpLoad(ym) {
+    if (!SL || SLP.load === ym) return;
+    SLP.load = ym;
+    call('slip.call', { fn: 'adm', ym: ym }).then(function (r) { if (SLP.load !== ym) return; SLP.load = ''; slpPut(r); },
+      function (e) { if (SLP.load !== ym) return; SLP.load = ''; SLP.err = String((e && e.message) || e || 'server'); if (SLP.ym !== ym) { SLP.st = null; SLP.ym = ym; } slpPaint(); });
+  }
+  function slpPut(r) { SLP.st = r; SLP.ym = r.ym; SLP.err = ''; slpPaint(); }
+  function slpPaint() {   // 입력 중인 칸이 지워지지 않게 다른 칸에서는 안내 자리만 바꿈
+    if (!S.month) return;
+    if (S.tab === 'slips') { render(); return; }
+    var b = document.getElementById('slpWarn');
+    if (b) b.innerHTML = slpWarnHtml();
+  }
+  function slpSt() { return SLP.st && S.month && SLP.ym === S.month.ym ? SLP.st : null; }
+  function slpDocs() { var st = slpSt(); return st ? st.docs : []; }
+  /** 지금 보는 명세서들: 지금 계산한 것 또는 확정본 */
+  function slipDocs() {
+    var fx = slpDocs();
+    return SLP.src === 'fix' && fx.length ? fx.map(function (x) { return x.doc; }) : S.month.rows.map(function (r) { return SL.pack(S.month, r); });
+  }
+  function slipCur(D) { return D.filter(function (d) { return d.name === S.slip; })[0] || D[0] || null; }
+  /** 확정본과 지금 계산이 다른 직원 · 확정본에 없는 직원 · 지금 계산에 없는 직원 */
+  function slpDiff() {
+    var out = { chg: [], add: [], gone: [] }, fx = slpDocs(), by = {};
+    if (!fx.length) return out;
+    fx.forEach(function (x) { by[x.name] = x.doc; });
+    S.month.rows.forEach(function (r) { var f = by[r.name]; if (!f) out.add.push(r.name); else if (!SL.same(f, SL.pack(S.month, r))) out.chg.push(r.name); });
+    fx.forEach(function (x) { if (!S.month.rows.some(function (r) { return r.name === x.name; })) out.gone.push(x.name); });
+    return out;
+  }
+  function moTxt(ym) { return Number(ym.slice(5, 7)) + '월'; }
+  function slpBtn(a, label, cls) { return '<button type="button" class="btn small' + (cls ? ' ' + cls : '') + '" data-slp="' + a + '">' + label + '</button>'; }
+  function slpBar(cls, txt, btn, id) { return '<div class="nbar ' + cls + ' slpbar"' + (id ? ' id="' + id + '"' : '') + '><div>' + txt + '</div>' + (btn ? '<div class="slpbtn">' + btn + '</div>' : '') + '</div>'; }
+  function slpNames(L) { return L.map(function (n) { return '<b>' + esc(n) + '</b>'; }).join(', '); }
+  /** 직원 앱에서 볼 수 없는 직원 (계정 없음 · 로그인한 적 없음 · 코드 생략) */
+  function slpBlind(st) {
+    var acc = {}, no = [], never = [], nc = [];
+    (st.acc || []).forEach(function (a) { acc[a.link] = a; });
+    S.month.rows.forEach(function (r) { var a = acc[r.name]; if (!a) no.push(r.name); else if (a.nocode) nc.push(r.name); else if (!a.last) never.push(r.name); });
+    var t = [no.length ? slpNames(no) + ' (로그인 계정 없음)' : '', nc.length ? slpNames(nc) + ' (확인 코드 없이 로그인하는 계정)' : '', never.length ? slpNames(never) + ' (아직 로그인하지 않음)' : ''].filter(Boolean);
+    return t.length ? '<p>앱에서 아직 볼 수 없는 직원: ' + t.join(' · ') + '</p>' : '';
+  }
+  function slpHtml() {
+    var st = slpSt(), ym = S.month.ym, cur = String(S.data.today).slice(0, 7), t = moTxt(ym), sw;
+    if (!st) return SLP.err ? slpBar('err', '직원 앱 공개 상태를 불러오지 못했습니다. ' + esc(errText(SLP.err)), slpBtn('again', '다시 불러오기'), 'slpBar') : slpBar('info', '직원 앱 공개 상태를 확인하는 중입니다.', '', 'slpBar');
+    sw = slpBtn('sw', st.set.on ? '직원 앱 공개 끄기' : '직원 앱 공개 켜기', st.set.on ? '' : 'primary');
+    if (ym > cur) return '';
+    var off = st.set.on ? '' : '<b>직원 앱에 급여명세서가 보이지 않습니다 (공개 꺼짐).</b> ', where = '잔업 앱 「내 기록 › 급여명세서」';
+    if (st.docs.length) {
+      var D = slpDiff(), dif = D.chg.length + D.add.length + D.gone.length, at = st.docs.reduce(function (a, x) { return x.at > a ? x.at : a; }, '');
+      return slpBar(dif || off ? 'warn' : 'ok', off + '<b>' + t + ' 급여를 확정했습니다</b> — ' + st.docs.length + '명 · ' + esc(at.slice(0, 16)) + '. 직원은 ' + where + '에서 본인 명세서를 봅니다.' +
+        (D.chg.length ? '<p>확정한 뒤 급여 설정이나 기록이 바뀌어 지금 계산과 금액이 다른 직원: ' + slpNames(D.chg) + '. 직원 앱에는 확정한 금액이 그대로 보입니다. 확정한 금액 자체를 고쳐야 할 때만 「다시 확정」을 누르십시오.</p>' : '') +
+        (D.add.length ? '<p>확정본에 없는 직원: ' + slpNames(D.add) + '</p>' : '') + (D.gone.length ? '<p>확정본에만 있는 직원: ' + slpNames(D.gone) + '</p>' : '') + (st.set.on ? slpBlind(st) : ''),
+        (dif ? slpBtn('src', SLP.src === 'fix' ? '지금 계산 보기' : '확정본 보기') : '') + slpBtn('fix', '다시 확정') + slpBtn('unfix', '확정 취소', 'danger') + sw, 'slpBar');
+    }
+    if (ym === cur) return slpBar(off ? 'warn' : 'info', off + (st.set.on ? '이번 달은 <b>오늘까지 등록된 기록으로 계산한 금액</b>이 각 직원의 ' + where + '에 「확정 전」으로 보입니다. ' : '') + t + ' 급여 확정은 ' + moTxt(shiftYm(ym, 1)) + ' 1일부터 할 수 있습니다.' + (st.set.on ? slpBlind(st) : ''), sw, 'slpBar');
+    var early = ym < st.set.from, wait = ym === shiftYm(cur, -1) && String(S.data.today) <= S.month.payDate;
+    return slpBar(early ? 'info' : 'warn', off + (early ? '직원 앱 급여명세서는 ' + ymTitle(st.set.from) + '분부터 공개합니다. 이 달도 직원에게 보이려면 확정하십시오.' :
+      '<b>' + t + ' 급여가 아직 확정되지 않았습니다.</b> 실제 지급 금액과 같은지 확인한 뒤 확정하면 각 직원의 ' + where + '에 보입니다. ' + (wait ? '지금은 「확정 전」 계산 금액이 보입니다.' : '확정하기 전에는 직원에게 보이지 않습니다.')) + (st.set.on && !early ? slpBlind(st) : ''),
+      slpBtn('fix', t + ' 급여 확정 · 직원 앱 공개', 'primary') + sw, 'slpBar');
+  }
+  /** 확정과 다른 직원의 명세서 아래 */
+  function slpOne(name) {
+    var f = slpDocs().filter(function (x) { return x.name === name; })[0], r = S.month.rows.filter(function (x) { return x.name === name; })[0];
+    if (!f || !r) return '';
+    return slpBar('warn', '<b>' + esc(name) + '</b> — 확정한 실지급액 <b>' + fmt(f.doc.net) + '원</b> · 지금 계산 <b>' + fmt(r.net) + '원</b>. 직원 앱에는 확정한 금액이 보입니다.', slpBtn('one', '이 직원만 다시 확정'), 'slpOne');
+  }
+  /** 다른 칸(급여대장 · 은행 이체 · 직원 설정 · 계산 기준 · 기록)의 안내 */
+  function slpBox() { return ['ot', 'att', 'adjust', 'ledger', 'bank', 'staff', 'config'].indexOf(S.tab) < 0 ? '' : '<div id="slpWarn">' + slpWarnHtml() + '</div>'; }
+  function slpWarnHtml() {
+    var st = SLP.st, cur = String(S.data.today).slice(0, 7), last = shiftYm(cur, -1), ym = S.month.ym;
+    if (!st || !st.set.on) return '';
+    if (S.tab === 'ot' || S.tab === 'att' || S.tab === 'adjust') return st.months[ym] ? slpBar('info', '<b>' + moTxt(ym) + ' 급여는 확정되어 있습니다.</b> 이 달 기록을 고치면 「명세서」에서 다시 확정해야 직원 앱에 반영됩니다.', '') : '';
+    if (S.tab === 'ledger' || S.tab === 'bank') return ym < cur && ym >= st.set.from && !st.months[ym] ? slpBar('info', '<b>' + moTxt(ym) + ' 급여가 아직 확정되지 않았습니다.</b> 금액이 맞으면 「명세서」에서 확정하십시오. 확정해야 직원 앱에 급여명세서가 보입니다.', slpBtn('go', '명세서에서 확정하기', 'primary')) : '';
+    return last >= st.set.from && !st.months[last] ? slpBar('warn', '<b>' + moTxt(last) + ' 급여가 아직 확정되지 않았습니다.</b> 지금 시급 · 수당 · 공제 · 계산 기준을 바꾸면 ' + moTxt(last) + ' 급여명세서 금액도 함께 바뀝니다. 바꾸기 전에 ' + moTxt(last) + ' 급여를 먼저 확정하십시오.', slpBtn('golast', moTxt(last) + ' 명세서로 이동', 'primary')) : '';
+  }
+  function slpFix(only) {
+    var m = S.month, t = ymTitle(m.ym), T = m.totals || {}, D = slpDiff(), was = slpDocs().length, nw = m.rows.filter(function (r) { return r.warnings.length; }).length;
+    if (!m.rows.length) return;
+    if (S.attErr || S.extErr || m.rows.some(function (r) { return r.warnings.some(function (w) { return /불러오지 못해/.test(w); }); })) {
+      alert('근태 · 공단 고지 금액 · 지난달 기록 가운데 불러오지 못한 것이 있어 지금은 확정할 수 없습니다.\n[새로고침]을 누른 뒤 다시 하십시오.');
+      return;
+    }
+    var rows = only ? m.rows.filter(function (r) { return r.name === only; }) : m.rows, msg;
+    if (only) msg = t + ' ' + only + ' 급여명세서를 지금 계산한 금액으로 다시 확정할까요?\n직원 앱에 보이는 금액이 바뀝니다.';
+    else if (was) msg = t + ' 급여를 지금 계산한 금액으로 다시 확정할까요?\n' + (D.chg.length ? '금액이 바뀌는 직원 ' + D.chg.length + '명: ' + D.chg.join(', ') : '금액이 바뀌는 직원은 없습니다.') +
+      (D.chg.length > 2 && D.chg.length * 2 > was ? '\n\n주의: 직원 절반 이상의 금액이 바뀝니다. 확정한 뒤에 시급이나 계산 기준을 바꾼 것이라면 [취소]를 누르십시오.' : '');
+    else msg = t + ' 급여를 확정할까요?\n\n직원 ' + m.rows.length + '명 · 지급 합계 ' + fmt(T.gross || 0) + '원 · 실지급액 합계 ' + fmt(T.net || 0) + '원\n이 금액으로 명세서가 보관되고, 각 직원이 잔업 앱에서 본인 것을 볼 수 있게 됩니다.\n실제 지급 금액과 같은지 확인하셨습니까?' + (nw ? '\n\n급여대장 하단에 확인할 것이 있는 직원이 ' + nw + '명 있습니다.' : '');
+    if (!confirm(msg)) return;
+    guard(call('slip.call', { fn: 'fix', ym: m.ym, only: !!only, docs: rows.map(function (r) { return SL.pack(m, r); }) })).then(function (r) {
+      SLP.src = 'calc'; slpPut(r); toast(only ? only + ' 명세서를 다시 확정했습니다' : t + ' 급여를 확정했습니다 — 직원 앱에 보입니다');
+    }, function () {});
+  }
+  document.addEventListener('click', function (ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest('[data-slp]') : null, a = b && b.getAttribute('data-slp'), st = SLP.st;
+    if (!a || !S.month) return;
+    if (a === 'again') { SLP.err = ''; slpLoad(S.month.ym); render(); }
+    else if (a === 'src') { SLP.src = SLP.src === 'fix' ? 'calc' : 'fix'; render(); }
+    else if (a === 'go') { S.tab = 'slips'; render(); }
+    else if (a === 'golast') { S.tab = 'slips'; load(shiftYm(String(S.data.today).slice(0, 7), -1)).catch(function () {}); }
+    else if (a === 'fix') slpFix('');
+    else if (a === 'one') { var c = slipCur(slipDocs()); if (c) slpFix(c.name); }
+    else if (a === 'unfix') {
+      if (!confirm(ymTitle(S.month.ym) + ' 급여 확정을 취소할까요?\n보관한 명세서가 지워지고, 다시 확정할 때까지 직원 앱에 이 달 명세서가 보이지 않습니다.')) return;
+      guard(call('slip.call', { fn: 'unfix', ym: S.month.ym })).then(function (r) { SLP.src = 'calc'; slpPut(r); toast('확정을 취소했습니다'); }, function () {});
+    } else if (a === 'sw' && st) {
+      if (st.set.on && !confirm('직원 앱의 급여명세서 공개를 끌까요?\n모든 직원의 잔업 앱에서 급여명세서가 보이지 않게 됩니다. 확정한 명세서는 지워지지 않습니다.')) return;
+      guard(call('slip.call', { fn: 'set', ym: S.month.ym, set: { on: !st.set.on } })).then(function (r) { slpPut(r); toast(r.set.on ? '직원 앱에 급여명세서를 공개합니다' : '직원 앱 공개를 껐습니다'); }, function () {});
+    }
+  });
 
   /* 품질담당자 (2026-12-03 지시: 직원 설정에서 품질담당자로 지정 · 생산과 품질관리는 품질담당자와 관리자만) — 품질관리 서버의 담당자 목록 */
   function qcLoad() {
@@ -1532,16 +1625,6 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<li><b>연차 조정</b>: 이 프로그램을 쓰기 전에 쓴 연차, 회사가 더 준 연차 등을 맞출 때 씁니다 (그 날짜가 속한 연차 기간에 들어감).</li>' +
       '<li>기록은 구글 시트 「근태」에 남고, 지우면 줄은 그대로 두고 「지움」 칸에 시각을 적습니다.</li>' +
       '<li><span class="pill ok">본인 입력</span> = 직원이 잔업 앱에서 직접 적은 「정규시간에 빠진 시간」(늦게 옴 · 일찍 감 · 중간에 나감). 관리자가 적은 것과 똑같이 월급에서 빼며, 틀렸으면 여기서 지우십시오. 직원은 자기가 적은 것만 고치고 지울 수 있습니다.</li></ul>';
-  }
-  function slipLeaveHtml(r) {
-    var a = r.att || { paid: [], half: [] }, L = r.leave, bits = [], plan = 0;   // plan = 그 달 뒤로 잡혀 있는 연차
-    if (L) L.usedList.forEach(function (x) { if (x.date > (S.month.leaveAsOf || '')) plan += x.kind === '반차' ? 0.5 : 1; });
-    if (a.paid.length) bits.push('연차 ' + a.paid.map(function (d) { return md(d); }).join(', '));
-    if (a.half.length) bits.push('반차 ' + a.half.map(function (d) { return md(d); }).join(', '));
-    if (!L && !bits.length) return '';
-    return '<div class="slip-days"><b>연차 Annual leave</b> ' +
-      (L ? '남은 연차 <b>' + dayNum(L.left) + '일</b> left (' + dotDate(L.start) + ' ~ ' + dotDate(L.end) + ' · 생긴 ' + L.accrued + ' · 쓴 ' + dayNum(L.used - plan) + (plan ? ' · 예정 ' + dayNum(plan) : '') + (L.adj ? ' · 조정 ' + (L.adj > 0 ? '+' : '') + dayNum(L.adj) : '') + ')' : '') +
-      (bits.length ? (L ? ' — ' : '') + '이번 달 This month: ' + esc(bits.join(' · ')) : '') + '</div>';
   }
 
   function viewAdjust() {
@@ -2266,8 +2349,8 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       case 'xlsxIo': ioXlsx(); break;
       case 'cancelAdj': S.adjEdit = null; render(); break;
       case 'printLedger': printLedger(); break;
-      case 'printSlips': printSlips(m.rows); break;
-      case 'printOne': printSlips(m.rows.filter(function (r) { return r.name === S.slip; })); break;
+      case 'printSlips': printSlips(slipDocs()); break;
+      case 'printOne': { var sc = slipCur(slipDocs()); if (sc) printSlips([sc]); break; }
       case 'xlsxLedger': {
         var L = P.ledger(m);
         var title = [ymTitle(m.ym) + ' 급여대장 · ' + m.config.company + ' · 지급일 ' + m.payDate];
@@ -2329,14 +2412,14 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<div class="pl-sign"><span>담당</span><span>대표</span></div>';
   }
   function printLedger() { printNow('ledger', ledgerPrintHtml()); }
-  function slipsPrintHtml(rows) {
+  function slipsPrintHtml(docs) {
     var out = '';
-    for (var i = 0; i < rows.length; i += 2) {
-      out += '<div class="pair">' + slipHtml(rows[i]) + (rows[i + 1] ? slipHtml(rows[i + 1]) : '') + '</div>';
+    for (var i = 0; i < docs.length; i += 2) {
+      out += '<div class="pair">' + SL.html(docs[i]) + (docs[i + 1] ? SL.html(docs[i + 1]) : '') + '</div>';
     }
     return out;
   }
-  function printSlips(rows) { if (rows.length) printNow('slips', slipsPrintHtml(rows)); }
+  function printSlips(docs) { if (docs.length) printNow('slips', slipsPrintHtml(docs)); }
 
   /* ───────── 파일 ───────── */
   function download(name, blob) {
@@ -2458,7 +2541,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   })();
 
   /* 시험용 */
-  window.__nmcAdmin = { state: function () { return S; }, slipsHtml: function () { return slipsPrintHtml(S.month.rows); }, ledgerHtml: function () { return ledgerPrintHtml(); }, otHtml: function () { return otPrintHtml(); }, ioData: function () { return ioData(); }, ioGridHtml: function () { return ioGridPrintHtml(); }, ioPeopleHtml: function (n) { return ioPeoplePrintHtml(n || null); }, geoConsentHtml: function () { return geoConsentHtml(geoPeople().map(function (e) { return e.name; })); } };
+  window.__nmcAdmin = { state: function () { return S; }, slipsHtml: function () { return slipsPrintHtml(slipDocs()); }, ledgerHtml: function () { return ledgerPrintHtml(); }, otHtml: function () { return otPrintHtml(); }, ioData: function () { return ioData(); }, ioGridHtml: function () { return ioGridPrintHtml(); }, ioPeopleHtml: function (n) { return ioPeoplePrintHtml(n || null); }, geoConsentHtml: function () { return geoConsentHtml(geoPeople().map(function (e) { return e.name; })); } };
 
   /* v122 (2026-12-10 지시 "인사급여와 시스템관리는 못들어가도록 … 보이기에는 똑같이"): 서버가 top=false 라고 한 관리자 계정은 이 화면을 열지 않음 — 서버도 forbidden */
   function topOnly(force) { return !!(window.NMCAuth && NMCAuth.topOnly && NMCAuth.topOnly('인사·급여', force)); }

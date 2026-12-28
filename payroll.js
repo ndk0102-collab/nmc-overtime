@@ -681,6 +681,8 @@
       // v121 퇴사일: 퇴사한 달까지는 (재직 표시와 상관없이) 넣고, 다음 달부터는 그 달 기록(잔업 · 추가·공제 · 근태)이 없으면 뺌
       var noData = !recs[n] && !adjs[n] && !atts[n], Ln = leftOf(e);
       if (noData && (goneIn(e, d.ym) || (!e.active && !Ln))) return;
+      var Jn = parseJoined(e.joined);
+      if (noData && Jn && Jn.slice(0, 7) > d.ym) return;   // 2026-12-28 아직 입사하지 않은 달에는 넣지 않음 (기숙사비만 빠져 0원 아래로 나오던 것)
       var salaried = workers.indexOf(n) < 0 && !!settings[n];
       if (salaried && !(e.base > 0) && !(exts[n] && Number(exts[n].allow) > 0) && !recs[n] && !adjs[n]) {
         others.push({ name: n, emp: e, salaried: true, noPay: true, leave: leaveOf(e, attAll[n] || [], asOf) });
