@@ -523,6 +523,25 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     return h;
   }
 
+  /** v212 서식에 넣지 않은 판매 — 까닭별로 한 줄씩 (세금계산서로 이미 잡힌 출고 · 계산서를 기다리는 출고 · 손으로 뺀 판매 · 지운 세금계산서) */
+  function offLists(M, Tm, head) {
+    var inM = function (l) { return String(l.sdate).slice(0, 4) === M.y && mOf(l.sdate) === S.m; };
+    var ex = M.lines.filter(function (l) { return l.ex && inM(l); }), h = '';
+    var row = function (t, a, more) {
+      if (!a.length) return '';
+      return '<p class="hint">' + t + ': ' + a.map(function (l) {
+        return '<button type="button" class="link"' + act('sale-edit', 'key', l.key) + '>' + esc(md(l.sdate) + ' ' + l.cust + ' ' + kg(l.qty) + 'kg' + (more ? more(l) : '')) + '</button>'; }).join(' · ') + '</p>';
+    };
+    h += row(head, Tm.sales.filter(function (l) { return l.own; }));
+    h += row('세금계산서로 이미 잡힌 출고 (서식에 넣지 않음)', ex.filter(function (l) { return l.auto && l.auto !== 'wait'; }), function (l) { return l.by && l.by[0] ? ' → ' + md(l.by[0]) + ' 계산서 ' + kg(l.by[1]) + 'kg' : ''; });
+    h += row('계산서를 기다리는 출고 (월말 계산서로 잡는 거래처, 계산서가 들어오면 그 줄로 잡힘)', ex.filter(function (l) { return l.auto === 'wait'; }));
+    h += row('서식에서 뺀 판매', ex.filter(function (l) { return !l.auto; }));
+    var g = ((curD() && curD().gone) || []).filter(function (x) { return mOf(x.date) === S.m; });
+    if (g.length) h += '<p class="hint">서식에서 지운 세금계산서: ' + g.map(function (x) {
+      return esc(md(x.date) + ' ' + x.cust + ' ' + kg(x.qty) + 'kg') + ' <button type="button" class="link"' + act('sale-back', 'id', x.id) + '>다시 넣기</button>'; }).join(' · ') + '</p>';
+    return h;
+  }
+
   /* ── 서식-2 보고서 (재활용제품 생산.판매 및 부산물 처리 관리대장) ── */
   var K2 = { '고무분말': '고무분말', '철심': '철 심', '섬유': '섬 유' }, K2S = { '고무분말': '고무분말', '철심': '철    심', '섬유': '섬    유' };
   function f2Html(M) {
@@ -567,10 +586,9 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     });
     h += '<tr class="cum"><td></td><td class="c">합계</td>' + td(add(Tm.prod)) + td(add(Tm.cum.prod)) + td(Tm.sale['고무분말'] + Tm.sale['철심'], 'blu') + td(add(Tm.cum.sale)) + td(Tm.cumSteelAmt) + td(add(Tm.stk)) + '</tr></tbody></table></div></section><div class="formx noprint">';
     h += ieDraftNote() + asisHint(M, Tm, 'f2') + ieLists();
-    var off = Tm.sales.filter(function (l) { return l.own; }).concat(M.lines.filter(function (l) { return l.ex && String(l.sdate).slice(0, 4) === M.y && mOf(l.sdate) === S.m; }));
-    if (off.length) h += '<p class="hint">자사 사용(처리량 · 금액 없음) · 서식에서 뺀 판매: ' + off.map(function (l) { return '<button type="button" class="link"' + act('sale-edit', 'key', l.key) + '>' + esc(md(l.sdate) + ' ' + l.cust + ' ' + kg(l.qty) + 'kg' + (l.ex ? ' (뺌)' : '')) + '</button>'; }).join(' · ') + '</p>';
+    h += offLists(M, Tm, '자사 사용 (처리량 · 금액 없음)');
     h += dlTools('f2') +
-      '<p class="hint noprint">칸을 누르면 그 자리에서 바로 입력 · 수정합니다 — Enter 저장 · Esc 취소 · Tab 다음 칸. 판매가 없는 종류 줄에 업체명 · 판매량을 쓰면 그날 새 판매, ‘+ 표에 바로 입력’을 누르면 표 맨 아래에 새 줄이 생기고, 날짜 · 종류(고무분말 · 철심) · 생산량 또는 업체명 · 판매량 · 단가를 쓰면 새 생산 · 판매로 들어갑니다(다 차기 전에는 노란 칸, 인쇄 · 엑셀에는 나오지 않음). 생산량: 생산 화면(재고)의 SBR 고무분말 생산이 날짜별로 자동으로 들어오고(철심 = 고무분말 × ' + M.R.steelR + '), 생산량 칸을 누르면 서식 값을 고칩니다. 하늘색 칸은 자동 산정(총괄표 → 생산 자동 산정)한 생산량입니다. 판매: 재고 화면의 SBR 고무분말 · 분철 출고가 계산서 발행일로 들어오며, 줄을 누르면 업체 · 수량 · 단가 · 계산서일 · 계량을 고칩니다(서식에만 반영). 출고 기록에 없는 판매는 \'+ 판매 등록\'.</p></div>';
+      '<p class="hint noprint">칸을 누르면 그 자리에서 바로 입력 · 수정합니다 — Enter 저장 · Esc 취소 · Tab 다음 칸. 판매가 없는 종류 줄에 업체명 · 판매량을 쓰면 그날 새 판매, ‘+ 표에 바로 입력’을 누르면 표 맨 아래에 새 줄이 생기고, 날짜 · 종류(고무분말 · 철심) · 생산량 또는 업체명 · 판매량 · 단가를 쓰면 새 생산 · 판매로 들어갑니다(다 차기 전에는 노란 칸, 인쇄 · 엑셀에는 나오지 않음). 생산량: 생산 화면(재고)의 SBR 고무분말 생산이 날짜별로 자동으로 들어오고(철심 = 고무분말 × ' + M.R.steelR + '), 생산량 칸을 누르면 서식 값을 고칩니다. 하늘색 칸은 자동 산정(총괄표 → 생산 자동 산정)한 생산량입니다. 판매: 한 번 판매는 한 줄입니다. 기준은 세금계산서이고, 계산서가 아직 없는 SBR 고무분말 · 분철 출고는 출고 날짜로 먼저 보이다가 계산서가 들어오면 그 줄이 계산서 날짜 · 금액으로 바뀝니다(거래명세서는 출고와 같은 줄). 줄을 누르면 업체 · 수량 · 단가 · 계산서일 · 계량을 고칩니다(서식에만 반영). 출고 기록 · 계산서에 없는 판매는 \'+ 판매 등록\'.</p></div>';
     return h;
   }
 
@@ -612,9 +630,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
         (j === Tm.tax.length - 1 ? td(Tm.taxKg, 'mut') : '<td></td>') + '</tr>';
     });
     h += '</tbody></table></div></section><div class="formx noprint">';
-    var off = Tm.sales.filter(function (l) { return l.own; }).concat(M.lines.filter(function (l) { return l.ex && String(l.sdate).slice(0, 4) === M.y && mOf(l.sdate) === S.m; }));
-    if (off.length) h += '<p class="hint">세금계산서에 넣지 않은 출고 (자사 사용 · 서식에서 뺀 것): ' + off.map(function (l) { return '<button type="button" class="link"' + act('sale-edit', 'key', l.key) + '>' + esc(md(l.sdate) + ' ' + l.cust + ' ' + kg(l.qty) + 'kg') + '</button>'; }).join(' · ') + '</p>';
-    h += dlTools('tax') + '<p class="hint noprint">재고 화면의 SBR 고무분말 · 분철 출고가 저절로 들어옵니다 (공급가액 = 수량 × 단가, 세액 = 10% 원 미만 버림). 줄을 누르면 업체 · 품목 · 수량 · 단가 · 금액 · 발행일을 고칩니다(서식에만 반영, 출고 기록은 그대로). 출고 기록에 없는 판매는 \'+ 세금계산서 등록\'.</p></div>';
+    h += offLists(M, Tm, '자사 사용 (세금계산서에 넣지 않음)');
+    h += dlTools('tax') + '<p class="hint noprint">국세청 세금계산서(매출)의 고무분말 · 미분 · 타이어코드 · 비드가 들어오는 대로 저절로 들어오고, 같은 판매의 출고는 한 줄로 합쳐집니다. 계산서가 아직 없는 출고는 출고 날짜로 먼저 보입니다 (공급가액 = 수량 × 단가, 세액 = 10% 원 미만 버림). 줄을 누르면 업체 · 품목 · 수량 · 단가 · 금액 · 발행일을 고칩니다(서식에만 반영, 출고 기록은 그대로). 출고 기록에 없는 판매는 \'+ 세금계산서 등록\'.</p></div>';
     return h;
   }
 
@@ -1331,6 +1348,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
           (l.oprice != null ? ' · 단가 ' + pr(l.oprice) + '원' : '') +
           (l.own ? '<br><span class="tag warn">자사 사용</span> 서식-2 처리량에만 들어가고 세금계산서 · 계량증명서에서는 빠집니다.' : '') +
           '<br><small>여기서 고친 값은 서식에만 반영되고 출고 기록(재고)은 그대로입니다.</small></p>' +
+          (l.auto ? '<p class="smsg info">' + (l.auto === 'wait' ? '월말 계산서로 잡는 거래처라 계산서가 들어올 때까지 서식에 넣지 않은 출고입니다.' :
+            '세금계산서' + (l.by && l.by[0] ? '(' + esc(dShort(l.by[0])) + ' ' + kg(l.by[1]) + 'kg)' : '') + '로 이미 잡혀 자동으로 뺀 출고입니다.') + ' 따로 넣으려면 맨 아래 ‘서식에서 빼기’를 풀고 저장하십시오.</p>' : '') +
           '<div class="two">' + fld('odate', '날짜 (계량일)', f.odate, { type: 'date', max: S.today }) + fld('invDate', '계산서 발행일', f.invDate, { type: 'date', sub: '비우면 날짜와 같음' }) + '</div>' +
           fld('cust', '거래처', f.cust, { ml: 60, list: 'custList', after: '<datalist id="custList">' + ((curD().names && curD().names.cust) || []).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' }) +
           '<div class="fld"><span class="lab">품목</span><div class="chips">' + T.ITEMS.map(function (it) { return '<button type="button" class="chip" aria-pressed="' + (f.item === it) + '" data-act="pick" data-k="item" data-v="' + it + '">' + it + '</button>'; }).join('') + '</div></div>' +
@@ -1414,7 +1433,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   function taTaxTxt(t) {
     if (!t) return '';
     return '세금계산서(매출) ' + (t.docs || 0) + '건 · 고무분말 · 철심 품목 ' + (t.lines || 0) + '줄 → 추가 판매 <b>' + (t.added || 0) + '건</b> · 출고에 연결 <b>' + (t.linked || 0) + '건</b>' +
-      (t.moved ? ' · 출고로 옮김 ' + t.moved + '건' : '') + (t.skipped ? ' · 읽지 못함 ' + t.skipped + '줄' : '') + ' (이미 서식에 있는 판매는 그대로)';
+      (t.moved ? ' · 출고와 한 줄로 합침 ' + t.moved + '건' : '') + (t.voided ? ' · 취소된 계산서 ' + t.voided + '건 반영' : '') + (t.neg ? ' · <b>짝을 찾지 못한 수정 계산서 ' + t.neg + '건</b>' : '') +
+      (t.skipped ? ' · 읽지 못함 ' + t.skipped + '줄' : '') + ' (이미 서식에 있는 판매는 그대로)';
   }
   function taLastTxt(L) {
     if (!L) return '';
@@ -1449,7 +1469,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   function autoHtml(sh) {
     var I = sh.info || {}, f = sh.f, dis = sh.busy ? ' disabled' : '', hr = I.hour || 21, AS = cur() && cur().asis;
     var h = (AS ? '<p class="smsg info">서식 이관 기준일 ' + esc(dShort(AS)) + ' — 그날까지는 옮긴 서식 그대로이고, 자동 산정 · 세금계산서 반영은 다음 날부터만 합니다.</p>' : '') + '<h3 class="tah">매일 자동 산정</h3>' +
-      '<p class="hint">매일 ' + hr + '시에 ① 국세청 세금계산서(매출)의 고무분말 · 미분 · 타이어코드 · 타이어비드를 서식 판매로 가져오고(칼라칩은 뺌, 재고 화면 출고가 있으면 그 출고에 계산서일 · 금액을 연결) ② 그날 고무분말 생산량을 산정해 넣습니다(월~금, 공휴일 제외). 직접 넣은 생산 · 생산 화면 기록이 있는 날은 그 값을 씁니다.</p>' +
+      '<p class="hint">① 국세청 세금계산서(매출)의 고무분말 · 미분 · 타이어코드 · 타이어비드는 들어오는 대로(10분 안) 서식 판매로 가져옵니다(칼라칩은 뺌, 같은 판매의 출고와 한 줄로 합침). ② 매일 ' + hr + '시에 계산서를 한 번 더 맞춰 보고 그날 고무분말 생산량을 산정해 넣습니다(월~금, 공휴일 제외). 직접 넣은 생산 · 생산 화면 기록이 있는 날은 그 값을 씁니다.</p>' +
       '<p class="ro">상태: <b>' + (I.on == null ? '확인하지 못함' : I.on ? '켜짐 (매일 ' + hr + '시)' : '꺼짐') + '</b>' + (I.last ? '<br>마지막 실행: ' + taLastTxt(I.last) : '') + '</p>' +
       '<div class="tools">' + (I.on ? '<button type="button" class="btn ghost sm" data-act="ta-off"' + dis + '>매일 자동 산정 끄기</button>' : '<button type="button" class="btn sm" data-act="ta-on"' + dis + '>매일 자동 산정 켜기</button>') +
       '<button type="button" class="btn ghost sm" data-act="ta-day"' + dis + '>' + (sh.busy === 'day' ? '계산 중…' : '오늘 산정 미리보기') + '</button>' +
@@ -2089,6 +2109,13 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       case 'in-save': saveIn(); return;
       case 'prod-save': saveProd(); return;
       case 'sale-save': saveSale(); return;
+      case 'sale-back': {   // v212 지운 세금계산서 줄을 서식에 다시 넣기
+        if (S.backing) return;
+        S.backing = true;
+        call('apiTireSale', ['reset', { id: el.getAttribute('data-id') }]).then(function () { S.backing = false; toast('서식에 다시 넣었습니다'); reload(true, function () { render(); }); },
+          function (e) { S.backing = false; toast(errText(e)); });
+        return;
+      }
       case 'in-del': case 'prod-del': case 'sale-del': {
         var sh = S.sheet; if (!sh) return;
         if (sh.arm !== act) { sh.arm = act; renderSheet(); return; }   // 한 번 더 눌러야 (단추마다)
@@ -2132,7 +2159,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     var d = curD(), s = l.sid ? (d.sales || []).filter(function (x) { return x.id === l.sid; })[0] : null;
     var w = s || {};
     if (l.src === 'out') {   // v85: 지금 서식 값으로 채움 (저장할 때 출고 기록과 같은 값은 비워 보냄 → 출고를 따라감)
-      openSheet('sale', { id: l.sid || '', line: l, gate: !!(s && (s.src === '계근대' || s.src === '계근대 수기')), wfix: !!(s && s.src === '계근대 수기'), f: { odate: l.date, invDate: s ? s.invDate || '' : '',
+      openSheet('sale', { id: /^auto:/.test(l.sid || '') ? '' : l.sid || '', line: l, gate: !!(s && (s.src === '계근대' || s.src === '계근대 수기')), wfix: !!(s && s.src === '계근대 수기'), f: { odate: l.date, invDate: s ? s.invDate || '' : '',
         cust: l.cust, item: l.item, spec: l.spec || '', qty: fmtF(l.qty), price: l.price != null ? fmtF(l.price, true) : '', supply: l.supply != null ? fmtF(l.supply) : '', tax: l.tax != null ? fmtF(l.tax) : '',
         car: w.car || '', no: w.no || '', t1: w.t1 || '', t2: w.t2 || '', gross: fmtF(w.gross), tare: fmtF(w.tare), ex: !!(s && s.ex), memo: s ? s.memo || '' : '' } });
     } else {

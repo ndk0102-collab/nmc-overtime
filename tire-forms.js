@@ -135,7 +135,7 @@
       var tax = s && s.tax != null ? Number(s.tax) : (supply != null ? Math.floor(supply / 10) : null);
       lines.push({ key: 'o:' + o.id, src: 'out', id: o.id, sid: s ? s.id : '', date: date, invDate: (s && s.invDate) || '', sdate: (s && s.invDate) || date,
         cust: cust, item: item, kind: ITEM_KIND[item], spec: (s && s.spec) || '', qty: qty, price: price, supply: supply, tax: tax, oprice: oprice,
-        prod: o.prod, color: o.color || '', w: weighOf(s), ex: !!(s && s.ex), own: !!coShort && normCo(cust) === coShort, memo: s ? (s.memo || '') : '', omemo: o.memo || '',
+        prod: o.prod, color: o.color || '', w: weighOf(s), ex: !!(s && s.ex), auto: (s && s.auto) || '', by: (s && s.by) || null, own: !!coShort && normCo(cust) === coShort, memo: s ? (s.memo || '') : '', omemo: o.memo || '',
         asis: past((s && s.invDate) || date) && !(s && s.src === SRC.past),   // v93: 기준일까지의 재고 화면 출고 → 서식에는 옮긴 서식 판매를 씀 (계량증명서에는 그대로) · v99d: 서식에 빠져 계산서로 보충한 출고는 서식에 넣음
         o: { date: o.date, cust: o.cust || '', item: oitem, qty: oqty }, wsrc: s ? s.src || '' : '' });
     });
