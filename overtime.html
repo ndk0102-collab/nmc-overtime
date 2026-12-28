@@ -288,6 +288,23 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
 .sllist li.sum{border-top:2px solid var(--line);padding-bottom:0}
 .sllist li.sum .n b,.sllist li.sum .a{font-weight:800;font-size:17px}
 .sheet.slsheet{max-width:640px;padding:12px}
+/* 관리자 보기 (v219) */
+.avbar{border-color:#A9C0E8;background:#F3F7FF}
+.avpick{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;gap:8px;align-items:center}
+.avpick select{width:100%;min-height:46px;padding:0 10px;border:1px solid var(--line);border-radius:14px;background:#fff;color:inherit;font:inherit;font-size:17px;font-weight:800}
+.avpick .iconbtn:disabled{opacity:.4;cursor:default}
+.avst{display:inline-flex;align-items:center;min-height:30px;margin:12px 0 0;padding:3px 12px;border-radius:999px;font-size:14px;font-weight:800;line-height:1.35;background:#FEF3C7;color:#7A4A00}
+.avst.on{background:#D9F0E1;color:#0F5132}
+.avtx{margin:8px 2px 0;font-size:14px;line-height:1.6;color:var(--ink2);word-break:keep-all;overflow-wrap:anywhere}
+.avgo{display:flex;align-items:center;justify-content:center;min-height:48px;margin:12px 0 0;padding:0 14px;border:2px solid #A9C0E8;border-radius:14px;background:#fff;color:var(--accent-strong);font-size:15px;font-weight:800;text-decoration:none}
+.avmini{display:block;width:100%;min-height:44px;margin:4px 0 -8px;border:0;background:none;color:var(--muted);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.avline{margin:4px 2px 12px;padding:10px 12px;border-radius:12px;background:#FEF3C7;color:#7A4A00;font-size:14px;font-weight:800;line-height:1.5}
+.avgate input[type="password"]{width:100%;min-height:54px;margin:14px 0 0;padding:0 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:inherit;font:inherit;font-size:17px;font-weight:700}
+.avchk{display:flex;align-items:flex-start;gap:10px;margin:14px 0 0;padding:4px 0;font-size:16px;font-weight:700;line-height:1.45;cursor:pointer}
+.avchk input{flex-shrink:0;width:22px;height:22px;margin:0;accent-color:var(--accent)}
+.averr{margin:12px 0 0;font-size:15px;font-weight:700;color:var(--hol)}
+.avnames{margin:20px 0 10px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ppsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .ppsum div{padding:12px 10px 10px;border-radius:18px;background:#fff;border:1px solid var(--line)}
 .ppsum span{display:block;font-size:13px;font-weight:800;color:var(--muted)}
@@ -713,15 +730,15 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     mn: { loginBanner: 'Нэвтэрвэл таны нэр тогтож, өөр хүн таны өмнөөс оруулж чадахгүй. Удахгүй нэвтрэх шаардлагатай болно.', loginBtn: 'Нэвтрэх', logout: 'Гарах', noLink: 'Энэ бүртгэлд нэр холбогдоогүй байна. Оффист мэдэгдэнэ үү.', loginNeed: 'Нэвтэрнэ үү.', recheck: 'Дахин шалгах', noLinkHint: 'Оффис нэрийг холбосны дараа [Дахин шалгах]-ыг дарна уу. Гарах шаардлагагүй.' }
   };
   /* v96d 관리자 계정 (2026-12-02 19:28 지시 "nmg2119 이거는 관리자다. 본인 이름 선택하라고 하는데 관리자로"): 본인 이름을 묻지 않고, 잔업을 넣을 직원을 고르는 화면 */
-  AUTH_TXT.ko.adminPick = '관리자 계정입니다 — 잔업을 넣거나 고칠 직원을 선택하십시오';
-  AUTH_TXT.ko.adminHint = '관리자는 모든 직원의 잔업을 대신 넣고 고칠 수 있습니다. 전체 잔업 기록과 급여는 「인사·급여」 화면에서 봅니다.';
+  AUTH_TXT.ko.adminPick = '관리자 계정입니다 — 잔업을 넣거나 화면을 볼 직원을 선택하십시오';
+  AUTH_TXT.ko.adminHint = '직원을 선택하면 잔업을 대신 넣을 수 있고, 아래 「내 기록」에서 그 직원에게 보이는 잔업 기록 · 성과점수 · 급여명세서를 그대로 봅니다. 급여를 고치는 것은 「인사·급여」 화면에서 합니다.';
   AUTH_TXT.ko.adminGo = '인사·급여 화면으로';
-  AUTH_TXT.ko.adminWho = '관리자 · {name} 입력 중';
+  AUTH_TXT.ko.adminWho = '관리자 · {name} 화면';
   AUTH_TXT.ko.adminChange = '직원 변경';
-  AUTH_TXT.en.adminPick = 'Administrator account — choose the employee whose overtime you will enter or edit';
-  AUTH_TXT.en.adminHint = 'Administrators can enter and edit overtime for every employee. Full overtime records and payroll are in the HR & Payroll screen.';
+  AUTH_TXT.en.adminPick = 'Administrator account — choose an employee to enter overtime for or to view';
+  AUTH_TXT.en.adminHint = 'Choose an employee to enter overtime, or open My records to see that employee\'s overtime, points and payslip exactly as shown to them. Pay is edited in the HR & Payroll screen.';
   AUTH_TXT.en.adminGo = 'Open HR & Payroll';
-  AUTH_TXT.en.adminWho = 'Admin · entering for {name}';
+  AUTH_TXT.en.adminWho = 'Admin · {name}';
   AUTH_TXT.en.adminChange = 'Change employee';
   Object.keys(AUTH_TXT).forEach(function (l) { if (I18N[l]) Object.keys(AUTH_TXT[l]).forEach(function (k) { I18N[l][k] = AUTH_TXT[l][k]; }); });
   /* ───────── 성과점수 (2026-12-21 지시: 잔업 앱 안에서 넣고 · 전체 현황에서 서로 보고 · 지정 계정이 확정하면 바로 쌓임) ───────── */
@@ -902,8 +919,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       slCarry: '입사한 달에 일한 급여는 다음 달 급여에 합해서 지급합니다 (지급일 {d}).', slPay: '지급', slDed: '공제', slGross: '지급 합계', slDedSum: '공제 합계', slNoDed: '공제 항목이 없습니다.',
       slHours: '근무 · 연차', slOtH: '연장 근무', slNightH: '야간 근무', slHolH: '휴일 근무', slLeft: '남은 연차', slDays: '{n}일', slLeaveSub: '생긴 {a} · 쓴 {b} · 예정 {c}',
       slForm: '명세서 양식 보기 · 인쇄', slPrint: '인쇄 · PDF 저장', slPriv: '본인 계정으로 로그인했을 때만 보입니다. 같이 쓰는 휴대폰 · 컴퓨터에서는 본 뒤에 로그아웃해 주십시오.',
-      slCode: '이 계정은 확인 코드 없이 로그인하도록 되어 있어 급여명세서를 볼 수 없습니다. 사무실에 문의해 주십시오.', slErr: '급여명세서를 불러오지 못했습니다.',
-      slAdm: '직원 급여명세서는 인사·급여 화면의 「명세서」에서 봅니다.', slAdmGo: '명세서 화면으로' },
+      slCode: '이 계정은 확인 코드 없이 로그인하도록 되어 있어 급여명세서를 볼 수 없습니다. 사무실에 문의해 주십시오.', slErr: '급여명세서를 불러오지 못했습니다.' },
     en: { slKind: 'What to view', slOt: 'Overtime', slTab: 'Payslip', slNet: 'Net pay', slPayDate: 'Pay date {d}', slEst: 'Not final', slFin: 'Final',
       slNowNote: 'Calculated from overtime, holiday work and attendance recorded up to {d}. Basic pay and weekly holiday pay are for the whole month. The amount changes when more records are added.',
       slWaitNote: 'This is the calculated amount for {m}. It may change when the company finalizes it.', slFinNote: 'This payslip was finalized by the company ({d}).',
@@ -996,6 +1012,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     att: {}, attLoading: {}, attErr: {}, attOff: false, miss: null, busyMiss: false,   // 정규시간에 빠진 시간 (이 사람 · 달마다)
     locked: false, noLink: false, askLogin: false,   // v96 로그인: 이름 고정(계정) · 이름 연결 안 됨 · 로그인 안내 띠(전환 기간)
     rmode: 'ot', pp: null, ppErr: '', ppB: {}, ppBLoad: {}, ppF: null, ppBusy: '', ppAllAsk: false, ppOnly: false, ppLine: null, ppImg: null, ppX: '',   // 2026-12-21 성과점수
+    slipBy: {}, av: { on: false, ot: [], sal: [], by: {}, ok: false, kept: false, need: '', bad: '', busy: false, err: '', pw: '', keep: false, last: '' },   // v219 최고 관리자 보기 (사람마다 급여명세서 · 고를 이름 · 급여 비밀번호 확인)
     mseg: '', slip: {}, slLoad: {}   // 2026-12-28 내 기록의 칸('' 잔업 기록 · pp 성과점수 · slip 급여명세서) · 급여명세서(달마다, 이 화면을 닫으면 사라짐)
   };
 
@@ -1153,10 +1170,10 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     return tr('errConn');
   }
   function loadAtt(ym) {
-    if (!ATT_ON || S.attOff || !S.me || S.attLoading[ym]) return;
+    if (!ATT_ON || attShut() || !S.me || S.attLoading[ym]) return;
     var me = S.me;
     S.attLoading[ym] = true;
-    apiPost('apiAttMine', [me, ym]).then(function (r) {
+    (S.adminAcct ? slipPost({ fn: 'vatt', ym: ym, name: me, ptoken: avTok() || undefined }) : apiPost('apiAttMine', [me, ym])).then(function (r) {
       S.attLoading[ym] = false;
       if (S.me !== me) return;
       S.att[r.ym] = r.att || [];
@@ -1166,6 +1183,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     }, function (err) {
       S.attLoading[ym] = false;
       var m = String((err && err.message) || err || '');
+      if (S.adminAcct) { if (S.me !== me) return; if (/^pay_/.test(m)) S.av.ok = false; else S.att[ym] = []; render(); return; }   // v219
       if (m === 'no_link' && S.adminAcct) { S.attOff = true; render(); return; }   // v96d 관리자는 근태 칸 없음
       if ((m === 'login' || m === 'no_link') && authErr(m)) return;   // v96
       if (m === 'auth' || m === 'bad_action') S.attOff = true;   // 서버가 아직 이 기능이 없는 판
@@ -1173,6 +1191,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       render();
     });
   }
+  function attShut() { return S.attOff && !(S.adminAcct && S.av.ok && !S.ppOnly); }
   function ensureAtt(ym) { if (ym && !S.att[ym] && !S.attErr[ym]) loadAtt(ym); }
   /** 그날 입력 칸 상태 (본인이 적은 것이 있으면 그 값으로 채움). 손대기 전(dirty 아님)에는 서버 기록을 따름 */
   function missState(date) {
@@ -1280,8 +1299,13 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     if (S.sheet === 'missdel') h += sheetMissDel();
     if (/^pp/.test(S.sheet || '')) h += sheetPp();   // 2026-12-21 성과점수 창
     if (S.sheet === 'slip') h += sheetSlip();   // 2026-12-28 급여명세서 양식
+    if (S.sheet === 'avkeep') h += sheetAvKeep();   // v219
     if (S.toast) h += '<div class="toast' + (main ? ' up' : '') + '" role="status">' + S.toast + '</div>';
+    var fo = document.activeElement, fid = fo && /^av(Pw|Who)$/.test(fo.id || '') ? fo.id : '';
     root.innerHTML = h;
+    var pwEl = document.getElementById('avPw'), foEl = fid && document.getElementById(fid);
+    if (pwEl) pwEl.value = S.av.pw;
+    if (foEl) foEl.focus({ preventScroll: true });
     afterRender();
     if (window.NMCNav) NMCNav.sync();
   }
@@ -1289,6 +1313,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   function afterRender() {
     if (S.tab === 'mine' && S.mseg === 'slip' && S.ready) slipEnsure(S.viewYm);   // 2026-12-28 급여명세서
     if (S.sheet !== 'slip') slipPrintEnd();
+    if (S.adminAcct && S.ready) avMark();   // v219 인사·급여에 다녀와도 보던 직원으로
     if (S.glScroll) {   // v154 내 위치에서 넘어오면 직급 현황으로 (잔업 표가 늦게 오면 그때 한 번 더)
       var gc = document.getElementById('glcard');
       if (gc) { gc.scrollIntoView({ block: 'start' }); if (S.months[S.viewYm] || S.tab !== 'all') S.glScroll = false; } else if (S.tab !== 'all') S.glScroll = false;
@@ -1365,7 +1390,13 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       });
       h += '</div>';
     }
-    if (S.adminAcct) return h + '<p class="hint">' + esc(tr('adminHint')) + '</p><a class="primary" href="admin.html" style="text-decoration:none">' + esc(tr('adminGo')) + '</a></section>';   // v96d
+    if (S.adminAcct) {   // v96d · v219 월급제 직원 · 급여명세서 보기
+      if (S.av.sal.length) h += '<h3 class="sec avnames">월급제 직원</h3><div class="names">' + S.av.sal.map(function (n, i) {
+        return '<button type="button" class="namebtn" data-act="me" data-v="' + esc(n) + '"><i>' + (S.employees.length + i + 1) + '</i><span>' + esc(n) + '</span></button>';
+      }).join('') + '</div>';
+      return h + '<p class="hint">' + esc(tr('adminHint')) + '</p>' + (S.av.on ? '<button type="button" class="primary" data-act="avstart">직원 급여명세서 보기</button>' : '') +
+        '<a class="avgo" href="admin.html">' + esc(tr('adminGo')) + '</a></section>';
+    }
     return h + '<p class="hint">' + esc(tr('nameMissing')) + '</p></section>';
   }
 
@@ -1467,7 +1498,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   }
   /** 내 기록: 이번 달 근태 목록 */
   function attMonthCard(ym) {
-    if (!ATT_ON || S.attOff) return '';
+    if (!ATT_ON) return '';
+    if (attShut()) return S.adminAcct && S.av.on && S.av.need === 'pay_auth' ? '<section class="card attmon"><h2 class="sec">근태</h2><p class="muted">이 직원의 지각 · 조퇴 · 결근 · 연차는 급여 비밀번호를 확인하면 여기에 보입니다.</p><button type="button" class="avgo" style="width:100%" data-act="mseg" data-v="slip">급여 비밀번호 확인</button></section>' : '';
     var list = S.att[ym];
     if (!list) return S.attErr[ym] ? '<section class="card attmon"><p class="muted">' + esc(attErrText(S.attErr[ym])) + '</p><button type="button" class="ghost wide" data-act="attretry" data-v="' + ym + '">' + esc(tr('retry')) + '</button></section>' : '';
     if (!list.length) return '';
@@ -1638,9 +1670,10 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     }, function (e) { slLibs = null; throw e; });
     return slLibs;
   }
-  function slipCall(ym) {
+  function slipCall(ym, n) { return slipPost(S.adminAcct ? { fn: 'view', ym: ym, name: n, ptoken: avTok() || undefined } : { fn: 'mine', ym: ym }); }
+  function slipPost(o) {
     var ctrl = window.AbortController ? new AbortController() : null, timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 45000) : null;
-    return fetch(API, { method: 'POST', body: JSON.stringify({ action: 'slip.call', fn: 'mine', ym: ym, token: authTok() || undefined }), cache: 'no-store', redirect: 'follow', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined })
+    return fetch(API, { method: 'POST', body: JSON.stringify(Object.assign({ action: 'slip.call', token: authTok() || undefined }, o)), cache: 'no-store', redirect: 'follow', credentials: 'omit', signal: ctrl ? ctrl.signal : undefined })
       .then(function (res) { if (!res.ok) throw new Error('http_' + res.status); return res.json(); })
       .then(function (r) {
         if (timer) clearTimeout(timer);
@@ -1652,35 +1685,194 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   }
   /** 서버 답 → { st, doc } (확정 전이면 여기서 계산) */
   function slipMake(d) {
-    var x = { st: d.st, from: d.from, at: d.at || '', today: d.today || '', pay: d.pay || '', doc: null };
-    if (d.st === 'fin') x.doc = d.doc;
+    var x = { st: d.st, from: d.from, at: d.at || '', today: d.today || '', pay: d.pay || '', doc: null, acc: d.acc || '', nodoc: !!d.nodoc }, own = d.st === 'now' || d.st === 'wait';
+    if (d.doc) x.doc = d.doc;
     else if (d.raw) {
       var is = function (q) { return q.name === d.name; }, m = NMCPay.computeMonth(d.raw), r = m.rows.filter(is)[0], o = m.others.filter(is)[0];
       if (r) { x.doc = NMCSlip.pack(m, r); x.doc.est = true; }
-      else if (o && o.carryTo) { x.st = 'carry'; x.pay = o.payDate; }
-      else x.st = 'none';
+      else if (own && o && o.carryTo) { x.st = 'carry'; x.pay = o.payDate; }
+      else if (own) x.st = 'none';
     }
     return x;
   }
-  function slipLoad(ym) {
-    if (S.slLoad[ym]) return;
-    var me = S.me;
-    S.slLoad[ym] = true;
-    Promise.all([slipCall(ym), slipLibs()]).then(function (r) { return slipMake(r[0]); }).then(function (x) {
-      S.slLoad[ym] = false;
-      if (S.me !== me) return;
-      S.slip[ym] = x;
-      if (S.tab === 'mine' && S.mseg === 'slip') render();
+  function slipLoad(ym, who) {
+    var n = who || S.me, box = who ? (S.slipBy[n] = S.slipBy[n] || {}) : S.slip, key = n + '|' + ym;   // 받는 사이 다른 직원을 골라도(관리자) 받은 것은 그 직원 자리에
+    if (S.slLoad[key]) return;
+    S.slLoad[key] = true;
+    var show = function () { if (S.slip === box && S.tab === 'mine' && S.mseg === 'slip' && !avPaint()) render(); };
+    Promise.all([slipCall(ym, n), slipLibs()]).then(function (r) { if (S.adminAcct) avGot(r[0]); return slipMake(r[0]); }).then(function (x) {
+      S.slLoad[key] = false;
+      box[ym] = x;
+      show();
+      if (S.adminAcct && S.slip === box) avAhead(ym);
     }, function (e) {
-      S.slLoad[ym] = false;
-      if (S.slip[ym] && S.slip[ym].doc) S.slip[ym].old = false;   // 다시 받지 못하면 보이던 것을 그대로
-      else S.slip[ym] = { st: 'err', code: String((e && e.message) || e || '') };
-      if (S.tab === 'mine' && S.mseg === 'slip') render();
+      S.slLoad[key] = false;
+      var c = String((e && e.message) || e || '');
+      if (S.adminAcct && /^(pay_auth|pay_unset|forbidden)$/.test(c)) { avNeed(c); if (S.tab === 'mine' && S.mseg === 'slip') render(); return; }
+      if (box[ym] && box[ym].doc) box[ym].old = false;   // 다시 받지 못하면 보이던 것을 그대로
+      else if (S.slip === box) box[ym] = { st: 'err', code: c };
+      show();
     });
   }
-  function slipEnsure(ym) { if (SL_ON && ym && S.me && !S.adminAcct && (!S.slip[ym] || S.slip[ym].old)) slipLoad(ym); }
+  function slipEnsure(ym) { if (SL_ON && ym && S.me && !(S.adminAcct && avWait()) && (!S.slip[ym] || S.slip[ym].old)) slipLoad(ym); }
   /** 잔업 · 빠진 시간을 고쳤거나 앱을 다시 열었을 때: 다음에 볼 때 새로 받음 */
-  function slipStale() { Object.keys(S.slip).forEach(function (k) { S.slip[k].old = true; }); }
+  function slipStale() { [S.slip].concat(Object.keys(S.slipBy).map(function (n) { return S.slipBy[n]; })).forEach(function (b) { Object.keys(b).forEach(function (k) { b[k].old = true; }); }); }
+
+  /* ───────── 최고 관리자 보기 (v219) ─────────
+     관리자가 고른 직원의 화면을 그대로 봄: 급여명세서('view') · 근태('vatt') · 월급제 직원도 고름('who').
+     문은 서버가 지킴: 최고 관리자 계정 + 직원 급여 비밀번호. 비밀번호를 확인한 열쇠는 인사·급여 화면과 같은 자리(이 창에서만)에 두고,
+     '이 기기에서 비밀번호 없이 보기'를 켠 기기는 서버가 기억함 (로그아웃하거나 급여 비밀번호를 바꾸면 다시 물음). */
+  var AV_KEY = 'nmc_payroll_token', AV_VIEW = 'nmc_ot_view', AV_CAME = false;
+  try { AV_CAME = !!(history.state && history.state.v); } catch (e) { AV_CAME = false; }   // 뒤로 · 새로고침으로 다시 온 화면
+  function avStore(k, v) {
+    try { if (arguments.length < 2) return sessionStorage.getItem(k) || ''; if (v) sessionStorage.setItem(k, v); else sessionStorage.removeItem(k); } catch (e) { /* 저장 못 함 */ }
+    return '';
+  }
+  function avTok() { return avStore(AV_KEY); }
+  function avNeed(c) { var A = S.av; A.need = c; A.ok = false; A.bad = avTok(); }
+  /** 비밀번호를 기다리는 중인가 (다른 화면에서 새로 확인했으면 풀림) */
+  function avWait() { var A = S.av, t = avTok(); if (A.need === 'pay_auth' && t && t !== A.bad) A.need = ''; return !!A.need; }
+  function avGot(d) { var A = S.av; A.on = true; A.ok = true; A.need = ''; A.kept = !!d.kept; A.by[d.ym] = { ot: d.ot || [], sal: d.sal || [] }; }
+  function avPeek() {
+    if (!S.adminAcct || !SL_ON) return;
+    slipPost({ fn: 'who', ptoken: avTok() || undefined }).then(function (d) {
+      var A = S.av;
+      A.on = true; A.ot = d.ot || []; A.sal = d.sal || []; A.kept = !!d.kept;
+      if (d.ok) { A.ok = true; A.need = ''; if (S.me && !S.ppOnly) ensureAtt(S.tab === 'mine' ? S.viewYm : ymOf(S.date)); } else avNeed(d.unset ? 'pay_unset' : 'pay_auth');
+      render();
+    }, function (e) { if (String((e && e.message) || e) === 'forbidden') { avNeed('forbidden'); render(); } });
+  }
+  function avList() {
+    var A = S.av, P = A.by[S.viewYm] || { ot: A.ot.length ? A.ot : S.employees, sal: A.sal }, ot = P.ot.slice(), sal = P.sal.slice();
+    if (S.me && ot.indexOf(S.me) < 0 && sal.indexOf(S.me) < 0) (S.ppOnly ? sal : ot).push(S.me);
+    return { ot: ot, sal: sal, all: ot.concat(sal) };
+  }
+  /** 다음 직원 것을 미리 받아 둠 (차례로 볼 때 기다리지 않게 — 한 사람만) */
+  function avAhead(ym) {
+    var L = avList().all, n = L[L.indexOf(S.me) + 1];
+    if (n && ym === S.viewYm && !(S.slipBy[n] && S.slipBy[n][ym])) slipLoad(ym, n);
+  }
+  /** 직원 고르기 칸을 쓰는 중이면 그 칸은 두고 아래만 바꿈 (펼친 목록이 닫히지 않게) */
+  function avPaint() {
+    var w = document.getElementById('avWho');
+    if (!w || document.activeElement !== w || S.av.need || w.value !== S.me || w.options.length !== avList().all.length) return false;
+    var t = document.createElement('div'); t.innerHTML = slipView();
+    ['avStat', 'slipBody'].forEach(function (k) { var a = document.getElementById(k), b = t.querySelector('#' + k); if (a && b) a.replaceWith(b); });
+    return true;
+  }
+  /** 같은 칸에 머문 채 다른 직원으로 */
+  function avPick(n) {
+    if (!n || n === S.me) return;
+    var seg = S.mseg;
+    swapMe(n); S.tab = 'mine'; S.mseg = seg; S.av.last = n;
+    syncUrl(); render();
+  }
+  function avOpen(n) {
+    if (!n) return;
+    swapMe(n); S.tab = 'mine'; S.mseg = 'slip'; S.av.last = n;
+    ensureMonth(S.viewYm); syncUrl(); render(); window.scrollTo(0, 0);
+  }
+  /** 인사·급여 화면에 다녀오면 보던 직원 · 달로 (이 창에서만 기억) */
+  function avMark() { var v = JSON.stringify({ me: S.me || '', ym: S.viewYm }); if (v !== S.av.mark) { S.av.mark = v; avStore(AV_VIEW, v); } }
+  function avBack() {
+    var b = null;
+    try { b = JSON.parse(avStore(AV_VIEW) || 'null'); } catch (e) { b = null; }
+    if (!b || !b.me || !(AV_CAME || b.go)) return;
+    S.me = String(b.me); S.ppOnly = S.employees.indexOf(S.me) < 0; S.slip = S.slipBy[S.me] = S.slipBy[S.me] || {}; S.av.last = S.me;
+    if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(b.ym || '') && b.ym <= ymOf(S.today)) S.viewYm = b.ym;
+  }
+  /** 이 직원 휴대폰에 금액이 보이지 않는 까닭 (비면 보임) */
+  function avWhy(x) {
+    var m = Number(S.viewYm.slice(5)) + '월', out = [];
+    if (x.st === 'off') out.push('직원 앱 공개가 꺼져 있습니다.');
+    if (x.st === 'before') out.push('직원 앱에는 ' + monthTitle(x.from) + '분부터 공개합니다.');
+    if (x.st === 'hold') out.push(m + ' 급여를 아직 확정하지 않았습니다.');
+    if (x.st === 'none') out.push(x.nodoc ? m + ' 급여를 확정할 때 이 직원의 명세서가 들어가지 않았습니다. 다시 확정하면 보입니다.' : '이 달에 계산할 급여 자료가 없습니다.');
+    if (x.acc === 'none') out.push('이 직원은 아직 앱 계정이 없습니다.');
+    if (x.acc === 'nocode') out.push('확인 코드 없이 로그인하는 계정에는 급여명세서를 보이지 않습니다.');
+    return out;
+  }
+  function avBar(x) {
+    var L = avList(), at = L.all.indexOf(S.me), A = S.av, opt = function (n) { return '<option value="' + esc(n) + '"' + (n === S.me ? ' selected' : '') + '>' + esc(n) + '</option>'; };
+    var h = '<section class="card avbar"><div class="avpick"><button type="button" class="iconbtn" data-act="avgo" data-v="-1" aria-label="앞 직원"' + (at <= 0 ? ' disabled' : '') + '>' + ICON.chevL + '</button>' +
+      '<label class="vh" for="avWho">직원</label><select id="avWho"><optgroup label="잔업 명단">' + L.ot.map(opt).join('') + '</optgroup>' + (L.sal.length ? '<optgroup label="월급제">' + L.sal.map(opt).join('') + '</optgroup>' : '') + '</select>' +
+      '<button type="button" class="iconbtn" data-act="avgo" data-v="1" aria-label="다음 직원"' + (at >= L.all.length - 1 ? ' disabled' : '') + '>' + ICON.chevR + '</button></div>';
+    h += '<div id="avStat">';
+    if (x && x.st !== 'err') {
+      if (x.st === 'gone') h += '<span class="avst">이 달 급여 자료 없음</span><p class="avtx">이 달에는 근무하지 않은 직원입니다.</p>';
+      else {
+        var why = avWhy(x), vis = !why.length;
+        h += '<span class="avst' + (vis ? ' on' : '') + '">' + (vis ? '직원 휴대폰에 아래 그대로 보임' : '직원 휴대폰에는 보이지 않음') + '</span>' +
+          (why.length || x.acc === 'never' ? '<p class="avtx">' + esc(why.concat(x.acc === 'never' ? ['이 직원은 아직 한 번도 로그인하지 않았습니다.'] : []).join(' ')) + '</p>' : '');
+      }
+    }
+    h += '</div>';
+    if (!A.need) h += '<a class="avgo" href="admin.html?tab=slips" data-act="avedit">인사·급여에서 확인 · 수정</a><button type="button" class="avmini" data-act="' + (A.kept ? 'avforget' : 'avkeep') + '"' + (A.busy ? ' disabled' : '') + '>' + (A.kept ? '이 기기는 비밀번호 없이 보는 중 · 해제' : '이 기기에서 비밀번호 없이 보기') + '</button>';
+    return h + '</section>';
+  }
+  var AV_WARN = '켜면 이 기기에서 관리자 계정으로 잔업 앱을 여는 사람은 누구나 모든 직원의 급여명세서를 볼 수 있습니다. 여러 사람이 쓰는 컴퓨터에서는 켜지 마십시오.';
+  function avGate() {
+    var A = S.av;
+    if (A.need === 'forbidden') return slipMsg('직원 급여명세서는 최고 관리자 계정에서만 봅니다.');
+    if (A.need === 'pay_unset') return slipMsg('직원 급여 비밀번호가 아직 정해지지 않았습니다. 인사·급여 화면에서 먼저 정해 주십시오.', '<a class="avgo" href="admin.html?tab=slips">인사·급여 화면으로</a>');
+    return '<section class="card avgate"><h2 class="sec">직원 급여 비밀번호</h2><p class="muted">직원 급여명세서를 보려면 인사·급여 화면과 같은 비밀번호를 넣으십시오.</p>' +
+      '<form id="avForm"><label class="vh" for="avPw">직원 급여 비밀번호</label><input type="password" id="avPw" autocomplete="current-password" maxlength="100" placeholder="직원 급여 비밀번호"' + (A.busy ? ' disabled' : '') + '>' +
+      (A.err ? '<p class="averr" role="alert">' + esc(A.err) + '</p>' : '') +
+      '<label class="avchk"><input type="checkbox" id="avKeep"' + (A.keep ? ' checked' : '') + (A.busy ? ' disabled' : '') + '><span>이 기기에서는 다음부터 비밀번호 없이 보기</span></label><p class="hint" style="margin-top:4px">' + esc(AV_WARN) + '</p>' +
+      '<button type="submit" class="primary"' + (A.busy ? ' disabled' : '') + '>' + (A.busy ? '확인하는 중' : '확인') + '</button></form></section>';
+  }
+  function avErr(c) {
+    if (c === 'bad_pw') return '직원 급여 비밀번호가 맞지 않습니다.';
+    if (c === 'locked') return '비밀번호를 여러 번 잘못 입력해 15분간 잠겼습니다. 잠시 후 다시 시도해 주십시오.';
+    return '서버에 연결하지 못했습니다. 다시 시도해 주십시오.';
+  }
+  function avDev() {   // 틀린 횟수를 기기별로 세는 번호 (인사·급여 화면과 같은 것)
+    var v = '';
+    try { v = localStorage.getItem('nmc_dev') || ''; } catch (e) { v = ''; }
+    if (!/^[0-9a-f]{32}$/.test(v)) {
+      var a = new Uint8Array(16); crypto.getRandomValues(a);
+      v = Array.prototype.map.call(a, function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+      try { localStorage.setItem('nmc_dev', v); } catch (e) { /* 저장 못 함 */ }
+    }
+    return v;
+  }
+  function avLogin() {
+    var A = S.av, pw = A.pw, keep = A.keep;
+    if (A.busy) return;
+    if (!pw) { A.err = '비밀번호를 넣어 주십시오.'; render(); return; }
+    A.busy = true; A.err = ''; A.pw = ''; render();
+    slipPost({ action: 'pay.login', pw: pw, dev: avDev() }).then(function (r) {
+      avStore(AV_KEY, r.ptoken); A.busy = false; A.need = ''; A.ok = true; A.keep = false;
+      render();
+      if (keep) avKeep(true);
+    }, function (e) {
+      var c = String((e && e.message) || e || '');
+      A.busy = false; if (c === 'pay_unset') avNeed(c); else A.err = avErr(c);
+      render();
+      var el = document.getElementById('avPw'); if (el) el.focus();
+    });
+  }
+  function avKeep(on) {
+    var A = S.av;
+    if (A.busy) return;
+    A.busy = true; S.sheet = null; render();
+    slipPost({ fn: 'keep', on: on, ptoken: avTok() || undefined }).then(function (r) {
+      A.busy = false; A.kept = !!r.kept;
+      if (!on && !avTok()) { avNeed('pay_auth'); S.slipBy = {}; S.slip = {}; S.att = {}; }
+      toastOk(A.kept ? '이 기기에서는 비밀번호 없이 봅니다' : '다음부터 비밀번호를 묻습니다');
+    }, function (e) {
+      var c = String((e && e.message) || e || '');
+      A.busy = false;
+      if (/^pay_/.test(c)) { avNeed(c); render(); } else toast(avErr(c));
+    });
+  }
+  function sheetAvKeep() {
+    return '<div class="overlay" data-act="close"><div class="sheet" data-act="noop" role="dialog" aria-modal="true" aria-label="이 기기에서 비밀번호 없이 보기"><p class="h2">이 기기에서 비밀번호 없이 보기</p>' +
+      '<p class="avtx" style="font-size:16px">다음부터 이 기기에서는 급여 비밀번호를 묻지 않고 직원 급여명세서를 보여 줍니다. ' + esc(AV_WARN) + '</p>' +
+      '<p class="avtx" style="font-size:16px">로그아웃하거나 급여 비밀번호를 바꾸면 다시 묻습니다. 급여를 고치는 인사·급여 화면에서는 그대로 비밀번호를 묻습니다.</p>' +
+      '<div class="two"><button type="button" class="ghost" data-act="close">취소</button><button type="button" class="primary ppgo" style="margin:0" data-act="avkeepgo">켜기</button></div></div></div>';
+  }
+
   function slipMsg(t, btn) { return '<section class="card"><p class="muted" style="line-height:1.6">' + esc(t) + '</p>' + (btn || '') + '</section>'; }
   function slipWon(n) { return n0(n) + '<small>' + (S.lang === 'ko' ? '원' : 'KRW') + '</small>'; }
   function slipRows(list, sumKey, sum) {
@@ -1690,20 +1882,24 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     }).join('') + '<li class="sum"><span class="n"><b>' + esc(tr(sumKey)) + '</b></span><span class="a">' + n0(sum) + '</span></li></ul>';
   }
   function slipView() {
-    if (S.adminAcct) return slipMsg(tr('slAdm'), '<a class="primary" href="admin.html?tab=slips" style="text-decoration:none">' + esc(tr('slAdmGo')) + '</a>');
-    var ym = S.viewYm, x = S.slip[ym], h = monthBar(true);
+    var adm = S.adminAcct, ym = S.viewYm, x = S.slip[ym];
+    if (adm && avWait()) return (S.av.need === 'pay_auth' ? avBar(null) : '') + avGate();
+    return (adm ? avBar(x) : '') + '<div id="slipBody">' + slipBody(ym, x, adm) + '</div>';   // v219 관리자 보기: 위에 직원 고르기 · 직원에게 보이는지, 아래는 직원 화면 그대로
+  }
+  function slipBody(ym, x, adm) {
+    var h = monthBar(true);
     if (!x) return h + slipMsg(tr('loading'));
     if (x.st === 'err') return h + slipMsg(x.code === 'slip_code' ? tr('slCode') : x.code === 'no_link' ? tr('noLink') : tr('slErr'), x.code === 'slip_code' || x.code === 'no_link' ? '' : '<button type="button" class="primary" data-act="slretry">' + esc(tr('retry')) + '</button>');
-    if (x.st === 'off') return h + slipMsg(tr('slOff'));
-    if (x.st === 'before') return h + slipMsg(tr('slBefore', { m: monthTitle(x.from) }));
-    if (x.st === 'hold') return h + slipMsg(tr('slHold', { m: monthTitle(ym) }));
-    if (x.st === 'carry') return h + slipMsg(tr('slCarry', { d: NMCSlip.dot(x.pay) }));
-    var d = x.doc;
-    if (!d) return h + slipMsg(tr('slNone'));
-    var fin = x.st === 'fin', H = d.hours, L = d.leave, li = function (k, v, sub) { return '<li><span class="n"><b>' + esc(tr(k)) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="a">' + esc(v) + '</span></li>'; };
+    if (x.st === 'gone') return h;
+    var d = x.doc, note = adm && x.acc === 'nocode' ? tr('slCode') : x.st === 'off' ? tr('slOff') : x.st === 'before' ? tr('slBefore', { m: monthTitle(x.from) }) : x.st === 'hold' ? tr('slHold', { m: monthTitle(ym) }) :
+      x.st === 'carry' ? tr('slCarry', { d: NMCSlip.dot(x.pay) }) : x.st === 'none' || !d ? tr('slNone') : '';
+    if (note) h += slipMsg(note);
+    if (!d || (note && !adm)) return h;
+    if (adm && avWhy(x).length) h += '<p class="avline">아래는 관리자에게만 보이는 내용입니다.</p>';
+    var fin = !d.est, H = d.hours, L = d.leave, li = function (k, v, sub) { return '<li><span class="n"><b>' + esc(tr(k)) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span><span class="a">' + esc(v) + '</span></li>'; };
     h += '<section class="card"><div class="sltop"><span class="slst' + (fin ? ' fin' : '') + '">' + esc(tr(fin ? 'slFin' : 'slEst')) + '</span><span class="sldate">' + esc(tr('slPayDate', { d: NMCSlip.dot(d.payDate) })) + '</span></div>' +
       '<p class="slk">' + esc(tr('slNet')) + '</p><p class="slnet">' + slipWon(d.net) + '</p>' +
-      '<p class="slnote">' + esc(fin ? tr('slFinNote', { d: NMCSlip.dot(x.at) }) : x.st === 'now' ? tr('slNowNote', { d: fmtDate(x.today || S.today) }) : tr('slWaitNote', { m: monthTitle(ym) })) + '</p></section>';
+      '<p class="slnote">' + esc(fin ? tr('slFinNote', { d: NMCSlip.dot(x.at) }) : x.st === 'now' || (adm && ym === ymOf(S.today)) ? tr('slNowNote', { d: fmtDate(x.today || S.today) }) : tr('slWaitNote', { m: monthTitle(ym) })) + '</p></section>';
     h += '<section class="card"><h2 class="sec">' + esc(tr('slPay')) + '</h2>' + slipRows(d.pay, 'slGross', d.gross) + '</section>';
     h += '<section class="card"><h2 class="sec">' + esc(tr('slDed')) + '</h2>' + (d.ded.length ? slipRows(d.ded, 'slDedSum', d.dedTotal) : '<p class="muted">' + esc(tr('slNoDed')) + '</p>') + '</section>';
     h += '<section class="card"><h2 class="sec">' + esc(tr('slHours')) + '</h2><ul class="sllist">' + li('slOtH', tr('hours', { h: NMCSlip.hrs(H.ot * 60) })) + (H.night ? li('slNightH', tr('hours', { h: NMCSlip.hrs(H.night * 60) })) : '') +
@@ -2351,6 +2547,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       else if (S.locked) { S.noLink = true; S.subAcct = !!(au0 && (au0.role === '관리자' || au0.role === '부관리자')); }   // v122 다른 직원 잔업을 넣지 않는 관리자 계정(월급제 이름 연결)
       if (!S.ppOnly) { S.me = null; store('nmc_ot_me', null); }
     }
+    if (S.adminAcct && !S.me && !S.ready) avBack();   // v219
     if (!S.date || !editable(S.date)) { S.date = S.today; S.minutes = 0; }
     if (!S.viewYm) S.viewYm = ymOf(S.today);
   }
@@ -2365,6 +2562,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       render();
       syncUrl();
       ensureAtt(ymOf(S.date));
+      if (S.adminAcct && S.me && S.tab !== 'rec') ensureMonth(S.viewYm);
+      avPeek();   // v219
       ppLoad(true);   // 2026-12-21 성과점수 (뒤에서)
     }, function () { S.fatal = true; render(); });
   }
@@ -2407,10 +2606,14 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     syncUrl();
   }
 
-  function setMe(n) {
-    if (n !== S.me) { S.slip = {}; S.mseg = ''; S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null; var keepWait = S.pp; ppReset(); if (keepWait && keepWait.top) S.pp = null; }
+  function swapMe(n) {
+    if (n !== S.me) { S.slip = S.adminAcct ? S.slipBy[n] = S.slipBy[n] || {} : {}; S.mseg = ''; S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null; var keepWait = S.pp; ppReset(); if (keepWait && keepWait.top) S.pp = null; }
     S.me = n;
+    if (S.adminAcct) S.ppOnly = S.employees.indexOf(n) < 0;   // v219 월급제 직원을 고르면 그 직원 화면처럼 (성과점수 · 급여명세서)
     store('nmc_ot_me', n);
+  }
+  function setMe(n) {
+    swapMe(n); S.av.last = n;
     S.tab = 'rec';
     S.date = S.today;
     S.minutes = pickedMinutesFor(S.date);
@@ -2472,13 +2675,19 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
         if (window.NMCAuth && NMCAuth.get()) NMCAuth.check().then(function () { location.reload(); }, function () { location.reload(); });
         else location.reload();
         return;
-      case 'changeme': if (S.locked) return; S.me = null; S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null; store('nmc_ot_me', null); ppReset(); syncUrl(); render(); window.scrollTo(0, 0); if (S.adminAcct) ppLoad(true); return;
+      case 'changeme': if (S.locked) return; if (S.adminAcct) { S.ppOnly = false; S.mseg = ''; S.slip = {}; } S.me = null; S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null; store('nmc_ot_me', null); ppReset(); syncUrl(); render(); window.scrollTo(0, 0); if (S.adminAcct) ppLoad(true); return;
       case 'glgo': S.tab = 'all'; S.glScroll = true; ensureMonth(S.viewYm); ppBoardEnsure(S.viewYm); render(); return;   // v154 내 위치 → 직급 현황
-      case 'mseg': S.mseg = v; if (v === 'pp' && !S.pp) ppLoad(); render(); window.scrollTo(0, 0); return;   // 2026-12-28 내 기록의 칸
+      case 'avgo': { var al = avList().all, ai = al.indexOf(S.me) + Number(v); if (al[ai]) avPick(al[ai]); return; }   // v219
+      case 'avstart': avOpen(S.av.last || S.employees[0] || S.av.sal[0]); return;
+      case 'avedit': avStore('nmc_slip_go', JSON.stringify({ ym: S.viewYm, name: S.me, at: Date.now() })); return;   // 주소에 이름을 넣지 않음
+      case 'avkeep': S.sheet = 'avkeep'; render(); return;
+      case 'avkeepgo': avKeep(true); return;
+      case 'avforget': avKeep(false); return;
+      case 'mseg': S.mseg = v; if ((v === 'pp' || S.ppOnly) && !S.pp) ppLoad(); if (!v && S.adminAcct) { ensureMonth(S.viewYm); ensureAtt(S.viewYm); } render(); window.scrollTo(0, 0); return;   // 2026-12-28 내 기록의 칸
       case 'slretry': delete S.slip[S.viewYm]; render(); return;
       case 'slform': S.sheet = 'slip'; render(); return;
       case 'slprint': slipPrint(); return;
-      case 'tab': S.tab = v; S.mseg = ''; if (v !== 'rec') ensureMonth(S.viewYm); if (v === 'mine') ensureAtt(S.viewYm); if (v === 'all') ppBoardEnsure(S.viewYm); render(); window.scrollTo(0, 0); return;
+      case 'tab': S.tab = v; S.mseg = ''; if (S.adminAcct && !S.pp) ppLoad(true); if (v !== 'rec') ensureMonth(S.viewYm); if (v === 'mine') ensureAtt(S.viewYm); if (v === 'all') ppBoardEnsure(S.viewYm); render(); window.scrollTo(0, 0); return;
       case 'day': setDate(v); return;
       case 'min': S.minutes = Number(v); render(); return;
       case 'save': save(); return;
@@ -2549,7 +2758,9 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     }
   });
 
+  document.addEventListener('submit', function (ev) { if (ev.target && ev.target.id === 'avForm') { ev.preventDefault(); avLogin(); } });   // v219
   document.addEventListener('input', function (ev) {
+    if (ev.target && ev.target.id === 'avPw') { S.av.pw = ev.target.value; return; }
     if (ev.target && ev.target.id === 'missNote' && S.miss) { S.miss.note = ev.target.value; S.miss.dirty = true; }
     var id = ev.target && ev.target.id, F = S.ppF;   // 2026-12-21 성과점수 칸
     if (!F || !/^pp(Amt|Cp|Note|Date|Man)$/.test(id || '')) return;
@@ -2564,6 +2775,8 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   });
   document.addEventListener('change', function (ev) {
     var id = ev.target && ev.target.id;
+    if (id === 'avWho') { avPick(ev.target.value); return; }   // v219
+    if (id === 'avKeep') { S.av.keep = ev.target.checked; return; }
     if (id === 'ppFile') { ppAddFiles(ev.target.files); ev.target.value = ''; }
     else if (id === 'ppDate' && S.ppF) S.ppF.date = ev.target.value;
   });
@@ -2595,6 +2808,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     }, function () {});
   });
 
+  window.addEventListener('pageshow', function (ev) { if (ev.persisted && S.adminAcct && S.ready) { slipStale(); render(); } });   // v219 인사·급여에서 고치고 돌아오면 새로 받음
   document.addEventListener('keydown', function (ev) {
     if (ev.key === 'Escape' && S.sheet) { S.sheet = null; render(); }
   });
@@ -2611,6 +2825,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
     S.me = p.n || stored('nmc_ot_me') || null;
     S.rmode = p.t === 'pp' ? 'pp' : p.t === 'ot' ? 'ot' : (stored('nmc_ot_rmode') === 'pp' ? 'pp' : 'ot');   // 2026-12-21 등록 › 잔업 | 성과점수 (마지막 고른 것)
     if (/^(rec|mine|all)$/.test(p.tab || '')) S.tab = p.tab;
+    if (S.tab === 'mine' && p.seg === 'slip' && SL_ON) S.mseg = 'slip';   // v219
     var au = window.NMCAuth && NMCAuth.get();   // v96 로그인
     if (au) {
       if (au.link) { S.me = au.link; S.locked = true; }

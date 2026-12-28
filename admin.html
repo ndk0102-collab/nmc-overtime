@@ -393,6 +393,14 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
   var S = { token: '', ptoken: '', payNeed: '', payErr: '', payAt: '', payOff: false, lastYm: '', data: null, month: null, tab: TAB0 || 'ot', slip: '', busy: 0, err: '', edit: null, adjEdit: null, cell: null, attErr: '', attForm: null, io: '', geoLink: null, geoSite: false };
   try { S.token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { S.token = ''; }
   try { S.ptoken = sessionStorage.getItem(PTOKEN_KEY) || ''; } catch (e) { S.ptoken = ''; }
+  /* v219 잔업 앱 「내 기록 › 급여명세서」의 관리자 보기에서 '확인 · 수정'으로 오면 그 달 · 그 직원의 명세서로 (이 창에서 한 번만, 주소에 이름을 넣지 않음) */
+  (function () {
+    var g = null;
+    try { g = JSON.parse(sessionStorage.getItem('nmc_slip_go') || 'null'); sessionStorage.removeItem('nmc_slip_go'); } catch (e) { g = null; }
+    if (!g || TAB0 !== 'slips' || !(Date.now() - Number(g.at) < 600000)) return;
+    if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(g.ym || '')) S.lastYm = g.ym;
+    S.slip = String(g.name || '');
+  })();
 
   var ERR = {
     bad_pw: '비밀번호가 맞지 않습니다.',
@@ -559,7 +567,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       S.attErr = res[1].err || '';
       S.extErr = res[2].err || '';
       S.data = d;
-      if (!S.slip || d.employees.indexOf(S.slip) < 0) S.slip = '';
+      if (S.slip && d.employees.indexOf(S.slip) < 0 && !(d.settings || []).some(function (x) { return x.name === S.slip; })) S.slip = '';   // v219 월급제 직원도 달을 옮기거나 새로고침해도 그대로
       SLP.src = 'calc';
       recompute();
       slpLoad(d.ym);   // 2026-12-28 급여 확정 · 직원 앱 공개 상태 (뒤에서)
@@ -998,7 +1006,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     var D = slipDocs(), cur = slipCur(D), fix = SLP.src === 'fix' && slpDocs().length, by = {}, chg = slpDiff().chg;
     S.month.rows.forEach(function (r) { by[r.name] = r; });
     return '<div class="toolbar"><h2>' + ymTitle(S.month.ym) + ' 급여명세서' + (fix ? ' <span class="pill ok">확정본</span>' : '') + '</h2>' +
-      (cur ? '<button class="btn" data-act="printOne">이 명세서 인쇄</button>' : '') +
+      (cur ? '<a class="btn" href="overtime.html?tab=mine&amp;seg=slip" data-act="otView" style="text-decoration:none">직원 앱 화면으로 보기</a><button class="btn" data-act="printOne">이 명세서 인쇄</button>' : '') +
       '<button class="btn primary" data-act="printSlips">전체 인쇄 (한 장에 2명)</button></div>' + slpHtml() + carryNote() +
       (cur ? '<div class="sliplayout"><div class="sliplist" role="list">' + D.map(function (d) {
         var r = by[d.name];
@@ -2350,6 +2358,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       case 'cancelAdj': S.adjEdit = null; render(); break;
       case 'printLedger': printLedger(); break;
       case 'printSlips': printSlips(slipDocs()); break;
+      case 'otView': { var oc = slipCur(slipDocs()); try { sessionStorage.setItem('nmc_ot_view', JSON.stringify({ me: oc ? oc.name : '', ym: S.month.ym, go: 1 })); } catch (e) { /* 저장 못 함 */ } break; }   // v219
       case 'printOne': { var sc = slipCur(slipDocs()); if (sc) printSlips([sc]); break; }
       case 'xlsxLedger': {
         var L = P.ledger(m);

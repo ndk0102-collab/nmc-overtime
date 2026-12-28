@@ -204,7 +204,7 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
     <section class="pane panel" id="pBoard" hidden>
       <div class="row" style="margin:0 0 6px"><h2 style="margin:0">현황판</h2><span style="flex:1"></span>
         <label class="f">기준 달 <select id="bYm"></select></label><button class="btn" type="button" id="printBtn">인쇄</button></div>
-      <p class="hint">직원 화면(잔업 앱 › 전체 현황 › 성과점수 현황)에 확정 즉시 게시됩니다. 금액은 현황판에 나오지 않습니다. 인쇄는 A4 세로 1장입니다.</p>
+      <p class="hint">직원 화면(잔업 앱 › 전체 현황 › 성과점수 현황)에 확정 즉시 게시됩니다. 금액은 현황판에 나오지 않습니다. 설정 › 직원 지정에서 「현황 표시」를 '표시 안 함'으로 둔 직원은 나오지 않습니다. 인쇄는 A4 세로 1장입니다.</p>
       <div id="printArea">
         <p class="ptitle" id="pTitle"></p>
         <p class="psub" id="pSub" hidden></p>
@@ -680,10 +680,10 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
     var d = S.set; if (!d) return;
     var b = $('setBody');
     if (S.seg === 'emp') {
-      b.innerHTML = '<p class="hint">성과점수 대상 = 잔업 명단 · 월급제 직원 (퇴사자 · 임원 제외). 확인자는 그 직원의 제출 기록을 확인할 사람입니다 (지정 안 하면 ' + ADMIN + '). 라인 책임자에게는 직원 화면에 라인 기록 탭이 생깁니다. 임원 여부 \'미정\'은 대상에 들어갑니다.</p>' +
+      b.innerHTML = '<p class="hint">성과점수 대상 = 잔업 명단 · 월급제 직원 (퇴사자 · 임원 제외). 확인자는 그 직원의 제출 기록을 확인할 사람입니다 (지정 안 하면 ' + ADMIN + '). 라인 책임자에게는 직원 화면에 라인 기록 탭이 생깁니다. 임원 여부 \'미정\'은 대상에 들어갑니다. 「현황 표시」를 \'표시 안 함\'으로 두면 성과점수 현황 표에서만 빠지고 기록 · 적립 · 승급은 그대로입니다.</p>' +
         '<div class="tbox"><table class="t"><thead><tr><th>성명</th><th>부서</th><th>직급 · 호봉</th><th>직책</th><th>라인</th><th>확인자</th><th class="c">라인 책임자</th><th class="c">임원</th><th>화면 언어</th><th>상태</th><th>비고</th><th></th></tr></thead><tbody>' +
         d.emps.map(function (e) {
-          return '<tr><td class="nw"><b>' + esc(e.name) + '</b>' + (e.active ? '' : ' <span class="pill pg">명단 밖</span>') + '</td><td>' + esc(e.dept || '') + '</td><td class="nw">' + (e.grade ? (e.grade.charAt(0) === 'P' ? '생산 ' : '') + esc((d.grades[e.grade] || e.grade)) + ' ' + esc(e.step) + '호봉' : (e.exec === 'Y' ? '' : '<span class="pill pb">미입력</span>')) + '</td>' +
+          return '<tr><td class="nw"><b>' + esc(e.name) + '</b>' + (e.active ? '' : ' <span class="pill pg">명단 밖</span>') + (e.hide ? ' <span class="pill pg">현황 제외</span>' : '') + '</td><td>' + esc(e.dept || '') + '</td><td class="nw">' + (e.grade ? (e.grade.charAt(0) === 'P' ? '생산 ' : '') + esc((d.grades[e.grade] || e.grade)) + ' ' + esc(e.step) + '호봉' : (e.exec === 'Y' ? '' : '<span class="pill pb">미입력</span>')) + '</td>' +
             '<td>' + esc(e.position || '') + '</td><td>' + esc(e.line || '') + '</td><td class="nw">' + esc(e.confirmer || ADMIN) + '</td><td class="c">' + (e.leader === true || e.leader === 'Y' ? '예' : '') + '</td><td class="c">' + (e.exec === 'Y' ? '임원' : e.exec === '미정' ? '<span class="pill pw">미정</span>' : '') + '</td>' +
             '<td>' + esc(LANGN[e.lang] || e.lang || '') + '</td><td>' + esc(e.status || '재직') + '</td><td class="small">' + esc(e.note || '') + '</td><td><button class="btn sm ghost" type="button" data-emp="' + esc(e.name) + '">수정</button></td></tr>';
         }).join('') + '</tbody></table></div>';
@@ -747,6 +747,7 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
       '<label for="mConf">확인자</label>' + sel('mConf', [[ADMIN, ADMIN + ' (회사 계정)']].concat(others.map(function (x) { return [x.name, x.name]; })), e.confirmer || ADMIN) +
       '<label for="mLead">라인 책임자</label>' + sel('mLead', [['N', '아니오'], ['Y', '예']], e.leader === true || e.leader === 'Y' ? 'Y' : 'N') +
       '<label for="mExec">임원</label>' + sel('mExec', [['N', '아니오 (대상)'], ['Y', '임원 (대상 아님)'], ['미정', '미정 (결정 필요 · 일단 대상)']], e.exec || 'N') +
+      '<label for="mHide">현황 표시</label>' + sel('mHide', [['N', '표시'], ['Y', '표시 안 함 (성과점수 현황에서 제외)']], e.hide ? 'Y' : 'N') +
       '<label for="mLang">화면 언어</label>' + sel('mLang', d.langs.map(function (l) { return [l, LANGN[l] || l]; }), e.lang || 'ko') +
       '<label for="mSt">상태</label>' + sel('mSt', [['재직', '재직'], ['휴직', '휴직']], e.status || '재직') +
       '<label for="mNote">비고</label><input type="text" id="mNote" maxlength="200" value="' + esc(e.note || '') + '">' +
@@ -756,7 +757,7 @@ ul.hist li{padding:6px 10px;border-left:3px solid var(--line);background:var(--b
     $('mNo').addEventListener('click', closeModal);
     $('mGo').addEventListener('click', function () {
       var emp = { name: name, dept: $('mDept').value, grade: $('mGrade').value, step: $('mStep').value, position: $('mPos').value, line: $('mLine').value, confirmer: $('mConf').value,
-        leader: $('mLead').value === 'Y', exec: $('mExec').value, lang: $('mLang').value, status: $('mSt').value, note: $('mNote').value };
+        leader: $('mLead').value === 'Y', exec: $('mExec').value, hide: $('mHide').value === 'Y', lang: $('mLang').value, status: $('mSt').value, note: $('mNote').value };
       api('empSave', { emp: emp, reason: $('mWhy').value }).then(function () { closeModal(); toast('저장했습니다.'); loadSet(); }, function (er) { var m = $('mMsg'); m.hidden = false; m.textContent = errText(er); });
     });
   }
