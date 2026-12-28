@@ -329,7 +329,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
 /* 연차 관리 (v184) */
 #lvTable th, #lvTable td, #lvDocs th, #lvDocs td { white-space: nowrap; }
 .lvq { padding: 8px 10px; border: 1px solid #B8C4D4; border-radius: 8px; font: inherit; min-width: 220px; }
-.lvb { width: 84px; padding: 4px 8px; border: 1px solid #B8C4D4; border-radius: 8px; font: inherit; text-align: right; }
+.check.lvgp { margin: 0; padding: 0; min-height: 0; } .lvgp { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-weight: 400; }
 .lvts { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .lvt { flex: 1 1 110px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: #F5F8FC; }
 .lvt small { display: block; color: var(--muted); font-weight: 700; } .lvt b { font-size: 21px; } .lvt.on { background: var(--blue); color: #fff; } .lvt.on small { color: #fff; }
@@ -348,6 +348,14 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
 .lvp .pi { width: 100%; min-height: 32px; padding: 0 6px; border: 0; border-radius: 4px; background: #E8F0FB; font: inherit; color: inherit; } .lvp .pi:focus { outline: 2px solid var(--blue); background: #fff; }
 .lvp .t1, .lvp .t2, .lvp .t4 { text-align: center; } .lvp .t1 { margin: 14mm 0 10mm; font-size: 13pt; font-weight: 700; } .lvp .t2 { margin: 0 0 10mm; font-size: 12pt; }
 .lvp .t3 { margin: 0 0 14mm; text-align: right; font-size: 12pt; } .lvp .t3 span { display: inline-block; min-width: 40mm; padding: 0 4mm; border-bottom: .3mm solid #444; text-align: center; font-weight: 700; } .lvp .t4 { margin: 0; font-size: 15pt; font-weight: 800; }
+#lvBook td:first-child, #lvUse td:first-child { white-space: nowrap; } #lvBook td.mm { white-space: normal; min-width: 260px; } #lvBook tr.now td { background: #EAF1FB; }
+.lvbe input { width: 100%; min-width: 72px; padding: 6px 8px; border: 1px solid #B8C4D4; border-radius: 6px; font: inherit; } .lvbe [data-bk=memo] { min-width: 260px; }
+.lvadj label { align-self: center; font-weight: 700; }
+.lvk { padding: 4mm 2mm; color: #000; font-size: 9.5pt; line-height: 1.35; break-after: page; } .lvk:last-child { break-after: auto; }
+.lvk h1 { margin: 2mm 0 6mm; text-align: center; font-size: 19pt; font-weight: 800; text-decoration: underline; text-underline-offset: 2mm; }
+.lvk .hd, .lvk .ft { display: flex; justify-content: space-between; margin: 0 0 2.5mm; font-size: 10.5pt; } .lvk .ft { margin: 3mm 0 0; font-size: 8.5pt; }
+.lvk table { width: 100%; border-collapse: collapse; table-layout: fixed; } .lvk th, .lvk td { border: .25mm solid #000; padding: 1mm; text-align: center; vertical-align: middle; } .lvk td { height: 11.5mm; }
+.lvk th { height: 7.5mm; background: #FFFF99; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .lvk .m { font-size: 8pt; text-align: left; } .lvk .neg { color: #C00000; } .lvk .s td { height: 9mm; font-weight: 700; }
 @media print { .lvp { padding: 4mm; max-width: none; } }
 @media screen and (max-width: 760px) {
   .lved { padding: 0; } .lvp { padding: 14px 10px; } .lvp .dh { flex-direction: column; } .lvp .ap { display: none; }
@@ -363,8 +371,8 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
 <div id="app"></div>
 <div id="print" aria-hidden="true"></div>
 <script>window.NMC_API = "https://script.google.com/macros/s/AKfycbzg5mbJ9hkPn6Ld7hzNICzRYcsTDM_vVFdWZXV2qAy6QSYJFQVOvREsvE5NjIyy_05M/exec";</script>
-<script src="payroll.js?v=v13"></script>
-<script src="leave.js?v=184"></script>
+<script src="payroll.js?v=v215"></script>
+<script src="leave.js?v=215"></script>
 <script>
 (function () {
   'use strict';
@@ -395,6 +403,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     bad_min: '지각·조퇴 시간은 10분 단위로, 10분부터 8시간까지 넣어 주십시오.',
     bad_days: '연차 조정 일수는 0.5일 단위로 −30일부터 +30일까지 넣어 주십시오 (0일은 안 됩니다).',
     att_dup: '그 직원 그날에는 이미 근태가 적혀 있습니다. 결근 · 무급 휴가 · 연차(하루짜리)는 다른 근태와 같이 적을 수 없고, 같은 종류는 하루에 한 번만 적습니다.',
+    bad_book: '연차 기간이 겹치거나 일수가 0.5일 단위가 아닙니다. 다시 확인해 주십시오.',
     not_found: '이미 지워졌거나 없는 기록입니다. [새로 불러오기]를 눌러 주십시오.',
     bad_action: '서버가 아직 새 버전이 아닙니다 (근태 기능이 없는 버전).',
     pay_auth: '직원 급여 확인 시간이 지났습니다. 직원 급여 비밀번호를 다시 입력해 주십시오.',
@@ -1519,7 +1528,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
       '<li><b>지각·조퇴</b>: 못 한 시간만큼만 뺍니다 (10분 단위). <b>무급 휴가</b>: 회사가 허락한 무급 휴가 — 그날 8시간만 빼고 주휴는 빼지 않습니다.</li>' +
       '<li>시간당 금액 = 기본급 ÷ 월 소정근로시간(' + S.month.config.monthlyHours + '시간). 토 · 일 · 공휴일에 적은 근태는 빼지 않고, 기본급보다 많이 빼지 않습니다.</li>' +
       '<li><b>연차 · 반차</b>는 유급이라 월급에서 빼지 않고, 남은 연차에서 1일 · 0.5일 줄어듭니다.</li>' +
-      '<li><b>연차 계산 (입사일 기준, 근로기준법 제60조)</b>: 입사 1년 미만 — 한 달 개근(결근 없음)마다 1일, 최대 11일, 입사 1년 되는 날 사라집니다. 1년이 되면 15일, 근속 3년부터 2년마다 1일씩 더 (3년 16일 · 5년 17일 …, 최대 25일). 쓰지 못한 연차는 1년 뒤 사라지는 것으로 셉니다.</li>' +
+      '<li><b>연차 계산 (입사일 기준)</b>: 입사 1년 미만 — 한 달 개근(결근 없음)마다 1일, 최대 11일, 입사 1년 되는 날 사라집니다. 1년이 되면 15일, 그다음 해부터 해마다 1일씩 더 (2년 16일 · 3년 17일 …, 최대 25일) — 회사 연차유급휴가관리대장 기준. 쓰지 못한 연차는 1년 뒤 사라지는 것으로 셉니다.</li>' +
       '<li><b>연차 조정</b>: 이 프로그램을 쓰기 전에 쓴 연차, 회사가 더 준 연차 등을 맞출 때 씁니다 (그 날짜가 속한 연차 기간에 들어감).</li>' +
       '<li>기록은 구글 시트 「근태」에 남고, 지우면 줄은 그대로 두고 「지움」 칸에 시각을 적습니다.</li>' +
       '<li><span class="pill ok">본인 입력</span> = 직원이 잔업 앱에서 직접 적은 「정규시간에 빠진 시간」(늦게 옴 · 일찍 감 · 중간에 나감). 관리자가 적은 것과 똑같이 월급에서 빼며, 틀렸으면 여기서 지우십시오. 직원은 자기가 적은 것만 고치고 지울 수 있습니다.</li></ul>';

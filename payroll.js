@@ -94,6 +94,7 @@
     attOff: false,  // 2026-12-19 출퇴근 기록에서 뺌 (대표 등 — 「직원 설정」에서 켜고 끔)
     attGeo: false,  // 2026-12-19 휴대폰 위치(회사 도착 · 출발)로 출퇴근 기록 — 첫 기록 날부터 실측 시각
     attDesk: false, // 2026-12-21 관리자 첫 화면에서 출근 확인 · 퇴근하기 (사무실 — 기록은 위치 기록과 같은 시트)
+    leaveBase: '',  // 2026-12-28 연차 기산일 'YYYY-MM-DD': 연차 기간과 일수를 이 날부터 셈 (비면 입사일). 급여 계산에는 쓰지 않음
     outFix: ''      // 2026-12-21 퇴근 시각 고정 'HH:MM' (출퇴근부의 퇴근이 매일 이 시각 — 위치 기록 대상이면 출근 = 그날 첫 도착). 비면 정규 퇴근 · 위치 기록대로
   };
 
@@ -364,12 +365,14 @@
     };
   }
 
-  /** 연차 (입사일 기준, 근로기준법 제60조 — 2026-11-22 결정)
+  /** 연차 (입사일 기준 · 회사 연차유급휴가관리대장 방식, 2026-12-28)
       1년 미만: 한 달 개근(그 한 달에 결근 없음)마다 1일, 최대 11일, 입사 1년 되는 날 사라짐.
-      1년부터: 해마다 입사일에 15일, 3년차부터 2년마다 1일 더 (최대 25일), 1년 뒤 사라짐.
+      1년부터: 해마다 입사일에 15일, 그다음 해부터 해마다 1일 더 (최대 25일), 1년 뒤 사라짐. 법정(2년마다 1일)보다 적어지지 않음.
+      기산일(leaveBase)이 있으면 입사일 대신 그 날부터 셈.
       사용 = 그 기간의 연차 1일 · 반차 0.5일, 조정 = 그 기간의 '연차 조정'(± 일수). asOf 날 기준. */
+  function leaveDays(years) { return Math.min(25, 14 + years); }
   function leaveOf(empIn, atts, asOf) {
-    var J = parseJoined(empIn && empIn.joined);
+    var J0 = parseJoined(empIn && empIn.joined), J = parseJoined(empIn && empIn.leaveBase) || J0;
     if (!J || !ymdOk(asOf) || J > asOf) return null;
     var years = 0;
     while (addMonths(J, 12 * (years + 1)) <= asOf) years++;
@@ -386,7 +389,7 @@
       accrued = months.filter(function (x) { return x.ok; }).length;
     } else {
       start = addMonths(J, 12 * years); end = dayBefore(addMonths(J, 12 * (years + 1)));
-      accrued = Math.min(25, 15 + Math.floor((years - 1) / 2));
+      accrued = leaveDays(years);
       var prevStart = addMonths(J, 12 * (years - 1));
       var absentPrev = (atts || []).filter(function (a) { return a.kind === '결근' && a.date >= prevStart && a.date < start; }).length;
       if (absentPrev > 50) note = '지난 1년 결근 ' + absentPrev + '일 — 출근율 80% 미만이면 연차가 줄어듭니다. 확인하십시오';
@@ -398,8 +401,46 @@
       else if (a.kind === '반차') { used += 0.5; usedList.push(a); }
       else if (a.kind === '연차 조정') adj += num(a.days);
     });
-    return { joined: J, years: years, start: start, end: end, accrued: accrued, months: months, used: used, adj: adj,
+    var tenure = 0;
+    while (J0 && addMonths(J0, 12 * (tenure + 1)) <= asOf) tenure++;
+    return { joined: J0 || J, base: J, tenure: tenure, years: years, start: start, end: end, accrued: accrued, months: months, used: used, adj: adj,
       left: accrued + adj - used, firstYear: years === 0, usedList: usedList, note: note };
+  }
+
+  /** 연차유급휴가관리대장 한 사람 분. book = 옮겨 적은 지난 기간 [{from, to, got, used, memo}] (이 기간들은 적힌 숫자 그대로),
+      그다음 기간부터는 근태 기록으로 계산. → [{from, to, got, used, plan(오늘 뒤), adj, left, memo, live}] 앞 기간부터 */
+  function leaveBook(empIn, atts, asOf, book, isHol) {
+    var out = (book || []).slice().sort(function (a, b) { return a.from < b.from ? -1 : 1; }).map(function (r) {
+      return { from: r.from, to: r.to, got: num(r.got), used: num(r.used), plan: 0, adj: 0, left: num(r.got) - num(r.used), memo: String(r.memo || ''), live: false };
+    });
+    var J = parseJoined(empIn && empIn.leaveBase) || parseJoined(empIn && empIn.joined), last = out.length ? out[out.length - 1].to : '';
+    if (!J || !ymdOk(asOf)) return out;
+    var L = parseJoined(empIn && empIn.left), end = L && L < asOf ? L : asOf;
+    for (var k = 0; k < 60; k++) {
+      var st = addMonths(J, 12 * k);
+      if (st > end) break;
+      if (last && st <= last) continue;
+      var v = leaveOf(empIn, atts, dayBefore(addMonths(J, 12 * (k + 1))) < end ? dayBefore(addMonths(J, 12 * (k + 1))) : end);
+      if (!v) continue;
+      var plan = 0;
+      v.usedList.forEach(function (a) { if (a.date > asOf) plan += a.kind === '반차' ? 0.5 : 1; });
+      out.push({ from: v.start, to: v.end, got: v.accrued, used: v.used - plan, plan: plan, adj: v.adj, left: v.left, memo: leaveMemo(v.usedList, atts, v.start, v.end, isHol), live: true });
+    }
+    return out;
+  }
+  /** 비고: 같은 내용으로 이어진 연차(사이가 쉬는 날뿐)를 '하계휴가 5(8/3~8/7)' 처럼 묶고, 조정은 사유를 그대로 */
+  function leaveMemo(list, atts, start, end, isHol) {
+    var g = [], off = isHol || function (d) { var w = new Date(utc(d)).getUTCDay(); return w === 0 || w === 6; };
+    var near = function (a, b) { for (var t = utc(a) + 86400000, z = utc(b); t < z; t += 86400000) if (z - t > 15 * 86400000 || !off(ymdOf(t))) return false; return true; };
+    list.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }).forEach(function (a) {
+      var h = a.kind === '반차', t = String(a.memo || '').replace(/^(오전|오후) 반차 — /, '$1 반차 ').replace(/연차-\d{4}-\d{3,}\s*/, '').trim(), p = g[g.length - 1];
+      if (!t) t = h ? '반차' : '연차';
+      if (p && p.t === t && !p.h && !h && near(p.b, a.date)) { p.b = a.date; p.n += 1; return; }
+      g.push({ t: t, h: h, a: a.date, b: a.date, n: h ? 0.5 : 1 });
+    });
+    var s = g.map(function (x) { return x.t + (x.h ? (/반차/.test(x.t) ? '' : ' 반차') : ' ' + x.n) + '(' + mdTxt(x.a) + (x.b !== x.a ? '~' + mdTxt(x.b) : '') + ')'; });
+    (atts || []).forEach(function (a) { if (a.kind === '연차 조정' && ymdOk(a.date) && a.date >= start && a.date <= end) s.push((a.memo || '조정') + ' ' + (num(a.days) > 0 ? '+' : '−') + Math.abs(num(a.days))); });
+    return s.join(', ');
   }
 
   /* ───────── 세금·보험 ───────── */
@@ -970,7 +1011,7 @@
     PENSION_EXEMPT: PENSION_EXEMPT, NATIONS: NATIONS, BANKS: BANKS, KINDS: KINDS, LEDGER_COLS: LEDGER_COLS, ATT_KINDS: ATT_KINDS, ATT_ORDER: ATT_ORDER,
     config: config, employee: employee, bankCode: bankCode, dayType: dayType, hoursOf: hoursOf,
     incomeTax: incomeTax, pensionBase: pensionBase, floor10: floor10, fmt: fmt, fmtRate: fmtRate, hrs: hrs,
-    calcEmployee: calcEmployee, computeMonth: computeMonth, ledger: ledger, bankRows: bankRows, attOf: attOf, leaveOf: leaveOf, parseJoined: parseJoined, minTxt: minTxt, weekKey: weekKey,
+    calcEmployee: calcEmployee, computeMonth: computeMonth, ledger: ledger, bankRows: bankRows, attOf: attOf, leaveOf: leaveOf, leaveBook: leaveBook, parseJoined: parseJoined, minTxt: minTxt, weekKey: weekKey,
     maskAccount: maskAccount, nextMonthDay: nextMonthDay, monthLabel: monthLabel, monthDays: monthDays, fixedAmt: fixedAmt,
     CARRY_TAG: CARRY_TAG, carryOf: carryOf, memoText: memoText, memoWith: memoWith, carryPrev: carryPrev, ymShift: ymShift,
     leftOf: leftOf, goneIn: goneIn,
