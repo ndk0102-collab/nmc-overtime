@@ -785,12 +785,15 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   /* 전년재고 · 계산 기준 (창) */
   function setSheetHtml() {
     var d = curD(), s = d.set || {}, df = d.def || {}, f = S.sheet.f;
+    var cy = s.carry || [], cv = function (k, ph) { return cy.indexOf(k) >= 0 ? kg(s[k]) + ' (자동)' : ph; };   // v213 지난해 말 보관량을 이어받은 칸
     var fi = function (k, lab, unit, ph, dec) {
       return '<div class="fld"><label class="lab" for="s_' + k + '">' + lab + '</label><div class="inrow"><input class="inp amt" id="s_' + k + '" data-f="' + k + '" inputmode="' + (dec ? 'decimal' : 'numeric') + '" value="' + esc(f[k]) + '" placeholder="' + esc(ph == null ? '' : ph) + '"><span class="unit">' + unit + '</span></div></div>';
     };
     return '<p class="hint" style="margin:0 0 10px">' + esc(S.y) + '년 ' + (s.at ? '(저장 ' + esc(String(s.at).slice(0, 16)) + ')' : '(아직 저장 안 함)') + '</p>' +
-      '<h3 class="lab3">전년 재고 (' + (Number(S.y) - 1) + '년 말 — 지난해 총괄표 누계)</h3><div class="two">' + fi('tire', '폐타이어 재고량', 'kg', '서식-1 전월보관량') + fi('rubber', '고무분말 재고량', 'kg', '서식-2 년초재고') +
-      fi('steel', '철심 재고량', 'kg') + fi('fiber', '섬유 재고량', 'kg') + '</div>' +
+      '<h3 class="lab3">전년 재고 (' + (Number(S.y) - 1) + '년 말 — 지난해 총괄표 누계)</h3>' +
+      (cy.length ? '<p class="smsg info">비워 둔 칸에는 ' + (Number(S.y) - 1) + '년 12월 말 보관량이 저절로 들어갑니다(지난해 서식이 바뀌면 같이 바뀜). 실사 값으로 정하려면 그 칸에 직접 입력하십시오.</p>' : '') + '<div class="two">' +
+      fi('tire', '폐타이어 재고량', 'kg', cv('tire', '서식-1 전월보관량')) + fi('rubber', '고무분말 재고량', 'kg', cv('rubber', '서식-2 년초재고')) +
+      fi('steel', '철심 재고량', 'kg', cv('steel')) + fi('fiber', '섬유 재고량', 'kg', cv('fiber')) + '</div>' +
       '<h3 class="lab3">계산 기준</h3><div class="two">' + fi('yield', '수율 (서식-1 수율적용)', '배', df.yield, true) + fi('steelR', '철심 비율 (고무분말 ×)', '배', df.steelR, true) + '</div>' +
       fi('fiberKg', '섬유 (생산일마다)', 'kg', '0 = 기록 안 함') +
       '<div class="fld"><label class="lab" for="s_memo">메모</label><input class="inp" id="s_memo" data-f="memo" maxlength="200" value="' + esc(f.memo) + '"></div>' +
@@ -2146,7 +2149,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   });
   function openSet() {
     var ss = (curD() && curD().set) || {}, nv = function (v, dec) { return v == null || v === '' ? '' : dec ? String(v) : fmtIn(String(v)); };
-    openSheet('set', { f: { tire: nv(ss.tire), rubber: nv(ss.rubber), steel: nv(ss.steel), fiber: nv(ss.fiber), yield: nv(ss.yield, true), steelR: nv(ss.steelR, true), fiberKg: nv(ss.fiberKg), memo: ss.memo || '', asis: ss.asis || '' } });
+    var sv = function (k) { return (ss.carry || []).indexOf(k) >= 0 ? '' : nv(ss[k]); };   // v213 이어받은 칸은 비워 둠 (저장해도 이어받음)
+    openSheet('set', { f: { tire: sv('tire'), rubber: sv('rubber'), steel: sv('steel'), fiber: sv('fiber'), yield: nv(ss.yield, true), steelR: nv(ss.steelR, true), fiberKg: nv(ss.fiberKg), memo: ss.memo || '', asis: ss.asis || '' } });
   }
   function openIn(r) {
     openSheet('in', { id: r.id, gate: !!r.gate, fix: !!r.fix, off: r.src === '계근대 제외', jrow: /^TIJ\d+$/.test(r.id), f: { date: r.date, co: r.co, item: r.item, car: r.car, no: r.no, t1: r.t1, t2: r.t2, gross: fmtF(r.gross), tare: fmtF(r.tare), net: fmtF(r.net), memo: r.memo } });
