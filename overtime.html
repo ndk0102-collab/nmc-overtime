@@ -1383,6 +1383,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
 
   function viewNames() {
     var h = (S.adminAcct ? ppApproveCard() : '') + '<section class="card"><h2 class="h2">' + esc(tr(S.adminAcct ? 'adminPick' : 'chooseName')) + '</h2>';   // v96d
+    if (S.adminAcct && SL_ON && S.av.need !== 'forbidden') h += '<button type="button" class="avgo" style="width:100%;margin:12px 0 16px" data-act="avstart">직원 급여명세서 보기</button>';   // v220 이름보다 위에 (이름이 늦게 더 붙어도 자리가 움직이지 않게)
     if (S.employees.length) {
       h += '<div class="names">';
       S.employees.forEach(function (n, i) {
@@ -1394,8 +1395,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       if (S.av.sal.length) h += '<h3 class="sec avnames">월급제 직원</h3><div class="names">' + S.av.sal.map(function (n, i) {
         return '<button type="button" class="namebtn" data-act="me" data-v="' + esc(n) + '"><i>' + (S.employees.length + i + 1) + '</i><span>' + esc(n) + '</span></button>';
       }).join('') + '</div>';
-      return h + '<p class="hint">' + esc(tr('adminHint')) + '</p>' + (S.av.on ? '<button type="button" class="primary" data-act="avstart">직원 급여명세서 보기</button>' : '') +
-        '<a class="avgo" href="admin.html">' + esc(tr('adminGo')) + '</a></section>';
+      return h + '<p class="hint">' + esc(tr('adminHint')) + '</p><a class="primary" href="admin.html" style="text-decoration:none">' + esc(tr('adminGo')) + '</a></section>';
     }
     return h + '<p class="hint">' + esc(tr('nameMissing')) + '</p></section>';
   }
