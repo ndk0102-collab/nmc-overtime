@@ -36,8 +36,8 @@ $Repo = 'https://raw.githubusercontent.com/ndk0102-collab/nmc-overtime/'
 $Mode = $(try { if ([Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0 -and $OnWin) { '로그인 없이' } else { '로그인 상태' } } catch { '' })   # 세션 0 = 로그인 없이 도는 작업
 $Ver = $(try { if ($PSCommandPath) { (Get-FileHash -Algorithm SHA256 -LiteralPath $PSCommandPath).Hash.Substring(0, 7).ToLowerInvariant() } else { '' } } catch { '' })
 $T0 = Get-Date
-$Hosts = @{ ecount = '(^|\.)ecount\.com$'; taxbill365 = '(^|\.)taxbill365\.com$'; unipost = '(^|\.)unipost\.co\.kr$'; smartbill = '(^|\.)smartbill\.co\.kr$'; bolta = '(^|\.)bolta\.io$' }
-$Names = @{ ecount = '이카운트'; taxbill365 = 'TaxBill365'; unipost = '유니포스트'; smartbill = '스마트빌'; bolta = '볼타' }
+$Hosts = @{ ecount = '(^|\.)ecount\.com$'; taxbill365 = '(^|\.)taxbill365\.com$'; unipost = '(^|\.)unipost\.co\.kr$'; smartbill = '(^|\.)smartbill\.co\.kr$'; bolta = '(^|\.)bolta\.io$'; drbill = '(^|\.)softcity\.co\.kr$' }
+$Names = @{ ecount = '이카운트'; taxbill365 = 'TaxBill365'; unipost = '유니포스트'; smartbill = '스마트빌'; bolta = '볼타'; drbill = '경영박사' }
 
 function Say([string]$m) {
   $line = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $m
@@ -346,7 +346,8 @@ $JsScan = @'
   const ins = Array.from(document.querySelectorAll('input')).filter((e) => e.type !== 'hidden' && vis(e));
   const lab = (e) => { const l = e.id && document.querySelector('label[for="' + CSS.escape(e.id) + '"]'); return [e.name, e.id, e.placeholder, e.title, e.getAttribute('aria-label'), l && l.textContent].filter(Boolean).join(' '); };
   const jumin = (e) => /CORP_NO[45]|jumin|resident|ssn|주민|생년|birth/i.test(lab(e));   // TaxBill365: 주민번호 뒷자리(CORP_NO5)가 type=password — 비밀번호 화면이 아님
-  return JSON.stringify({ inv: /승\s*인\s*번\s*호/.test(T) && /공\s*급\s*가\s*액/.test(T) && /등\s*록\s*번\s*호/.test(T), pw: ins.some((e) => e.type === 'password' && !jumin(e)),
+  const bizPw = (e) => e.type === 'password' && e.id === 'input_saup' && e.name === 'companyNo';   // 경영박사: 사업자번호 칸이 글자를 가리는 칸 — 비밀번호 화면이 아님
+  return JSON.stringify({ inv: /승\s*인\s*번\s*호/.test(T) && /공\s*급\s*가\s*액/.test(T) && /등\s*록\s*번\s*호/.test(T), pw: ins.some((e) => e.type === 'password' && !jumin(e) && !bizPw(e)),
     tables: document.querySelectorAll('table').length, len: T.length, title: document.title || '', ready: document.readyState,
     ins: ins.slice(0, 12).map((e) => (e.type || 'text') + (e.maxLength > 0 && e.maxLength < 100 ? '/' + e.maxLength : '')),
     expired: /조회\s*(기간|가능\s*기간)[^.]{0,20}(지났|만료|경과)|기간이\s*(지났|만료)|만료된|존재하지\s*않는|찾을\s*수\s*없습니다/.test(T) });
@@ -356,8 +357,9 @@ $JsMarkBiz = @'
 (() => {
   const vis = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   const lab = (e) => { const l = e.id && document.querySelector('label[for="' + CSS.escape(e.id) + '"]'); return [e.name, e.id, e.placeholder, e.title, e.getAttribute('aria-label'), l && l.textContent].filter(Boolean).join(' '); };
-  const bad = (e) => e.type === 'password' || /CORP_NO[45]|jumin|resident|주민|생년|birth|passw|pwd|비밀/i.test(lab(e));
-  const ins = Array.from(document.querySelectorAll('input')).filter((e) => /^(text|tel|number|search)?$/.test(e.type || '') && vis(e) && !e.disabled && !e.readOnly && !bad(e));
+  const bizPw = (e) => e.type === 'password' && e.id === 'input_saup' && e.name === 'companyNo';   // 경영박사
+  const bad = (e) => !bizPw(e) && (e.type === 'password' || /CORP_NO[45]|jumin|resident|주민|생년|birth|passw|pwd|비밀/i.test(lab(e)));
+  const ins = Array.from(document.querySelectorAll('input')).filter((e) => (/^(text|tel|number|search)?$/.test(e.type || '') || bizPw(e)) && vis(e) && !e.disabled && !e.readOnly && !bad(e));
   document.querySelectorAll('[data-nmc-biz]').forEach((e) => e.removeAttribute('data-nmc-biz'));
   const named = ['CORP_NO1', 'CORP_NO2', 'CORP_NO3'].map((n) => ins.find((e) => e.name === n));
   if (named.every(Boolean)) { named.forEach((e, i) => e.setAttribute('data-nmc-biz', String(i + 1))); return '3'; }

@@ -18,9 +18,9 @@ const T0 = Date.now();
 const TEST = process.env.GITHUB_ACTIONS !== 'true' && process.env.INV_TEST === '1';   // 작업 공간 시험 (GitHub 밖에서만)
 const HOSTS = {   // 사업자번호를 넣어도 되는 사이트 주소
   ecount: /(^|\.)ecount\.com$/, taxbill365: /(^|\.)taxbill365\.com$/, unipost: /(^|\.)unipost\.co\.kr$/,
-  smartbill: /(^|\.)smartbill\.co\.kr$/, bolta: /(^|\.)bolta\.io$/
+  smartbill: /(^|\.)smartbill\.co\.kr$/, bolta: /(^|\.)bolta\.io$/, drbill: /(^|\.)softcity\.co\.kr$/
 };
-const NAME = { ecount: '이카운트', taxbill365: 'TaxBill365', unipost: '유니포스트', smartbill: '스마트빌', bolta: '볼타' };
+const NAME = { ecount: '이카운트', taxbill365: 'TaxBill365', unipost: '유니포스트', smartbill: '스마트빌', bolta: '볼타', drbill: '경영박사' };
 const say = (m) => console.log(m);
 const quit = () => { say('중단: 처리 중 오류'); process.exit(0); };
 process.on('uncaughtException', quit);
@@ -72,7 +72,8 @@ const SCAN = () => {
   const ins = Array.from(document.querySelectorAll('input')).filter((e) => e.type !== 'hidden' && vis(e));
   const lab = (e) => { const l = e.id && document.querySelector('label[for="' + CSS.escape(e.id) + '"]'); return [e.name, e.id, e.placeholder, e.title, e.getAttribute('aria-label'), l && l.textContent].filter(Boolean).join(' '); };
   const jumin = (e) => /CORP_NO[45]|jumin|resident|ssn|주민|생년|birth/i.test(lab(e));   // TaxBill365: 주민번호 뒷자리(CORP_NO5)가 type=password — 비밀번호 화면이 아님
-  return { inv: /승\s*인\s*번\s*호/.test(T) && /공\s*급\s*가\s*액/.test(T) && /등\s*록\s*번\s*호/.test(T), pw: ins.some((e) => e.type === 'password' && !jumin(e)),
+  const bizPw = (e) => e.type === 'password' && e.id === 'input_saup' && e.name === 'companyNo';   // 경영박사: 사업자번호 칸이 글자를 가리는 칸 — 비밀번호 화면이 아님
+  return { inv: /승\s*인\s*번\s*호/.test(T) && /공\s*급\s*가\s*액/.test(T) && /등\s*록\s*번\s*호/.test(T), pw: ins.some((e) => e.type === 'password' && !jumin(e) && !bizPw(e)),
     tables: document.querySelectorAll('table').length, len: T.length, title: document.title || '',
     ins: ins.slice(0, 12).map((e) => (e.type || 'text') + (e.maxLength > 0 && e.maxLength < 100 ? '/' + e.maxLength : '')),
     expired: /조회\s*(기간|가능\s*기간)[^.]{0,20}(지났|만료|경과)|기간이\s*(지났|만료)|만료된|존재하지\s*않는|찾을\s*수\s*없습니다/.test(T) };
@@ -81,8 +82,9 @@ const SCAN = () => {
 const MARK_BIZ = () => {
   const vis = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   const lab = (e) => { const l = e.id && document.querySelector('label[for="' + CSS.escape(e.id) + '"]'); return [e.name, e.id, e.placeholder, e.title, e.getAttribute('aria-label'), l && l.textContent].filter(Boolean).join(' '); };
-  const bad = (e) => e.type === 'password' || /CORP_NO[45]|jumin|resident|주민|생년|birth|passw|pwd|비밀/i.test(lab(e));
-  const ins = Array.from(document.querySelectorAll('input')).filter((e) => /^(text|tel|number|search)?$/.test(e.type || '') && vis(e) && !e.disabled && !e.readOnly && !bad(e));
+  const bizPw = (e) => e.type === 'password' && e.id === 'input_saup' && e.name === 'companyNo';   // 경영박사
+  const bad = (e) => !bizPw(e) && (e.type === 'password' || /CORP_NO[45]|jumin|resident|주민|생년|birth|passw|pwd|비밀/i.test(lab(e)));
+  const ins = Array.from(document.querySelectorAll('input')).filter((e) => (/^(text|tel|number|search)?$/.test(e.type || '') || bizPw(e)) && vis(e) && !e.disabled && !e.readOnly && !bad(e));
   document.querySelectorAll('[data-nmc-biz]').forEach((e) => e.removeAttribute('data-nmc-biz'));
   const named = ['CORP_NO1', 'CORP_NO2', 'CORP_NO3'].map((n) => ins.find((e) => e.name === n));
   if (named.every(Boolean)) { named.forEach((e, i) => e.setAttribute('data-nmc-biz', String(i + 1))); return '3'; }
