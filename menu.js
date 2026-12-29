@@ -182,6 +182,7 @@
       { k: 'fin', n: '재무', d: '매출 · 세금계산서 → 손익', c: '#9A5B16', s: '#FBEFE1', items: [
         { k: 'sales-l', n: '매출', d: '일별 · 월별 · 분기별 · 연간 · 전년 대비', u: 'ledger.html?view=sales', p: { view: 'sales' }, kw: '판매' },
         { k: 'tax', n: '세금계산서', d: '받은 세금계산서 (매입 · 매출)', u: 'docs.html?cat=tax', p: { cat: 'tax' }, kw: '계산서' },
+        { k: 'ledfix', n: '매입 항목 정리', d: '항목이 비어 있는 매입을 거래처별로 확인 · 저장', u: 'ledger.html?view=buy&fix=1', kw: '항목 미기재 세부 항목 분류 매입 정리 계산서 분류' },   // v233
         { k: 'auto', n: '자동 수집', d: '세금계산서 · 통장 · 카드 엑셀 반영', u: 'ledger.html?view=auto', p: { view: 'auto' }, kw: '통장 카드 엑셀' },
         { k: 'sum', n: '매출·매입 종합', d: '기간별 매출 · 매입 합계', u: 'ledger.html?view=sum', p: { view: 'sum' }, kw: '종합 합계' },
         { k: 'pnl', n: '손익계산서', d: '월별 손익계산서 · 월 매출 보고 · 매입 보고 · 월별 추이 (인쇄 · PDF · 엑셀)', u: 'pnl.html', kw: '손익 이익 원가 영업이익 매출 보고 매입 보고 월간 보고서 결산' },   // v95

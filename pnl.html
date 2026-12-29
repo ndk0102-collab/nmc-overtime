@@ -240,6 +240,7 @@ table.fs tr.tot td{font-weight:800;border-top:2px solid var(--ink);background:#F
 table.fs tr.dim td{color:#9AA4AE}
 table.fs td.n0{color:#9AA4AE}
 table.fs td small,table.fs th small{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
+table.fs a.golink{color:var(--bad);font-weight:700;text-decoration:none} table.fs a.golink b{margin-left:6px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 table.fs td small.tn{font-size:12.5px;font-weight:700;color:var(--accent);margin-top:1px} table.fs tr.l3 td small.tn{font-size:12px;font-weight:600}
 table.fs .neg,table.fs td.neg{color:var(--bad)}
 table.fs.cmp th:first-child,table.fs.cmp td:first-child{position:sticky;left:0;background:inherit;z-index:1}
@@ -714,7 +715,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     var h = '<div class="tw"><table class="fs' + (cls ? ' ' + cls : '') + '"><thead><tr>' + sp.head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>';
     sp.rows.forEach(function (r) {
       h += '<tr' + (r.k ? ' class="' + r.k + '"' : '') + '>' + r.c.map(function (v, i) {
-        if (i === 0) return '<td>' + esc(v) + (r.tag ? ' <span class="tag ' + r.tag[1] + '">' + esc(r.tag[0]) + '</span>' : '') + (r.sm ? '<small>' + esc(r.sm) + '</small>' : '') + '</td>';
+        if (i === 0) return '<td>' + (r.go ? '<a class="golink" href="' + esc(r.go) + '">' + esc(v) + ' <b>항목 정리 ›</b></a>' : esc(v)) + (r.tag ? ' <span class="tag ' + r.tag[1] + '">' + esc(r.tag[0]) + '</span>' : '') + (r.sm ? '<small>' + esc(r.sm) + '</small>' : '') + '</td>';
         var neg = typeof v === 'number' && Math.round(v) < 0, zero = v == null || v === '' || (typeof v === 'number' && Math.round(v) === 0);
         return '<td' + (neg ? ' class="neg"' : zero ? ' class="n0"' : '') + '>' + esc(cellTxt(v)) + (r.star && r.star.indexOf(i) >= 0 ? '*' : '') + tonSm(r, i) + '</td>';
       }).join('') + '</tr>';
@@ -971,14 +972,14 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     line('합계 (' + list.length + '곳)', T, 'fin');
     return { head: ['거래처'].concat(cats).concat(['합계', '건수']), rows: out, note: '공급가액 기준. 마이너스는 수정 · 취소 세금계산서입니다.' };
   }
-  function buySubSpec(rows) {
+  function buySubSpec(rows, all) {
     var C = catsOf(rows), out = [], any = rows.some(function (e) { return e.sub; });
-    if (!any) return null;
+    if (!any && !all) return null;
     C.order.forEach(function (c) {
       var rs = rows.filter(function (e) { return (e.cat || '분류 없음') === c; }); if (!rs.length) return;
       var subs = {}; rs.forEach(function (e) { var k = e.sub || '항목 미기재'; var x = subs[k] || (subs[k] = { s: 0, n: 0 }); x.s += e.supply; x.n++; });
       out.push({ c: [c, C.o[c].s, C.o[c].n + '건'], k: 'l1' });
-      Object.keys(subs).sort(function (a, b) { return subs[b].s - subs[a].s; }).forEach(function (k) { out.push({ c: [k, subs[k].s, subs[k].n + '건'], k: 'l2' }); });
+      Object.keys(subs).sort(function (a, b) { return subs[b].s - subs[a].s; }).forEach(function (k) { out.push({ c: [k, subs[k].s, subs[k].n + '건'], k: 'l2', go: k === '항목 미기재' ? 'ledger.html?view=buy&fix=' + String(rs[0].date || '').slice(0, 7) : '' }); });
     });
     return { head: ['분류 · 세부 항목', '공급가액', '건수'], rows: out };
   }
@@ -993,8 +994,8 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     if (!rows.length) return panel('<p class="say">' + esc(fmtYM(ym)) + ' 매입 장부에 기록이 없습니다.</p><p class="hint" style="margin-top:10px">매입은 [매입 장부] 화면에 모입니다(세금계산서 · 카드 · 통장 자동 수집과 직접 입력). <a href="ledger.html?view=buy">매입 장부 열기</a></p>');
     var h = panel(secHead('분류별 매입', fmtYM(ym), '단위: 원') + tblHtml(buyCatSpec(rows, prows && prows.length ? prows : null), 'cmp') + '<p class="basis">증빙별: ' + esc(proofTxt(rows)) + ' · 고치거나 지우려면 <a href="ledger.html?view=buy">매입 장부</a>에서.</p>');
     h += panel(secHead('업체별 매입', fmtYM(ym), '단위: 원') + tblHtml(buyVendSpec(rows), 'cmp'));
-    var sub = buySubSpec(rows);
-    h += panel(secHead('세부 항목별 매입', fmtYM(ym), '단위: 원') + (sub ? tblHtml(sub, 'cmp') : '<p class="hint">세부 항목이 적힌 매입이 없습니다. 매입 장부에서 세부 항목(원재료 · 전력비 등)을 적으면 여기에 나뉘어 나옵니다.</p>'));
+    var sub = buySubSpec(rows) || (rows.length ? buySubSpec(rows, true) : null), nos = rows.filter(function (e) { return !e.sub; }).length;
+    h += panel(secHead('세부 항목별 매입', fmtYM(ym), '단위: 원') + (nos ? '<p class="nbar warn" style="margin:0 0 10px">이 달 매입 ' + nos + '건에 항목이 없습니다. <a href="ledger.html?view=buy&amp;fix=' + ym + '"><b>매입 항목 정리 화면에서 확인 · 저장 ›</b></a></p>' : '') + (sub ? tblHtml(sub, 'cmp') : '<p class="hint">세부 항목이 적힌 매입이 없습니다. 매입 장부에서 세부 항목(원재료 · 전력비 등)을 적으면 여기에 나뉘어 나옵니다.</p>'));
     if (P && Object.keys(P).length) {
       var names = {}; BUY_CATS.forEach(function (c) { names[c[0]] = c[1]; });
       var pt = 0; Object.keys(P).forEach(function (k) { pt += P[k]; });

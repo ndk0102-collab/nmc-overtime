@@ -110,6 +110,38 @@ b,.big,td,th{font-variant-numeric:tabular-nums}
 .tile small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 @media (max-width:420px){.tiles{grid-template-columns:1fr}.tile{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.tile b{margin:0}.tile small{flex-basis:100%;margin:0}}
 
+/* v233 매입 항목 정리 */
+.fxtop h2{margin:4px 0 2px;font-size:20px}
+.fxtop .link{padding:0}
+.fxsum{margin:2px 0 6px;font-size:17px}
+.fxsum b{color:var(--vc)}
+.fxbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:12px 0 10px;font-size:14.5px;font-weight:700;color:var(--ink2)}
+.fxbar select{min-height:42px;margin-left:4px;padding:0 8px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:15px}
+.fxck{display:inline-flex;align-items:center;gap:6px;min-height:42px;cursor:pointer}
+.fxck input{width:20px;height:20px;margin:0}
+.fxall{margin-top:12px}
+.fxall .btn{width:100%}
+.fxul,.fxl{margin:0;padding:0;list-style:none}
+.fxg{padding:12px 0;border-top:1px solid var(--line)}
+.fxg:first-child{border-top:0;padding-top:4px}
+.fxg.busy{opacity:.55}
+.fxh{display:flex;align-items:flex-start;gap:10px}
+.fxs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) auto;gap:8px;align-items:end;margin-top:8px}
+.fxs label{display:block;min-width:0}
+.fxs label span{display:block;margin-bottom:2px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.fxs select,.fxs input{width:100%;min-width:0;min-height:44px;padding:0 8px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:15.5px;font-weight:700}
+.fxs select.none{border-color:var(--warn);background:var(--warn-soft)}
+.fxs select:focus,.fxs input:focus{outline:none;border-color:var(--vc)}
+.fxs .btn{min-height:44px;min-width:72px}
+.fxrec{margin-left:5px;padding:0 6px;border-radius:999px;background:var(--ok-soft);color:var(--ok);font-style:normal;font-size:11.5px;font-weight:800}
+.fxmv{margin:6px 0 0;font-size:13.5px;color:var(--warn)}
+.fxmore{padding:6px 0 0;font-size:14px}
+.fxl button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 8px;border:0;border-top:1px solid var(--soft);background:none;text-align:left;font:inherit;font-size:14px;cursor:pointer}
+.fxl button span{flex:1;min-width:0}
+.fxl button small{display:block;color:var(--muted);font-size:12.5px}
+.fxl button i{color:var(--accent);font-style:normal;font-weight:700;font-size:13px;text-decoration:underline}
+@media (max-width:420px){.fxs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fxs .btn{grid-column:1/-1}}
+
 /* 줄 목록 */
 .rows{margin:0;padding:0;list-style:none}
 .row{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px 2px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit}
@@ -291,10 +323,10 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   var VATS = [['별도', '부가세 별도'], ['포함', '부가세 포함'], ['없음', '면세·부가세 없음'], ['직접', '공급가액·세액 직접 입력']];
   /* 항목 보기 (넣을 때 누르기만). 쓴 항목은 서버가 기억해 앞에 나옵니다. */
   var SUB_DEF = {
-    '칼라칩 관련': ['원료', '약품', '안료', '포장재', '운송', '수선·부품', '전기'],
-    'SBR·폐타이어 관련': ['폐타이어', '수집운반', '포장재', '운송', '수선·부품', '전기'],
-    '시공 관련': ['시공 외주', '시공 자재', '장비', '운반', '현장 경비'],
-    '사무실 관련': ['급여', '식대', '통신', '보험', '세금·공과', '수수료', '이자', '소모품', '차량·유류', '기타'],
+    '칼라칩 관련': ['원자재', '약품·오일', '안료', '부자재', '운송비', '수선·부품비', '소모품·비품비', '인증·시험·특허비', '광고·홍보비', '장비사용료', '설비투자', '폐기물처리비', '전력비', '인건비', '기타'],
+    'SBR·폐타이어 관련': ['폐타이어', '수집·운반비', '운송비', '부자재', '수선·부품비', '소모품·비품비', '장비사용료', '설비투자', '폐기물처리비', '인증·시험·특허비', '전력비', '인건비', '기타'],
+    '시공 관련': ['시공 자재', '시공 외주비', '장비사용료', '운반비', '현장 경비', '수선·부품비', '설비투자', '기타'],
+    '사무실 관련': ['지급수수료', '인증·시험·특허비', '광고·홍보비', '통신·렌탈비', '차량·연료비', '운송비', '식대·복리후생비', '교육·안전관리비', '소모품·비품비', '수선·부품비', '보험료', '세금·공과금', '이자비용', '설비투자', '폐기물처리비', '전력비', '인건비', '기타'],
     '시공': ['공사', '시공비'], '기타': ['잡수입', '운반비'],
     '칼라칩': [], 'SBR 고무분말': [], '분철': []
   };
@@ -309,8 +341,10 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     data: {}, loading: {}, err: '', authed: false, sugg: { cust: [], item: [], sub: [] },
     sheet: null, pushed: false, filter: '', loginErr: '',
     auto: null, autoLoading: false, autoBusy: false, autoArm: '', autoErr: '',
-    dx: { day: '', item: -1, cat: '', amt: '', pay: '카드', cust: '', memo: '', vat: '포함', busy: false, err: '', more: false }   // v77 일일 지출
+    dx: { day: '', item: -1, cat: '', amt: '', pay: '카드', cust: '', memo: '', vat: '포함', busy: false, err: '', more: false },   // v77 일일 지출
+    fx: { on: false, p: '', f: '', all: false, sg: null, loading: false, err: '', pick: {}, open: {}, free: {}, busy: {}, arm: false, bulk: false }   // v233 매입 항목 정리
   };
+  (function () { var m = /[?&]fix=(1|\d{4}-\d{2})(?:&|$)/.exec(location.search); if (m && S.view === 'buy') { S.fx.on = true; S.fx.p = m[1] === '1' ? '' : m[1]; } })();
   var token = '';
   try { token = sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
   S.authed = !!token;
@@ -402,7 +436,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   var ERR = {
     auth: '로그인 유효 시간이 지났습니다. 비밀번호를 다시 입력해 주십시오.', bad_pw: '비밀번호가 맞지 않습니다.', locked: '비밀번호를 여러 번 틀려서 15분 동안 잠겼습니다.',
     net: '인터넷 연결을 확인해 주십시오.', timeout: '응답이 지연되고 있습니다. 잠시 후 다시 시도해 주십시오.',
-    bad_kind: '매출·매입 구분이 올바르지 않습니다.', bad_cat: '분류를 선택해 주십시오.', bad_amount: '금액을 확인해 주십시오. 원 단위 숫자만 입력할 수 있습니다.',
+    bad_kind: '매출·매입 구분이 올바르지 않습니다.', bad_cat: '분류를 선택해 주십시오.', bad_sub: '항목을 고르거나 입력해 주십시오.', bad_amount: '금액을 확인해 주십시오. 원 단위 숫자만 입력할 수 있습니다.',
     bad_qty: '품목과 수량을 확인해 주십시오.', bad_date: '일자를 확인해 주십시오.', future_date: '미래 일자는 등록할 수 없습니다.',
     not_found: '해당 내역이 없습니다. 다른 곳에서 삭제되었을 수 있습니다.', bad_src: '이 내역은 이 화면에서 등록할 수 없습니다.', bad_input: '입력값을 확인해 주십시오.',
     bad_action: '서버가 아직 이 기능을 지원하지 않습니다. 서버 배포 후 다시 시도해 주십시오.',
@@ -526,8 +560,9 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   /* ───────── 그리기 ───────── */
   function render() {
     document.body.className = 'v-' + S.view + (S.sheet ? ' noscroll' : '');
-    $('title').textContent = TITLE[S.view];
-    document.title = 'NMC ' + TITLE[S.view];
+    var fxOn = S.view === 'buy' && S.fx.on, ttl = fxOn ? '매입 항목 정리' : TITLE[S.view];
+    $('title').textContent = ttl;
+    document.title = 'NMC ' + ttl;
     var vt = '';
     VIEWS.forEach(function (v) { vt += '<button type="button" role="tab" aria-selected="' + (S.view === v[0]) + '" data-act="view" data-v="' + v[0] + '">' + v[1] + '</button>'; });
     $('vtabs').innerHTML = vt;
@@ -538,6 +573,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       else { if (!S.autoErr) needAuto(); h = S.autoErr ? '<section class="card"><p class="err" role="alert">' + esc(S.autoErr) + '</p><div class="tools"><button type="button" class="btn" data-act="aretry">다시 조회</button></div></section>' : '<p class="wait">조회 중…</p>'; }
     }
     else if (!S.today) h = S.err ? errHtml() : '<p class="wait">조회 중…</p>';
+    else if (fxOn) h = S.err && !fxData() ? errHtml() : fxHtml();
     else {
       var y = S.at.slice(0, 4), d = S.data[y];
       if (!d) { if (!S.err) need(y); h = S.err ? errHtml() : '<p class="wait">' + esc(y) + '년 자료 조회 중…</p>'; }
@@ -561,8 +597,8 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
      매입 장부 맨 위 = 그날 쓴 경비를 바로 적는 칸: 항목(누르기) · 금액 · 결제 · 사용처 → [기입]. 장부(매입)에 한 줄로 들어가 매입 합계 · 손익에 같이 잡힘.
      카드로 낸 것은 나중에 카드 엑셀(자동 수집)이 같은 금액 · 3일 안이면 이 줄에 연결해 두 번 잡히지 않습니다(서버 규칙 그대로).
      그날 적힌 매입 · 그날 합계 · 이달 합계는 바로 아래 — 줄을 누르면 고치기 · 지우기(기존 창). 수량 · 단가 · 증빙까지는 '상세 입력'(기존 창). */
-  var DX_ITEMS = [['식대', '사무실 관련', '식대'], ['차량·유류', '사무실 관련', '차량·유류'], ['운송·택배', '칼라칩 관련', '운송'], ['소모품', '사무실 관련', '소모품'],
-    ['수선·부품', '칼라칩 관련', '수선·부품'], ['현장 경비', '시공 관련', '현장 경비'], ['통신', '사무실 관련', '통신'], ['수수료', '사무실 관련', '수수료'], ['기타', '사무실 관련', '기타']];
+  var DX_ITEMS = [['식대', '사무실 관련', '식대·복리후생비'], ['차량·유류', '사무실 관련', '차량·연료비'], ['운송·택배', '칼라칩 관련', '운송비'], ['소모품', '사무실 관련', '소모품·비품비'],
+    ['수선·부품', '칼라칩 관련', '수선·부품비'], ['현장 경비', '시공 관련', '현장 경비'], ['통신', '사무실 관련', '통신·렌탈비'], ['수수료', '사무실 관련', '지급수수료'], ['기타', '사무실 관련', '기타']];
   var DX_PAY = ['카드', '현금', '계좌이체', '기타'];
   var DX_PROOF = { '카드': '카드전표', '현금': '영수증' };
   function dxDay() { return S.dx.day && S.dx.day <= S.today ? S.dx.day : S.today; }
@@ -646,6 +682,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     if (c.future) return h + '<section class="card"><p class="hint">아직 도래하지 않은 기간입니다.</p></section>';
     if (noRec(c.b)) h += '<p class="warnbox" style="margin:0 0 12px">이 기간은 등록된 자료가 없습니다 (자료 시작일: ' + esc(span(S.first, S.first)) + '). 과거 매출 · 매입은 해당 일자를 선택해 등록하면 됩니다.</p>';
     if (d.auto && d.auto.ask > 0) h += '<p class="warnbox noprint" style="margin:0 0 12px">자동 수집: 분류가 필요한 내역 ' + d.auto.ask + '건이 있습니다. <button type="button" class="link" data-act="view" data-v="auto">자동 수집에서 분류 →</button></p>';
+    if (S.view === 'buy') { var ms = fxMiss(fxData() || d); if (ms.length) h += '<p class="warnbox noprint" style="margin:0 0 12px">항목 미기재 매입 ' + ms.length + '건 · ' + won(ms.reduce(function (a, e) { return a + e.supply; }, 0)) + ' <button type="button" class="link" data-act="fxgo" data-v="">항목 정리 →</button></p>'; }
     if (S.view === 'sales') h += salesHtml(d, per, c);
     else if (S.view === 'sum') h += sumHtml(d, per, c);
     else h += buyHtml(d, per, c, S.view === 'recv');
@@ -981,7 +1018,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     if (was && !fab.hidden) fab.focus();
   }
   /* 뒤로 = 온 길로 한 걸음 (2026-11-22 지시, 공통 nav.js): 기록에 남는 것 = 칸(매출 · 매입 · 입고 · 종합 · 자동 수집) · 열어 본 등록/수정 창 */
-  function navGet() { return { view: S.view, sheet: S.sheet ? String(S.sheet.kind || '창') + (S.sheet.id ? ':' + S.sheet.id : '') : '' }; }
+  function navGet() { return { view: S.view, fix: S.view === 'buy' && S.fx.on ? 1 : 0, sheet: S.sheet ? String(S.sheet.kind || '창') + (S.sheet.id ? ':' + S.sheet.id : '') : '' }; }
   function navSet(v) {
     v = v || {};
     if (S.sheet && !v.sheet) closeSheetNow();
@@ -990,6 +1027,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
       if (S.view === 'sum' && S.per.sum === 'd') S.per.sum = 'm';
       if (S.view === 'auto' && S.auto) needAuto(true);
     }
+    S.fx.on = S.view === 'buy' && !!v.fix;
     render();
   }
 
@@ -1508,11 +1546,166 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     });
   }
 
+  /* ───────── v233 매입 항목 정리 ─────────
+     세금계산서로 들어온 매입은 분류만 있고 세부 항목이 비어 있습니다. 거래처별로 모아 분류 · 항목을 확인하고 저장하는 화면입니다.
+     추천 항목은 서버가 정해 보내며(이 파일에는 거래처 정보가 없음), 저장하기 전에는 장부에 들어가지 않습니다.
+     저장한 거래처의 다음 계산서에는 같은 분류 · 항목이 저절로 들어갑니다. */
+  var FREE = '__free';
+  function fxOk(e) { return e.kind === '매입' && e.src !== '입고' && e.src !== '급여대장' && e.src !== '공사' && !/(^|,)\s*(P|PAY|RM)\|/.test(String(e.link || '')); }
+  function fxData() { return S.data[S.today.slice(0, 4)]; }
+  function fxMiss(d) { return d ? d.R.filter(function (e) { return fxOk(e) && !e.sub; }) : []; }
+  function fxNeed() {
+    var X = S.fx;
+    if (X.sg || X.loading) return;
+    X.loading = true;
+    call('apiLedSubs').then(function (r) { X.loading = false; X.sg = (r && r.sg) || {}; X.err = ''; if (X.on) render(); },
+      function (e) { X.loading = false; X.sg = {}; if (String(e && e.message) !== 'auth') X.err = errText(e); if (X.on) render(); });
+  }
+  function fxOpen(ym) {
+    S.fx.on = true; S.fx.p = /^\d{4}-\d{2}$/.test(ym || '') ? ym : ''; S.fx.f = ''; S.fx.arm = false; S.fx.sg = null; S.fx.pick = {};
+    if (S.view !== 'buy') { S.view = 'buy'; S.filter = ''; }
+    render(); window.scrollTo(0, 0);
+  }
+  /** 거래처 · 지금 분류(· 항목) · 추천이 같은 것끼리 한 묶음 */
+  function fxGroups() {
+    var X = S.fx, d = fxData(), by = {}, out = [];
+    if (!d) return out;
+    d.R.forEach(function (e) {
+      if (!fxOk(e) || (!X.all && e.sub)) return;
+      if (X.p && e.date.slice(0, 7) !== X.p) return;
+      var g = !e.sub && X.sg && X.sg[e.id] || null, k = [e.cust, e.cat, e.sub, g ? g.join('/') : ''].join('|');
+      var o = by[k];
+      if (!o) { o = by[k] = { k: k, cust: e.cust || '거래처 미기재', cat: e.cat, sub: e.sub, sg: g, rows: [], amt: 0 }; out.push(o); }
+      o.rows.push(e); o.amt += e.supply;
+    });
+    out.forEach(function (o) {
+      o.rows.sort(byNew);
+      var p = X.pick[o.k];
+      o.c = p ? p[0] : o.sg ? o.sg[0] : o.cat; o.s = p ? p[1] : o.sg ? o.sg[1] : o.sub;
+      o.rec = !!o.sg && o.c === o.sg[0] && o.s === o.sg[1];
+      o.can = !!o.s && (o.c !== o.cat || o.s !== o.sub);
+    });
+    return out.sort(function (a, b) { return Math.abs(b.amt) - Math.abs(a.amt) || (a.cust < b.cust ? -1 : 1); });
+  }
+  function fxSubs(cat, cur) {
+    var l = subList('매입', cat), std = SUB_DEF[cat] || [], out = std.slice();
+    l.forEach(function (s) { if (out.indexOf(s) < 0) out.push(s); });
+    if (cur && out.indexOf(cur) < 0) out.push(cur);
+    return out;
+  }
+  function fxCard(o) {
+    var X = S.fx, seen = {}, ds = [], free = !!X.free[o.k], busy = !!X.busy[o.k];
+    o.rows.forEach(function (e) { var t = String(e.desc || '').trim(); if (t && !seen[t]) { seen[t] = 1; ds.push(t); } });
+    var last = o.rows[0].date, first = o.rows[o.rows.length - 1].date, md = function (s) { return Number(s.slice(5, 7)) + '/' + Number(s.slice(8, 10)); };
+    var h = '<li class="fxg' + (busy ? ' busy' : '') + '" data-k="' + esc(o.k) + '"><div class="fxh"><span class="rl"><b>' + esc(o.cust) + '</b><small>' + esc(ds.slice(0, 3).join(' · ') + (ds.length > 3 ? ' 외 ' + (ds.length - 3) + '가지' : '') || '내용 미기재') + '</small></span>' +
+      '<span class="rr"><b>' + won(o.amt) + '</b><small>' + o.rows.length + '건 · ' + (first === last ? md(last) : md(first) + '~' + md(last)) + '</small></span></div>';
+    h += '<div class="fxs"><label><span>분류</span><select data-fx="cat">' + BUY_CATS.map(function (c) { return '<option' + (c === o.c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></label>' +
+      '<label><span>항목' + (o.rec ? '<i class="fxrec">추천</i>' : '') + '</span>' + (free ? '<input type="text" data-fx="free" maxlength="30" value="' + esc(o.s) + '" placeholder="항목 이름">' :
+        '<select data-fx="sub"' + (o.s ? '' : ' class="none"') + '><option value="">항목을 고르십시오</option>' + fxSubs(o.c, o.s).map(function (s) { return '<option' + (s === o.s ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '<option value="' + FREE + '">직접 입력…</option></select>') + '</label>' +
+      '<button type="button" class="btn sm" data-act="fxsave"' + (o.can && !busy ? '' : ' disabled') + '>' + (busy ? '저장 중…' : '저장') + '</button></div>';
+    if (o.c !== o.cat) h += '<p class="fxmv">분류가 바뀝니다: ' + esc(o.cat) + ' → <b>' + esc(o.c) + '</b></p>';
+    h += '<button type="button" class="link fxmore" data-act="fxopen" aria-expanded="' + !!X.open[o.k] + '">' + (X.open[o.k] ? '접기' : o.rows.length + '건 자세히') + '</button>';
+    if (X.open[o.k]) h += '<ul class="fxl">' + o.rows.map(function (e) {
+      return '<li><button type="button" data-act="edit" data-id="' + esc(e.id) + '"><span>' + esc(dFull(e.date)) + '<small>' + esc(e.desc || '내용 미기재') + '</small></span><b>' + won(e.supply) + '</b><i>고치기</i></button></li>';
+    }).join('') + '</ul>';
+    return h + '</li>';
+  }
+  function fxHtml() {
+    var X = S.fx, d = fxData();
+    if (!d) { need(S.today.slice(0, 4)); return '<p class="wait">조회 중…</p>'; }
+    fxNeed();
+    var miss = fxMiss(d), mon = {}, G = fxGroups(), cnt = {}, n = 0, amt = 0;
+    miss.forEach(function (e) { var k = e.date.slice(0, 7); mon[k] = (mon[k] || 0) + 1; });
+    if (X.p && !mon[X.p]) mon[X.p] = 0;
+    G.forEach(function (o) { cnt[o.cat] = (cnt[o.cat] || 0) + o.rows.length; n += o.rows.length; amt += o.amt; });
+    var V = X.f ? G.filter(function (o) { return o.cat === X.f; }) : G, W = V.filter(function (o) { return o.can && !X.busy[o.k]; }), wn = 0;
+    W.forEach(function (o) { wn += o.rows.length; });
+    var h = '<section class="card fxtop"><button type="button" class="link" data-act="fxclose">‹ 매입 장부로</button><h2>매입 항목 정리</h2>' +
+      '<p class="fxsum"><b>항목 미기재 ' + miss.length + '건</b>' + (miss.length ? ' · ' + won(miss.reduce(function (a, e) { return a + e.supply; }, 0)) : '') + '</p>' +
+      '<p class="hint">거래처별로 모은 매입입니다. <b>분류와 항목을 확인하고 [저장]</b>을 누르십시오. 추천 항목은 거래처 · 내용으로 고른 것이며 저장하기 전에는 들어가지 않습니다. 저장한 거래처는 다음 세금계산서부터 같은 항목이 저절로 들어갑니다.</p>' +
+      '<div class="fxbar"><label>기간 <select data-fx="p"><option value="">전체 기간</option>' + Object.keys(mon).sort().reverse().map(function (k) { return '<option value="' + k + '"' + (k === X.p ? ' selected' : '') + '>' + Number(k.slice(0, 4)) + '년 ' + Number(k.slice(5)) + '월 (' + mon[k] + '건)</option>'; }).join('') + '</select></label>' +
+      '<label class="fxck"><input type="checkbox" data-fx="all"' + (X.all ? ' checked' : '') + '> 항목이 있는 것도 보기</label></div>' +
+      '<div class="chips" role="group" aria-label="분류">' + [''].concat(BUY_CATS).filter(function (c) { return !c || cnt[c] || c === X.f; }).map(function (c) {
+        return '<button type="button" class="chip sm" aria-pressed="' + (X.f === c) + '" data-act="fxcat" data-v="' + esc(c) + '">' + esc(c || '전체') + ' ' + (c ? cnt[c] || 0 : n) + '</button>';
+      }).join('') + '</div>';
+    if (X.err) h += '<p class="err" role="alert">' + esc(X.err) + '</p>';
+    if (X.loading) h += '<p class="wait">추천 항목 조회 중…</p>';
+    else if (W.length > 1) h += '<div class="fxall"><button type="button" class="btn" data-act="fxall"' + (X.bulk ? ' disabled' : '') + '>' + (X.bulk ? '저장 중…' : X.arm ? '한 번 더 누르면 ' + W.length + '묶음 ' + wn + '건을 저장합니다' : '아래 고른 대로 모두 저장 (' + wn + '건)') + '</button></div>';
+    h += '</section>';
+    if (X.loading) return h;
+    if (!V.length) return h + '<section class="card"><p class="hint">' + (miss.length ? '이 조건에 맞는 매입이 없습니다. 기간이나 분류를 바꾸어 보십시오.' : '항목이 비어 있는 매입이 없습니다. 모두 정리되었습니다.') + '</p></section>';
+    BUY_CATS.concat(Object.keys(cnt).filter(function (c) { return BUY_CATS.indexOf(c) < 0; })).forEach(function (c) {
+      var L = V.filter(function (o) { return o.cat === c; }), t = 0, m = 0;
+      if (!L.length) return;
+      L.forEach(function (o) { t += o.amt; m += o.rows.length; });
+      h += '<section class="card"><h2>' + esc(c) + '<small>' + m + '건 · ' + won(t) + '</small></h2><ul class="fxul">' + L.map(fxCard).join('') + '</ul></section>';
+    });
+    return h;
+  }
+  function fxFind(k) { return fxGroups().filter(function (o) { return o.k === k; })[0] || null; }
+  /** 저장: 고른 묶음들의 줄을 한 번에. 저장하는 동안 다른 묶음은 계속 고를 수 있음 */
+  function fxSave(list, bulk) {
+    var X = S.fx, rows = [], ks = [], sum = [];
+    list.forEach(function (o) { ks.push(o.k); sum.push(o); o.rows.forEach(function (e) { rows.push([e.id, o.c, o.s]); }); });
+    if (!rows.length) return;
+    ks.forEach(function (k) { X.busy[k] = 1; });
+    X.bulk = !!bulk; X.arm = false; render();
+    call('apiLedSubSave', [{ rows: rows, y: S.today.slice(0, 4) }]).then(function (d) {
+      ks.forEach(function (k) { delete X.busy[k]; delete X.pick[k]; delete X.open[k]; delete X.free[k]; });
+      X.bulk = false; put(d, true);
+      toast((sum.length === 1 ? sum[0].cust + ' ' : '') + d.subDone + '건 저장' + (sum.length === 1 ? ' — ' + sum[0].s : '') + (d.subSkip ? ' · ' + d.subSkip + '건은 이미 바뀌었거나 다른 화면에서 만든 내역이라 그대로 두었습니다' : ''));
+      fxPaint();
+    }, function (e) {
+      ks.forEach(function (k) { delete X.busy[k]; }); X.bulk = false;
+      if (String(e && e.message) !== 'auth') toast(errText(e));
+      fxPaint();
+    });
+  }
+  /** 다른 묶음의 고르기 칸을 쓰는 중이면 닫히지 않게 조금 뒤에 다시 그림 */
+  function fxPaint() {
+    if (!S.fx.on || S.view !== 'buy') return;
+    var a = document.activeElement;
+    if (a && a.getAttribute && a.getAttribute('data-fx') && a.closest('.fxg')) { S.fx.late = true; clearTimeout(S.fx.t); S.fx.t = setTimeout(function () { S.fx.late = false; fxPaint2(); }, 4000); return; }
+    fxPaint2();
+  }
+  function fxPaint2() {
+    if (!S.fx.on || S.view !== 'buy' || S.sheet) return;
+    var a = document.activeElement, g = a && a.closest && a.closest('.fxg'), k = g && g.getAttribute('data-k'), f = a && a.getAttribute && a.getAttribute('data-fx');
+    render();
+    if (k && f) { var el = [].slice.call(document.querySelectorAll('.fxg')).filter(function (x) { return x.getAttribute('data-k') === k; })[0], b = el && el.querySelector('[data-fx="' + f + '"]'); if (b) b.focus(); }
+  }
+  function fxAct(act, el, v) {
+    var X = S.fx, li = el.closest('.fxg'), k = li ? li.getAttribute('data-k') : '', o;
+    if (act !== 'fxall') X.arm = false;
+    if (act === 'fxgo') { fxOpen(v); return; }
+    if (act === 'fxclose') { X.on = false; render(); window.scrollTo(0, 0); return; }
+    if (act === 'fxcat') { X.f = v || ''; render(); return; }
+    if (act === 'fxopen') { if (X.open[k]) delete X.open[k]; else X.open[k] = 1; render(); return; }
+    if (act === 'fxsave') { o = fxFind(k); if (o && o.can && !X.busy[k]) fxSave([o]); return; }
+    if (act === 'fxall') {
+      var L = fxGroups().filter(function (q) { return q.can && !X.busy[q.k] && (!X.f || q.cat === X.f); });
+      if (!X.arm) { X.arm = true; render(); return; }
+      fxSave(L, true);
+    }
+  }
+  function fxChange(el) {
+    var X = S.fx, f = el.getAttribute('data-fx'), li = el.closest('.fxg'), k = li ? li.getAttribute('data-k') : '', o;
+    X.arm = false;
+    if (f === 'p') { X.p = el.value; render(); return; }
+    if (f === 'all') { X.all = el.checked; render(); return; }
+    o = fxFind(k); if (!o) return;
+    if (f === 'cat') { var s = fxSubs(el.value, '').indexOf(o.s) >= 0 || (o.sg && o.sg[1] === o.s) ? o.s : ''; X.pick[k] = [el.value, s]; delete X.free[k]; }
+    else if (f === 'sub') { if (el.value === FREE) { X.free[k] = 1; X.pick[k] = [o.c, '']; } else X.pick[k] = [o.c, el.value]; }
+    else if (f === 'free') X.pick[k] = [o.c, el.value.replace(/\s+/g, ' ').trim()];
+    render();
+    if (f === 'sub' && X.free[k]) { var b = [].slice.call(document.querySelectorAll('.fxg')).filter(function (x) { return x.getAttribute('data-k') === k; })[0]; b = b && b.querySelector('[data-fx="free"]'); if (b) b.focus(); }
+  }
+
   /* ───────── 누르기 · 쓰기 ───────── */
   function savePer() { try { localStorage.setItem('nmc_led_per', JSON.stringify(S.per)); } catch (e) {} }
   function setView(v) {
-    if (S.view === v) return;
-    S.view = v; S.filter = '';
+    if (S.view === v && !S.fx.on) return;
+    S.view = v; S.filter = ''; S.fx.on = false;
     if (S.view === 'sum' && S.per.sum === 'd') S.per.sum = 'm';
     if (!window.NMCNav) { try { history.replaceState(history.state, '', location.pathname + '?view=' + v); } catch (e) {} }   // 있으면 nav.js가 새 칸 주소를 ?view= 로
     S.autoArm = '';
@@ -1524,6 +1717,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     if (!el) return;
     var act = el.getAttribute('data-act'), v = el.getAttribute('data-v');
     if (el.tagName === 'INPUT') return;
+    if (/^fx/.test(act)) { fxAct(act, el, v); return; }   // v233 매입 항목 정리
     switch (act) {
       case 'view': setView(v); return;
       case 'per': {
@@ -1666,6 +1860,7 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
   });
   document.addEventListener('change', function (ev) {
     var el = ev.target;
+    if (el.getAttribute('data-fx')) { fxChange(el); return; }   // v233
     if (el.getAttribute('data-act') === 'jump') {
       var v = el.value;
       if (/^\d{4}-\d{2}-\d{2}$/.test(v) && v <= S.today) { S.at = v; render(); }
@@ -1698,10 +1893,11 @@ details.more > summary{display:flex;align-items:center;min-height:44px;font-weig
     if (document.hidden || !S.authed || S.sheet) return;
     if (S.view === 'auto') { needAuto(true); return; }
     if (!S.today) return;
+    if (S.view === 'buy' && S.fx.on && Object.keys(S.fx.pick).length) return;   // v233 고르는 중에는 그대로 둠
     reload(true);
   });
 
-  if (window.NMCNav) NMCNav.page({ get: navGet, set: navSet, url: function (v) { return location.pathname + '?view=' + v.view; } });
+  if (window.NMCNav) NMCNav.page({ get: navGet, set: navSet, url: function (v) { return location.pathname + '?view=' + v.view + (v.fix ? '&fix=' + (S.fx.p || 1) : ''); } });
   function start() {
     S.err = '';
     if (!S.authed) { render(); return; }
