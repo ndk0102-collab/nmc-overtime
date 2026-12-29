@@ -323,6 +323,20 @@ b{font-variant-numeric:tabular-nums}
 .fd{margin:10px 0 0;border-top:1px solid var(--line);padding-top:4px}
 /* 세금계산서 총 금액 (2026-11-22 지시 "금액이 비어있어도 총 금액만 정리해라") */
 .taxsum{border-top:3px solid #1B7A43}
+/* 세금계산서 점검 (서버 v186): 메일로 온 계산서가 빠짐없이 장부까지 갔는지 */
+.tchk{border-top:3px solid #1B7A43;padding-bottom:12px}
+.tchk.bad{border-top-color:#D9822B;background:#FFFBF4}
+.tchk h2{margin:0 0 4px;font-size:18px} .tchk.bad h2{color:#8A4F00}
+.tchk h2 small{font-size:14px;font-weight:700;color:var(--muted);margin-left:4px}
+.tchk h3{margin:12px 0 6px;font-size:15px;font-weight:800;color:var(--ink2)}
+.tchk .tcl{list-style:none;margin:0;padding:0;border:1px solid #EBD9B8;border-radius:10px;background:#fff;overflow:hidden}
+.tchk .tcl li+li{border-top:1px solid #F3E9D6}
+.tchk .tcr{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 12px;border:0;background:none;color:var(--ink);text-align:left;text-decoration:none;font-size:15px;line-height:1.4;cursor:pointer}
+.tchk .tcr:hover{background:#FFF7EA} .tchk .tcr:focus-visible{outline:3px solid #F4B400;outline-offset:-3px}
+.tchk .tcr .d{flex:none;width:46px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.tchk .tcr .m{flex:1;min-width:0} .tchk .tcr .m b{display:block;font-weight:800} .tchk .tcr .m small{display:block;font-size:13.5px;color:var(--ink2)}
+.tchk .tcr .w{flex:none;font-weight:800;font-variant-numeric:tabular-nums} .tchk .tcr i{flex:none;font-style:normal;font-size:22px;color:#8A4F00}
+@media (max-width:520px){.tchk .tcr.a{flex-wrap:wrap}.tchk .tcr.a .m{flex-basis:calc(100% - 60px)}.tchk .tcr .w{margin-left:56px}.tchk .tcr i{margin-left:auto}}
 .taxsum h2 small{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin-top:2px}
 .tk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}
 .tk div{padding:10px 12px;border-radius:8px;background:#F6FAF7;border:1px solid #D7E8DD}
@@ -646,6 +660,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
   var S = { authed: !!getToken(), D: null, B: null, noti: null, dev: null, nbusy: '', bAt: 0, bErr: false, err: '', loginErr: '', f: CAT0 === 'all' ? 'every' : 'open', cat: CAT0 || 'todo', dOpen: {}, pickAll: false, calYm: '', calDay: '', kind: '', q: '', open: '', text: {}, textBusy: {}, busy: '', up: '', mailKey: '', mailAsk: '',
     taxDir: 'buy', taxYear: '', taxYm: '', taxMon: {}, taxBusy: {}, keep: {},
     taxPm: 'm', taxDay: '', taxOff: 0, tqall: 0, tshow: 300, tix: { rows: null, n: 0, at: 0, busy: 0, err: '' }, noInvs: false, taxLed: null, tinv: {}, tkBusy: '',
+    chk: { d: null, at: 0, busy: 0 },   // 세금계산서 점검 (서버 v186)
     pv: { pm: 'm', day: '', ym: '', off: 0, q: '', qall: 0, show: 300, st: '' },   // v68 발주서 칸: 기간 · 업체명 찾기 · 상태(확인 필요만)   // v67: 일별 · 월별 · 연별 · 업체명 찾기 · 보관용 인쇄 (2026-11-26)   // keep: 방금 처리 완료한 것(보기 · 분류를 바꿀 때까지 자리에, v62)
     psel: { on: false, ids: {}, ask: false, busy: false },   // v71 받은 발주서 여러 건 삭제: 고르는 중 · 고른 것('d:공문 번호' · 'p:발주서함 번호') · 확인 · 보내는 중
     sq: '', srC: {}, srE: {}, srBusy: {}, srBy: {}, srLast: null, srGen: 0 };   // 돋보기 찾기 (v55): 친 글자 · 서버 답(찾는 말마다) · 오류 · 받은 건(번호마다)   // 세금계산서: 매입 · 매출 · 확인 필요, 해 · 달 (2026-11-22)
@@ -1203,6 +1218,7 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
     var b = S.B, h = '', poN = (S.D.P || []).filter(function (p) { return PO_TODO[p.st]; }).length;
     if (b && b.late) h += '<a class="bfal" href="stock.html?view=out"><span><b>확정하지 않은 지난 출고예정 ' + b.late + '건</b>(' + b.lateCust + '곳) — 실제로 나갔으면 출고 관리에서 [확정]</span><i aria-hidden="true">›</i></a>';
     if (poN) h += '<a class="bfal" href="stock.html?view=out&amp;pane=po"><span><b>확인할 발주서 ' + poN + '건</b> — 발주서 관리에서 확인 · 등록</span><i aria-hidden="true">›</i></a>';
+    if (b && b.tax) h += '<a class="bfal" href="docs.html?cat=tax"><span><b>세금계산서 확인 ' + b.tax.bad + '건</b> — ' + esc(b.tax.first) + (b.tax.bad > 1 ? ' 외 ' + (b.tax.bad - 1) + '건' : '') + '</span><i aria-hidden="true">›</i></a>';   // 서버 v186
     /* v135 원자재 발주: 입고 지연 · 보내지 않은 발주서 · 발주 필요 */
     var rm = (b && b.rm) || { due: [], unsent: [], low: [] }, rl = (rm.due || []).filter(function (x) { return x.late; });
     if (rl.length) h += '<a class="bfal" href="buy.html"><span><b>원자재 입고 지연 ' + rl.length + '건</b> — ' + esc(rl.slice(0, 2).map(function (x) { return x.sup + ' ' + x.first + (x.n > 1 ? ' 외' : '') + '(' + bmd(x.due) + ' 예정 · ' + x.days + '일 지남)'; }).join(', ')) + ' — 공급처 확인 · 받았으면 [입고 확인]</span><i aria-hidden="true">›</i></a>';
@@ -2099,7 +2115,32 @@ table.tm{width:100%;border-collapse:collapse;margin:6px 0 0;font-size:14.5px;fon
     if (!S.taxYm) S.taxYm = D.today.slice(0, 7);
     var Td = taxData();
     setTimeout(function () { preInv(Td); }, 0);
-    return taxCardHtml(Td) + taxListHtml(Td);
+    needChk();
+    return chkHtml() + taxCardHtml(Td) + taxListHtml(Td);
+  }
+  /* ── 세금계산서 점검 (서버 v186 apiTaxCheck): 메일로 온 계산서를 빠짐없이 읽었는지 · 장부 금액이 계산서와 같은지 ── */
+  function needChk() {
+    var K = S.chk;
+    if (K.busy || (K.at && Date.now() - K.at < 60000)) return;
+    K.busy = 1;
+    call('apiTaxCheck', []).then(function (d) { S.chk = { d: d, at: Date.now(), busy: 0 }; chkRe(); },
+      function () { S.chk = { d: K.d, at: Date.now(), busy: 0 }; });   // 예전 서버 · 오류: 점검 칸만 보이지 않음
+  }
+  function chkRe() { var a = $('taxChk'); if (a && S.cat === 'tax') a.outerHTML = chkHtml(); }
+  function chkHtml() {
+    var c = S.chk.d;
+    if (!c) return '<div id="taxChk"></div>';
+    var n = c.cnt || {}, h = '', wait = c.unread.filter(function (u) { return !u[5]; }).length;
+    var row = function (d, nm, why, amt, attr, tag) { return '<li><' + tag + ' class="tcr' + (amt == null ? '' : ' a') + '" ' + attr + '><span class="d">' + esc(dShort(d)) + '</span><span class="m"><b>' + esc(nm || '거래처 미상') + '</b><small>' + esc(why) + '</small></span>' + (amt == null ? '' : '<span class="w">' + won(amt) + '원</span>') + '<i aria-hidden="true">›</i></' + tag + '></li>'; };
+    var un = c.unread.filter(function (u) { return u[5]; });
+    if (un.length) h += '<h3>읽지 못한 계산서 메일 ' + c.due + '건</h3><ul class="tcl">' + un.map(function (u) { return row(u[1], u[2] || u[3], u[4], null, 'type="button" data-open="' + esc(u[0]) + '"', 'button'); }).join('') + '</ul>';
+    if (c.na) h += '<h3>분류를 정해야 장부에 들어가는 계산서 ' + c.na + '건</h3><ul class="tcl">' + c.ask.map(function (a) { return row(a[2], a[3], [/^매출/.test(a[1]) ? '매출' : '매입', a[4], a[6]].filter(String).join(' · '), a[5], 'href="ledger.html?view=auto"', 'a'); }).join('') + '</ul>';
+    if (c.nd) h += '<h3>장부 금액이 계산서와 다른 건 ' + c.nd + '건</h3><ul class="tcl">' + c.diff.map(function (a) { return row(a[2], a[3], [/^매출/.test(a[1]) ? '매출' : '매입', a[4], a[6] == null ? '장부에 줄이 없음' : '장부 ' + won(a[6]) + '원'].filter(String).join(' · '), a[5], 'href="ledger.html?view=' + (/^매출/.test(a[1]) ? 'sales' : 'buy') + '"', 'a'); }).join('') + '</ul>';
+    var info = '자동 수집 계산서 ' + won(c.n) + '장(매입 ' + won(n.buy) + ' · 매출 ' + won(n.sale) + ', 취소 · 수정 ' + won(n.neg) + '장 포함)', skip = n.skip ? ' 제외로 지정한 계산서 ' + won(n.skip) + '장은 장부에 넣지 않았습니다.' : '';
+    var lone = c.nl ? '<p class="hint">원래 계산서가 목록에 없는 취소 계산서 ' + c.nl + '건 — ' + esc(c.lone.slice(0, 4).map(function (a) { return a[3] + ' ' + dShort(a[2]) + ' ' + won(a[5]) + '원'; }).join(', ')) + (c.nl > 4 ? ' 외' : '') + '. 반품이면 정상입니다.</p>' : '';
+    return '<section class="card tchk' + (c.bad ? ' bad' : '') + '" id="taxChk"><h2>' + (c.bad ? '세금계산서 확인 필요 <small>' + c.bad + '건</small>' : '세금계산서 점검 — 이상 없음') + '</h2>' +
+      '<p class="hint">' + (c.bad ? '' : info + '이 모두 장부 · 출고와 이어져 있습니다.' + skip + ' ') + (wait ? '새로 받은 계산서 메일 ' + wait + '건을 읽는 중입니다(30분 주기). ' : '') + esc(dtx(c.at)) + ' 기준</p>' + h + (c.bad ? '<p class="hint">' + info + '.' + skip + '</p>' : '') + lone +
+      '<p class="hint">메일로 받은 계산서 기준입니다. 공급자가 회사 메일로 보내지 않은 계산서는 홈택스에서만 확인됩니다.</p></section>';
   }
   function taxCardHtml(Td) {
     var D = S.D, dir = S.taxDir, R = Td.R, V = tview(), t = taxSums(Td.xs), q = String(S.q || '').trim();
