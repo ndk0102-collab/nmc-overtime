@@ -1006,7 +1006,7 @@ details.bulk code { padding: 0 4px; border-radius: 4px; background: #EEF2F7; }
     var D = slipDocs(), cur = slipCur(D), fix = SLP.src === 'fix' && slpDocs().length, by = {}, chg = slpDiff().chg;
     S.month.rows.forEach(function (r) { by[r.name] = r; });
     return '<div class="toolbar"><h2>' + ymTitle(S.month.ym) + ' 급여명세서' + (fix ? ' <span class="pill ok">확정본</span>' : '') + '</h2>' +
-      (cur ? '<a class="btn" href="overtime.html?tab=mine&amp;seg=slip" data-act="otView" style="text-decoration:none">직원 앱 화면으로 보기</a><button class="btn" data-act="printOne">이 명세서 인쇄</button>' : '') +
+      (cur ? (isSalaried(cur.name) ? '' : '<a class="btn" href="overtime.html?tab=mine&amp;seg=slip" data-act="otView" style="text-decoration:none">직원 앱 화면으로 보기</a>') + '<button class="btn" data-act="printOne">이 명세서 인쇄</button>' : '') +
       '<button class="btn primary" data-act="printSlips">전체 인쇄 (한 장에 2명)</button></div>' + slpHtml() + carryNote() +
       (cur ? '<div class="sliplayout"><div class="sliplist" role="list">' + D.map(function (d) {
         var r = by[d.name];

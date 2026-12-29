@@ -1391,10 +1391,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       });
       h += '</div>';
     }
-    if (S.adminAcct) {   // v96d · v219 월급제 직원 · 급여명세서 보기
-      if (S.av.sal.length) h += '<h3 class="sec avnames">월급제 직원</h3><div class="names">' + S.av.sal.map(function (n, i) {
-        return '<button type="button" class="namebtn" data-act="me" data-v="' + esc(n) + '"><i>' + (S.employees.length + i + 1) + '</i><span>' + esc(n) + '</span></button>';
-      }).join('') + '</div>';
+    if (S.adminAcct) {   // v96d · v232 월급제 직원은 여기서 고르지 않음
       return h + '<p class="hint">' + esc(tr('adminHint')) + '</p><a class="primary" href="admin.html" style="text-decoration:none">' + esc(tr('adminGo')) + '</a></section>';
     }
     return h + '<p class="hint">' + esc(tr('nameMissing')) + '</p></section>';
@@ -1732,12 +1729,20 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
   function avNeed(c) { var A = S.av; A.need = c; A.ok = false; A.bad = avTok(); }
   /** 비밀번호를 기다리는 중인가 (다른 화면에서 새로 확인했으면 풀림) */
   function avWait() { var A = S.av, t = avTok(); if (A.need === 'pay_auth' && t && t !== A.bad) A.need = ''; return !!A.need; }
-  function avGot(d) { var A = S.av; A.on = true; A.ok = true; A.need = ''; A.kept = !!d.kept; A.by[d.ym] = { ot: d.ot || [], sal: d.sal || [] }; }
+  function avGot(d) { var A = S.av; A.on = true; A.ok = true; A.need = ''; A.kept = !!d.kept; A.by[d.ym] = { ot: d.ot || [], sal: [] }; avDrop(d.sal); }
+  /** v232: 잔업 앱의 이름 고르기 · 급여명세서 보기에서 월급제 직원을 뺌 (월급제 명세서는 인사·급여 화면에서). 전에 보던 이름이 월급제면 이름 고르기로 */
+  function avDrop(sal) {
+    var no = S.av.no = sal || [];
+    if (no.indexOf(S.av.last) >= 0) S.av.last = '';
+    if (!S.me || S.locked || no.indexOf(S.me) < 0) return;
+    S.me = null; S.ppOnly = false; S.mseg = ''; S.slip = {}; S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null;
+    store('nmc_ot_me', null); avStore(AV_VIEW, ''); ppReset(); syncUrl();
+  }
   function avPeek() {
     if (!S.adminAcct || !SL_ON) return;
     slipPost({ fn: 'who', ptoken: avTok() || undefined }).then(function (d) {
       var A = S.av;
-      A.on = true; A.ot = d.ot || []; A.sal = d.sal || []; A.kept = !!d.kept;
+      A.on = true; A.ot = d.ot || []; A.sal = []; A.kept = !!d.kept; avDrop(d.sal);
       if (d.ok) { A.ok = true; A.need = ''; if (S.me && !S.ppOnly) ensureAtt(S.tab === 'mine' ? S.viewYm : ymOf(S.date)); } else avNeed(d.unset ? 'pay_unset' : 'pay_auth');
       render();
     }, function (e) { if (String((e && e.message) || e) === 'forbidden') { avNeed('forbidden'); render(); } });
@@ -2678,7 +2683,7 @@ button:focus-visible,summary:focus-visible{outline:3px solid #8FB3E8;outline-off
       case 'changeme': if (S.locked) return; if (S.adminAcct) { S.ppOnly = false; S.mseg = ''; S.slip = {}; } S.me = null; S.att = {}; S.attErr = {}; S.attLoading = {}; S.miss = null; store('nmc_ot_me', null); ppReset(); syncUrl(); render(); window.scrollTo(0, 0); if (S.adminAcct) ppLoad(true); return;
       case 'glgo': S.tab = 'all'; S.glScroll = true; ensureMonth(S.viewYm); ppBoardEnsure(S.viewYm); render(); return;   // v154 내 위치 → 직급 현황
       case 'avgo': { var al = avList().all, ai = al.indexOf(S.me) + Number(v); if (al[ai]) avPick(al[ai]); return; }   // v219
-      case 'avstart': avOpen(S.av.last || S.employees[0] || S.av.sal[0]); return;
+      case 'avstart': avOpen(S.av.last || S.employees[0]); return;
       case 'avedit': avStore('nmc_slip_go', JSON.stringify({ ym: S.viewYm, name: S.me, at: Date.now() })); return;   // 주소에 이름을 넣지 않음
       case 'avkeep': S.sheet = 'avkeep'; render(); return;
       case 'avkeepgo': avKeep(true); return;
