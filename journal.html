@@ -25,7 +25,7 @@ if ('serviceWorker' in navigator) {
 <!--PREVIEW_SERVER-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <style>
-/* 업무일지 (v210, 2026-12-27)
+/* 업무일지 (v210, 2026-12-27 · v223: 일지 목록을 달력으로, 다음 날 일지 미리 작성)
    한 사람이 하루 한 장: 금일 업무 실적 · 문제 및 조치 · 결재·지시 요청 · 명일 업무 계획 → 목록 → 출력해서 자필 서명 (품의서와 같은 방식, 전산 결재 없음).
    이름 · 내용은 이 파일에 없고, 로그인한 뒤 서버에서 받습니다. 볼 수 있는 범위는 서버가 정합니다. */
 :root{--bg:#EEF1F5;--card:#fff;--ink:#121820;--ink2:#2E3742;--muted:#5A6471;--line:#D5DBE3;--soft:#EBEEF3;--vc:#1B3A6B;--vsoft:#E8EEF7;--blue:#1F5FBF;
@@ -128,6 +128,7 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
 }
 .login{max-width:460px;margin:20px auto}
 /* 일자별 현황 */
+#pick{scroll-margin-top:118px}
 .dnav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .dnav .ar{width:46px;min-height:46px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:22px;font-weight:800;line-height:1;cursor:pointer}
 .dnav .ar:disabled{opacity:.35;cursor:default}
@@ -174,7 +175,24 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
 .row:first-child{border-top:0}
 .row .m{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:210px}
 @media (max-width:560px){.hd2.two h2{flex:1 1 100%}.hd2.two .btn{flex:1}.row .ro{flex-wrap:wrap;gap:2px 10px}.row .no{flex:1 1 100%}.row .no small{display:inline;margin-left:8px}.row .m{justify-content:flex-start;max-width:none}.dnav h2{order:-1;flex:1 1 100%;text-align:left}.dnav .inp{flex:1}}
+/* 달력 */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .wh{padding:2px 0 4px;text-align:center;font-size:14px;font-weight:800;color:var(--ink2)}.cal .su{color:var(--bad)}.cal .sa{color:var(--blue)}
+.dc{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;min-height:100px;padding:5px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:left;cursor:pointer}
+.dc:hover{border-color:#9DB2D1}.dc.of{background:#F6F7F9}
+.dc .dn{display:flex;align-items:center;gap:4px;min-height:25px;font-size:15px;font-weight:800}.dc .dn small{margin-left:auto;font-size:12px;font-weight:700;color:var(--muted)}
+.dc.td .dn b{display:inline-flex;align-items:center;justify-content:center;min-width:25px;height:25px;padding:0 4px;border-radius:999px;background:var(--vc);color:#fff}
+.dc[aria-pressed="true"]{border-color:var(--vc);box-shadow:inset 0 0 0 2px var(--vc)}
+.ch{display:flex;align-items:center;gap:4px;min-width:0;min-height:22px;padding:0 6px;border-radius:6px;background:var(--soft);color:var(--ink2);font-size:13px;font-weight:700;line-height:1.3}
+.ch em{font-style:normal}.ch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch.ok{background:var(--ok-soft);color:var(--ok)}.ch.bl{background:var(--vsoft);color:var(--vc)}.ch.bd{background:var(--bad-soft);color:var(--bad)}.ch.no{background:none;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.ch i{flex:0 0 7px;height:7px;border-radius:50%;background:#C77700}.ch i.r{background:#D92D20}
+.dc .tt{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:12.5px;line-height:1.35;color:var(--ink2)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 8px;margin:10px 0 0}.lg .ch{font-size:12.5px}
+.vm{display:inline-flex;padding:3px;border-radius:12px;background:var(--soft)}.vm button{min-height:40px;padding:0 14px;border:0;border-radius:9px;background:none;font-weight:800;font-size:15px;cursor:pointer}.vm button{white-space:nowrap}.vm button[aria-pressed="true"]{background:#fff;color:var(--vc);box-shadow:0 1px 3px rgba(15,23,42,.2)}
+@media (max-width:560px){.cal{gap:3px}.dc{min-height:78px;padding:3px;border-radius:8px}.dc .dn{min-height:22px;font-size:14px;justify-content:center}.dc .dn small{display:none}.dc.td .dn b{min-width:22px;height:22px}.ch{justify-content:center;min-height:19px;padding:0 1px;gap:2px;font-size:11.5px;letter-spacing:-.04em}.ch{position:relative}.ch i{position:absolute;top:-2px;right:-1px;width:7px;height:7px;box-shadow:0 0 0 1.5px #fff}.dc .tt,.dc .ch em{display:none}.lg .ch{padding:0 7px;letter-spacing:0}.lg .ch i{position:static;box-shadow:none}.vm{flex:1 1 150px}.mt{font-size:14px}.mt th,.mt td{padding:8px 3px}.mt th{font-size:12.5px}.mt th:first-child,.mt td:first-child{white-space:nowrap}.vm button{flex:1}}
 /* 작성 */
+.nf.m .qd{grid-column:1/-1;margin:-4px 0 0}.qd{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0}.qd button{min-height:40px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:#fff;font-weight:800;font-size:14.5px;cursor:pointer}.qd button[aria-pressed="true"]{border-color:var(--vc);background:var(--vsoft);color:var(--vc)}
 .nf{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px 18px;align-items:end}.nf .hint{margin:0 0 4px}
 .nf.m{grid-template-columns:repeat(2,minmax(0,1fr))}.nf.m .fld:first-child{grid-column:1/-1}
 .rule{margin:12px 0 0;border:1px solid var(--line);border-radius:12px;background:#fff}
@@ -251,8 +269,8 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
   var $ = function (id) { return document.getElementById(id); };
   var root = $('root'), tabsEl = $('vtabs'), barEl = $('savebar'), dlgEl = $('dlg'), printEl = $('print'), measEl = $('meas'), toastEl = $('toast');
   var q0 = new URLSearchParams(location.search);
-  var S = { I: null, tab: '', id: q0.get('id') || '', day: q0.get('d') || '', ym: '', who: '', F: null, dirty: false, err: '', busy: false, gate: '', D: null, O: {}, at: 0 };
-  var LOGO = 'icons/nmc-logo-print.png', WD = '일월화수목금토', STS = ['완료', '진행', '지연'], STC = { '완료': 'ok', '진행': 'bl', '지연': 'bd' };
+  var S = { I: null, tab: '', id: q0.get('id') || '', day: q0.get('d') || '', ym: '', who: '', sel: '', vm: 'cal', F: null, dirty: false, err: '', busy: false, gate: '', D: null, O: {}, at: 0 };
+  var LOGO = 'icons/nmc-logo-print.png', WD = '일월화수목금토', STS = ['완료', '진행', '지연'], PRE = '예정', STC = { '완료': 'ok', '진행': 'bl', '지연': 'bd' };
   var MAX = { rows: 10, prob: 5, ask: 5, plan: 3 }, MIN = { rows: 5, prob: 2, ask: 2, plan: 3 };
   var KEYS = { rows: ['n', 'r', 's', 'd'], prob: ['p', 'c', 'a'], ask: ['q', 'd'], plan: ['n'] }, LEN = { n: 100, r: 600, p: 400, c: 400, a: 400, q: 600 };
   var SEC = { rows: '금일 업무 실적', prob: '문제 및 조치', ask: '결재 · 지시 요청', plan: '명일 업무 계획' };
@@ -262,7 +280,7 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
     auth: '로그인 유효 시간이 지났습니다. 다시 로그인해 주십시오.', no_right: '이 계정으로는 처리할 수 없습니다.', no_link: '계정에 직원 이름이 연결되어 있지 않아 작성할 수 없습니다.',
     net: '인터넷 연결을 확인해 주십시오.', timeout: '응답이 지연되고 있습니다. 화면을 새로 열어 저장되었는지 먼저 확인해 주십시오.', bad_action: '서버가 아직 이 기능을 지원하지 않습니다.', not_found: '해당 일지가 없습니다.',
     need_rows: '금일 업무 실적을 한 건 이상 입력해 주십시오.', need_n: '업무를 입력해 주십시오.', need_r: '처리 결과를 입력해 주십시오.', need_s: '상태를 선택해 주십시오.', need_d: '지연 업무는 완료 예정일을 입력해 주십시오.',
-    need_p: '문제를 입력해 주십시오.', need_a: '조치를 입력해 주십시오.', need_qd: '회신 기한을 입력해 주십시오.', many_rows: '줄 수가 너무 많습니다.', bad_date: '날짜를 확인해 주십시오.', future: '오늘 이후 날짜로는 작성할 수 없습니다.',
+    need_p: '문제를 입력해 주십시오.', need_a: '조치를 입력해 주십시오.', need_qd: '회신 기한을 입력해 주십시오.', many_rows: '줄 수가 너무 많습니다.', bad_date: '날짜를 확인해 주십시오.', future: '7일 뒤까지 미리 작성할 수 있습니다.',
     old_date: '60일이 지난 날짜로는 작성할 수 없습니다.', dup_date: '해당 날짜의 일지가 이미 있습니다. 작성일자를 다시 선택하면 그 일지가 열립니다.', changed: '다른 곳에서 먼저 수정된 일지입니다. 목록에서 다시 열어 주십시오.', too_long: '내용이 너무 깁니다. 줄여 주십시오.', bad_input: '입력 내용을 확인해 주십시오.'
   };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -299,7 +317,7 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
     call('init').then(function (d) {
       apply(d);
       var top = d.me.top;
-      if (!S.day || S.day > d.today) S.day = d.today;
+      if (!S.day || S.day > last()) S.day = d.today;
       S.ym = d.today.slice(0, 7);
       if (!S.tab) S.tab = S.id ? 'list' : top ? 'day' : d.me.can ? 'new' : 'list';
       var had = S.tab === 'new' && !S.F && draft();
@@ -317,6 +335,10 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
   function docs() { return (S.I && S.I.docs) || []; }
   function find(id) { return docs().filter(function (d) { return d.id === id; })[0] || null; }
   function mineOn(day) { return docs().filter(function (d) { return d.mine && d.date === day; })[0] || null; }
+  function last() { return S.I.last || S.I.today; }   // 미리 작성할 수 있는 마지막 날
+  function nextWork() { for (var d = add(S.I.today, 1); d <= last(); d = add(d, 1)) if (!off(d)) return d; return ''; }
+  function pre(d) { return d.rows.some(function (r) { return r.s === PRE; }); }   // 사전 작성: 결과를 적지 않은 '예정' 업무가 남아 있음
+  function fin(d) { return d.fin || d.at; }
   function off(day) { var w = U(day).getUTCDay(); return w === 0 || w === 6 || S.I.hol.indexOf(day) >= 0; }
   function act(p, day) { return p.from <= day && (!p.to || day < p.to); }
   function away(n, day) { return S.I.away.filter(function (a) { return a.n === n && a.d === day && a.k !== '반차'; })[0] || null; }
@@ -354,7 +376,9 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
     Object.keys(KEYS).forEach(function (k) { f[k] = d[k].map(function (r) { var o = row0(k); KEYS[k].forEach(function (x) { o[x] = r[x] || ''; }); return o; }); });
     return fill(f);
   }
-  function openNew(day) { var d = day || S.I.today, m = mineOn(d); S.F = m ? formOf(m) : blank(d); S.dirty = false; S.err = ''; }
+  /** 앞날 = 모두 '예정', 지난날 = '예정'으로 둘 수 없음 (오늘은 둘 다) */
+  function stFix(f) { var t = S.I.today; f.rows.forEach(function (r) { if (f.date > t) r.s = PRE; else if (f.date < t && r.s === PRE) r.s = ''; }); return f; }
+  function openNew(day) { var d = day || S.I.today, m = mineOn(d); S.F = stFix(m ? formOf(m) : blank(d)); S.dirty = false; S.err = ''; }
   /* 저장 전 내용은 이 기기에만 적어 둠 (로그아웃하면 지워짐) */
   function keep() { clearTimeout(keep.t); keep.t = setTimeout(function () { try { if (S.F && S.dirty) localStorage.setItem(DK, JSON.stringify({ at: Date.now(), n: S.I.me.n, F: S.F })); } catch (e) { /* 못 씀 */ } }, 400); }
   function drop() { clearTimeout(keep.t); try { localStorage.removeItem(DK); } catch (e) { /* 그대로 */ } }
@@ -363,7 +387,7 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
     if (!x || !x.F || x.n !== S.I.me.n || Date.now() - x.at > 7 * 864e5) return false;
     var d = x.F.id ? find(x.F.id) : null;
     if (x.F.id ? !d || d.mod !== x.F.mod : mineOn(x.F.date)) { drop(); return false; }
-    S.F = x.F; S.dirty = true; return true;
+    S.F = stFix(x.F); S.dirty = true; return true;
   }
   function wide() { return window.innerWidth >= 860; }
   function more(k) { return S.F[k].length < MAX[k]; }
@@ -372,22 +396,25 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
       '<table><tr><th>부적합</th><th>적합 (가상 내용)</th></tr><tr><td>거래처와 통화함</td><td>A사 견적 회신 완료. 청색 2톤, 12/29까지 발주 여부 회신 예정</td></tr><tr><td>설비 점검함</td><td>압출기 2호 베어링 소음 발생. 부품 발주, 12/28 교체 예정</td></tr><tr><td>인증 준비 중</td><td>인증 서류 8종 중 5종 완료. 시험성적서 1종 지연, 12/30 수령 예정</td></tr></table></details>';
   }
   function newHtml() {
-    var f = S.F, w = wide();
-    return ordAlert() + '<section class="card"><h2>' + (f.no ? esc(f.no) + ' 수정' : '신규 작성') + '</h2><div class="nf' + (w ? '' : ' m') + '"><label class="fld"><span>작성일자</span><input class="inp" id="fday" type="date" max="' + S.I.today + '" min="' + add(S.I.today, -60) + '" value="' + f.date + '"></label>' +
-      (w ? '<p class="hint">양식의 파란 칸에 바로 입력하십시오.<br>출력하면 이 모양 그대로 나오며, 결재란은 출력 후 자필로 서명합니다.</p>' : txt1('dept', '부서', 20) + txt1('pos', '직책', 20)) + '</div>' +
-      (f.from ? '<p class="note">' + md(f.from) + ' 일지의 계획 · 미완료 업무를 불러왔습니다. 결과와 상태를 입력하고, 해당 없는 줄은 ×로 삭제하십시오.</p>' : '') +
+    var f = S.F, w = wide(), t = S.I.today, fut = f.date > t, nx = nextWork(), qd = function (d, l) { return '<button type="button" data-pick="' + d + '" aria-pressed="' + (f.date === d) + '">' + l + ' ' + md(d) + '</button>'; };
+    var qh = nx ? '<div class="qd" role="group" aria-label="작성일자 바로 선택">' + qd(t, '오늘') + qd(nx, nx === add(t, 1) ? '내일' : '다음 근무일') + '</div>' : '';
+    var left = f.id && !fut && f.rows.some(function (r) { return used('rows', r) && (r.s === PRE || !r.r.trim()); });
+    return ordAlert() + '<section class="card"><h2>' + (f.no ? esc(f.no) + ' 수정' : fut ? '사전 작성' : '신규 작성') + '</h2><div class="nf' + (w ? '' : ' m') + '"><label class="fld"><span>작성일자</span><input class="inp" id="fday" type="date" max="' + last() + '" min="' + add(t, -60) + '" value="' + f.date + '"></label>' +
+      (w ? '<p class="hint">양식의 파란 칸에 바로 입력하십시오.<br>출력하면 이 모양 그대로 나오며, 결재란은 출력 후 자필로 서명합니다.</p>' : qh + txt1('dept', '부서', 20) + txt1('pos', '직책', 20)) + '</div>' + (w ? qh : '') +
+      (fut ? '<p class="note">' + ko(f.date) + ' 업무를 미리 작성합니다. 업무만 입력하여 저장하고, 당일에 이 일지를 열어 처리 결과와 상태를 입력하십시오.</p>' : left ? '<p class="note">사전 작성한 일지입니다. 처리 결과를 입력하고 상태를 완료 · 진행 · 지연으로 변경하십시오.</p>' : '') +
+      (f.from ? '<p class="note">' + md(f.from) + ' 일지의 계획 · 미완료 업무를 불러왔습니다. ' + (fut ? '' : '결과와 상태를 입력하고, ') + '해당 없는 줄은 ×로 삭제하십시오.</p>' : '') +
       ruleHtml() + '</section>' +
       (w ? '<div class="paper ed">' + docHtml(f, true) + '</div>' : Object.keys(SEC).map(mobSec).join(''));
   }
   function txt1(k, l, m) { return '<label class="fld"><span>' + l + '</span><input class="inp" data-k="' + k + '" maxlength="' + m + '" value="' + esc(S.F[k]) + '" autocomplete="off"></label>'; }
-  function ph(k, x, i) { return i ? '' : ' placeholder="예) ' + esc(PH[k + '.' + x] || '') + '"'; }
+  function ph(k, x, i) { return k === 'rows' && x === 'r' && S.F.date > S.I.today ? ' placeholder="당일 입력"' : i ? '' : ' placeholder="예) ' + esc(PH[k + '.' + x] || '') + '"'; }
   function mobSec(k, si) {
     var L = S.F[k], lastUsed = -1; L.forEach(function (r, i) { if (used(k, r)) lastUsed = i; });
     var n = Math.max(lastUsed + 1, S.F.show && S.F.show[k] || 0, k === 'rows' || k === 'plan' ? 1 : 0);
     var one = function (r, i) {
       return '<div class="rw"><div class="rh"><span>' + (i + 1) + '</span><button type="button" class="x" data-del="' + k + '" data-i="' + i + '" aria-label="' + SEC[k] + ' ' + (i + 1) + '번 삭제">×</button></div>' + KEYS[k].map(function (x) {
         var a = ' data-l="' + k + '" data-i="' + i + '" data-r="' + x + '"', l = LB[k + '.' + x];
-        if (x === 's') return '<div class="fld"><span>상태</span><div class="seg" role="group" aria-label="상태">' + STS.map(function (v) { return '<button type="button" data-st="' + v + '" data-i="' + i + '" aria-pressed="' + (r.s === v) + '">' + v + '</button>'; }).join('') + '</div></div>';
+        if (x === 's') return S.F.date > S.I.today ? '' : '<div class="fld"><span>상태</span><div class="seg" role="group" aria-label="상태">' + stsOf(S.F.date).map(function (v) { return '<button type="button" data-st="' + v + '" data-i="' + i + '" aria-pressed="' + (r.s === v) + '">' + v + '</button>'; }).join('') + '</div></div>';
         if (x === 'd') return k === 'rows' && (!r.s || r.s === '완료') ? '' : '<label class="fld"><span>' + l + '</span><input class="inp" type="date"' + a + ' value="' + esc(r.d) + '"></label>';
         return '<label class="fld"><span>' + l + '</span><textarea class="inp" rows="1" maxlength="' + LEN[x] + '"' + a + ph(k, x, i) + '>' + esc(r[x]) + '</textarea></label>';
       }).join('') + '</div>';
@@ -395,10 +422,12 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
     return '<section class="card"><h2>' + (si + 1) + '. ' + SEC[k] + '</h2>' + (n ? L.slice(0, n).map(one).join('') : '') + (k === 'prob' || k === 'ask' ? (n ? '' : '<p class="hint" style="margin:0 0 4px">해당 사항이 없으면 비워 두십시오. 양식에 「없음」으로 표시됩니다.</p>') : '') +
       (n < MAX[k] ? '<button type="button" class="link" data-add="' + k + '" data-n="' + n + '">+ ' + (k === 'rows' ? '업무' : k === 'prob' ? '문제' : k === 'ask' ? '요청' : '계획') + ' 추가</button>' : '') + '</section>';
   }
+  /** 고를 수 있는 상태: 오늘 일지는 아직 하지 않은 업무를 '예정'으로 둘 수 있음 */
+  function stsOf(day) { return day === S.I.today ? STS.concat(PRE) : STS; }
   /** 적은 줄에 빠진 칸 → [안내, 칸 위치] */
   function check(f) {
-    var n = 0, bad = null, set = function (k, i, x, c) { if (!bad) bad = [SEC[k] + ' ' + (i + 1) + '번: ' + ERR[c], k, i, x]; };
-    f.rows.forEach(function (r, i) { if (!used('rows', r)) return; n++; if (!r.n.trim()) set('rows', i, 'n', 'need_n'); else if (!r.r.trim()) set('rows', i, 'r', 'need_r'); else if (!r.s) set('rows', i, 's', 'need_s'); else if (r.s === '지연' && !r.d) set('rows', i, 'd', 'need_d'); });
+    var n = 0, bad = null, fut = f.date > S.I.today, set = function (k, i, x, c) { if (!bad) bad = [SEC[k] + ' ' + (i + 1) + '번: ' + ERR[c], k, i, x]; };
+    f.rows.forEach(function (r, i) { if (!used('rows', r)) return; n++; if (!r.n.trim()) set('rows', i, 'n', 'need_n'); else if (fut || r.s === PRE && f.date === S.I.today) return; else if (!r.r.trim()) set('rows', i, 'r', 'need_r'); else if (!r.s) set('rows', i, 's', 'need_s'); else if (r.s === '지연' && !r.d) set('rows', i, 'd', 'need_d'); });
     f.prob.forEach(function (r, i) { if (!used('prob', r)) return; if (!r.p.trim()) set('prob', i, 'p', 'need_p'); else if (!r.a.trim()) set('prob', i, 'a', 'need_a'); });
     f.ask.forEach(function (r, i) { if (used('ask', r) && !r.d) set('ask', i, 'd', 'need_qd'); });
     return bad || (n ? null : [ERR.need_rows, 'rows', 0, 'n']);
@@ -414,9 +443,10 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
     S.busy = true; S.err = ''; bar();
     var o = { id: f.id, mod: f.mod, date: f.date, pos: f.pos, dept: f.dept };
     Object.keys(KEYS).forEach(function (k) { o[k] = f[k].filter(function (r) { return used(k, r); }); });
+    if (f.date > S.I.today) o.rows = o.rows.map(function (r) { return { n: r.n, r: r.r, s: PRE, d: r.d }; });
     call('save', [o, f.rid]).then(function (d) {
-      S.busy = false; drop(); apply(d); S.F = null; S.dirty = false; S.ym = (find(d.id) || f).date.slice(0, 7); go('list', d.id);
-      var x = find(d.id); toast((x ? x.no + ' ' : '') + '저장했습니다.' + (fitDoc.over ? ' 양식 한 장을 넘어 두 장 이상으로 출력됩니다.' : '')); if (pr && x) print([x]);
+      S.busy = false; drop(); apply(d); S.F = null; S.dirty = false; S.sel = (find(d.id) || f).date; S.ym = S.sel.slice(0, 7); go('list', d.id);
+      var x = find(d.id); toast((x ? x.no + ' ' : '') + '저장했습니다.' + (x && pre(x) ? ' ' + (x.date > d.today ? '당일에' : '업무를 마친 뒤') + ' 처리 결과를 입력하십시오.' : '') + (fitDoc.over ? ' 양식 한 장을 넘어 두 장 이상으로 출력됩니다.' : '')); if (pr && x) print([x]);
     }, function (e) { S.busy = false; f.rid = /^(timeout|net)$/.test(String(e.message)) ? f.rid : rid(); S.err = errText(e); bar(); });
   }
   function bar() {
@@ -433,7 +463,8 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
     var cell = function (k, x, r, i) {
       var a = ' data-l="' + k + '" data-i="' + i + '" data-r="' + x + '" aria-label="' + SEC[k] + ' ' + (i + 1) + '번 ' + LB[k + '.' + x] + '"', c = x === 's' || x === 'd';
       if (!ed) return '<td' + (c ? ' class="c"' : '') + '>' + (!r ? '' : x === 'd' ? md(r.d) : x === 'n' && k === 'rows' ? '<b>' + esc(r.n) + '</b>' : esc(r[x])) + '</td>';
-      if (x === 's') return '<td class="c"><select class="pi"' + a + '><option value="">선택</option>' + STS.map(function (v) { return '<option' + (v === r.s ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></td>';
+      if (x === 's' && d.date > S.I.today) return '<td class="c">' + PRE + '</td>';
+      if (x === 's') return '<td class="c"><select class="pi"' + a + '><option value="">선택</option>' + stsOf(d.date).map(function (v) { return '<option' + (v === r.s ? ' selected' : '') + '>' + v + '</option>'; }).join('') + '</select></td>';
       if (x === 'd') return '<td class="c">' + (k === 'rows' && (!r.s || r.s === '완료') ? '' : '<input class="pi" type="date"' + a + ' value="' + esc(r.d) + '">') + '</td>';
       return '<td><textarea class="pi" rows="1" maxlength="' + LEN[x] + '"' + a + ph(k, x, i) + '>' + esc(r[x]) + '</textarea></td>';
     };
@@ -488,34 +519,36 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
   function li(L, fn) { return '<ul>' + L.map(function (r) { return '<li>' + fn(r) + '</li>'; }).join('') + '</ul>'; }
   function readHtml(d) {
     var n = d.rows.filter(function (r) { return r.s === '지연'; }).length;
-    return '<section class="card jd"><div class="hd2"><h2>' + esc(d.by + (d.pos ? ' ' + d.pos : '')) + '<small>' + esc(d.dept) + '</small></h2>' + (d.at.slice(0, 10) > d.date ? tag('wa', '익일 이후 작성') : '') + (n ? tag('bd', '지연 ' + n) : '') + '<small class="hint" style="margin:0">' + when(d.at, d.date) + ' 작성' + (d.ed ? ' · ' + when(d.mod, d.date) + ' 수정' : '') + '</small></div>' +
+    return '<section class="card jd"><div class="hd2"><h2>' + esc(d.by + (d.pos ? ' ' + d.pos : '')) + '<small>' + esc(d.dept) + '</small></h2>' + (pre(d) ? d.date < S.I.today ? tag('bd', '실적 미입력') : tag('bl', '사전 작성') : fin(d).slice(0, 10) > d.date ? tag('wa', '익일 이후 작성') : '') + (n ? tag('bd', '지연 ' + n) : '') + '<small class="hint" style="margin:0">' + when(fin(d), d.date) + ' 작성' + (d.ed ? ' · ' + when(d.mod, d.date) + ' 수정' : '') + '</small></div>' +
       (d.ask.length ? '<div class="bx2"><h3>결재 · 지시 요청</h3>' + li(d.ask, function (r) { return '<div><p style="margin:0;font-weight:700">' + esc(r.q) + '</p><small>회신 기한 ' + md(r.d) + '</small></div>'; }) + '</div>' : '') +
       (d.prob.length ? '<div class="bx2"><h3>문제 및 조치</h3>' + li(d.prob, function (r) { return '<div><b>' + esc(r.p) + '</b><dl>' + (r.c ? '<dt>원인</dt><dd>' + esc(r.c) + '</dd>' : '') + '<dt>조치</dt><dd>' + esc(r.a) + '</dd></dl></div>'; }) + '</div>' : '') +
-      '<h3>금일 업무 실적</h3>' + li(d.rows, function (r) { return tag(STC[r.s] || '', esc(r.s)) + '<div><b>' + esc(r.n) + '</b><p>' + esc(r.r) + '</p>' + (r.d ? '<small>완료 예정일 ' + md(r.d) + '</small>' : '') + '</div>'; }) +
+      '<h3>' + (pre(d) && d.date > S.I.today ? '업무 예정' : '금일 업무 실적') + '</h3>' + li(d.rows, function (r) { return tag(STC[r.s] || '', esc(r.s)) + '<div><b>' + esc(r.n) + '</b>' + (r.r ? '<p>' + esc(r.r) + '</p>' : '') + (r.d ? '<small>완료 예정일 ' + md(r.d) + '</small>' : '') + '</div>'; }) +
       '<h3>명일 업무 계획</h3>' + (d.plan.length ? li(d.plan, function (r) { return '<div>' + esc(r.n) + '</div>'; }) : '<p class="none">없음</p>') +
       (d.ask.length || d.prob.length ? '' : '<h3>문제 · 요청</h3><p class="none">없음</p>') + ordHtml(d) +
-      '<div class="acts" style="margin-top:12px">' + btn('data-print="' + d.id + '"', '인쇄', 'ghost sm') + btn('data-open="' + d.id + '"', '양식 보기', 'ghost sm') + '</div></section>';
+      '<div class="acts" style="margin-top:12px">' + btn('data-print="' + d.id + '"', '인쇄', 'ghost sm') + btn('data-open="' + d.id + '"', '양식 보기', 'ghost sm') + (d.mine ? btn('data-fix="' + d.id + '"', pre(d) && d.date <= S.I.today ? '실적 입력' : '수정', pre(d) && d.date <= S.I.today ? 'sm' : 'ghost sm') : '') + '</div></section>';
   }
 
   /* ───────── 일자별 현황 ───────── */
-  function step(day, n) { var d = day; for (var i = 0; i < 12; i++) { d = add(d, n); if (d >= S.I.today) return S.I.today; if (!off(d) || onDay(d).length) return d; } return d; }
+  function step(day, n) { var d = day; for (var i = 0; i < 12; i++) { d = add(d, n); if (d >= last()) return last(); if (d === S.I.today || !off(d) || onDay(d).length) return d; } return d; }
   function onDay(day) { return docs().filter(function (d) { return d.date === day; }); }
   function stateOf(p, day, x) {
     var a = away(p.n, day);
-    if (x) return tag(x.at.slice(0, 10) > day ? 'wa' : 'ok', '작성 ' + when(x.at, day));
+    if (x && pre(x)) return day < S.I.today ? tag('bd', '실적 미입력') : tag('bl', '사전 작성');
+    if (x) return tag(fin(x).slice(0, 10) > day ? 'wa' : 'ok', '작성 ' + when(fin(x), day));
     if (a) return tag('', esc(a.k));
     if (off(day)) return tag('', '휴무');
+    if (day > S.I.today) return tag('', '작성 전');
     return tag('bd', '미작성' + (acc(p.n) ? '' : ' (로그인 계정 없음)'));
   }
   function dayHtml() {
     var I = S.I, day = S.day, L = onDay(day), P = I.people.filter(function (p) { return act(p, day); }), next = I.people.filter(function (p) { return !p.to && p.from > day; });
-    var due = P.filter(function (p) { return !off(day) && !away(p.n, day); }), done = due.filter(function (p) { return L.some(function (d) { return d.by === p.n; }); }).length;
+    var due = P.filter(function (p) { return !off(day) && !away(p.n, day); }), done = due.filter(function (p) { return L.some(function (d) { return d.by === p.n && !pre(d); }); }).length;
     var names = P.map(function (p) { return p.n; }), ord = function (n) { var i = names.indexOf(n); return i < 0 ? 99 : i; };
     L.sort(function (a, b) { return ord(a.by) - ord(b.by); });
     var wait = docs().filter(function (d) { return d.date !== day && d.date >= add(I.today, -30) && d.ask.length && !d.ord; });
     var rest = off(day);
     return '<section class="card"><div class="dnav"><button type="button" class="ar" data-day="-1" aria-label="이전 근무일">‹</button><h2>' + ko(day) + '<small>' + (day === I.today ? '오늘' : '') + (rest ? (day === I.today ? ' · ' : '') + '휴무일' : '') + '</small></h2>' +
-      '<button type="button" class="ar" data-day="1" aria-label="다음 근무일"' + (day >= I.today ? ' disabled' : '') + '>›</button><input class="inp" id="day" type="date" max="' + I.today + '" value="' + day + '" aria-label="날짜 선택">' + (day === I.today ? '' : btn('data-day="0"', '오늘', 'ghost sm')) + '</div></section>' +
+      '<button type="button" class="ar" data-day="1" aria-label="다음 근무일"' + (day >= last() ? ' disabled' : '') + '>›</button><input class="inp" id="day" type="date" max="' + last() + '" value="' + day + '" aria-label="날짜 선택">' + (day === I.today ? '' : btn('data-day="0"', '오늘', 'ghost sm')) + '</div></section>' +
       (wait.length ? '<section class="card"><h2>회신 대기 요청 ' + wait.length + '건</h2><ul class="ps">' + wait.slice(0, 8).map(function (d) { return '<li><b>' + esc(d.by) + '</b><small>' + md(d.date) + ' 일지</small><span style="flex:1 1 200px;min-width:0">' + esc(d.ask[0].q.slice(0, 60)) + (d.ask.length > 1 ? ' 외 ' + (d.ask.length - 1) + '건' : '') + '</span>' + btn('data-goday="' + d.date + '"', '열기', 'ghost sm') + '</li>'; }).join('') + '</ul></section>' : '') +
       '<section class="card"><div class="hd2 two"><h2>작성 현황' + (due.length ? '<small>대상 ' + due.length + '명 · 작성 ' + done + '명</small>' : '') + '</h2>' + (L.length > 1 ? btn('data-act="pall"', '전체 인쇄', 'ghost sm') : '') + btn('data-act="staff"', '작성 대상자 지정', 'ghost sm') + '</div>' +
       (P.length ? '<ul class="ps">' + P.map(function (p) { var x = L.filter(function (d) { return d.by === p.n; })[0]; return '<li><b>' + esc(p.n + (p.pos ? ' ' + p.pos : '')) + '</b><small>' + esc(p.dept) + '</small><span class="g">' + stateOf(p, day, x) + '</span></li>'; }).join('') + '</ul>' :
@@ -526,8 +559,8 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
   /* ───────── 목록 ───────── */
   /** 한 사람의 한 달: 작성 · 미작성(오늘은 아직 세지 않음) · 휴가 등 · 익일 이후 작성 */
   function month(p, ym) {
-    var r = { ok: 0, miss: [], away: 0, late: 0 }, a = ym + '-01', b = add(ymAdd(ym, 1) + '-01', -1), D = {};
-    docs().forEach(function (d) { if (d.by === p.n && d.date.slice(0, 7) === ym) { D[d.date] = 1; r.ok++; if (d.at.slice(0, 10) > d.date) r.late++; } });
+    var r = { ok: 0, miss: [], away: 0, late: 0, pre: 0 }, a = ym + '-01', b = add(ymAdd(ym, 1) + '-01', -1), D = {};
+    docs().forEach(function (d) { if (d.by !== p.n || d.date.slice(0, 7) !== ym) return; if (pre(d)) { if (d.date >= S.I.today) r.pre++; return; } D[d.date] = 1; r.ok++; if (fin(d).slice(0, 10) > d.date) r.late++; });
     if (p.from > a) a = p.from; if (b > S.I.today) b = S.I.today; if (p.to && add(p.to, -1) < b) b = add(p.to, -1);
     for (var d = a; d <= b; d = add(d, 1)) { if (D[d] || off(d)) continue; if (away(p.n, d)) r.away++; else if (d < S.I.today) r.miss.push(d); }
     return r;
@@ -536,20 +569,69 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
     var I = S.I, ym = S.ym, P = I.people.filter(function (p) { return p.from.slice(0, 7) <= ym && (!p.to || p.to > ym + '-01'); });
     if (!P.length) return '';
     var dl = function (d) { return Number(d.slice(8, 10)) + '일'; };
-    if (!I.me.top) { var r = month(P[0], ym); return '<p style="margin:0;font-weight:700">작성 ' + r.ok + '일 · 미작성 ' + r.miss.length + '일' + (r.miss.length ? ' (' + r.miss.map(function (d) { return '<button type="button" class="dlk" data-write="' + d + '" aria-label="' + md(d) + ' 일지 작성">' + dl(d) + '</button>'; }).join(' ') + ')' : '') + '</p>'; }
-    return '<table class="mt"><tr><th>작성자</th><th>작성</th><th>미작성</th><th>익일 이후 작성</th><th>휴가 등</th></tr>' + P.map(function (p) { var r = month(p, ym); return '<tr><td>' + esc(p.n) + '</td><td>' + r.ok + '일</td><td>' + r.miss.length + '일' + (r.miss.length ? '<span class="dl">' + r.miss.map(dl).join(' · ') + '</span>' : '') + '</td><td>' + r.late + '일</td><td>' + r.away + '일</td></tr>'; }).join('') + '</table>';
+    if (!I.me.top) { var r = month(P[0], ym); return '<p style="margin:0;font-weight:700">작성 ' + r.ok + '일 · 미작성 ' + r.miss.length + '일' + (r.miss.length ? ' (' + r.miss.map(function (d) { return '<button type="button" class="dlk" data-write="' + d + '" aria-label="' + md(d) + ' 일지 작성">' + dl(d) + '</button>'; }).join(' ') + ')' : '') + (r.pre ? ' · 사전 작성 ' + r.pre + '일' : '') + '</p>'; }
+    return '<table class="mt"><tr><th>작성자</th><th>작성</th><th>미작성</th><th>사전 작성</th><th>익일 이후 작성</th><th>휴가 등</th></tr>' + P.map(function (p) { var r = month(p, ym); return '<tr><td>' + esc(p.n) + '</td><td>' + r.ok + '일</td><td>' + r.miss.length + '일' + (r.miss.length ? '<span class="dl">' + r.miss.map(dl).join(' · ') + '</span>' : '') + '</td><td>' + r.pre + '일</td><td>' + r.late + '일</td><td>' + r.away + '일</td></tr>'; }).join('') + '</table>';
+  }
+  function late(d) { return d.rows.filter(function (r) { return r.s === '지연'; }).length; }
+  function rowHtml(d) {
+    var n = late(d);
+    return '<div class="row"><button type="button" class="ro" data-open="' + esc(d.id) + '"><span class="no num">' + md(d.date) + '<small>' + esc(d.no) + '</small></span><span class="t"><b>' + (S.I.me.top ? esc(d.by) + ' · ' : '') + (pre(d) ? '업무 ' : '실적 ') + d.rows.length + '건</b><small>' + esc(d.rows.map(function (r) { return r.n; }).join(', ').slice(0, 90)) + '</small></span><span class="m">' +
+      (pre(d) ? d.date < S.I.today ? tag('bd', '실적 미입력') : tag('bl', '사전 작성') : '') + (n ? tag('bd', '지연 ' + n) : '') + (d.prob.length ? tag('wa', '문제 ' + d.prob.length) : '') + (d.ask.length ? tag('wa', '요청 ' + d.ask.length) : '') + (d.ord ? tag('bl', '지시') : '') + '</span></button>' + btn('data-print="' + esc(d.id) + '"', '인쇄', 'ghost sm', ' aria-label="' + md(d.date) + ' ' + esc(d.by) + ' 일지 인쇄"') + '</div>';
+  }
+  function inMonth(ym) { return docs().filter(function (d) { return d.date.slice(0, 7) === ym && (!S.who || d.by === S.who); }); }
+  /** 달력에서 고른 날: 이 달 안에 없으면 오늘 → 일지가 있는 마지막 날 */
+  function selOf() {
+    if (S.sel && S.sel.slice(0, 7) === S.ym) return S.sel;
+    if (S.ym === S.I.today.slice(0, 7)) return S.sel = S.I.today;
+    var L = inMonth(S.ym); return S.sel = L.length ? L[0].date : '';
+  }
+  /** 그날 사람마다 한 칸: [상태, 글, 표시할 점, 소리로 읽을 말] */
+  function marks(day) {
+    var I = S.I, one = !I.me.top || !!S.who, L = onDay(day).filter(function (d) { return !S.who || d.by === S.who; }), out = [], seen = {};
+    var P = I.people.filter(function (p) { return (!S.who || p.n === S.who) && act(p, day); }).map(function (p) { return p.n; });
+    L.forEach(function (d) { if (P.indexOf(d.by) < 0) P.push(d.by); });
+    P.forEach(function (n) {
+      if (seen[n]) return; seen[n] = 1;
+      var d = L.filter(function (x) { return x.by === n; })[0], a = away(n, day), st, w;
+      if (d) { st = !pre(d) ? 'ok' : day < I.today ? 'bd' : 'bl'; w = !pre(d) ? '작성' : day < I.today ? '실적 미입력' : '사전 작성'; }
+      else if (a) { st = 'aw'; w = a.k; } else if (off(day) || day > I.today) return; else if (day === I.today) { st = 'no'; w = '작성 전'; } else { st = 'bd'; w = '미작성'; }
+      out.push([st, one ? w : n, d && late(d) ? 'r' : d && d.ask.length && !d.ord ? 'w' : '', n + ' ' + w, d]);
+    });
+    return out;
+  }
+  function chip(m) { return '<span class="ch ' + m[0] + '"><span>' + esc(m[1]).replace(/^(사전)( 작성)$/, '$1<em>$2</em>').replace(/^(실적 |무급 )/, '<em>$1</em>') + '</span>' + (m[2] ? '<i class="' + (m[2] === 'r' ? 'r' : '') + '"></i>' : '') + '</span>'; }
+  function calHtml() {
+    var I = S.I, a = S.ym + '-01', b = add(ymAdd(S.ym, 1) + '-01', -1), sel = selOf(), one = !I.me.top || !!S.who, h = '', i;
+    for (i = 0; i < 7; i++) h += '<div class="wh' + (i ? i === 6 ? ' sa' : '' : ' su') + '">' + WD.charAt(i) + '</div>';
+    for (i = U(a).getUTCDay(); i > 0; i--) h += '<div></div>';
+    for (var d = a; d <= b; d = add(d, 1)) {
+      var M = marks(d), w = U(d).getUTCDay(), hol = I.hol.indexOf(d) >= 0, x = one && M.length && M[0][4];
+      h += '<button type="button" class="dc' + (off(d) ? ' of' : '') + (d === I.today ? ' td' : '') + '" data-cal="' + d + '" aria-pressed="' + (d === sel) + '" aria-label="' + md(d) + (d === I.today ? ' 오늘' : '') + (hol ? ' 공휴일' : '') + (M.length ? ', ' + M.map(function (m) { return esc(m[3]); }).join(', ') : '') + '"><span class="dn' + (w === 0 || hol ? ' su' : w === 6 ? ' sa' : '') + '"><b>' + Number(d.slice(8, 10)) + '</b>' + (hol ? '<small>공휴일</small>' : '') + '</span>' +
+        M.slice(0, 4).map(chip).join('') + (M.length > 4 ? '<span class="ch no"><span>외 ' + (M.length - 4) + '</span></span>' : '') + (x ? '<span class="tt">' + esc(x.rows[0].n + (x.rows.length > 1 ? ' 외 ' + (x.rows.length - 1) + '건' : '')) + '</span>' : '') + '</button>';
+    }
+    return '<section class="card"><div class="cal">' + h + '</div><div class="lg" aria-hidden="true">' + [['ok', '작성'], ['bl', '사전 작성'], ['bd', '미작성'], ['aw', '휴가 등'], ['no', '지연 업무', 'r'], ['no', '회신 대기 요청', 'w']].map(chip).join('') + '</div></section>' + (sel ? pickHtml(sel) : '<p class="empty">날짜를 누르면 해당 일자의 일지가 표시됩니다.</p>');
+  }
+  /** 달력에서 고른 날의 일지 */
+  function pickHtml(day) {
+    var I = S.I, L = onDay(day).filter(function (d) { return !S.who || d.by === S.who; }), can = I.me.can && !mineOn(day) && day <= last() && day >= add(I.today, -60) && (!S.who || S.who === I.me.n);
+    var no = day > I.today ? [] : I.people.filter(function (p) { return (!S.who || p.n === S.who) && act(p, day) && !L.some(function (d) { return d.by === p.n; }); });
+    return '<section class="card" id="pick"><div class="hd2 two" style="margin:0"><h2>' + ko(day) + '<small>' + (day === I.today ? '오늘' : off(day) ? '휴무일' : '') + (L.length ? (day === I.today || off(day) ? ' · ' : '') + '일지 ' + L.length + '건' : '') + '</small></h2>' + (L.length > 1 ? btn('data-pday="' + day + '"', '전체 인쇄', 'ghost sm') : '') + (can ? btn('data-write="' + day + '"', day > I.today ? '미리 작성' : '일지 작성', 'sm') : '') + '</div>' +
+      (I.me.top && no.length ? '<ul class="ps" style="margin-top:8px">' + no.map(function (p) { return '<li><b>' + esc(p.n + (p.pos ? ' ' + p.pos : '')) + '</b><small>' + esc(p.dept) + '</small><span class="g">' + (day === I.today && !off(day) && !away(p.n, day) ? tag('', '작성 전') : stateOf(p, day, null)) + '</span></li>'; }).join('') + '</ul>' : '') +
+      (L.length ? '' : '<p class="hint">' + (day > I.today ? '미리 작성한 일지가 없습니다.' : '작성된 일지가 없습니다.') + '</p>') + '</section>' + L.map(readHtml).join('');
+  }
+  /** 목록 보기: 날짜마다 묶음 */
+  function rowsHtml() {
+    var L = inMonth(S.ym), day = '', h = '';
+    L.forEach(function (d) { if (d.date !== day) { day = d.date; h += '<h3 class="mh">' + ko(day) + '<small>' + L.filter(function (x) { return x.date === day; }).length + '건</small></h3>'; } h += rowHtml(d); });
+    return '<section class="card">' + (h || '<p class="empty">' + ymKo(S.ym) + ' 일지가 없습니다.</p>') + '</section>';
   }
   function listHtml() {
-    var I = S.I, L = docs().filter(function (d) { return d.date.slice(0, 7) === S.ym && (!S.who || d.by === S.who); }), names = {}, st = statHtml();
-    docs().forEach(function (d) { names[d.by] = 1; });
-    return '<section class="card"><div class="dnav"><button type="button" class="ar" data-ym="-1" aria-label="이전 달">‹</button><h2>' + ymKo(S.ym) + '</h2><button type="button" class="ar" data-ym="1" aria-label="다음 달"' + (S.ym >= I.today.slice(0, 7) ? ' disabled' : '') + '>›</button>' +
+    var I = S.I, names = {}, st = statHtml(), vm = function (k, l) { return '<button type="button" data-vm="' + k + '" aria-pressed="' + (S.vm === k) + '">' + l + '</button>'; };
+    I.people.concat(docs().map(function (d) { return { n: d.by }; })).forEach(function (p) { names[p.n] = 1; });
+    return '<section class="card"><div class="dnav"><button type="button" class="ar" data-ym="-1" aria-label="이전 달">‹</button><h2>' + ymKo(S.ym) + '</h2><button type="button" class="ar" data-ym="1" aria-label="다음 달"' + (S.ym >= last().slice(0, 7) ? ' disabled' : '') + '>›</button>' +
+      '<div class="vm" role="group" aria-label="보기 방식">' + vm('cal', '달력') + vm('list', '목록') + '</div>' +
       (I.me.top ? '<select class="inp" id="who" aria-label="작성자 선택"><option value="">전체 작성자</option>' + Object.keys(names).sort().map(function (n) { return '<option' + (n === S.who ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>' : '') + btn('data-act="form"', '빈 양식 인쇄', 'ghost sm') + '</div></section>' +
-      (st ? '<section class="card"><h2>월별 작성 현황</h2>' + st + '</section>' : '') +
-      '<section class="card">' + (L.length ? L.map(function (d) {
-        var n = d.rows.filter(function (r) { return r.s === '지연'; }).length;
-        return '<div class="row"><button type="button" class="ro" data-open="' + esc(d.id) + '"><span class="no num">' + md(d.date) + '<small>' + esc(d.no) + '</small></span><span class="t"><b>' + (I.me.top ? esc(d.by) + ' · ' : '') + '실적 ' + d.rows.length + '건</b><small>' + esc(d.rows.map(function (r) { return r.n; }).join(', ').slice(0, 90)) + '</small></span><span class="m">' +
-          (n ? tag('bd', '지연 ' + n) : '') + (d.prob.length ? tag('wa', '문제 ' + d.prob.length) : '') + (d.ask.length ? tag('wa', '요청 ' + d.ask.length) : '') + (d.ord ? tag('bl', '지시') : '') + '</span></button>' + btn('data-print="' + esc(d.id) + '"', '인쇄', 'ghost sm', ' aria-label="' + md(d.date) + ' ' + esc(d.by) + ' 일지 인쇄"') + '</div>';
-      }).join('') : '<p class="empty">' + ymKo(S.ym) + ' 일지가 없습니다.</p>') + '</section>';
+      (S.vm === 'cal' ? calHtml() : rowsHtml()) + (st ? '<section class="card"><h2>월별 작성 현황</h2>' + st + '</section>' : '');
   }
   function viewHtml(d) {
     return '<button type="button" class="link" data-act="close">← ' + (S.tab === 'day' ? '현황으로' : '목록으로') + '</button><section class="card"><h2>' + esc(d.no + ' · ' + md(d.date) + ' ' + d.by) + '</h2><div class="acts">' + btn('data-print="' + d.id + '"', '인쇄', '') + (d.mine ? btn('data-act="edit"', '수정', 'ghost') : '') + (d.del ? btn('data-act="del"', '삭제', 'danger') : '') + '</div>' + ordHtml(d) + '</section><div class="paper" id="paper">' + fitDoc(d) + '</div>';
@@ -598,12 +680,13 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
   }
   function touch() { if (!S.dirty) { S.dirty = true; bar(); } keep(); }
   function focusRow(k, i) { var el = root.querySelector('[data-l="' + k + '"][data-i="' + i + '"]'); if (el) el.focus(); }
-  function pickDay(v) {   // 작성일자 바꾸기: 그 날 일지가 있으면 그것을 열고, 없으면 적던 내용을 그 날짜로
+  function pickDay(v, quick) {   // 작성일자 바꾸기: 그 날 일지가 있으면 그것을 열고, 없으면 적던 내용을 그 날짜로
     var f = S.F, m = v && mineOn(v);
-    if (!v || v > S.I.today) { $('fday').value = f.date; return; }
+    if (!v || v > last()) { $('fday').value = f.date; if (v) toast(ERR.future); return; }
     if (m ? m.id === f.id : f.date === v) return;
     if (m) { if (S.dirty && !confirm('작성 중인 내용이 있습니다. 지우고 ' + md(v) + ' 일지를 여시겠습니까?')) { $('fday').value = f.date; return; } drop(); openNew(v); }
-    else if (S.dirty || f.id) { if (f.id && !confirm(f.no + '의 작성일자를 ' + md(v) + '로 변경합니다. 계속하시겠습니까?')) { $('fday').value = f.date; return; } f.date = v; touch(); }
+    else if (f.id && (quick || v > S.I.today)) { if (S.dirty && !confirm('작성 중인 내용이 있습니다. 지우고 ' + md(v) + ' 일지를 작성하시겠습니까?')) { $('fday').value = f.date; return; } drop(); openNew(v); }   // 저장된 일지는 그대로 두고 새 일지
+    else if (S.dirty || f.id) { if (f.id && !confirm(f.no + '의 작성일자를 ' + md(v) + '로 변경합니다. 계속하시겠습니까?')) { $('fday').value = f.date; return; } f.date = v; stFix(f); touch(); }
     else openNew(v);
     render();
   }
@@ -622,7 +705,12 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
     if (x.tab) { if (x.tab === 'new' && !S.F && draft()) toast('저장하지 않은 내용을 불러왔습니다.'); return go(x.tab); }
     if (x.day != null) { S.day = x.day === '0' ? S.I.today : step(S.day, Number(x.day)); render(); return sync(); }
     if (x.goday) { S.day = x.goday; render(); sync(); return scrollTo(0, 0); }
-    if (x.ym) { S.ym = ymAdd(S.ym, Number(x.ym)); return loadMonth(); }
+    if (x.ym) { S.ym = ymAdd(S.ym, Number(x.ym)); S.sel = ''; return loadMonth(); }
+    if (x.cal) { S.sel = x.cal; var y = scrollY; render(); scrollTo(0, y); var pk = $('pick'), nb = root.querySelector('[data-cal="' + x.cal + '"]'); if (nb) nb.focus({ preventScroll: true }); if (pk && pk.getBoundingClientRect().top > innerHeight - 160) pk.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if (x.vm) { S.vm = x.vm; return render(); }
+    if (x.pick) return pickDay(x.pick, true);
+    if (x.pday) return print(onDay(x.pday).filter(function (d) { return !S.who || d.by === S.who; }));
+    if (x.fix) { if (S.F && S.dirty && S.F.id !== x.fix && !confirm('작성 중인 내용이 있습니다. 지우고 이 일지를 여시겠습니까?')) return; if (!S.F || S.F.id !== x.fix) { drop(); S.F = stFix(formOf(find(x.fix))); S.dirty = false; } return go('new'); }
     if (x.open) return go(S.tab === 'day' ? 'day' : 'list', x.open);
     if (x.write) { if (S.F && S.dirty && !confirm('작성 중인 내용이 있습니다. 지우고 ' + md(x.write) + ' 일지를 작성하시겠습니까?')) return; drop(); openNew(x.write); return go('new'); }
     if (x.print) return print([find(x.print)]);
@@ -643,7 +731,7 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
       case 'retry': S.err = ''; return start();
       case 'close': return go(S.tab === 'day' ? 'day' : 'list');
       case 'dclose': S.D = null; return dlg();
-      case 'edit': if (S.F && S.dirty && S.F.id !== S.id && !confirm('작성 중인 내용이 있습니다. 지우고 이 일지를 여시겠습니까?')) return; if (!S.F || S.F.id !== S.id) { drop(); S.F = formOf(find(S.id)); S.dirty = false; } return go('new');
+      case 'edit': if (S.F && S.dirty && S.F.id !== S.id && !confirm('작성 중인 내용이 있습니다. 지우고 이 일지를 여시겠습니까?')) return; if (!S.F || S.F.id !== S.id) { drop(); S.F = stFix(formOf(find(S.id))); S.dirty = false; } return go('new');
       case 'del': S.D = { k: 'del', id: S.id }; return dlg();
       case 'staff': S.D = { k: 'staff', L: S.I.people.filter(function (p) { return !p.to; }).map(function (p) { return { n: p.n, pos: p.pos, dept: p.dept, from: p.from }; }) }; return dlg();
       case 'pall': return print(onDay(S.day));
@@ -670,7 +758,7 @@ textarea.inp{padding:10px 12px;resize:vertical;line-height:1.5}
   }
   document.addEventListener('change', function (ev) {
     var t = ev.target;
-    if (t.id === 'day') { if (t.value && t.value <= S.I.today) { S.day = t.value; if (S.day < S.I.from && S.I.more) { S.ym = S.day.slice(0, 7); loadMonth(); } else render(); sync(); } return; }
+    if (t.id === 'day') { if (t.value && t.value <= last()) { S.day = t.value; if (S.day < S.I.from && S.I.more) { S.ym = S.day.slice(0, 7); loadMonth(); } else render(); sync(); } return; }
     if (t.id === 'who') { S.who = t.value; return render(); }
     if (t.id === 'fday') return pickDay(t.value);
     if (t.dataset.r === 's') { var r = S.F.rows[Number(t.dataset.i)]; r.s = t.value; if (r.s === '완료') r.d = ''; touch(); render(); focusCell('rows', t.dataset.i, r.s && r.s !== '완료' ? 'd' : 's'); }
