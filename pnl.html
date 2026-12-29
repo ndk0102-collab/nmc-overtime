@@ -240,6 +240,7 @@ table.fs tr.tot td{font-weight:800;border-top:2px solid var(--ink);background:#F
 table.fs tr.dim td{color:#9AA4AE}
 table.fs td.n0{color:#9AA4AE}
 table.fs td small,table.fs th small{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
+table.fs td small.tn{font-size:12.5px;font-weight:700;color:var(--accent);margin-top:1px} table.fs tr.l3 td small.tn{font-size:12px;font-weight:600}
 table.fs .neg,table.fs td.neg{color:var(--bad)}
 table.fs.cmp th:first-child,table.fs.cmp td:first-child{position:sticky;left:0;background:inherit;z-index:1}
 table.fs.cmp td:first-child{background:var(--panel)} table.fs.cmp th:first-child{background:#F4F6F8}
@@ -273,6 +274,8 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
 .paper .kpiline div{border:1px solid #c9ced6;border-radius:6px;padding:6px 8px}
 .paper .kpiline .k{font-size:10.5px;color:#555} .paper .kpiline .v{font-size:15px;font-weight:800;font-family:var(--f-num)}
 .paper .pbreak{page-break-before:always;break-before:page}
+.paper table.rep small.tn{display:block;font-size:10px;font-weight:600;color:#1E5AA8;font-family:var(--f-num)} .paper table.rep.nw small.tn{font-size:9px;letter-spacing:-.02em} .paper table.rep tr.l3 td{font-size:10.5px;color:#444;padding-top:2px;padding-bottom:2px}
+.paper table.rep.pl td{padding-top:2px;padding-bottom:2px} .paper table.rep.pl tr.l3 td{padding-top:1px;padding-bottom:1px} .paper .rep-verdict{padding:7px 12px;margin:6px 0;font-size:14px} .paper .kpiline{margin:6px 0 0} .paper .rnote{break-inside:avoid;page-break-inside:avoid} .paper .hk{padding-bottom:84px;margin-bottom:-84px;break-inside:avoid;page-break-inside:avoid}
 .paper .rnote{font-size:10.5px;color:#555;margin:4px 0 0}
 .set-row input#signIn{width:min(100%,280px);text-align:left;font-family:inherit}
 .paper table.rep.nw td,.paper table.rep.nw th{white-space:nowrap;font-size:10.5px;padding:4px 5px}
@@ -691,6 +694,21 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     return { label: Number(first.slice(5)) + '~' + Number(ym.slice(5)) + '월', r: sumR(rs), n: rs.length, from: first };
   }
 
+  /* ── 판매 톤수 (v231): 표 줄의 kg = 칸마다 그 매출액에 해당하는 출고 kg. 화면 · 인쇄는 금액 아래 '159.2톤', 엑셀은 오른쪽 칸 ── */
+  var TKEYS = { chip: ['nm', 'lok'], sbr: ['s57', 's23', 's12', 'mibun'], bun: ['cord', 'bead'] };
+  function kgOf(r, ks) { var s = 0; ks.forEach(function (k) { s += num(r.q && r.q[k]); }); return s; }
+  function tonTxt(kg, diff) {
+    var a = Math.abs(kg), sg = kg < 0 ? '−' : diff ? '+' : '', t = Math.round(a / 100) / 10;
+    if (a < 0.5) return diff ? '0톤' : '';
+    if (a < 1000) return sg + comma(a) + 'kg';
+    return sg + (t >= 1000 ? comma(Math.floor(t)) + '.' + Math.round((t % 1) * 10) : t.toFixed(1)) + '톤';
+  }
+  function tonSm(r, i) {
+    if (!r.kg || r.kg[i] == null) return '';
+    var t = typeof r.kg[i] === 'number' ? tonTxt(r.kg[i], r.kd === i) : String(r.kg[i]);
+    return t ? '<small class="tn">' + t.split('\n').map(esc).join('<br>') + '</small>' : '';
+  }
+
   /* ── 표 그리기 ── */
   function tblHtml(sp, cls) {
     var h = '<div class="tw"><table class="fs' + (cls ? ' ' + cls : '') + '"><thead><tr>' + sp.head.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr></thead><tbody>';
@@ -698,7 +716,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
       h += '<tr' + (r.k ? ' class="' + r.k + '"' : '') + '>' + r.c.map(function (v, i) {
         if (i === 0) return '<td>' + esc(v) + (r.tag ? ' <span class="tag ' + r.tag[1] + '">' + esc(r.tag[0]) + '</span>' : '') + (r.sm ? '<small>' + esc(r.sm) + '</small>' : '') + '</td>';
         var neg = typeof v === 'number' && Math.round(v) < 0, zero = v == null || v === '' || (typeof v === 'number' && Math.round(v) === 0);
-        return '<td' + (neg ? ' class="neg"' : zero ? ' class="n0"' : '') + '>' + esc(cellTxt(v)) + (r.star && r.star.indexOf(i) >= 0 ? '*' : '') + '</td>';
+        return '<td' + (neg ? ' class="neg"' : zero ? ' class="n0"' : '') + '>' + esc(cellTxt(v)) + (r.star && r.star.indexOf(i) >= 0 ? '*' : '') + tonSm(r, i) + '</td>';
       }).join('') + '</tr>';
     });
     return h + '</tbody></table></div>' + (sp.note ? '<p class="basis">' + esc(sp.note) + '</p>' : '');
@@ -708,18 +726,27 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
   function loadingHtml(t) { return '<p class="loading">' + esc(t || '조회 중…') + '</p>'; }
 
   /* ── 손익계산서 ── */
-  function plSpec(ym, r, pr, yt) {
+  function plSpec(ym, r, pr, yt, brief) {
     var rows = [], yr = yt && yt.r;
-    function add(lbl, f, k, tag, sm, always) {
+    function add(lbl, f, k, tag, sm, always, tk) {
       var c = f(r), p = pr ? f(pr) : null, y = yr ? f(yr) : null;
       if (!always && !Math.round(c) && !Math.round(p || 0) && !Math.round(y || 0)) return;
-      rows.push({ c: [lbl, c, r.total ? pctTxt(c, r.total) : '', p, p == null ? null : c - p, y], k: k, tag: tag, sm: sm });
+      var row = { c: [lbl, c, r.total ? pctTxt(c, r.total) : '', p, p == null ? null : c - p, y], k: k, tag: tag, sm: sm };
+      if (tk) { var g = kgOf(r, tk), gp = pr ? kgOf(pr, tk) : null, gy = yr ? kgOf(yr, tk) : null; row.kg = [null, g, null, gp, gp == null ? null : g - gp, gy]; row.kd = 4; }
+      rows.push(row);
+    }
+    /** 매출 한 묶음: 합계 줄 + 제품별 줄(금액 · 톤수) + 출고 기록 없이 장부에만 있는 매출 */
+    function sale(lbl, g, f) {
+      add(lbl, f, 'l2', null, null, true, TKEYS[g]);
+      if (brief && g !== 'chip') return;   // 인쇄본은 한 장에 들어가게 칼라칩만 제품별로 (나머지는 바로 뒤 '매출 보고 — 부문별'에)
+      TKEYS[g].forEach(function (k) { add(ITEM_NM[k], function (x) { return num(x.sales[k]); }, 'l3', null, null, !!(num(r.q[k]) || (pr && num(pr.q[k])) || (yr && num(yr.q[k]))), [k]); });
+      add('장부에만 있는 매출 (톤수 없음)', function (x) { return num(x.x[g]); }, 'l3');
     }
     var part = r.frac < 1 ? '1~' + Math.round(r.frac * daysIn(ym)) + '일분' : '';
     add('Ⅰ. 매출액', function (x) { return x.total; }, 'l1', null, null, true);
-    add('칼라칩', function (x) { return x.eSales; }, 'l2', null, null, true);
-    add('SBR 고무분말', function (x) { return x.sbrSales; }, 'l2', null, null, true);
-    add('분철 (타이어 코드 · 비드)', function (x) { return x.bunSales; }, 'l2', null, null, true);
+    sale('칼라칩', 'chip', function (x) { return x.eSales; });
+    sale('SBR 고무분말', 'sbr', function (x) { return x.sbrSales; });
+    sale('분철 (타이어 코드 · 비드)', 'bun', function (x) { return x.bunSales; });
     add('시공', function (x) { return x.sSales; }, 'l2', null, null, true);
     add('기타', function (x) { return x.oSales; }, 'l2');
     add('Ⅱ. 변동비', function (x) { return x.mat; }, 'l1', ['추정', 'est'], null, true);
@@ -739,7 +766,8 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     add('Ⅷ. 약정 원금 상환', function (x) { return x.principal; }, 'l1', null, part, true);
     add('Ⅸ. 원리금 상환 후 잉여금 (Ⅶ − Ⅷ)', function (x) { return x.left; }, 'fin', null, null, true);
     var pm = Number(prevYM(ym).slice(5));
-    return { head: ['과목', '당월', '매출 대비', '전월<small>' + pm + '월</small>', '증감', '누계<small>' + esc(yt ? yt.label : '-') + '</small>'], rows: rows };
+    return { head: ['과목', '당월', '매출 대비', '전월<small>' + pm + '월</small>', '증감', '누계<small>' + esc(yt ? yt.label : '-') + '</small>'], rows: rows,
+      kc: [[1, '당월 판매량 (톤)'], [3, '전월 판매량 (톤)'], [5, '누계 판매량 (톤)']] };
   }
   function kpiHtml(r, pr) {
     function tile(k, v, d, cls) { return '<div class="kpi' + (cls ? ' ' + cls : '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + esc(won(v)) + '</div><div class="d">' + d + '</div></div>'; }
@@ -770,7 +798,9 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     var own = mt.ownG ? Object.keys(mt.ownG).filter(function (g) { return mt.ownG[g]; }).map(function (g) { return g + ' ' + comma(mt.ownG[g]) + ' kg'; }).join(' · ') : (mt.ownKg ? comma(mt.ownKg) + ' kg' : '');
     if (own) a.push('남명(자사 시공) 출고 ' + own + ' 제외');
     if (mt.unmapped && mt.unmapped.length) a.push('손익 품목에 없는 출고 ' + mt.unmapped.length + '건 제외');
-    a.push('변동비 · 고정비 = 기준 설정의 추정값');
+    a.push('톤수 = 출고 실적(자사 시공 제외)');
+    a.push('변동비 = 기준 설정의 추정값');
+    a.push('고정비 = 기준 설정의 월평균(실제 전표 아님, 처음 값은 2026년 1~10월 통장 평균)');
     a.push('인건비 = ' + (r.lab.pay ? '급여대장 ' + r.lab.pay.n + '명 지급합계' + (r.lab.pay.partial ? '(이 달 지금까지)' : '') : '설정값'));
     if (r.frac < 1) a.push('진행 중인 달: 고정비 · 이자 · 원금은 ' + Math.round(r.frac * daysIn(ym)) + '/' + daysIn(ym) + '일분');
     a.push('부가세 제외 공급가액');
@@ -778,9 +808,10 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
   }
   function segSpec(r) {
     var rows = [], sh = Math.round(num(S.epdmShare) * 100);
-    function seg(n, s, mt, f, l, k) { rows.push({ c: [n, s, mt, s - mt, f, l, s ? pctTxt(l, s) : ''], k: k }); }
-    seg('칼라칩', r.eSales, r.eMat, r.fE, r.eLeft);
-    seg('폐타이어 (SBR 고무분말 · 분철)', r.tSales, r.tMat, r.fT, r.tLeft);
+    function seg(n, s, mt, f, l, k, kg) { rows.push({ c: [n, s, mt, s - mt, f, l, s ? pctTxt(l, s) : ''], k: k, kg: kg ? [null, kg] : null }); }
+    var gS = tonTxt(kgOf(r, TKEYS.sbr)), gB = tonTxt(kgOf(r, TKEYS.bun));
+    seg('칼라칩', r.eSales, r.eMat, r.fE, r.eLeft, '', kgOf(r, TKEYS.chip));
+    seg('폐타이어 (SBR 고무분말 · 분철)', r.tSales, r.tMat, r.fT, r.tLeft, '', [gS ? '고무분말 ' + gS : '', gB ? '분철 ' + gB : ''].filter(Boolean).join('\n'));
     seg('시공', r.sSales, r.sMat, 0, r.sLeft);
     if (Math.round(r.oSales)) seg('기타', r.oSales, 0, 0, r.oLeft);
     seg('합계', r.total, r.mat, r.F, r.op, 'fin');
@@ -982,10 +1013,11 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
       var r = resOf(k), b = 0; buysOf(m).forEach(function (e) { b += e.supply; }); buyT += b;
       if (!hasData(m, r)) { rows.push({ c: [lb, '기록 없음', '', '', '', '', '', '', '', b || ''], k: 'dim' }); return; }
       rs.push(r);
-      rows.push({ c: [lb + (r.frac < 1 ? ' (진행 중)' : ''), r.eSales, r.sbrSales, r.bunSales, r.sSales + r.oSales, r.total, r.op, pctTxt(r.op, r.total), r.left, b] });
+      rows.push({ c: [lb + (r.frac < 1 ? ' (진행 중)' : ''), r.eSales, r.sbrSales, r.bunSales, r.sSales + r.oSales, r.total, r.op, pctTxt(r.op, r.total), r.left, b], kg: [null, kgOf(r, TKEYS.chip), kgOf(r, TKEYS.sbr), kgOf(r, TKEYS.bun)] });
     });
-    if (rs.length) { var T = sumR(rs); rows.push({ c: ['합계 (' + rs.length + '개월)', T.eSales, T.sbrSales, T.bunSales, T.sSales + T.oSales, T.total, T.op, pctTxt(T.op, T.total), T.left, buyT], k: 'fin' }); }
-    return { head: ['월', '칼라칩', 'SBR 고무분말', '분철', '시공 · 기타', '매출액', '영업이익', '이익률', '잉여금', '매입 (장부)'], rows: rows, rs: rs };
+    if (rs.length) { var T = sumR(rs); rows.push({ c: ['합계 (' + rs.length + '개월)', T.eSales, T.sbrSales, T.bunSales, T.sSales + T.oSales, T.total, T.op, pctTxt(T.op, T.total), T.left, buyT], k: 'fin', kg: [null, kgOf(T, TKEYS.chip), kgOf(T, TKEYS.sbr), kgOf(T, TKEYS.bun)] }); }
+    return { head: ['월', '칼라칩', 'SBR 고무분말', '분철', '시공 · 기타', '매출액', '영업이익', '이익률', '잉여금', '매입 (장부)'], rows: rows, rs: rs,
+      kc: [[1, '칼라칩 판매량 (톤)'], [2, 'SBR 고무분말 판매량 (톤)'], [3, '분철 판매량 (톤)']] };
   }
   function barsHtml(ym) {
     var list = trendList(ym).filter(function (k) { return MD[k] && hasData(MD[k], resOf(k)); });
@@ -1486,7 +1518,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
       h += '<tr' + (r.k ? ' class="' + r.k + '"' : '') + '>' + r.c.map(function (v, i) {
         if (i === 0) return '<td class="l' + (r.k === 'l2' ? ' ind' : r.k === 'l3' ? ' ind2' : '') + '">' + esc(v) + (r.tag ? ' (' + esc(r.tag[0]) + ')' : '') + '</td>';
         var neg = typeof v === 'number' && Math.round(v) < 0;
-        return '<td style="text-align:right"' + (neg ? ' class="neg"' : '') + '>' + esc(cellTxt(v)) + (r.star && r.star.indexOf(i) >= 0 ? '*' : '') + '</td>';
+        return '<td style="text-align:right"' + (neg ? ' class="neg"' : '') + '>' + esc(cellTxt(v)) + (r.star && r.star.indexOf(i) >= 0 ? '*' : '') + tonSm(r, i) + '</td>';
       }).join('') + '</tr>';
     });
     return h + '</tbody></table>' + (sp.note ? '<p class="rnote">' + esc(sp.note) + '</p>' : '');
@@ -1501,14 +1533,14 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     var made = new Date().toLocaleDateString('ko-KR');
     var h = '<div class="rep-head"><div><h2 class="rep-title">남명 ' + esc(fmtYM(ym)) + ' 월간 보고서</h2><p class="hint">주식회사 남명 · 작성일 ' + esc(made) + ' · 단위: 원 (부가세 제외 공급가액)</p></div>' +
       '<table class="appr"><tr><th class="side" rowspan="2">결재</th>' + signList().map(function (s) { return '<th>' + esc(s) + '</th>'; }).join('') + '</tr><tr>' + signList().map(function () { return '<td></td>'; }).join('') + '</tr></table></div>';
-    function sec(t, body, brk) { n++; return '<h3' + (brk ? ' class="pbreak"' : '') + '>' + n + '. ' + esc(t) + '</h3>' + body; }
+    function sec(t, body, brk) { n++; return '<div class="hk' + (brk ? ' pbreak' : '') + '"><h3>' + n + '. ' + esc(t) + '</h3></div>' + body; }
     if (hasData(m, r)) {
       var yt = ytdOf(ym);
       h += '<p class="rep-verdict">' + esc(verdictOf(r, ym)) + '</p>';
       h += '<div class="kpiline">' + [['매출액', r.total, ''], ['영업이익', r.op, pctTxt(r.op, r.total)], ['이자 차감 후 이익', r.opi, ''], [r.left >= 0 ? '원리금 상환 후 잉여금' : '원리금 상환 부족액', r.left, '']].map(function (k) {
         return '<div><div class="k">' + esc(k[0]) + (k[2] ? ' (' + esc(k[2]) + ')' : '') + '</div><div class="v">' + esc(cm(k[1])) + '</div></div>';
       }).join('') + '</div>';
-      h += sec('손익계산서', repTable(plSpec(ym, r, pr, yt)) + '<p class="rnote">' + esc(basisTxt(m, r, ym)) + '</p>');
+      h += sec('손익계산서', repTable(plSpec(ym, r, pr, yt, true), 'pl') + '<p class="rnote">' + esc(basisTxt(m, r, ym)) + '</p>');
       h += sec('부문별 손익', repTable(segSpec(r)));
       h += sec('매출 보고 — 부문별', repTable(saleSpec(r, pr)));
       if (SD[y]) h += sec('매출 보고 — 업체별', repTable(custSpec(ym, r, m, SD[y])));
@@ -1528,15 +1560,30 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     if (window[g]) return Promise.resolve();
     return new Promise(function (res, rej) { var sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = function () { sc.remove(); rej(new Error('lib')); }; document.head.appendChild(sc); });
   }
+  /** PDF의 빈 쪽 지우기: 표가 쪽 끝에서 딱 끝나면 다음 묶음의 '새 쪽에서 시작'과 겹쳐 빈 쪽이 생김 */
+  function dropBlank(pdf, cv, ps) {
+    try {
+      var ph = Math.floor(cv.width * ps.inner.ratio), n = Math.ceil(cv.height / ph), x = cv.getContext('2d');
+      for (var p = n - 1; p > 0; p--) {
+        var h = Math.min(ph, cv.height - p * ph), y0 = p * ph + Math.min(12, h - 1), ink = false;   // 앞쪽 표의 아래 선이 넘어온 몇 줄은 빈 것으로
+        for (var y = y0; y < p * ph + h && !ink; y += 60) {
+          var d = x.getImageData(0, y, cv.width, Math.min(60, p * ph + h - y)).data;
+          for (var i = 0; i < d.length; i += 12) if (d[i] < 235 || d[i + 1] < 235 || d[i + 2] < 235) { ink = true; break; }
+        }
+        if (!ink && pdf.internal.getNumberOfPages() > p) pdf.deletePage(p + 1);
+      }
+    } catch (e) {}
+  }
   function makePdf(ym) {
+    var CV = null, PS = null;
     var name = '남명_월간보고서_' + ym + '.pdf';
     return loadLib('lib/html2pdf.bundle.min.js', 'html2pdf').then(function () {
       var sy = window.scrollY; window.scrollTo(0, 0);
       var holder = document.createElement('div'); holder.style.cssText = 'position:absolute;left:0;top:0;width:740px;z-index:-1;background:#fff';
       var paper = document.createElement('div'); paper.className = 'paper'; paper.style.cssText = 'box-shadow:none;max-width:none;min-width:0;width:740px;margin:0;padding:20px 22px';
       paper.innerHTML = buildPaper(ym); holder.appendChild(paper); document.body.appendChild(holder);
-      return html2pdf().set({ margin: [8, 6, 8, 6], image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'h3', '.rep-head', '.kpiline'] } })
-        .from(paper).outputPdf('blob').then(function (blob) { holder.remove(); window.scrollTo(0, sy); return { blob: blob, name: name }; }, function (e) { holder.remove(); window.scrollTo(0, sy); throw e; });
+      return html2pdf().set({ margin: [8, 6, 8, 6], image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.hk', '.rnote', '.rep-head', '.kpiline'] } })
+        .from(paper).toPdf().get('canvas').then(function (cv) { CV = cv; }).get('pageSize').then(function (ps) { PS = ps; }).get('pdf').then(function (pdf) { dropBlank(pdf, CV, PS); }).outputPdf('blob').then(function (blob) { holder.remove(); window.scrollTo(0, sy); return { blob: blob, name: name }; }, function (e) { holder.remove(); window.scrollTo(0, sy); throw e; });
     });
   }
   function makeXlsx(ym) {
@@ -1547,7 +1594,8 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
       var thin = { style: 'thin', color: { argb: 'FFC9CED6' } }, B = { top: thin, left: thin, bottom: thin, right: thin };
       function put(ws, row, title, sp) {
         ws.getCell(row, 1).value = title; ws.getCell(row, 1).font = { bold: true, size: 12, color: { argb: 'FF1F3864' } }; row++;
-        sp.head.forEach(function (hd, i) {
+        var kc = sp.kc || [], n0 = sp.head.length;
+        sp.head.concat(kc.map(function (x) { return x[1]; })).forEach(function (hd, i) {
           var c = ws.getCell(row, i + 1); c.value = hd.replace(/<small>/g, ' ').replace(/<[^>]+>/g, '');
           c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F3864' } };
           c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; c.border = B;
@@ -1565,13 +1613,19 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
             if (rw.k === 'fin') { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF1F5' } }; c.border = { top: { style: 'medium' }, left: thin, bottom: { style: 'medium' }, right: thin }; }
             if (rw.k === 'dim' || rw.k === 'l3') c.font = { color: { argb: 'FF777777' } };
           });
+          kc.forEach(function (x, j) {
+            var c = ws.getCell(row, n0 + 1 + j), v = rw.kg && typeof rw.kg[x[0]] === 'number' && Math.round(rw.kg[x[0]]) ? Math.round(rw.kg[x[0]]) / 1000 : null;
+            c.value = v; c.numFmt = '#,##0.0;[Red]-#,##0.0'; c.border = B; c.alignment = { horizontal: 'right', vertical: 'middle' };
+            if (rw.k === 'l1' || rw.k === 'subt' || rw.k === 'fin' || rw.k === 'tot') c.font = { bold: true };
+            if (rw.k === 'dim' || rw.k === 'l3') c.font = { color: { argb: 'FF777777' } };
+          });
           row++;
         });
         if (sp.note) { ws.getCell(row, 1).value = sp.note; ws.getCell(row, 1).font = { size: 9, color: { argb: 'FF666666' } }; row++; }
         return row + 1;
       }
       function sheet(nm, cols) { var ws = wb.addWorksheet(nm, { pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } }); ws.columns = cols.map(function (w) { return { width: w }; }); return ws; }
-      var ws1 = sheet('손익계산서', [38, 17, 11, 17, 16, 18, 12]), row = 1;
+      var ws1 = sheet('손익계산서', [38, 17, 11, 17, 16, 18, 12, 12, 12]), row = 1;
       ws1.getCell(1, 1).value = '남명 ' + fmtYM(ym) + ' 손익계산서 (단위: 원, 부가세 제외)'; ws1.getCell(1, 1).font = { bold: true, size: 14 }; row = 3;
       if (hasData(m, r)) {
         ws1.getCell(2, 1).value = verdictOf(r, ym);
@@ -1587,7 +1641,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
         r3 = put(ws3, r3, fmtYM(ym) + ' 업체별 매입', buyVendSpec(rows));
         var sub = buySubSpec(rows); if (sub) put(ws3, r3, fmtYM(ym) + ' 세부 항목별 매입', sub);
       } else ws3.getCell(1, 1).value = fmtYM(ym) + ' 매입 장부에 기록이 없습니다.';
-      var ws4 = sheet('월별 추이', [16, 15, 15, 15, 15, 16, 16, 10, 16, 16]), r4 = put(ws4, 1, y + '년 월별 추이', trendSpec(ym)), lt = loanTxt(ym);
+      var ws4 = sheet('월별 추이', [16, 15, 15, 15, 15, 16, 16, 10, 16, 16, 13, 13, 13]), r4 = put(ws4, 1, y + '년 월별 추이', trendSpec(ym)), lt = loanTxt(ym);
       if (lt) ws4.getCell(r4, 1).value = lt;
       return wb.xlsx.writeBuffer().then(function (buf) { return { blob: new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name: name }; });
     });
