@@ -1530,7 +1530,7 @@ kbd.kk { display: inline-block; font: 700 11px/1.5 var(--mono); padding: 0 6px; 
           <h3><span class="no">2</span>디자인 선택 <small>상상 펼치기</small></h3>
           <p class="lead">도면을 열거나 「상상 펼치기」를 누르면 「상상 펼치기」 창이 뜹니다. 바닥 모양과 기둥 자리를 읽어, 바닥 전체를 한 장의 그림으로 짠 도안을 한 번에 여러 장 보여 드립니다.</p>
           <ol>
-            <li>왼쪽에서 <b>추천 테마</b>(우주 · 바다 · 사막 · 나무 · 자연 · 꽃 · 하늘 · 동물 · 전통 문양 · 무늬 · 놀이길 · 운동)를 하나 고르면 그 테마 안에서 서로 다른 도안을 여러 장 보여 드립니다. <span class="ui">전체</span>는 테마마다 한 장씩입니다. <span class="ui pri">다음 도안</span>으로 더 보고, 앞에서 본 것은 <span class="ui">이전 도안</span>으로 돌아갑니다.</li>
+            <li>왼쪽에서 <b>추천 테마</b>(우주 · 바다 · 사막 · 나무 · 자연 · 꽃 · 하늘 · 동물 · 공룡 · 음식 · 숫자와 글자 · 계절과 축제 · 전통 문양 · 무늬 · 이어지는 타일 · 둥근 무늬 · 놀이길 · 운동)를 하나 고르면 그 테마 안에서 서로 다른 도안을 여러 장 보여 드립니다. <span class="ui">전체</span>는 테마마다 한 장씩입니다. <span class="ui pri">다음 도안</span>으로 더 보고, 앞에서 본 것은 <span class="ui">이전 도안</span>으로 돌아갑니다.</li>
             <li>그 아래에서 <b>시공 조건</b>(가장 좁은 폭 · 배합 수 · 난이도)과 색을 정하면 그 조건에 맞는 도안만 나옵니다.</li>
             <li><b>그대로 둘 구역은 빼고 펼칠 수 있습니다.</b> 창 왼쪽 「펼칠 자리」 도면에서 구역을 누르면 자물쇠가 붙고, 그 구역의 색과 무늬는 건드리지 않습니다. 다시 누르면 넣습니다. 도면에서 구역을 누른 뒤 오른쪽의 「상상 펼치기」에서 빼기를 켜도 같습니다.</li>
             <li>그림을 누르면 크게 보입니다. <span class="ui">배치 바꾸기</span>와 색 단추로 바꿔 본 뒤 <span class="ui pri">이 디자인으로 시작</span>을 누릅니다.</li>
@@ -5644,7 +5644,7 @@ function nmcQr(text){let D=[...new TextEncoder().encode(text)],T=[0,[10,[[1,16]]
     let s=0,dk=0;for(let t=0;t<2;t++)for(let i=0;i<N;i++){let run=0,l=-1,w=0;for(let j=0;j<N;j++){let b=t?A[j][i]:A[i][j];t||(dk+=b);b===l?(run++,run===5?s+=3:run>5&&s++):(l=b,run=1);w=(w<<1|b)&2047;j>9&&(w===1488||w===93)&&(s+=40)}}for(let i=1;i<N;i++)for(let j=1;j<N;j++){let b=A[i][j];b===A[i-1][j]&&b===A[i][j-1]&&b===A[i-1][j-1]&&(s+=3)}s+=Math.floor(Math.abs(dk*20-N*N*10)/(N*N))*10;(!best||s<best.s)&&(best={s,A})}return best.A}
 function nmcQrDraw(c,t){let A=nmcQr(t);if(!A)return!1;let n=A.length+8,k=6,o=4*k;c.width=c.height=n*k;let g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.fillStyle="#1e2430";A.forEach((r,i)=>r.forEach((b,j)=>{b&&g.fillRect(o+j*k,o+i*k,k,k)}));return!0}
 /* 도안 만들기. 따로 도는 계산 창(Worker)에 글자 그대로 넘기므로 바깥 이름을 쓰지 않음. PC = 다각형 계산, HEX = 배합 → 화면 색, VZ = 색면 계산(nmcVz) */
-function nmgEngine(PC,HEX,VZ){
+function nmgEngine(PC,HEX,VZ,PL){
 /* ── 상상 펼치기 도안(v197, 2026-12-26) ──
    바닥 모양을 먼저 읽고(nmgStage), 그 위에 높낮이 · 흐름 · 겹침으로 큰 색면을 짬(nmgFam). 색은 NM 22색을 섞은 단계 색(nmgPal).
    여러 안을 만들어 재어 보고 가장 균형 잡힌 것만 보여 줌(nmgPick) */
@@ -5791,7 +5791,7 @@ function nmgScore(S,pal,F,de,al){let{L,ids}=nmgRas(S,pal),{GW,GH,h}=S,N=GW*GH,K=
   let s=100,sz=[(F.sz||[6])[0],((F.sz||[6,30])[1])*Math.max(.8,Math.min(1.8,S.A/250))];s-=Math.max(0,mx-(F.mx||.56))*150;s-=em*(F.em??85);s-=Math.min(9,mg*.45)+Math.max(0,tiny-(F.dot||9))*1.2;faces<sz[0]&&(s-=(sz[0]-faces)*5);faces>sz[1]&&(s-=(faces-sz[1])*1.2);S.nc>3&&used>3&&!F.na&&(aa<.02&&(s-=9),aa>.3&&(s-=(aa-.3)*90));s-=len?lo/(len/h/.8)*45:30;md<13&&(s-=(13-md)*2);used<Math.min(S.nc,3)&&(s-=30);used<S.nc&&(s-=(S.nc-used)*3);
   return{s,mp,faces,tiny,mg,em,mx,aa,md,len,used}}
 /* 여러 씨앗으로 짜 보고 점수가 좋은 차례로 */
-function nmgTry(S,F,v,pal,o){let R=[],t0=performance.now();for(let g=0;g<o.n;g++){if(R.length>1&&performance.now()-t0>(o.ms||260))break;S.set(o.seed+g*7919,o.w,o.c);let ok=0;try{ok=F.go(S,v)}catch(e){R.err=String(e&&e.stack||e).slice(0,400);continue}if(!ok||!S.out.length)continue;let r=nmgScore(S,pal,F,o.de,o.al);r.g=g;r.out=S.out.map(l=>({k:nmgMx(pal,l.k,r.mp),f:l.f,ko:l.ko,o:l.o,oc:l.oc}));r.base=nmgMx(pal,S.base,r.mp);r.tip=S.tip;R.push(r)}return R.sort((a,b)=>b.s-a.s)}
+function nmgTry(S,F,v,pal,o){let R=[],t0=performance.now();for(let g=0;g<o.n;g++){if(R.length>1&&performance.now()-t0>(o.ms||260))break;S.set(o.seed+g*7919,o.w,o.c);S.pal=pal;let ok=0;try{ok=F.go(S,v)}catch(e){R.err=String(e&&e.stack||e).slice(0,400);continue}if(!ok||!S.out.length)continue;let r=nmgScore(S,pal,F,o.de,o.al);r.g=g;r.out=S.out.map(l=>({k:nmgMx(pal,l.k,r.mp),f:l.f,ko:l.ko,o:l.o,oc:l.oc}));r.base=nmgMx(pal,S.base,r.mp);r.tip=S.tip;R.push(r)}return R.sort((a,b)=>b.s-a.s)}
 /* 가장 나은 셋을 시공 조건까지 재어(nmgEz) 다시 줄 세움 */
 function nmgPick(S,F,v,pal,o){let R=nmgTry(S,F,v,pal,o);if(!R.length)return R;let T=R.slice(0,o.top||3);for(let r of T){r.ez=nmgEz(S,r,pal,o.w);r.s0=r.s;r.s-=Math.min(40,r.ez.nar/S.A*420)}T.sort((a,b)=>b.s-a.s);T.err=R.err;return T}
 /* ── 도안 묶음 ── 저마다 바닥을 읽은 자리(S)를 받아 아래에서 위로 색면을 쌓음.
@@ -6029,6 +6029,93 @@ nmgF("track","둘레 트랙","운동","두세 줄 레인이 한 바퀴 이어지
 nmgF("target","과녁 놀이판","운동","던지고 뛰어 맞히는 둥근 과녁들입니다",{vs:2,sz:[9,50]},(S,v)=>{let n=S.nc,dk=v===1,R=Math.min(S.dm*.94,S.u*.36),K=S.comp?nmgPack(S,{n:4,r:[R,Math.max(S.wm*3.4,R*.45)],gap:S.wm*1.3,in:.98,far:.1}):S.nodes(7,1.25,.74).map(q=>[q[0],q[1],q[2]*.9]);if(K.length<2)return 0;n>=5?nmgSea(S,dk?[5,4]:[0,1],S.r(0,3.1),.1):S.base=dk?5:0;K.forEach(([x,y,r],i)=>{S.nw();let m=nmgClamp(Math.floor(r/(S.wm*1.35)),2,4),w=r/m,C=n>=5?(i%2?[3,0,"a",0]:[4,0,3,"a"]):n===4?[4,0,"a",0]:[4,0,4,0];dk&&(C=n>=5?(i%2?[2,5,"a",5]:[3,0,2,"a"]):[2,0,"a",0]);for(let j=0;j<m;j++)S.add(j===m-1?"a":C[j]==="a"?4:C[j],nmgCi(x,y,r-j*w),j===m-1?"과녁 가운데":"과녁 고리")});return 1});
 nmgF("speed","스피드 라인","운동","길이가 다른 둥근 띠가 달리듯 스쳐 지나갑니다",{vs:3,sz:[8,44],mx:.66},(S,v)=>{let n=S.nc,dk=v===1,w=nmgClamp(S.gu*.062,S.wm*1.5,1.25),gp=Math.max(S.wm*.95,w*.72),q=v===2?S.sg()*.55:S.comp?(S.wide?0:Math.PI/2):0,c=Math.cos(q),s=Math.sin(q),far=S.far,C=n>=5?(dk?[4,3,2,"a"]:[2,3,4,"a"]):n===4?[2,4,"a"]:[3,"a"];S.base=dk?5:0;let rows=Math.ceil(far/(w+gp)),z=0,put=(b0,axis)=>{let a=-far+S.r(0,S.gu*.6);while(a<far){let l=S.gu*S.pick([.16,.3,.45,.7]),k=C[(z++*3+Math.floor(S.R()*2))%C.length],P=[[a,b0],[a+l,b0]].map(p=>axis?[p[1],p[0]]:[p[0]*c-p[1]*s,p[0]*s+p[1]*c]);let mid=[(P[0][0]+P[1][0])/2,(P[0][1]+P[1][1])/2],near=0;for(let u=0;u<=1;u+=.1)S.dd(P[0][0]+(P[1][0]-P[0][0])*u,P[0][1]+(P[1][1]-P[0][1])*u)>0&&near++;near>1&&S.add(k,nmgCap(P,w),"달리는 띠");a+=l+w+Math.max(gp,S.gu*S.r(.06,.16))}};for(let j=-rows;j<=rows;j++)put(j*(w+gp),0);return S.out.length>5?1:0});
 nmgF("circuit","순환 운동 마당","운동","넓은 자리마다 둥근 마당을 두고 길로 이었습니다",{vs:2,sz:[7,40]},(S,v)=>{let n=S.nc,dk=v===1,w=nmgClamp(S.dm*.27,S.wm*1.9,1.7),K=[];n>=5?nmgSea(S,dk?[5,4]:[0,1],S.r(0,3.1),.1):S.base=dk?5:0;let P=[];if(S.comp){let a=S.W/2,b=S.H/2,r=S.M*.17,g=r+S.wm*1.2;K=[[-a+g,-b+g,r],[a-g,-b+g,r],[a-g,b-g,r],[-a+g,b-g,r]];if(S.asp>1.35){let t=S.wide;K.splice(2,0,...[]);K=t?[[-a+g,-b+g,r],[0,-b+g,r*.86],[a-g,-b+g,r],[a-g,b-g,r],[0,b-g,r*.86],[-a+g,b-g,r]]:[[-a+g,-b+g,r],[a-g,-b+g,r],[a-g,0,r*.86],[a-g,b-g,r],[-a+g,b-g,r],[-a+g,0,r*.86]]}K=K.filter(q=>S.dd(q[0],q[1])>r*.5);if(K.length<4)return 0;P=[nmgRR(-a+g,-b+g,a-g,b-g,r*.8)];P[0].cl=1}else{P=[nmgFil(S.orth(),Math.max(w,S.dm*.8))];K=S.nodes(7,1.5,.75).map(q=>[q[0],q[1],q[2]*.72])}for(let q of P)S.add(dk?3:2,q.cl?nmgRing(q,-w/2,w/2):nmgBnd(q,-w/2,w/2),"잇는 길");let C=n>=5?["a",3,4]:["a",4];dk&&(C=n>=5?["a",2,1]:["a",2]);K.forEach(([x,y,r],i)=>{S.add(C[i%C.length],nmgCi(x,y,r),"운동 마당");r*.45>S.wm*.95&&S.add(dk?5:0,nmgCi(x,y,r*.5),"마당 가운데")});if(S.comp){let d=1e9;for(let q of K)d=Math.min(d,Math.hypot(q[0],q[1])-q[2]-S.wm*1.3);let r=Math.min(d,S.M*.19);if(r>S.wm*2){S.add("a",nmgCi(0,0,r),"가운데 마당");r*.5>S.wm*.95&&S.add(dk?5:0,nmgCi(0,0,r*.5),"가운데 마당 안쪽")}}return 1});
+function NMG_SETS(){let s=nmgSet;
+s("flower1","꽃송이 모음","꽃","크고 둥근 꽃송이를 바닥에 흩어 놓았습니다","w_f4 w_poppy w_f9 w_swirl w_f7 w_prim w_f5h",{free:1,nat:"0"});
+s("flower2","겹꽃 모음","꽃","꽃잎이 두 겹인 큰 꽃들입니다","w_d5 w_d12 w_d8 w_d8m w_f12",{free:1,nat:"0"});
+s("flower3","들꽃 모음","꽃","잎 수가 다른 들꽃을 모았습니다","w_fwide3 w_fcross w_ftri w_daisy2 w_windf w_fsq w_dandy",{free:1,nat:"0"});
+s("leaf1","잎사귀 모음","나무","모양이 다른 큰 잎들이 내려앉았습니다","t_ivy t_leaf2 n_holly leaf leafdrop lensg",{free:1,nat:"0"});
+s("treetop","위에서 본 나무들","나무","하늘에서 내려다본 나무와 야자입니다","t_roundtop t_palmtop t_mush4",{free:1,nat:"0"});
+s("wood","숲속 보물","나무","도토리 · 버섯 · 밤송이를 모았습니다","acorn mushroom t_mush4 t_leaf2 leaf",{});
+s("face1","아기 동물 얼굴","동물","오리 · 병아리 · 강아지가 인사합니다","f_duckf f_chickf f_shiba pig");
+s("face2","북극 친구 얼굴","동물","북극곰 · 물범 · 하마 얼굴입니다","f_polar f_sealf f_hippo bear");
+s("face3","숲 친구 얼굴","동물","비버 · 고슴도치 · 사슴 · 여우 얼굴입니다","f_beaver f_hedgef f_deer fox koala");
+s("pets","동물 친구들","동물","고양이 · 토끼 · 돼지 · 여우가 모였습니다","cat rabbits pig fox");
+s("bone","강아지 놀이터","동물","발자국과 뼈다귀 사이에서 뛰어놉니다","paw bone f_shiba");
+s("sea1","바닷속 보물","바다","조개 · 성게 · 불가사리를 모았습니다","s_pearl s_urchin starfish s_starf2 fish2");
+s("sea2","물고기 동무","바다","모양이 다른 물고기들이 헤엄칩니다","fish fish2 fish3 shark");
+s("sea3","산호 마을","바다","산호와 말미잘 사이로 물고기가 지나갑니다","s_coral1 s_anemone s_kelp fish2");
+s("weather","날씨 모음","하늘","해 · 구름 · 빗방울 · 번개가 떠 있습니다","y_sun8 y_cloud3 y_raindrop y_thun cloud3 sun");
+s("suncloud","해와 구름","하늘","둥근 해와 뭉게구름입니다","sun sunc cloud3 cloud cloud2");
+s("stars","별 모음","우주","모양이 다른 큰 별들이 떠 있습니다","star star6 g_star4b g_burst g_burst8 y_stars3",{free:1,nat:""});
+s("dino1","공룡 알과 발자국","공룡","공룡 발자국을 따라가면 알이 있습니다","d_egg dinofoot t_volcano");
+s("dino2","공룡 발자국 밭","공룡","커다란 공룡 발자국이 찍혀 있습니다","dinofoot",{free:1,nat:""});
+s("food1","간식 시간","음식","쿠키 · 아이스크림 · 푸딩을 모았습니다","o_cookie o_soft o_pudding ice o_bar2");
+s("food2","도시락 열기","음식","삼각김밥과 달걀 프라이, 치즈입니다","o_gimbap2 o_egg o_cheese o_tomato");
+s("food3","과일 바구니","음식","사과 · 배 · 감 · 레몬입니다","apple pear o_persim lemon berry carrot");
+s("food4","텃밭 채소","음식","토마토 · 당근 · 무 · 고구마입니다","o_tomato carrot o_radish o_swpot");
+s("num","숫자 마당","숫자 · 글자","큰 숫자를 찾아 밟으며 놉니다","d1 d2 d3 d4 d5 d6 d7 d8 d9 d0",{ord:1,nat:""});
+s("abc","알파벳 마당","숫자 · 글자","큰 알파벳을 차례로 밟습니다","x_ua x_ub x_uc x_ud x_ue x_uf x_ug x_uh x_ui x_uj x_uk x_ul x_um x_un x_uo x_up x_uq x_ur x_us x_ut x_uu x_uv x_uw x_ux x_uy x_uz",{ord:1,nat:""});
+s("hangul","가나다 마당","숫자 · 글자","큰 한글 자음을 차례로 밟습니다","hk hn ht x_jr hm x_jb hs hb x_jj x_jch x_jk x_jt x_jp x_jh",{ord:1,nat:""});
+s("math","셈 놀이 마당","숫자 · 글자","더하기 · 빼기 · 곱하기 · 나누기 기호와 숫자입니다","g_plus d1 g_minus d2 g_mult d3 g_equal d5",{nat:""});
+s("arrow","화살표 놀이 마당","놀이","화살표가 가리키는 쪽으로 뛰어갑니다","g_arup g_arrd g_arcv g_aru g_ar4 g_arch",{free:1,nat:""});
+s("shape","도형 마당","놀이","세모 · 네모 · 육각형 · 별을 찾아 밟습니다","tri sq hexa star plus g_penta g_quad quart oval",{nat:""});
+s("hand","손도장 마당","놀이","손바닥과 발자국에 맞춰 따라 해 봅니다","e_hands2 e_hand1 e_shoes",{nat:""});
+s("puzzle","퍼즐 마당","놀이","큰 퍼즐 조각과 주사위입니다","puzzle g_quad i_dice i_puz2",{});
+s("toy","장난감 마당","놀이","공 · 블록 · 팽이 · 주사위를 흩어 놓았습니다","i_ball2 i_blocks i_top i_dice ball gear");
+s("ride1","탈것 모음","놀이","트럭 · 기차 · 열기구가 지나갑니다","truck loco balloon tent");
+s("winter","겨울 선물","계절 · 축제","벙어리장갑 · 선물 · 촛불 · 눈사람입니다","i_glove i_gift n_candle snowman n_holly");
+s("party","잔치 마당","계절 · 축제","풍선과 선물, 별이 가득합니다","i_gift crown star n_heartw heart");
+s("love","하트 모음","계절 · 축제","크기가 다른 하트를 흩어 놓았습니다","heart n_heartw heart",{free:1,nat:""});
+s("trad1","복 무늬 모음","전통 문양","엽전 · 구름 · 모란을 모았습니다","k_coink k_cloudk k_moran",{});
+s("sport1","공 모음","운동","여러 가지 공을 흩어 놓았습니다","p_rugby ball i_ball2 p_ping",{free:1});
+s("move","몸 움직이기","운동","그림을 보고 몸짓을 따라 합니다","p_yoga p_walk2 p_cart",{nat:""});
+s("medal","메달과 별","운동","메달과 별, 왕관입니다","i_trophy2 star crown");
+}
+/* ───────── v224(2026-12-29): 이어지는 무늬 · 둥근 무늬 · 그림 모음 ─────────
+   PL = 문양 도구(nmcPatLib): TL 이어지는 무늬, ML 둥근 무늬, FG 그림 {이름표: {ko, P: [[칸, "NM12:1", 면들]…]}}, FR 그림마다 [가장 좁은 폭, 가장 작은 면](크기 1 로), MW 둥근 무늬의 가장 좁은 폭(지름 1 로) */
+var NMG_LU={"01":38,"02":66,"03":50,"04":72,"05":55,"06":59,"07":45,"08":26,"09":51,10:61,11:65,12:29,13:13,14:69,15:31,16:92,17:56,18:75,19:30,20:27,21:58,22:8},nmgLu=c=>NMG_LU[c]||50;
+/* 밝은 것부터 n 가지 색을 색 조합의 자리로 */
+function nmgKs(n,v){return[0,[["a"],[4],[3]],[[0,4],[1,"a"],[2,5]],[[0,2,4],[0,"a",5],[1,3,5]],[[0,2,"a",4],[0,1,3,5],[1,"b","a",5]],[[0,1,3,"a",5],[0,2,"b","a",4],[1,2,3,"a",5]],[[0,1,2,"a",3,5],[0,1,"b","a",3,4],[0,2,3,"b","a",5]],[[0,1,2,"b","a",3,5],[0,1,2,3,"b","a",5],[0,1,2,"b","a",4,5]]][Math.min(7,n)][v%3]}
+/* 폭 w 로 시공할 수 있는 가장 작은 그림 크기 */
+var nmgNd=(r,w)=>Math.max(w/r[0],Math.sqrt(Math.max(.12,w*w*.75)/r[1]));
+var nmgNat=null;
+if(PL){
+/* 조각마다 자리에 따라 색을 옮겨 감: 0 한쪽에서 다른 쪽으로 · 1 가운데에서 바깥으로. gp = 이만큼 가까운 조각은 한 그림으로 보고 같은 색 */
+let ramp=(S,F,K,X,Y,c,nm,rad,gp)=>{if(!F.length||!K.length)return;let B=F.map(f=>PL.bb(f.rings[0])),G=B.map((_,i)=>i),fd=i=>{while(G[i]!==i)i=G[i]=G[G[i]];return i};if(gp)for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++)if(B[j][0]<B[i][2]+gp&&B[j][2]>B[i][0]-gp&&B[j][1]<B[i][3]+gp&&B[j][3]>B[i][1]-gp)G[fd(j)]=fd(i);
+  let Q=new Map;B.forEach((b,i)=>{let k=fd(i),q=Q.get(k);q?(q[0]=Math.min(q[0],b[0]),q[1]=Math.min(q[1],b[1]),q[2]=Math.max(q[2],b[2]),q[3]=Math.max(q[3],b[3])):Q.set(k,b.slice())});let C=new Map([...Q].map(([k,b])=>[k,[(b[0]+b[2])/2,(b[1]+b[3])/2]])),sd=a=>{let v=[...C.values()].map(q=>q[a]),m=v.reduce((x,y)=>x+y,0)/v.length;return Math.sqrt(v.reduce((x,y)=>x+(y-m)**2,0)/v.length)},sx=sd(0),sy=sd(1),th=sy<sx*.12?0:sx<sy*.12?Math.PI/2:S.pick([0,Math.PI/2,Math.PI/4,-Math.PI/4,Math.PI/6]),a=Math.cos(th),b=Math.sin(th),R=Math.abs(a)*X/2+Math.abs(b)*Y/2,n=K.length,L=K.map(()=>[]),fl=S.R()<.5;
+  rad=rad&&sy>=sx*.12&&sx>=sy*.12;for(let[k,q]of C){let t=rad?Math.hypot(q[0]/X*2,q[1]/Y*2)/1.25:((q[0]*a+q[1]*b)/R+1)/2;t+=(S.R()-.5)*.55/n;fl&&!rad&&(t=1-t);q[2]=Math.max(0,Math.min(n-1,Math.floor(t*n)))}F.forEach((f,i)=>L[C.get(fd(i))[2]].push(f.rings.map(r=>r.map(([x,y])=>[x*c,y*c]))));L.forEach((f,i)=>f.length&&S.add(K[i],f,nm))};
+/* 그림의 제 색(넓은 것부터 색 번호) */
+let na={},fcl=id=>na[id]||(na[id]=(()=>{let A={};for(let[,m,P]of PL.FG[id].P){let a=0;for(let p of P)p.forEach((r,i)=>a+=(i?-1:1)*Math.abs(nmgAr(r)));let c=m.slice(2,4);A[c]=(A[c]||0)+a}let t=Object.values(A).reduce((a,b)=>a+b,0),L=Object.keys(A).sort((a,b)=>A[b]-A[a]);L.sd=L.slice(1).filter(c=>A[c]>t*.13);return L})()),
+/* 바탕 고르기: L = 바탕 색 자리 묶음을 바라는 차례로, C = 그림에서 가장 넓은 색 번호, D = 그다음으로 넓은 색(바탕과 같으면 그 자리가 사라져 보임). 어느 것도 잘 갈리지 않으면 null */
+bgp=(S,C,L,D=[])=>{let b=null,v=17;for(let p of L){let d=22,x=0;for(let k of p){let m=nmgK(S.pal,String(k));for(let c of C)d=Math.min(d,nmgDe("NM"+c+":1",m));for(let c of D)nmgDe("NM"+c+":1",m)<11&&(x=1)}!x&&d>v+.01&&(v=d,b=p)}return b};
+nmgNat={fcl,bgp};
+for(let t of Object.values(PL.TL)){let C=t.C.split(" "),u=[...new Set(C)],od=u.slice().sort((a,b)=>nmgLu(b)-nmgLu(a)),fg=t.id.startsWith("f_")?PL.FR[t.id.slice(2)]:null,nm=fg?t.ko.replace(/ 무늬$/,""):"무늬",tw=t.id==="rays"?.088:t.nw;
+ nmgF("q:"+t.id,t.ko,"무늬",fg?`${t.ko}가 바닥 전체에 나란히 이어집니다`:"같은 무늬가 바닥 끝까지 이어집니다",{vs:3,sz:[8,150],na:1,mx:.8,tip:3,em:60,dot:14},(S,v)=>{let K=nmgKs(u.length,v),ki=i=>K[od.length>K.length?Math.floor(i*K.length/od.length):i],key=C.map(c=>ki(od.indexOf(c))),lo=fg?nmgNd(fg,S.wm)/.74*1.02:S.wm/tw*1.02,sd=1+Math.floor(S.R()*90);
+  if(!t.per){let q=.01;PL.PQ.v=0;let g=(px,py,f)=>{q=Math.max(q,px,py);PL.gr(1,1,px,py,f)};t.go(()=>{},g,2,2,1,g);t.per=Math.max(q,PL.PQ.v);t.per<.02&&(t.per=0)}
+  /* 조각이 너무 많으면 칸을 키움 */
+  let c=t.per?Math.max(lo,S.gu/(t.per*S.r(2.2,3.6))):lo,lim=Math.max(34,S.A/4.8),X,Y,L=null;for(let g=0;g<4&&c*(t.per||1)*1.45<=S.M;g++){X=S.W/c+(t.per||.4)*.6;Y=S.H/c+(t.per||.4)*.6;let D=Math.hypot(X,Y),Z=C.map(()=>[]),mk=(x,y)=>(px,py,f)=>PL.gr(Math.ceil(x/2/px)+1,Math.ceil(y/2/py)+1,px,py,f);t.go((k,...s)=>{Z[k].push(...s)},mk(X,Y),X,Y,sd,mk(D,D));L=Z.map((s,k)=>k&&s.length?PL.clip(PL.join(s),X,Y):[]);L.c=c;let n=L.reduce((q,F)=>q+F.length,0)*S.W*S.H/(X*Y*c*c),e=L.reduce((q,F)=>q+F.reduce((w,f)=>w+f.rings.reduce((z,r)=>z+r.reduce((o,a,i)=>{let b=r[(i+1)%r.length];return Math.abs(a[0]-b[0])<1e-6&&Math.abs(Math.abs(a[0])-X/2)<1e-6||Math.abs(a[1]-b[1])<1e-6&&Math.abs(Math.abs(a[1])-Y/2)<1e-6?o:o+Math.hypot(a[0]-b[0],a[1]-b[1])},0),0),0),0)*(u.length>3?.62:u.length>2?.78:.95)/(X*Y*c)*Math.max(.55,Math.min(2,Math.pow(S.A/250,.3)));if(n<=lim&&e<=.98)break;c*=Math.min(1.7,Math.max(1.06,Math.sqrt(n/lim)*1.02,e/.94))}if(!L)return 0;c=L.c;
+  let put=(k,F)=>F.length&&S.add(k,F.map(f=>f.rings.map(r=>r.map(([x,y])=>[x*c,y*c]))),nm);
+  if(fg&&v<2&&u.length<=S.nc){let bc=C[0],m=u.filter(c=>c!==bc),g=fcl(t.id.slice(2)).filter(c=>m.includes(c))[0]||m[0],two=m.length<2&&S.nc>3,b=bgp(S,[g],two?v?[[5,4],[4,5],[4,3],[3,4]]:[[0,1],[1,0],[1,2],[2,1]]:v?[[5],[4],[3],[2],[1]]:[[0],[1],[2],[4],[5]],fcl(t.id.slice(2)).sd.filter(c=>c!==g&&m.includes(c)));if(b){two?nmgSea(S,b,S.r(0,3.1),.1):S.base=b[0];L.forEach((F,k)=>k&&put(C[k]===bc?b[0]:"NM"+C[k]+":1",F));return S.out.length}}
+  if(u.length===2&&S.nc>2){let bc=C[0],A=[];L.forEach((F,k)=>{F.length&&(A=C[k]===bc?PL.cut(A,F):A.length?PL.join([...A,...F]):F)});let N=S.nc-1,Q=null;if(A.length<5){let q=PL.cut([[[-X/2,-Y/2],[X/2,-Y/2],[X/2,Y/2],[-X/2,Y/2]]],A);q.length>=5&&(Q=q)}
+    if(A.length<5&&!Q){S.base=key[0];L.forEach((F,k)=>k&&put(key[k],F));return S.out.length}
+    if(Q){S.base=[0,5,0][v%3];ramp(S,Q,[[2,3,4,1],[3,2,1,"a"],["a",3,4,2]][v%3].slice(0,N),X,Y,c,"칸",v===2,0)}else{S.base=[0,5,1][v%3];ramp(S,A,[[2,3,4,"a"],[1,2,3,"a"],["a",4,3,"b"]][v%3].slice(0,N),X,Y,c,nm,v===2,fg?.13:0)}return S.out.length}
+  S.base=key[0];L.forEach((F,k)=>k&&put(key[k],F));return S.out.length})}
+/* 둥근 무늬: 한 덩이 바닥은 가운데 하나를 크게(길면 양 끝에 반쪽), 꺾인 바닥은 넓은 자리마다 */
+for(let m of Object.values(PL.ML)){let D=PL.dsl(m.S),u=[...new Set(D.map(q=>q[0]))],od=u.slice().sort((a,b)=>nmgLu(b)-nmgLu(a)),w=PL.MW[m.id]||.045;
+ nmgF("m:"+m.id,m.ko,"무늬","큰 둥근 무늬를 넓은 자리마다 앉혔습니다",{vs:3,sz:[6,110],mx:.68,tip:2.6,em:56,na:1,dot:12},(S,v)=>{let n=S.nc,dk=v===1,K=nmgKs(u.length,v),key={};od.forEach((c,i)=>key[c]=K[od.length>K.length?Math.floor(i*K.length/od.length):i]);let N;if(S.comp&&S.dd(0,0)>=S.M*.4){let R=S.M*S.r(.42,.46);N=[[0,0,R]];if(S.asp>1.32){let r=R*S.r(.62,.78),x=S.X/2;S.wide?N.push([-x,0,r],[x,0,r]):N.push([0,-x,r],[0,x,r])}else{let r=S.M*.2;for(let[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]]){let x=a*S.W/2,y=b*S.H/2;Math.hypot(x,y)>R+r+S.wm*1.1&&N.push([x,y,r,1])}}}else{N=[];let gp=S.wm*.7,m=S.d.length;for(let i=0;i<6;i++){let b=null,z=0;for(let k=0;k<m;k++){let r=S.d[k];if(r<=z)continue;let c=S.c(k);for(let q of N)r=Math.min(r,Math.hypot(c[0]-q[0],c[1]-q[1])-q[2]-gp);r>z&&(z=r,b=[c[0],c[1],r])}if(!b||N.length&&(z<N[0][2]*.42||z<S.wm*2.2))break;b[2]*=N.length?.95:.93;N.push(b)}}
+  if(!N.length||N[0][2]*2*w<S.wm*.92)return 0;/* 조각이 많은 무늬는 가운데(넓은 자리)만 온전히 두고 나머지는 겹원으로 */let pn=D.reduce((q,z)=>q+z[1].length,0),mxn=Math.max(1,Math.floor(Math.max(34,S.A/5.2)/pn));N.sort((a,b)=>(a[3]||0)-(b[3]||0)||b[2]-a[2]).forEach((q,i)=>{i>=mxn&&(q[3]=1)});let o=key[D[0][0]],B=dk?[4,5]:[0,1],bg=B[0]===o?B[1]:B[0];n>=5&&u.length<=4?nmgSea(S,(dk?[5,4]:[0,1]).filter(k=>k!==o).length>1?(dk?[5,4]:[0,1]):[bg],S.r(0,3.1),.1):S.base=bg;let t0=S.pick([0,0,Math.PI/8,Math.PI/12]);
+  for(let[x,y,R,q]of N){if(q){S.add(o===4||o==="a"?3:4,nmgCi(x,y,R),"모서리 원");R*.52>S.wm&&S.add(key[D[1]?D[1][0]:D[0][0]],nmgCi(x,y,R*.52),"모서리 원");continue}if(R*2*w<S.wm*.72)continue;S.nw([x,y]);for(let[c,F]of D){let f=F.map(PL.fc).map(z=>z.rings.map(r=>nmgPut(r,x,y,R*2,t0)));f.length&&S.add(key[c],f,m.ko)}S.ne()}return 1})}
+/* 그림 하나의 색: 가장 넓은 색 = 돋보이는 색 ac, 짙은 색 = 5, 밝은 색 = 0, 나머지 = 가운데 색 */
+var nmgFk=(id,dk,ac)=>{let A={};for(let[,m,P]of PL.FG[id].P){let a=0;for(let p of P)p.forEach((r,i)=>a+=(i?-1:1)*Math.abs(nmgAr(r)));let c=m.slice(2,4);A[c]=(A[c]||0)+a}let L=Object.keys(A).sort((a,b)=>A[b]-A[a]),K={},R=(dk?[2,3,1]:[3,2,4]).filter(k=>k!==ac);L.forEach((c,i)=>{let l=nmgLu(c);K[c]=!i?ac:l<33?(ac===5?3:5):l>71?(ac===0?2:0):R.length?R.shift():dk?1:4});return K};
+var nmgFg=(S,id,x,y,s,t,K)=>{let g=PL.FG[id];S.nw([x,y]);for(let[,m,P]of g.P)S.add(K[m.slice(2,4)],P.map(f=>f.map(r=>nmgPut(r,x,y,s,t))),g.ko);S.ne()};
+/* 그림 모음: 0 밝은 바탕에 흩어 놓기 · 1 짙은 바탕 · 2 큰 바둑판 칸마다 하나씩. o = {free 아무 방향, ord 차례대로} */
+var nmgSet=(id,ko,tag,note,ids,o={})=>{let I=ids.split(" ").filter(i=>PL.FG[i]&&PL.FR[i]);I.length&&nmgF("s:"+id,ko,tag,note,{vs:3,sz:[7,90],mx:.76,em:58,tip:2.6,dot:16,na:1},(S,v)=>{let n=S.nc,dk=v===1,AC=dk?["a",1,"b",2]:["a",4,"b",3],J=I.slice(),bg=null;if(!o.ord)for(let i=J.length-1;i>0;i--){let j=Math.floor(S.R()*(i+1));[J[i],J[j]]=[J[j],J[i]]}
+   /* 제 색을 쓰는 모음: 배합 수를 넘지 않게 색이 겹치는 그림끼리 고름 */
+   if((o.nat??"012").includes(v)&&n>3){let B=null;for(let h=0;h<J.length;h++){let G=[],T=[],V=[],U=new Set,g=null;for(let f of[...J.slice(h),...J.slice(0,h)]){let c=nmgNat.fcl(f),a=new Set([...U,...c]);if(a.size>n-1)continue;let b=nmgNat.bgp(S,[...T,c[0]],a.size<=n-2?dk?[[5,4],[4,5],[4,3],[5],[4]]:[[0,1],[1,0],[1,2],[0],[1],[2]]:dk?[[5],[4],[3]]:[[0],[1],[2]],[...V,...c.sd]);b&&(g=b,U=a,V=[...V,...c.sd],G.push(f),T.push(c[0]))}(!B||G.length>B[0].length)&&(B=[G,g])}if(B[0].length>1||J.length<2&&B[0].length)[J,bg]=B}
+   let m=Math.max(...J.map(i=>nmgNd(PL.FR[i],S.wm)))*1.03,fk=(f,d,a)=>bg?Object.fromEntries(nmgNat.fcl(f).map(c=>[c,"NM"+c+":1"])):nmgFk(f,d,a)
+  if(v===2){let pp=J.reduce((q,f)=>q+PL.FG[f].P.reduce((a,z)=>a+z[2].length,0),0)/J.length,q=Math.max(m*1.24,Math.sqrt(S.A*(pp+1.2)/Math.max(34,S.A/4.7))),nx=Math.max(1,Math.floor(S.W/q)),ny=Math.max(1,Math.floor(S.H/q)),mx=S.W/nx,my=S.H/ny,k=0;if(nx*ny<4)return 0;let e=Math.min(mx,my)/m/1.24;S.base=bg?bg[0]:0;let by=[];for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)(i+j)%2&&by.push([[[-S.W/2+i*mx,-S.H/2+j*my],[-S.W/2+(i+1)*mx,-S.H/2+j*my],[-S.W/2+(i+1)*mx,-S.H/2+(j+1)*my],[-S.W/2+i*mx,-S.H/2+(j+1)*my]]]);(!bg||bg.length>1)&&S.add(bg?bg[1]:n>=4?1:2,by,"칸");for(let j=ny-1;j>=0;j--)for(let i=0;i<nx;i++){let x=-S.W/2+(i+.5)*mx,y=-S.H/2+(j+.5)*my;if(S.dd(x,y)<m*.42)continue;let f=J[k%J.length];nmgFg(S,f,x,y,m*e*.98,0,fk(f,0,AC[(o.ord?k:i+j)%(n>=5?3:2)]));k++}return k>=3}
+  let r0=m*.55;if(S.dm<r0*.95)return 0;let K=nmgPack(S,{n:S.comp?8:12,r:[Math.max(r0*1.04,Math.min(S.u*.25,r0*1.65)),r0],gap:S.wm*.55,in:.88,far:.16});if(K.length<3)return 0;bg?bg.length>1?nmgSea(S,bg,S.r(0,3.1),.1):S.base=bg[0]:n>=5?nmgSea(S,dk?[5,4]:[0,1],S.r(0,3.1),.1):S.base=dk?5:0;K.forEach(([x,y,r],i)=>{let f=J[i%J.length],t=o.free?S.r(0,6.28):S.r(-.2,.2);nmgFg(S,f,x,y,r/.55,t,fk(f,dk,AC[i%(n>=5?3:2)]))});return 1})};
+NMG_SETS();}
 /* ── 테마 ── 하나를 고르면 그 안에서 서로 다른 도안을 추천.
    [묶음, 변형들, 색 조합들, 이름, 한 줄 설명]. 이름 · 설명을 비우면 묶음의 것을 씀 */
 var NMG_TH=[
@@ -6173,6 +6260,11 @@ var NMG_TH=[
   ["ribbon",[0,1,2],["retro","sea","citrus"],"질주 띠","나란한 레인이 바닥을 힘 있게 돌아 나갑니다"],
   ["opart",[1,2],["nordic","retro","sea"],"역동 줄무늬","굵은 줄과 큰 원이 엇갈려 힘 있어 보입니다"],
   ["glass",[0,1],["sea","citrus","candy"],"겹친 운동 원","운동하는 자리를 큰 원으로 나눴습니다"]]}];
+/* 이어지는 무늬(q) · 둥근 무늬(m) · 그림 모음(s)을 테마에 나눠 담음. "이름/쓰는 꼴"(꼴이 없으면 셋 다) */
+if(PL)((A,N,O)=>{let L=(p,t)=>t.split("|").filter(Boolean).flatMap(g=>{let[k,...I]=g.split(" "),P=p.split(" ");return I.map(i=>{let[n,v]=i.split("/"),f=k==="o"?n:k+":"+n;return NMG_FAM.some(q=>q.id===f)?[f,v?[...v].map(Number):k==="o"?[0,1]:[0,1,2],P]:null}).filter(Boolean)});for(let k in A){let T=NMG_TH.find(q=>q.id===k);T&&T.L.push(...L(...A[k]))}for(let[id,ko,p,t]of N)NMG_TH.push({id,ko,L:L(p,t)});O=O.split(" ");NMG_TH.sort((a,b)=>O.indexOf(a.id)-O.indexOf(b.id))})(
+{"pattern":["retro sunset berry lagoon sprout candy sea jade nordic citrus","q dotp dotb dotm dotr dotg dotc kand cirs halfc halfr quar trum trum2 chil ovl bub3 cap sprd wavh wavt wavv wavf mosa glas houn plusx rays raysc|m kal5 rosew hues"],"sea":["sea lagoon isle jade night","q scal scalm wavh wavt wavv wavf sprd pudd f_s_goldfish f_s_starf2 f_s_beluga f_s_pearl f_s_shell1 f_boat f_r_buoyr|m wave8 fishr scalr|s sea1 sea2 sea3"],"nature":["forest moss sprout jade terra","q pebb flag terr pudd clovt f_w_sprout f_t_mush4 f_t_cact3|m seas sprr|s wood treetop"],"tree":["forest moss sprout jade citrus fall","q leafg leafv leafs f_t_leaf2 f_maple f_t_oakleaf f_t_palmtop f_t_mush4|m wrth wrth2/1 sprr sqleaf|s leaf1 treetop wood"],"flower":["berry lavender peach spring sprout sunset","q flowg flowm flow4 bigfl tulr hexfl clovt f_w_f5h f_w_fwide3 f_w_swirl f_w_prim f_w_f12 f_w_lotust|m pet6 lot3 dahl cosmo clov4 tulr8 dand sqmed bong|s flower1/01 flower2/01 flower3/01"],"sky":["sky2 dusk sunset lavender peach","q cldt rays raysc strr f_y_raindrop f_cloud2 f_balloon f_i_umbtop f_umbrella|m ray8 ray12 ring6 cloudr dropr umb8 moonsun|s weather suncloud"],"space":["night berry lavender nordic mono","q starg star4 star6t moont star8 star6 f_y_star8 f_rocket f_g_burst dotm bub3|m comp comp2 nov8 nov6 star5 starn burst moonsun|s stars/01"],"desert":["dune terra oasis duskoasis","q f_t_cact3 pebb flag snak zzt giwa trir|m ray12 comp"],"animal":["dune citrus sprout candy forest jade peach","q gira cowp zebr leop tige snak turt croc ladyt dalm f_f_polar f_f_hamster f_f_hippo f_f_lion f_f_chickf f_f_duckf f_f_puppy f_f_sealf f_f_koala2 f_paw f_butterfly f_s_goldfish|m butr fishr|s face1 face2 face3 pets bone"],"trad":["dancheong saek saek2 hanok jade","q chang ajja bitsal jogak saek giwa tteok gwim/12 ggot chil2 chil bask f_k_cloudk f_k_coink f_k_samt f_w_lotust|m dan2 sumak bong mun naj fanr lot3|s trad1"],"play":["candy sprout sea sunset retro","q puzz trum trum2 arrt arru pix f_e_hands2 f_e_feet2 f_i_dice f_car f_note f_i_cone f_i_ball2 f_e_smile f_e_wow|m polar polar2 arrow8 wheel gear2 clockr carou|s arrow shape/01 hand puzzle toy ride1"],"sport":["sea retro citrus nordic toy sprout","q strg strw chev chev3 chevb bolt arru arrt strh3 f_i_ball2 f_i_cone|m dart archt ring6 wheel|s sport1 move medal"]},
+[["dino","공룡","terra moss sprout citrus dune forest","q f_d_egg f_dinofoot f_d_fossil croc f_t_palmtop pebb|s dino1 dino2/01|o tracks strata contour"],["food","음식","candy peach citrus sunset retro berry","q f_o_persim f_o_cookie f_o_egg f_o_cheese f_o_gimbap2 f_o_tomato f_o_radish f_melon f_o_avoc f_berry f_banana f_o_ice3 f_lemon f_n_candc ging|s food1 food2 food3 food4"],["num","숫자 · 글자","candy retro toy sea citrus sprout","q f_i_dice poly ltri pix|m clockr polar2|s num abc hangul math shape/01"],["fest","계절 · 축제","nordic candy berry peach sunset","q heartg heartm heartc tric f_snowman f_i_gift f_i_glove f_n_holly f_n_heartw f_n_candc f_d_ghost f_maple f_i_umbtop f_g_burst|m snowm heartr seas burst carou|s winter party love"],["tile","이어지는 타일","retro sunset sea jade nordic citrus terra candy forest stone","q chk chk3 chk4 chkd ging plaid plaid2 winp wind2 winn strv strh3 strw strg strr pix mixr pyth brick brick3 stack flem herr herr45 herrd bask bask3 windm windm2 weave weaved trel rope chain hex3 hexl hext cube star6 hexs tri2 tri4 trir geese pinw tric harl chev chev3 zzt chevb arrt arru bolt octa octa2 star8 starg star4 plusx crosst houn ltri poly spsq batt mean pebb flag terr mosa"],["round","둥근 무늬","retro sunset sea jade berry citrus nordic candy lavender","m cosmo dropr dand moonsun heartr clockr naj sqleaf burst carou sumak rosew polar sqmed umb8 dahl rope fanr sq8 comp2 gear2 ray12 wrth clov4 seas ray8 fishr cloudr hues kal5 ring6 sprr dan2 mun scalr half8 bong pet6 archt starn star5 dots2 dots3 tri16 hexm comp butr wheel lot3 arrow8 dart tulr8 wave8 nov8 snowm wrth2/1 tri12 nov6 polar2"]],
+"space sea desert tree nature flower sky animal dino food num fest trad pattern tile round play sport");
 /* ── 도안 속의 물건 ── 쌓은 층 가운데 한 물건(나무 = 둘레 + 볕 든 자리, 잎 = 두 쪽)을 이루는 모양끼리 묶음. 넓은 바탕 · 길 · 물결은 0
    물건은 차례로 그려지므로, 앞에서 쓴 이름이 다시 나오면 다음 물건으로 보고, 그 안에서 겹치거나 길게 맞닿은 것끼리만 한 물건으로 침
    → 층마다 다각형마다 [물건 번호, 깊이(0 바깥, 1 안쪽 무늬…)] */
@@ -6241,9 +6333,13 @@ try{let v=JSON.parse(localStorage.getItem("nmc_im_wk2")||"null");v&&NMC_WKW.some
 /* 문양 이름: 상상 펼치기로 만든 도안은 제 이름을 가짐 */
 function nmcMko(m){return m?m.params&&typeof m.params.ko=="string"&&m.params.ko||(Me[m.motif]||{}).ko||"":""}
 var nmgM=null,nmgHx={},nmcWkT="",nmgP={W:[],Q:[],id:0,no:!1,u:"",tm:0,run:!1};
-function nmgE(){if(nmgM)return nmgM;nmgM=nmgEngine(_s.default,nmgHx,nmcVz);for(let q of nmgM.PAL)for(let v of Object.values(q))for(let m of Array.isArray(v)?v:[v])typeof m=="string"&&/^NM\d/.test(m)&&(nmgHx[m]=Ae(ct(m)));return nmgM}
+/* v224: 문양 도구의 이어지는 무늬 · 둥근 무늬 · 그림을 도안에도 씀. L = nmcPatLib, FR = 그림마다 [가장 좁은 폭, 가장 작은 면], MW = 둥근 무늬의 가장 좁은 폭(지름 1 로) */
+function nmcPlM(L,FR,MW){L.FR=FR;L.MW=MW;L.FG=new Proxy({},{get:(o,i)=>typeof i!="string"||!FR[i]||!NMC_SIM[i]?void 0:o[i]||(o[i]={ko:NMC_SIM[i][1],P:nmcSilF(i)})});return L}
+function nmcMw(){return Object.fromEntries(Object.values(NMP.ML).map(m=>[m.id,Math.round(Math.max(3,nmcNw("m_"+m.id))/m.d*10)/1e3]))}
+function nmcPlTx(){let S={};for(let k in NMC_FR)NMC_SIM[k]&&(S[k]=NMC_SIM[k]);return"var NMC_SIM="+JSON.stringify(S)+",nmcSilC=new Map;\n"+[nmcSm4,nmcSilF,nmcPatLib,nmcPatT,nmcPatM,nmcPatF,nmcPlM].map(f=>f.toString()).join("\n")+"\nvar nmcPl0=nmcPatLib(()=>self.nmcPC,r=>{let s=0;for(let i=0,n=r.length;i<n;i++){let a=r[i],b=r[(i+1)%n];s+=a[0]*b[1]-b[0]*a[1]}return s/2},s=>s,()=>({}),[]);nmcPatT(nmcPl0);nmcPatM(nmcPl0);nmcPatF(nmcPl0);nmcPlM(nmcPl0,"+JSON.stringify(NMC_FR)+","+JSON.stringify(nmcMw())+");\n"}
+function nmgE(){if(nmgM)return nmgM;nmgM=nmgEngine(_s.default,nmgHx,nmcVz,nmcPlM(NMP,NMC_FR,nmcMw()));for(let q of nmgM.PAL)for(let v of Object.values(q))for(let m of Array.isArray(v)?v:[v])typeof m=="string"&&/^NM\d/.test(m)&&(nmgHx[m]=Ae(ct(m)));for(let i=1;i<23;i++){let m=`NM${String(i).padStart(2,"0")}:1`;nmgHx[m]=Ae(ct(m))}return nmgM}
 /* 계산 창: 바닥 계산용 창(F0)과 같은 다각형 계산 글을 나눠 씀 */
-function nmgNew(){try{F0();if(!nmcWkT||typeof Worker>"u")return null;nmgE();nmgP.u||(nmgP.u=URL.createObjectURL(new Blob([nmcVz.toString()+"\n"+nmgEngine.toString()+"\n"+nmcWkT.replace("self.onmessage=","self.nmcPC=xt.default;self.onmessage=")+"\nvar nmgW=nmgEngine(self.nmcPC,"+JSON.stringify(nmgHx)+",nmcVz);self.onmessage=e=>{let{id,kind,job}=e.data;try{self.postMessage({id,res:nmgW[kind](job)})}catch(x){self.postMessage({id,error:String(x&&x.stack||x)})}};\n"],{type:"text/javascript"})));let w={w:new Worker(nmgP.u),q:null};
+function nmgNew(){try{F0();if(!nmcWkT||typeof Worker>"u")return null;nmgE();nmgP.u||(nmgP.u=URL.createObjectURL(new Blob([nmcVz.toString()+"\n"+nmgEngine.toString()+"\n"+nmcWkT.replace("self.onmessage=","self.nmcPC=xt.default;self.onmessage=")+"\n"+nmcPlTx()+"var nmgW=nmgEngine(self.nmcPC,"+JSON.stringify(nmgHx)+",nmcVz,nmcPl0);self.onmessage=e=>{let{id,kind,job}=e.data;try{self.postMessage({id,res:nmgW[kind](job)})}catch(x){self.postMessage({id,error:String(x&&x.stack||x)})}};\n"],{type:"text/javascript"})));let w={w:new Worker(nmgP.u),q:null};
     w.w.onmessage=e=>{let q=w.q;w.q=null;q&&(e.data.error?(console.error("상상 펼치기",e.data.error),q.ok(null)):q.ok(e.data.res));nmgGo()};w.w.onerror=e=>{e.preventDefault&&e.preventDefault();let q=w.q;w.q=null;nmgP.no=!0;q&&nmgP.Q.unshift(q);for(let v of nmgP.W)v!==w&&v.q&&nmgP.Q.unshift(v.q);nmgEnd();nmgGo()};return w}catch(x){console.error("상상 펼치기 계산 창",x);return null}}
 function nmgGo(){clearTimeout(nmgP.tm);if(!nmgP.no){let n=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)-1));while(nmgP.Q.length){let w=nmgP.W.find(v=>!v.q);if(!w){if(nmgP.W.length>=n)return;w=nmgNew();if(!w){if(nmgP.W.length)return;nmgP.no=!0;break}nmgP.W.push(w)}let q=nmgP.Q.shift();w.q=q;w.w.postMessage({id:++nmgP.id,kind:q.kind,job:q.job})}if(!nmgP.no)return}
   /* 계산 창을 못 쓰는 브라우저: 화면에서 하나씩 */
@@ -6285,16 +6381,22 @@ function nmcPathArt(z,e,i){let A=Yt(z),per=z.rings.reduce((a,r)=>a+ki(r),0),w=2*
    「다음 도안」은 다음 쪽을 새로 만들고, 앞에서 본 것은 「이전 도안」으로 되돌아가 볼 수 있음. 한 장을 누르면 크게 보면서 색 · 배치만 바꿔 볼 수 있음 */
 var NMC_THI={all:["테마마다 하나씩 골라 보여 드립니다. 마음에 드는 테마를 누르면 그 테마로만 여러 장을 보여 드립니다","M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"],
  space:["행성 · 은하 · 별자리 · 혜성 · 달 표면","M12 7.200a4.800 4.800 0 1 0 0 9.600a4.800 4.800 0 0 0 0-9.600M7.700 14.200c-3 2.100-5 4-4.500 4.900c.700 1.200 5.200-.600 10.200-4.100s8.500-7.200 7.800-8.400c-.500-.800-2.900-.200-6 1.200"],
- sea:["고래 · 바다거북 · 가오리 · 섬 · 물결","M3 8.500c2.200-2.300 4.300-2.300 6 0s4.300 2.300 6 0s4.300-2.300 6 0M3 15.500c2.200-2.300 4.300-2.300 6 0s4.300 2.300 6 0s4.300-2.300 6 0"],
+ sea:["고래 · 바다거북 · 물고기 떼 · 조개 · 섬 · 물결","M3 8.500c2.200-2.300 4.300-2.300 6 0s4.300 2.300 6 0s4.300-2.300 6 0M3 15.500c2.200-2.300 4.300-2.300 6 0s4.300 2.300 6 0s4.300-2.300 6 0"],
  desert:["모래언덕 · 오아시스 · 피라미드 · 선인장 · 협곡","M2.500 18.500c4-6.500 7.500-6.500 11-1.500c2.200-3 5-3.500 8-.800M17 4a2.700 2.700 0 1 0 0 5.400a2.700 2.700 0 0 0 0-5.400"],
  tree:["나이테 · 위에서 본 숲 · 침엽수 · 낙엽 · 덩굴잎","M12 21v-5M12 3l4.800 6h-2.600l4.300 6.500H5.500L9.800 9H7.200z"],
  nature:["등고선 언덕 · 물길 · 다랑논 · 겹산 · 조약돌","M2.500 19L9 7.500l4.300 7L15.500 11l6 8z"],
- flower:["큰 꽃 · 벚꽃 가지 · 연못 · 해바라기 · 들꽃","M12 10c-3-1.600-3-5.700 0-7c3 1.300 3 5.400 0 7M12 14c-3 1.600-3 5.700 0 7c3-1.300 3-5.400 0-7M10 12c-1.600-3-5.700-3-7 0c1.300 3 5.400 3 7 0M14 12c1.600-3 5.700-3 7 0c-1.300 3-5.400 3-7 0"],
+ flower:["큰 꽃 · 벚꽃 가지 · 연못 · 해바라기 · 꽃송이 모음 · 꽃 원판","M12 10c-3-1.600-3-5.700 0-7c3 1.300 3 5.400 0 7M12 14c-3 1.600-3 5.700 0 7c3-1.300 3-5.400 0-7M10 12c-1.600-3-5.700-3-7 0c1.300 3 5.400 3 7 0M14 12c1.600-3 5.700-3 7 0c-1.300 3-5.400 3-7 0"],
  sky:["뭉게구름 · 노을 · 무지개 · 열기구 · 새","M7 18.500h9.800a4.100 4.100 0 0 0 .700-8.100A6 6 0 0 0 6 9.700A4.450 4.450 0 0 0 7 18.500z"],
- animal:["고래 · 나비 · 무당벌레 · 뱀 · 발자국 · 기린 무늬","M12 12c-2.600 0-4.900 3-4.900 5.200s2.500 2 4.900 2s4.900.200 4.900-2S14.600 12 12 12M5.700 9.200a1.500 2 0 1 0 .010 0M18.300 9.200a1.500 2 0 1 0 .010 0M9.400 5a1.500 2.100 0 1 0 .010 0M14.600 5a1.500 2.100 0 1 0 .010 0"],
- trad:["일월오봉 · 조각보 · 수막새 · 색동 · 문창살 · 구름무늬 · 삼태극","M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 3a4.500 4.500 0 0 1 0 9a4.500 4.500 0 0 0 0 9"],
+ animal:["고래 · 나비 · 동물 얼굴 · 발자국 · 기린 · 얼룩말 · 호랑이 무늬","M12 12c-2.600 0-4.900 3-4.900 5.200s2.500 2 4.900 2s4.900.200 4.900-2S14.600 12 12 12M5.700 9.200a1.500 2 0 1 0 .010 0M18.300 9.200a1.500 2 0 1 0 .010 0M9.400 5a1.500 2.100 0 1 0 .010 0M14.600 5a1.500 2.100 0 1 0 .010 0"],
+ dino:["공룡 발자국 · 공룡 알 · 화석 · 원시림","M12 20.800c-2.500 0-3.700-1.500-3.700-3.500c0-2-3-4.500-4.600-7.800c2.100 0 3.900 1 5.200 2.700L10.200 3h3.600l1.300 9.200c1.300-1.700 3.100-2.700 5.200-2.700c-1.600 3.300-4.600 5.800-4.600 7.800c0 2-1.200 3.500-3.700 3.500z"],
+ food:["과일 · 채소 · 쿠키 · 아이스크림 · 도시락","M7.300 11.200h9.400L12 21zM7.300 11.200a4.900 4.900 0 1 1 9.400 0"],
+ num:["큰 숫자 · 알파벳 · 가나다 · 셈 기호 · 블록","M4.500 8.200L7.500 6v12M11.500 9.300a3 3 0 0 1 6 .4c0 2.600-6 5-6 8.300h6.500"],
+ fest:["눈꽃 · 선물 · 하트 · 단풍 · 잔치","M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.800 4.800L12 7l2.200-2.200M9.800 19.200L12 17l2.200 2.200"],
+ tile:["바둑판 · 체크 · 줄무늬 · 벽돌 · 벌집 · 세모 · 풍차 — 바닥 끝까지 이어지는 무늬","M4 4h16v16H4zM4 12h16M12 4v16M8 4v8M16 12v8"],
+ round:["꽃 원판 · 나침반 · 만화경 · 과녁 · 수막새 — 큰 둥근 무늬","M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 8.500a3.500 3.500 0 1 0 0 7a3.500 3.500 0 0 0 0-7M12 3v5.500M12 15.500V21M3 12h5.500M15.500 12H21"],
+ trad:["일월오봉 · 조각보 · 수막새 · 색동 · 문창살 · 칠보 · 단청 · 떡살","M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18M12 3a4.500 4.500 0 0 1 0 9a4.500 4.500 0 0 0 0 9"],
  pattern:["둥근 조각 · 꽃잎 타일 · 테라초 · 바둑판 · 종이접기 · 물방울 물결","M4 4h16v16H4zM12 4v16M4 12h16M4 12a8 8 0 0 0 8-8M20 12a8 8 0 0 0-8 8"],
- play:["징검다리 · 꼬마 찻길 · 달팽이 길 · 둘레 길 · 뱀 길","M5 20c0-4 3-4.500 7-5s7-1.500 7-5s-4-4.500-7-4.500M9 5.500a2 2 0 1 0-4 0a2 2 0 0 0 4 0"],
+ play:["징검다리 · 꼬마 찻길 · 달팽이 길 · 화살표 · 퍼즐 · 장난감","M5 20c0-4 3-4.500 7-5s7-1.500 7-5s-4-4.500-7-4.500M9 5.500a2 2 0 1 0-4 0a2 2 0 0 0 4 0"],
  sport:["둘레 트랙 · 코트 색면 · 과녁 · 스피드 라인 · 순환 운동 마당","M3 5h18v14H3zM12 5v14M12 9.300a2.700 2.700 0 1 0 0 5.400a2.700 2.700 0 0 0 0-5.400M3 9h3v6H3M21 9h-3v6h3"]};
 var nmcIm={L:[],pg:0,th:"all",pal:"",base:null,CC:new Map,job:0,cur:null,seed:0,fk:"",dk:{},bad:new Map,rec:[],eq:!1,tilt:!1};
 var NMC_EQS=[["combo","swing2","spring","spring","seesaw"],["combo","swing2","spinner","spring"],["combo","tramp","swing2","seesaw"],["combo","monkey","swing2","spring","spring"]];
