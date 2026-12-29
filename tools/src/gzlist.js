@@ -1,0 +1,3 @@
+/* 구역마다의 배합과 넓이: 면마다 잰 값을 구역 · 배합별로 모음 */
+function nmcGzList(A){let Z=new Map;for(let q of A.pcs||[]){if(q.out)continue;let z=Z.get(q.z);z||Z.set(q.z,z={id:q.z,area:0,M:new Map});z.area+=q.a;let m=nmcPcMix(q),k=zo(m),v=z.M.get(k);v||z.M.set(k,v={mix:m,area:0});v.area+=q.a}
+  return[...Z.values()].map(z=>{let o=p.zones.find(v=>v.id===z.id),M=[...z.M.values()].sort((a,b)=>b.area-a.area).filter((m,i)=>!i||m.area>=.01);return{no:o&&o.no||"",ko:o?o.ko||`${o.no}구역`:"문양",area:z.area,hex:Ae(o?Le(o):M[0].mix),q:null,mx:M.map(m=>({hex:Ae(m.mix),t:ye(m.mix),area:m.area,q:null}))}}).sort((a,b)=>(a.no||1e9)-(b.no||1e9))}
