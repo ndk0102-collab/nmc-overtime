@@ -276,7 +276,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
 .paper .kpiline .k{font-size:10.5px;color:#555} .paper .kpiline .v{font-size:15px;font-weight:800;font-family:var(--f-num)}
 .paper .pbreak{page-break-before:always;break-before:page}
 .paper table.rep small.tn{display:block;font-size:10px;font-weight:600;color:#1E5AA8;font-family:var(--f-num)} .paper table.rep.nw small.tn{font-size:9px;letter-spacing:-.02em} .paper table.rep tr.l3 td{font-size:10.5px;color:#444;padding-top:2px;padding-bottom:2px}
-.paper table.rep.pl td{padding-top:2px;padding-bottom:2px} .paper table.rep.pl tr.l3 td{padding-top:1px;padding-bottom:1px} .paper .rep-verdict{padding:7px 12px;margin:6px 0;font-size:14px} .paper .kpiline{margin:6px 0 0} .paper .rnote{break-inside:avoid;page-break-inside:avoid} .paper .hk{padding-bottom:84px;margin-bottom:-84px;break-inside:avoid;page-break-inside:avoid}
+.paper table.rep.pl td{padding-top:1px;padding-bottom:1px;line-height:1.38} .paper table.rep.pl tr.l3 td{padding-top:1px;padding-bottom:1px} .paper .rep-verdict{padding:7px 12px;margin:6px 0;font-size:14px} .paper .kpiline{margin:6px 0 0} .paper .rnote{break-inside:avoid;page-break-inside:avoid} .paper .hk{padding-bottom:84px;margin-bottom:-84px;break-inside:avoid;page-break-inside:avoid}
 .paper .rnote{font-size:10.5px;color:#555;margin:4px 0 0}
 .set-row input#signIn{width:min(100%,280px);text-align:left;font-family:inherit}
 .paper table.rep.nw td,.paper table.rep.nw th{white-space:nowrap;font-size:10.5px;padding:4px 5px}
@@ -400,7 +400,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
   </div>
 
   <div id="printArea" class="paper print-only" aria-hidden="true"></div>
-  <p class="foot">변동비 · 고정비는 기준 설정의 추정값이고, 인건비는 급여대장(없으면 설정값)입니다. 감가상각비 · 재고 증감 · 미수금은 반영하지 않습니다. 잉여금은 대출 원금 상환까지 차감한 금액으로, 회계상 당기순이익과 다릅니다.</p>
+  <p class="foot">변동비는 기준 설정의 추정값이고, 고정비는 매입 장부의 실제 금액입니다. 전표가 없는 보험료 · 리스료 · 세금과 급여대장이 없는 달의 인건비는 통장 월평균입니다. 감가상각비 · 재고 증감 · 미수금은 반영하지 않습니다. 잉여금은 대출 원금 상환까지 차감한 금액으로, 회계상 당기순이익과 다릅니다.</p>
 </div>
 
 <script>
@@ -424,7 +424,10 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
   var TIRE = ['s57', 's23', 's12', 'mibun', 'cord', 'bead'];
   /* 칼라칩 · SBR 고무분말 · 분철은 kg을 서로 더하지 않습니다 (2026-11-19 지시). 합계는 묶음 안에서만, 모두 합계는 금액만 */
   var KG_GRP = [{ name: '칼라칩', keys: ['nm', 'lok'] }, { name: 'SBR 고무분말', keys: ['s57', 's23', 's12', 'mibun'] }, { name: '분철', keys: ['cord', 'bead'] }];
-  var FIXED_LABELS = { labor: '인건비 (급여·4대보험·원천세·숙소)', elec: '전력비', repair: '수선·부품·소모품비', ins: '보험료', cert: '인증·시험·컨설팅·홍보비', card: '카드 사용액', lease: '차량 리스·보증료', etc: '수도·통신비·세금과공과' };
+  /* 기준 설정의 월 고정비 이름. v237부터 전력비 · 수선비 · 인증비 · 식대·차량·관리비는 매입 장부에 자료가 없는 달에만 씀 */
+  var FIXED_LABELS = { labor: '인건비 (급여·4대보험·원천세·숙소)', elec: '전력비', repair: '수선·부품·소모품비', ins: '보험료', cert: '인증·시험·컨설팅·홍보비', card: '식대·차량·관리비', lease: '차량 리스·보증료', etc: '세금과공과·수도' };
+  /* 손익계산서의 고정비 줄 */
+  var FX_LABELS = { labor: '인건비 (급여·4대보험·숙소)', elec: '전력비', repair: '수선·부품·소모품비', ins: '보험료', cert: '인증·시험·컨설팅·홍보비', food: '식대·복리후생비', car: '차량·연료비', adm: '통신·수수료·안전관리비', card: '식대·차량·관리비', lease: '차량 리스·보증료', etc: '세금과공과·수도' };
   var BUY_CATS = [['raw', '원재료', 1], ['chem', '약품·안료·오일', 1], ['tire', '폐타이어 원료', 1], ['pack', '포장재', 1], ['sub', '외주시공·시공자재', 1], ['trans', '운송·연료', 1], ['repair', '수선·부품·소모품', 0], ['util', '전기·수도·통신', 0], ['labor', '인건비', 0], ['ins', '보험·리스·보증', 0], ['tax', '세금·공과', 0], ['fee', '인증·수수료·회비', 0], ['capex', '설비투자', 0], ['etc', '기타 경비', 0], ['skip', '제외 (내부이체·대출·카드대금 등)', 0]];
   var VAR_BUY = BUY_CATS.filter(function (c) { return c[2]; }).map(function (c) { return c[0]; });
   var NOVAT = ['labor', 'tax', 'ins', 'skip'];
@@ -605,10 +608,82 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     var other = est ? Math.max(0, fixedLabor - pay.gross) : num(set.laborOther) * fr;
     return { total: pay.gross + other, pay: pay, other: other, est: est };
   }
-  function compute(Lx, set, pay, Xx, frac) {
+  /* ───────── 고정비 실제 금액 (v237) ─────────
+     전표가 있는 항목(전력비 · 수선비 · 소모품비 · 인증비 · 식대 · 차량비 · 수수료)은 매입 장부의 그 달 금액(세금계산서 · 카드 · 현금영수증)을 씁니다.
+     전표가 없는 보험료 · 리스료 · 세금은 기준 설정의 월평균이고, 장부에 적은 달은 장부 금액입니다.
+     진행 중인 달, 카드 자료나 전기요금이 아직 없는 달은 모자란 만큼만 최근 12개월 평균으로 추정합니다. */
+  var FX_SUB = { '전력비': 'elec', '수선·부품비': 'repair', '소모품·비품비': 'repair', '장비사용료': 'repair', '인증·시험·특허비': 'cert', '광고·홍보비': 'cert', '식대·복리후생비': 'food', '차량·연료비': 'car',
+    '통신·렌탈비': 'adm', '지급수수료': 'adm', '교육·안전관리비': 'adm', '폐기물처리비': 'adm', '보험료': 'ins', '세금·공과금': 'etc' };
+  var FX_LED = ['elec', 'repair', 'cert', 'food', 'car', 'adm'], FX_BASE = ['ins', 'lease', 'etc'];
+  /* 항목이 비어 있는 줄: 같은 거래처의 다른 줄에서 가장 많이 쓴 항목 → 없으면 품목 낱말 */
+  var SUB_WORD = [[/전기\s*요금|전력/, '전력비'], [/장치|설비/, '설비투자'], [/운송|운반|화물|용달|운임|물류|택배/, '운송비'], [/폐기물/, '폐기물처리비'], [/현수막|카[달탈다]로그|광고|홈페이지/, '광고·홍보비'], [/특허|인증|시험|심사/, '인증·시험·특허비'], [/교육|안전/, '교육·안전관리비'],
+    [/수수료|자문|기장|조정료/, '지급수수료'], [/근무복|작업복|식대|생수/, '식대·복리후생비'], [/장비\s*사용|지게차/, '장비사용료'], [/수리|모터|베어링|벨트|콤프|부품/, '수선·부품비'], [/경유|휘발유|주유|통행료/, '차량·연료비']];
+  function vkey(v) { return String(v || '').replace(/주식회사|유한회사|\(주\)|（주）|㈜|\(유\)|\s+/g, ''); }
+  function subBook(all) {
+    var by = {}, out = {};
+    all.forEach(function (e) { if (e.kind !== '매입' || !e.sub) return; var k = vkey(e.cust), o = by[k] || (by[k] = {}); o[e.sub] = (o[e.sub] || 0) + 1; });
+    Object.keys(by).forEach(function (k) { out[k] = Object.keys(by[k]).sort(function (a, b) { return by[k][b] - by[k][a]; })[0]; });
+    return out;
+  }
+  function subOf(e, book) {
+    if (e.sub) return e.sub;
+    var g = vkey(e.cust) && book[vkey(e.cust)]; if (g) return g;
+    for (var i = 0; i < SUB_WORD.length; i++) if (SUB_WORD[i][0].test(e.desc)) return SUB_WORD[i][1];
+    return '';
+  }
+  function isCard(e) { return e.pay === '카드' || /카드/.test(e.proof || ''); }
+  /** 장부 줄 → 달마다 { inv: 계산서 · 현금영수증, card: 카드, nCard, n, un: 항목을 알 수 없는 사무실 매입 건수, unA: 금액 } */
+  function fxStat(all) {
+    var book = subBook(all), M = {};
+    all.forEach(function (e) {
+      if (e.kind !== '매입') return;
+      var ym = e.date.slice(0, 7), o = M[ym] || (M[ym] = { inv: {}, card: {}, nCard: 0, n: 0, un: 0, unA: 0 }), c = isCard(e), s = subOf(e, book), k = FX_SUB[s];
+      o.n++; if (c) o.nCard++;
+      if (!s && e.cat === '사무실 관련') { o.un++; o.unA += e.supply; }
+      if (k) { var b = c ? o.card : o.inv; b[k] = (b[k] || 0) + e.supply; }
+    });
+    return M;
+  }
+  /** ym 앞의 끝난 달(최대 12개월) 월평균. 카드는 카드 자료가 있는 달만으로 셈 */
+  function fxAvg(M, ym) {
+    var now = curYM(), ks = Object.keys(M).filter(function (k) { return k < ym && k < now && M[k].n; }).sort().slice(-12), av = { inv: {}, card: {}, n: ks.length }, nc = 0;
+    ks.forEach(function (k) {
+      var o = M[k]; if (o.nCard) nc++;
+      Object.keys(o.inv).forEach(function (i) { av.inv[i] = (av.inv[i] || 0) + o.inv[i] / ks.length; });
+      Object.keys(o.card).forEach(function (i) { av.card[i] = (av.card[i] || 0) + o.card[i]; });
+    });
+    Object.keys(av.card).forEach(function (i) { av.card[i] /= nc; });
+    return av;
+  }
+  function fxCalc(M, ym) {
+    var o = M[ym] || { inv: {}, card: {}, nCard: 0, n: 0, un: 0, unA: 0 }, av = fxAvg(M, ym), live = ym === curYM(), fr = fracOf(ym), v = {}, t = {};
+    if (!o.n && !av.n) return null;   // 장부를 쓰기 전 달 → 기준 설정
+    FX_LED.forEach(function (k) {
+      var a = o.inv[k] || 0, c = o.card[k] || 0, ai = av.inv[k] || 0, ac = av.card[k] || 0;
+      v[k] = live ? Math.max(a, ai * fr) + Math.max(c, ac * fr) : (k === 'elec' && !a ? ai : a) + (o.nCard ? c : ac);
+      t[k] = Math.abs(v[k] - a - c) < 1 ? 'led' : 'est';
+    });
+    ['ins', 'etc'].forEach(function (k) { v[k] = (o.inv[k] || 0) + (o.card[k] || 0); });
+    return { v: v, t: t, un: o.un, unA: o.unA };
+  }
+  /** 그 달 고정비 실제 금액. 앞선 달이 셋이 안 되고 추정이 필요하면 작년 장부도 읽음 */
+  function fxOf(ym) {
+    var y = ym.slice(0, 4);
+    return ledYear(y).then(function (all) {
+      var M = fxStat(all), o = M[ym], now = curYM(), full = Object.keys(M).filter(function (k) { return k < ym && k < now; }).length;
+      if (full >= 3 || (ym !== now && o && o.nCard && o.inv.elec)) return fxCalc(M, ym);
+      return ledYear(String(Number(y) - 1)).then(function (old) { return fxCalc(Object.assign(fxStat(old), M), ym); }, function () { return fxCalc(M, ym); });
+    });
+  }
+  function compute(Lx, set, pay, Xx, frac, act) {
     var fr = frac == null ? 1 : frac, xs = Xx || {};
     var lab = laborOf(set, pay, fr);
-    var fx = {}; Object.keys(set.fixed).forEach(function (k) { fx[k] = num(set.fixed[k]) * fr; }); fx.labor = lab.total;
+    var fx = {}, ft = {};
+    if (act && act.v) {
+      FX_LED.forEach(function (k) { fx[k] = num(act.v[k]); ft[k] = act.t[k]; });
+      FX_BASE.forEach(function (k) { var b = num(set.fixed[k]) * fr, a = num(act.v[k]); fx[k] = a && a >= b * 0.5 ? a : b; ft[k] = fx[k] === a && a ? 'led' : 'avg'; });
+    } else Object.keys(set.fixed).forEach(function (k) { fx[k] = num(set.fixed[k]) * fr; ft[k] = 'set'; });
+    fx.labor = lab.total;
     var F = 0; Object.keys(fx).forEach(function (k) { F += fx[k]; });
     var sales = {}, q = {};
     ITEMS.forEach(function (it) {
@@ -633,7 +708,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     var others = (tSales - tMat) + (sSales - sMat) + oSales + x.chip * (1 - eRate);
     var goalKg = eMargin > 0 ? Math.max(0, F + bank - others) / eMargin : Infinity;
     return { q: q, sales: sales, x: x, eShip: eShip, eSales: eSales, sbrSales: sbrSales, bunSales: bunSales, tSales: tSales, sSales: sSales, oSales: oSales,
-      eMat: eMat, tMat: tMat, sMat: sMat, total: total, mat: mat, F: F, fx: fx, lab: lab, fE: fE, fT: fT, interest: interest, principal: principal,
+      eMat: eMat, tMat: tMat, sMat: sMat, total: total, mat: mat, F: F, fx: fx, ft: ft, act: act && act.v ? act : null, lab: lab, fE: fE, fT: fT, interest: interest, principal: principal,
       bank: bank, out: out, left: left, op: total - mat - F, opi: total - mat - F - interest, eKg: eKg, eMargin: eMargin, beKg: beKg, goalKg: goalKg, frac: fr,
       eLeft: eSales - eMat - fE, tLeft: tSales - tMat - fT, sLeft: sSales - sMat, oLeft: oSales };
   }
@@ -643,10 +718,10 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     b.hidden = !PAY_LOCK;
     if (!PAY_LOCK) return;
     var unset = PAY_LOCK === 'pay_unset' || PAY_LOCK === 'pay_top';
-    $('payBannerTxt').textContent = PAY_LOCK === 'pay_top' ? (PAY ? '인건비는 저장된 급여대장 값입니다.' : '인건비는 설정값을 적용했습니다.')
-      : unset ? '인건비는 설정값을 적용했습니다.'
+    $('payBannerTxt').textContent = PAY_LOCK === 'pay_top' ? (PAY ? '인건비는 저장된 급여대장 값입니다.' : '인건비는 통장 월평균을 적용했습니다.')
+      : unset ? '인건비는 통장 월평균을 적용했습니다.'
       : PAY ? '인건비는 저장된 급여대장 값입니다. 최신 급여대장을 반영하려면 비밀번호를 입력하십시오.'
-      : '인건비는 설정값을 적용했습니다. 급여대장을 반영하려면 비밀번호를 입력하십시오.';
+      : '인건비는 통장 월평균을 적용했습니다. 급여대장을 반영하려면 비밀번호를 입력하십시오.';
     $('payRow').hidden = unset;
   }
   /* ───────── 그리기 (v95 보고서형: 손익계산서 · 매출 보고 · 매입 보고 · 월별 추이) ─────────
@@ -667,7 +742,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
   /** 불러온 달의 계산 (고르고 있는 달은 고친 숫자 그대로) */
   function resOf(ym) {
     if (ym === $('month').value && CURR) return CURR;
-    var m = MD[ym]; return m ? compute(m.L, m.set, m.pay, m.X, fracOf(ym)) : null;
+    var m = MD[ym]; return m ? compute(m.L, m.set, m.pay, m.X, fracOf(ym), m.act) : null;
   }
   function hasData(m, r) { return !!m && !!r && (Math.round(r.total) !== 0 || !!(m.meta && m.meta.count)); }
   var SUMK = ['total', 'eShip', 'eSales', 'sbrSales', 'bunSales', 'tSales', 'sSales', 'oSales', 'eMat', 'tMat', 'sMat', 'mat', 'F', 'fE', 'fT', 'interest', 'principal', 'bank', 'out', 'left', 'op', 'opi', 'eKg', 'eLeft', 'tLeft', 'sLeft', 'oLeft'];
@@ -755,11 +830,12 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     add('폐타이어 원료 · 운송비', function (x) { return x.tMat; }, 'l2', null, null, true);
     add('시공 외주 · 자재비', function (x) { return x.sMat; }, 'l2', null, null, true);
     add('Ⅲ. 공헌이익 (Ⅰ − Ⅱ)', function (x) { return x.total - x.mat; }, 'subt', null, null, true);
-    add('Ⅳ. 고정비', function (x) { return x.F; }, 'l1', ['설정값', 'est'], part, true);
-    Object.keys(FIXED_LABELS).forEach(function (k) {
+    add('Ⅳ. 고정비', function (x) { return x.F; }, 'l1', r.act ? null : ['설정값', 'est'], part, true);
+    var FT = { led: ['장부', 'pay'], est: ['일부 추정', 'est'], avg: ['통장 월평균', 'est'] };
+    Object.keys(FX_LABELS).forEach(function (k) {
       var lab = k === 'labor' && r.lab.pay;
-      add(FIXED_LABELS[k], function (x) { return x.fx[k] || 0; }, 'l2', k === 'labor' ? (lab ? ['급여대장', 'pay'] : ['설정값', 'est']) : null,
-        lab ? r.lab.pay.n + '명 지급합계 ' + cm(r.lab.pay.gross) + '원 + 급여대장 외 ' + cm(r.lab.other) + '원' + (r.lab.est ? ' (추정)' : '') : null, true);
+      add(FX_LABELS[k], function (x) { return x.fx[k] || 0; }, 'l2', k === 'labor' ? (lab ? ['급여대장', 'pay'] : [r.act ? '통장 월평균' : '설정값', 'est']) : (r.ft && FT[r.ft[k]]) || null,
+        lab ? r.lab.pay.n + '명 지급합계 ' + cm(r.lab.pay.gross) + '원 + 급여대장 외 ' + cm(r.lab.other) + '원' + (r.lab.est ? ' (추정)' : '') : null, k !== 'card' && (!!r.act || k !== 'food' && k !== 'car' && k !== 'adm'));
     });
     add('Ⅴ. 영업이익 (Ⅲ − Ⅳ)', function (x) { return x.op; }, 'subt', null, null, true);
     add('Ⅵ. 이자비용', function (x) { return x.interest; }, 'l1', null, part, true);
@@ -801,9 +877,14 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     if (mt.unmapped && mt.unmapped.length) a.push('손익 품목에 없는 출고 ' + mt.unmapped.length + '건 제외');
     a.push('톤수 = 출고 실적(자사 시공 제외)');
     a.push('변동비 = 기준 설정의 추정값');
-    a.push('고정비 = 기준 설정의 월평균(실제 전표 아님, 처음 값은 2026년 1~10월 통장 평균)');
-    a.push('인건비 = ' + (r.lab.pay ? '급여대장 ' + r.lab.pay.n + '명 지급합계' + (r.lab.pay.partial ? '(이 달 지금까지)' : '') : '설정값'));
-    if (r.frac < 1) a.push('진행 중인 달: 고정비 · 이자 · 원금은 ' + Math.round(r.frac * daysIn(ym)) + '/' + daysIn(ym) + '일분');
+    if (r.act) {
+      a.push('고정비 = 매입 장부의 그 달 금액(세금계산서 · 카드 · 현금영수증)' + (FX_LED.some(function (k) { return r.ft[k] === 'est'; }) ? ', 아직 자료가 없는 몫은 최근 월평균으로 추정' : ''));
+      a.push('보험료 · 리스·보증료 · 세금은 계산서와 카드에 없어 통장 월평균');
+      if (r.act.un) a.push('항목이 없는 사무실 매입 ' + r.act.un + '건 ' + comma(r.act.unA) + '원은 고정비에서 제외');
+    } else a.push('고정비 = 기준 설정의 월평균');
+    a.push('인건비 = ' + (r.lab.pay ? '급여대장 ' + r.lab.pay.n + '명 지급합계' + (r.lab.pay.partial ? '(이 달 지금까지)' : '') : '통장 월평균(기준 설정)'));
+    a.push('약정 원금 = 현재 월 약정액(모든 달 같은 금액)');
+    if (r.frac < 1) a.push('진행 중인 달: ' + (r.act ? '월평균 항목' : '고정비') + ' · 이자 · 원금은 ' + Math.round(r.frac * daysIn(ym)) + '/' + daysIn(ym) + '일분');
     a.push('부가세 제외 공급가액');
     return a.join(' · ');
   }
@@ -1040,7 +1121,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
   function trendHtml(ym) {
     var sp = trendSpec(ym), wait = trendList(ym).filter(function (k) { return !MD[k]; }).length;
     var h = panel(secHead('월별 추이', ym.slice(0, 4) + '년 1월 ~ ' + Number(ym.slice(5)) + '월' + (wait ? ' · 조회 중 ' + wait + '개월' : ''), '단위: 원') + barsHtml(ym) + tblHtml(sp, 'cmp') +
-      '<p class="basis">' + esc(loanTxt(ym)) + (loanTxt(ym) ? ' · ' : '') + '매입 (장부)은 매입 장부 공급가액 합계로, 손익계산서의 변동비 · 고정비(기준 설정 추정)와 다를 수 있습니다.</p>');
+      '<p class="basis">' + esc(loanTxt(ym)) + (loanTxt(ym) ? ' · ' : '') + '매입 (장부)은 매입 장부 공급가액 합계로, 손익계산서의 변동비(기준 설정 추정)와 다를 수 있습니다.</p>');
     return h;
   }
 
@@ -1060,7 +1141,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
   function calc() {
     var ym = $('month').value;
     if (MD[ym]) { MD[ym].L = L; MD[ym].X = X; MD[ym].pay = PAY; }
-    var r = compute(L, MD[ym] && MD[ym].saved ? MD[ym].set : S, PAY, X, fracOf(ym)); CURR = r;
+    var r = compute(L, MD[ym] && MD[ym].saved ? MD[ym].set : S, PAY, X, fracOf(ym), MD[ym] && MD[ym].act); CURR = r;
     updateAmounts(); payBannerSync();
     var slip = 0; ITEMS.forEach(function (it) { slip += r.sales[it.k] || 0; });
     $('slipTotal').textContent = comma(slip) + '원';
@@ -1083,7 +1164,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
       g.appendChild(f);
     }
     fs('재료비', [['NM·일반 EPDM kg당 재료비', 'matNM', 'won', '원/kg'], ['락칩 kg당 재료비', 'matLOK', 'won', '원/kg'], ['EPDM 운송비율', 'epdmTr', 'pct', '% (매출액 대비)'], ['폐타이어 원료·운송비율', 'tireRate', 'pct', '% (매출액 대비)'], ['시공 원가율', 'sigongRate', 'pct', '% (매출액 대비)']]);
-    fs('월 고정비', Object.keys(FIXED_LABELS).map(function (k) { return [FIXED_LABELS[k] + (k === 'labor' ? ' — 급여대장 미등록 월' : ''), 'fixed.' + k, 'won', '원']; })
+    fs('월 고정비', Object.keys(FIXED_LABELS).map(function (k) { return [FIXED_LABELS[k] + (k === 'labor' ? ' — 급여대장 미등록 월' : FX_BASE.indexOf(k) >= 0 ? ' — 통장 월평균' : ' — 매입 장부 기록이 없는 달'), 'fixed.' + k, 'won', '원']; })
       .concat([['급여대장 외 인건비 (사무·임원 급여, 회사부담 보험료, 숙소 등)', 'laborOther', 'wonOpt', '미입력 시 추정'], ['EPDM 고정비 배부율', 'epdmShare', 'pct', '%']]));
     fs('기본 단가 (출고 단가 · 재고 기준 단가 미등록 시)', ITEMS.filter(function (i) { return !i.amountOnly; }).map(function (i) { return [i.name, 'prices.' + i.k, 'won', '원/kg']; }));
     fs('차입금', [['월 이자', 'interest', 'won', '원'], ['월 약정 원금', 'principal', 'won', '원'], ['현재 차입금 잔액', 'loanStart', 'won', '원']]);
@@ -1148,15 +1229,15 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     var rec = records[ym], p;
     if (rec && !force) {
       p = ledRows(ym).catch(function () { return []; }).then(function (rows) {
-        return { ym: ym, saved: true, L: normL(rec.L), X: rec.x || ledSales(rows), set: recSettings(rec), pay: rec.pay || null, rows: rows, P: rec.purch || null, SR: rec.saleRows || null, BR: rec.buyRows || null,
+        return { ym: ym, saved: true, act: rec.act || null, L: normL(rec.L), X: rec.x || ledSales(rows), set: recSettings(rec), pay: rec.pay || null, rows: rows, P: rec.purch || null, SR: rec.saleRows || null, BR: rec.buyRows || null,
           meta: { src: rec.src || 'saved', savedAt: rec.savedAt || '' } };
       });
     } else {
-      p = Promise.all([pnl('stockSales', { ym: ym }), ledRows(ym), payOf(ym).catch(function () { return null; })]).then(function (res) {
+      p = Promise.all([pnl('stockSales', { ym: ym }), ledRows(ym), payOf(ym).catch(function () { return null; }), fxOf(ym).catch(function () { return null; })]).then(function (res) {
         var r = res[0] || {}, Lx = blankL();
         Lx.sigong = num(r.sigong);
         Object.keys(r.L || {}).forEach(function (k) { if (Array.isArray(Lx[k]) && r.L[k].length) Lx[k] = r.L[k].map(function (x) { return { kg: num(x.kg), price: num(x.price), src: x.src }; }); });
-        return { ym: ym, saved: false, L: Lx, X: ledSales(res[1]), set: S, pay: res[2], rows: res[1], P: null, SR: null, BR: null,
+        return { ym: ym, saved: false, act: res[3], L: Lx, X: ledSales(res[1]), set: S, pay: res[2], rows: res[1], P: null, SR: null, BR: null,
           meta: { src: 'stock', count: r.count || 0, kg: r.kg || 0, ownKg: r.ownKg || 0, ownG: r.ownG || null, unmapped: r.unmapped || [], sigN: r.sigongN || 0 } };
       });
     }
@@ -1202,7 +1283,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     var tb = $('histBody'); tb.innerHTML = ''; var keys = Object.keys(records).sort();
     $('histEmpty').hidden = keys.length > 0;
     keys.forEach(function (ym) {
-      var rec = records[ym], r = compute(normL(rec.L), recSettings(rec), rec.pay || null, rec.x || null, fracOf(ym));
+      var rec = records[ym], r = compute(normL(rec.L), recSettings(rec), rec.pay || null, rec.x || null, fracOf(ym), rec.act || null);
       var tr = document.createElement('tr'); if (ym === $('month').value) tr.className = 'sel';
       [fmtYM(ym), won(r.total), won(r.op), won(r.left), rec.savedAt || ''].forEach(function (x, i) {
         var td = document.createElement('td');
@@ -1554,7 +1635,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     } else h += sec('매입 보고', '<p class="rnote">이 달 매입 장부에 기록이 없습니다.</p>', true);
     var lt = loanTxt(ym);
     h += sec('월별 추이 (' + y + '년 · 단위: 천원)', repTable(kSpec(trendSpec(ym)), 'nw') + (lt ? '<p class="rnote">' + esc(lt) + '</p>' : ''), true);
-    h += '<p class="rnote" style="margin-top:14px">※ 매출은 출고 실적(단가가 적히지 않은 출고는 기본 단가로 추정)과 매출 장부, 매입은 매입 장부(세금계산서 · 카드 · 통장 자동 수집 · 직접 입력) 기준입니다. 변동비 · 고정비는 기준 설정의 추정값, 인건비는 급여대장(없으면 설정값)입니다. 잉여금은 대출 원금 상환까지 차감한 금액으로 회계상 당기순이익과 다릅니다.</p>';
+    h += '<p class="rnote" style="margin-top:14px">※ 매출은 출고 실적(단가가 적히지 않은 출고는 기본 단가로 추정)과 매출 장부, 매입은 매입 장부(세금계산서 · 카드 · 통장 자동 수집 · 직접 입력) 기준입니다. 변동비는 기준 설정의 추정값이고, 고정비는 매입 장부의 실제 금액(보험료 · 리스료 · 세금은 통장 월평균), 인건비는 급여대장(없으면 통장 월평균)입니다. 잉여금은 대출 원금 상환까지 차감한 금액으로 회계상 당기순이익과 다릅니다.</p>';
     return h;
   }
   function loadLib(src, g) {
@@ -1667,6 +1748,7 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     var rec = { L: JSON.parse(JSON.stringify(L)), s: JSON.parse(JSON.stringify(Object.assign({}, S, { learn: undefined }))), src: SRC === 'stock' ? 'stock' : SRC || 'saved' };
     if (X) rec.x = { chip: X.chip, sbr: X.sbr, bun: X.bun, etc: X.etc, sig: X.sig, n: X.n, rows: (X.rows || []).slice(0, 300) };
     if (P) rec.purch = JSON.parse(JSON.stringify(P)); if (SR) rec.saleRows = SR; if (BR) rec.buyRows = BR; if (PAY) rec.pay = PAY;
+    var am = MD[$('month').value]; if (am && am.act) rec.act = JSON.parse(JSON.stringify(am.act));
     return rec;
   }
   function saveMonth() {
@@ -1676,10 +1758,10 @@ table.fs.cmp tr.l1 td:first-child{background:#FAFBFC} table.fs.cmp tr.subt td:fi
     var rec = makeRec();
     return pnl('saveMonth', { ym: ym, rec: rec }).then(function (r) {
       rec.savedAt = r.savedAt; records[ym] = rec;
-      MD[ym] = { ym: ym, saved: true, L: L, X: X, set: recSettings(rec), pay: PAY, rows: (MD[ym] && MD[ym].rows) || [], P: P, SR: SR, BR: BR, meta: { src: 'saved', savedAt: r.savedAt } };
+      MD[ym] = { ym: ym, saved: true, act: rec.act || null, L: L, X: X, set: recSettings(rec), pay: PAY, rows: (MD[ym] && MD[ym].rows) || [], P: P, SR: SR, BR: BR, meta: { src: 'saved', savedAt: r.savedAt } };
       MON[ym] = Promise.resolve(MD[ym]); SRC = 'saved';
       renderHist(); calc(); srcNote(MD[ym]);
-      status(fmtYM(ym) + ' 숫자를 확정 저장했습니다.' + (PAY_LOCK && !rec.pay ? ' 인건비는 설정값으로 저장했습니다.' : ''));
+      status(fmtYM(ym) + ' 숫자를 확정 저장했습니다.' + (PAY_LOCK && !rec.pay ? ' 인건비는 통장 월평균으로 저장했습니다.' : ''));
     }, function (e) { status('저장에 실패했습니다. ' + errText(e)); }).then(function () { $('save').disabled = false; });
   }
   function removeMonth(ym) {
